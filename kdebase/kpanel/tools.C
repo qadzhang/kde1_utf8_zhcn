@@ -460,8 +460,15 @@ int kPanel::show_popup(QPopupMenu* popup, QWidget* button, bool isTaskButton){
   if (popup == windowlist)
     generateWindowlist(windowlist);
 
-  popup->move(-1000,-1000);
-  popup->show();
+  /* [KDE1 Revival 2026] 僵尸菜单根治：原 Qt1 流程"预 show 在
+   * (-1000,-1000) 量尺寸 → move 到目标位 → exec()"。TQt3 的
+   * QPopupMenu::popup() 开头即 `if (isVisible()) return;`——预显示
+   * 过的菜单不会再建立指针/键盘抓取，exec() 的事件循环随即空转退出：
+   * 菜单留屏、点击外部/Escape 全部无效（用户实测"开始菜单不消失"）。
+   * 改为 TQt3 正规入口 exec(QPoint)：一次性完成布局/显示/抓取/模态
+   * 循环/外部点击关闭。尺寸经 sizeHint() 获取，无需预映射。 */
+  int pw = popup->sizeHint().width();
+  int ph = popup->sizeHint().height();
 
   if (!isTaskButton){
     if (orientation == vertical){
@@ -469,22 +476,22 @@ int kPanel::show_popup(QPopupMenu* popup, QWidget* button, bool isTaskButton){
       if (position == top_left)
 	xp = button->mapToGlobal(QPoint(0,0)).x() + button->width();
       else
-	xp = button->mapToGlobal(QPoint(0,0)).x() - popup->width();
+	xp = button->mapToGlobal(QPoint(0,0)).x() - pw;
     }
     else {
       xp = button->mapToGlobal(QPoint(0,0)).x();
       if (position == top_left)
 	yp = button->mapToGlobal(QPoint(0,0)).y() + button->height();
       else
-	yp = button->mapToGlobal(QPoint(0,0)).y() - popup->height();
+	yp = button->mapToGlobal(QPoint(0,0)).y() - ph;
     }
     /* [KDE1 Revival 2026] 屏幕真值钳位（见 kpanel.h kpanel_screen_size） */
     int screen_w, screen_h;
     kpanel_screen_size( &screen_w, &screen_h );
-    if (yp + popup->height() > screen_h)
-      yp = button->y()+button->height()-popup->height();
+    if (yp + ph > screen_h)
+      yp = button->y()+button->height()-ph;
     if (yp < 0)
-      yp = screen_h-popup->height()+button->height();
+      yp = screen_h-ph+button->height();
   }
   else {
     if (taskbar_position == taskbar_top_left){
@@ -496,12 +503,11 @@ int kPanel::show_popup(QPopupMenu* popup, QWidget* button, bool isTaskButton){
       if (taskbar_position == top)
 	yp = button->mapToGlobal(QPoint(0,0)).y() + button->height();
       else
-	yp = button->mapToGlobal(QPoint(0,0)).y() - popup->height();
+	yp = button->mapToGlobal(QPoint(0,0)).y() - ph;
     }
   }
 
-  popup->move(QPoint(xp, yp));
-  int v = popup->exec();
+  int v = popup->exec( QPoint(xp, yp) );
   QEvent ev(Event_Leave);
   QMouseEvent mev (Event_MouseButtonRelease,
 		   QCursor::pos(), LeftButton, LeftButton);

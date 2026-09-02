@@ -259,6 +259,22 @@ void KBGndManager::timerEvent( QTimerEvent * )
   if ( !XGetGeometry( qt_xdisplay(), qt_xrootwin(), &root_ret,
 		      &x_ret, &y_ret, &rw, &rh, &border, &depth ) )
     return;
+  /* [KDE1 Revival 2026] 画布压底自愈：kwm 维护堆叠时会把桌面图标窗
+   * （desktopIcon）压到最底——画布若在图标之下，图标即被盖住不可见
+   * （用户实测桌面图标消失）。每 tick 查根窗子窗序列（XQueryTree 自底
+   * 向上），最底者非画布则 XLowerWindow 归位，图标恒在画布之上。 */
+  if ( canvas && canvas->isVisible() ) {
+    Window rret, pret, *kids = 0;
+    unsigned int nkids = 0;
+    if ( XQueryTree( qt_xdisplay(), qt_xrootwin(), &rret, &pret,
+		     &kids, &nkids ) && nkids > 0 && kids ) {
+      if ( kids[0] != canvas->winId() )
+	XLowerWindow( qt_xdisplay(), canvas->winId() );
+    }
+    if ( kids )
+      XFree( kids );
+  }
+
   if ( (int) rw == last_root_w && (int) rh == last_root_h )
     return;
 

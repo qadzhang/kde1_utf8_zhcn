@@ -1893,6 +1893,16 @@ bool MyApp::buttonPressEventFilter( XEvent * ev)
 		break;
 	    }
 	}
+	else {
+	    /* [KDE1 Revival 2026] 焦点跟随鼠标（FocusFollowsMouse）下的
+	     * 点击置顶：FFM 使窗口悬停即激活，原版 isActive 时点击内容不
+	     * 做任何处理——被遮挡的已激活窗口点击后永远无法提升（用户
+	     * 实测"点击内容可激活但不置顶"）。对齐现代桌面语义：无修饰键
+	     * 的左键点击已激活但非顶层窗口 → 提升。 */
+	    if ( ev->xbutton.button == Button1
+		 && manager->topClientOnDesktop() != c )
+		manager->raiseClient(c);
+	}
  	// unfreeze the passive grab which is active currently
 	if (no_replay ) {
 	    // wait for the button release, do not ungrab.
