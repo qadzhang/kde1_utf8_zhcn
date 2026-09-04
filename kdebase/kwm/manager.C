@@ -3415,43 +3415,48 @@ void Manager::refreshScreen(){
     delete greyer_widget;
     greyer_widget = 0;
   } else {
-    valuemask = CWBackingStore;
-    attributes.backing_store = NotUseful;
-    Client *c;
-    for (c = clients.first();c;c=clients.next()){
-      if (c->backing_store != NotUseful){
-	XChangeWindowAttributes(qt_xdisplay(), c->window,
-				valuemask, &attributes);
+    /* [KDE1 Revival 2026] 全屏强制重绘不再用"黑窗遮蔽"hack（5W1H）
+     * ┌─ What : 对根窗及其全部子窗逐个 XClearArea(exposures=True)，
+     * │        以协议保证的暴露损伤逼每个客户自行重绘。
+     * │ Why  : 1999 年原实现向根窗映射一个全屏黑窗再销毁，指望服务器
+     * │        在销毁后给被遮窗发 Expose。该行为依赖服务器的 backing
+     * │        store 决策：Xvfb（无 backing store）下总发 Expose 一切
+     * │        正常；真机 Xorg（vmware/vbox 等驱动，backing-store
+     * │        WHEN MAPPED）下内容保留与恢复实现各异——实测映射黑窗
+     * │        后桌面整体发黑、留下条纹残影（用户真机截图 2026-09-01），
+     * │        且黑窗的映射/销毁会打断 Qt 弹出菜单的 grab 时序（菜单
+     * │        点击后不消失）。X 协议规定 ClearArea 的 exposures=True
+     * │        对被清区域必发 Expose，与 backing store 行为完全解耦。
+     * │ Who  : krootwm「刷新桌面」(RMB_REFRESH_DESKTOP) 经 KWM 命令
+     * │        "refreshScreen" 进入；kwm 内部 logout 等亦复用。
+     * │ When : 每次用户强制刷新时同步执行一次；O(子窗数) 次往返。
+     * │ Where: Manager::refreshScreen()，kdebase/kwm/manager.C。
+     * │ How  : ① XQueryTree 取根窗全部子窗（含画布、桌面图标、面板、
+     * │          各应用顶层窗）；② 逐窗 XClearArea(0,0,0,0,True)——
+     * │          0 宽高=整窗，True=必发 Expose；③ 根窗自身同样清填，
+     * │          使画布未覆盖的裸区按根窗背景重铺；④ XSync 收尾。
+     * │        原版对管理客户临时改写 backing_store 的两段代码随之
+     * │        作废删除：ClearArea 法不依赖 backing store 决策。
+     * └─────────────────────────────────────────────────────────────── */
+    Window rret, pret, *kids = 0;
+    unsigned int nkids = 0;
+    if ( XQueryTree( qt_xdisplay(), qt_xrootwin(), &rret, &pret,
+		     &kids, &nkids ) && kids ) {
+      for ( unsigned int i = 0; i < nkids; i++ ) {
+	/* InputOnly 窗无像素内容，XClearArea 对其返回 BadMatch
+	 * （fcitx 输入窗等真机实测），只清 InputOutput 窗 */
+	XWindowAttributes wa;
+	if ( !XGetWindowAttributes( qt_xdisplay(), kids[i], &wa ) )
+	    continue;
+	if ( wa.c_class != InputOutput )
+	    continue;
+	XClearArea( qt_xdisplay(), kids[i], 0, 0, 0, 0, True );
       }
+      XFree( (void *) kids );
     }
-    XSync (qt_xdisplay(), False);
+    XClearArea( qt_xdisplay(), qt_xrootwin(), 0, 0, 0, 0, True );
+    XSync( qt_xdisplay(), False );
     timeStamp();
-
-
-    valuemask = (CWBackPixel | CWBackingStore);
-    attributes.background_pixel = 0;
-    Window w = XCreateWindow (qt_xdisplay(), qt_xrootwin(), 0, 0,
-			      kwmScreenWidth(),
-			      kwmScreenHeight(),
-			      (unsigned int) 0,
-			      CopyFromParent, (unsigned int) CopyFromParent,
-			      (Visual *) CopyFromParent, valuemask,
-			      &attributes);
-    XMapWindow (qt_xdisplay(), w);
-    XSync (qt_xdisplay(), False);
-    timeStamp();
-    XDestroyWindow (qt_xdisplay(), w);
-    XSync (qt_xdisplay(), False);
-    timeStamp();
-
-    valuemask = CWBackingStore;
-    for (c = clients.first();c;c=clients.next()){
-      if (c->backing_store != NotUseful){
-	attributes.backing_store = c->backing_store;
-	XChangeWindowAttributes(qt_xdisplay(), c->window,
-				valuemask, &attributes);
-      }
-    }
   }
 }
 

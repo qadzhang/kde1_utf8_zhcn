@@ -2,6 +2,12 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-04（第十批：刷新桌面黑屏/图标挤作一列/拖拽残影根治）
+
+- **定位**：用户真机症状（刷新桌面黑屏、图标挤在一起、拖动一圈圈、菜单点击不消失）在 Xvfb 沙箱全部无法复现；比对发现用户屏幕分辨率在 VirtualBox 自适应下持续变化（截图 1920x948 vs 宿主 1920x976），锁定"分辨率热变更"相关路径。逐条实证后确认两处根因：
+- **图标挤成一列（kpanel 坏工作区域 + kfm 无防御）**：kpanel 的 1999 年 doGeometry 公式混用 QApplication::desktop() 过期缓存（TQt3 -no-xrandr 下永不过期）与面板参考几何，分辨率变化后可算出极小/负值区域写入 KWM_WINDOW_REGION_N；kfm"刷新桌面"update() 按坏区域把全部图标判越界，findFreePlace 从 (0,0) 起把图标挤进一列并 saveLayout 固化（用户真机布局文件实存全 0 列坏布局）。三道防线：① kdelibs KWM::setWindowRegion 写入口拒收宽/高非正值；② kfm KRootWidget::getWindowRegion 弃用不足四格的坏区域回退全屏几何；③ kfm update() 检测"同列数超一列容量"的坏布局指纹自动 rearrangeIcons 自愈（列优先装箱自动换列，误报率为零）。沙箱实测：手工写入 80x60 坏区域后刷新桌面，图标布局保持不动。
+- **刷新黑屏/残影/菜单僵死（kwm refreshScreen 黑窗 hack）**：1999 年实现映射一个全屏黑窗再销毁，靠服务器在销毁后给被遮窗发 Expose 逼全员重绘——该机制依赖服务器 backing store 决策：Xvfb（无 backing store）下总发 Expose 故沙箱不复现；真机 Xorg（vmware/vbox 驱动，backing-store WHEN MAPPED）下内容保留行为各异，实测映射后桌面发黑、留下条纹残影，黑窗的映射/销毁还会打断 Qt 弹出菜单的 grab 时序（菜单点击不消失）。改为对根窗全部 InputOutput 子窗与根窗自身逐个 XClearArea(exposures=True)——X 协议保证必发 Expose，与 backing store 完全解耦；InputOnly 窗（fcitx 输入窗等）跳过以免 BadMatch。原 backing_store 临时改写作废逻辑一并删除。沙箱实测：刷新后壁纸/图标/面板完好，session.log 零 BadMatch。
+
 ## 2026-09-04（第九批：按用户指令移植 KDE3 架构——kwin 分层堆叠与首击拦截）
 
 - **方法论**：用户指出问题依旧并要求参考 KDE3（/home/user/debain_deb/kde3，Trinity 3.5.10 源码）彻底改写。取证：用户 09-03/09-04 多次全新登录测的已是新包，问题在其环境真实存在——第八批的"点击置顶验证"实为边框假阳性（点击恰落在 kwm 框架边框，走的是标题栏绑定路径）。

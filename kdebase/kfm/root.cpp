@@ -904,6 +904,38 @@ void KRootWidget::update()
 	fclose( f );
     }
 
+    /* [KDE1 Revival 2026] 坏布局指纹自愈（5W1H）
+     * ┌─ What : 图标数超过一列容量却全部 gridX 相同 → 判定为坏区域
+     * │        时代固化的退化布局，调用 rearrangeIcons() 按当前网格
+     * │        容量列优先重排（装满一列自动换列）。
+     * │ Why  : 真机分辨率变化后 kpanel 写出坏工作区域，update() 曾把
+     * │        全部图标挤进第 0 列并经 saveLayout 固化到布局文件；区域
+     * │        钳制修复后布局文件里的坏坐标依然存在——不清理则每次
+     * │        刷新都恢复成"挤成一列"（用户真机实测症状）。合法布局
+     * │        不可能"同列数量 > 一列容量"（列优先装箱会自动换列），
+     * │        故该指纹误报率为零。
+     * │ Who  : KRootWidget::update() 每次刷新桌面时的布局读取结果。
+     * │ When : 布局文件读取循环结束后、图标增删处理之前，一次性执行。
+     * │ Where: kdebase/kfm/root.cpp update() 中段。
+     * │ How  : 统计 gridX 相同的图标数（按第 0 列统计，与坏区域时代
+     * │        findFreePlace 从 (0,0) 起找位的产物吻合）；gy=区域高可
+     * │        容行数；同列数 > gy 且区域可容 ≥2 列（gx≥2）即重排。
+     * └─────────────────────────────────────────────────────────────── */
+    {
+	int gy_capacity = area.height() / gridheight;
+	int gx_capacity = area.width() / gridwidth;
+	int col0 = 0;
+	KRootIcon *scan;
+	for ( scan = icon_list.first(); scan != 0L; scan = icon_list.next() )
+	    if ( scan->gridX() == 0 )
+		col0++;
+	if ( gx_capacity >= 2 && col0 > gy_capacity ) {
+	    tqWarning( "KRootWidget: 检测到退化布局（%d 个图标挤在首列，"
+		       "单列容量 %d），按当前网格重排", col0, gy_capacity );
+	    rearrangeIcons();
+	}
+    }
+
     /**
      * Delete all icons on the screen that appear not in the file system.
      */
@@ -1351,11 +1383,33 @@ void KRootWidget::slotPopupEmptyTrash()
 QRect KRootWidget::getWindowRegion()
 {
     QRect area = KWM::getWindowRegion(KWM::currentDesktop());
-    
+
+    /* [KDE1 Revival 2026] 工作区域坏值防御（5W1H）
+     * ┌─ What : 区域宽/高不足四个网格格（或为负）时弃用，回退全屏几何。
+     * │ Why  : 工作区属性由 kpanel 经 1999 年 doGeometry 公式写入，其中
+     * │        混用 desktop() 过期缓存与面板参考几何——真机热改分辨率
+     * │        （VirtualBox 自适应客户机尺寸）后可写出极小/负值区域。
+     * │        update()/findFreePlace() 按坏区域排图标：全部图标被判
+     * │        "越界"而挤进一列甚至叠于 (0,0)，且 saveLayout 立即把坏
+     * │        布局写盘固化（用户真机"刷新桌面后图标挤在一起"实测）。
+     * │ Who  : 本项目所有桌面图标布局路径（update/rearrange/move）。
+     * │ When : 每次取工作区域时；只挡坏值，正常区域零影响。
+     * │ Where: KRootWidget::getWindowRegion()，kdebase/kfm/root.cpp。
+     * │ How  : 宽或高 < 4*gridwidth 即视为损坏（正常工作区至少容纳
+     * │        多列图标）；回退值用 QApplication::desktop() 的会话级
+     * │        缓存几何——它虽在热改分辨率后过期，但至少是启动时的
+     * │        合法整屏尺寸，绝不至于把图标压进一格。
+     * └─────────────────────────────────────────────────────────────── */
+    if ( area.width() < 4 * gridwidth || area.height() < 4 * gridheight ) {
+	tqWarning( "KRootWidget: 工作区域 %d x %d 异常，回退全屏几何排布图标",
+		   area.width(), area.height() );
+	area = QApplication::desktop()->geometry();
+    }
+
     // check for mac menubar (ettrich)
     KConfig config;
     config.setGroup("KDE");
-    if (config.readEntry("macStyle") == "on") 
+    if (config.readEntry("macStyle") == "on")
         area.setTop(area.top() + 30);
     return area;
 }

@@ -632,6 +632,26 @@ void KWM::setWindowRegion(int desk, const QRect &region){
     kwm_error = TRUE;
     return;
   }
+  /* [KDE1 Revival 2026] 工作区域坏值入口钳制（5W1H）
+   * ┌─ What : 宽/高非正的工作区域拒绝写入根窗属性。
+   * │ Why  : kpanel 的 1999 年 doGeometry 公式混用 desktop() 过期缓存
+   * │        与面板参考几何，真机热改分辨率后算出极小/负值区域并写入
+   * │        KWM_WINDOW_REGION_N；kfm 按其排图标会全部挤作一列，且
+   * │        saveLayout 把坏布局固化（用户真机实测）。在唯一写入口
+   * │        拒收坏值，调用方（kpanel 各分支）无需逐一修改；上一条
+   * │        正常值照常生效，行为零回退。
+   * │ Who  : 所有 KWM::setWindowRegion 调用方（本项目即 kpanel）。
+   * │ When : 每次写入前；只拒非正值，正值但过小（不足以排图标）由
+   * │        消费方 kfm getWindowRegion 的网格级钳制兜底。
+   * │ Where: kdelibs/kdecore/kwm.cpp。
+   * │ How  : 判 region.width()/height() ≤ 0 即记日志返回，不写属性、
+   * │        不广播 KWM_WINDOW_REGION_CHANGED。
+   * └─────────────────────────────────────────────────────────────── */
+  if ( region.width() <= 0 || region.height() <= 0 ){
+    tqWarning( "KWM::setWindowRegion: 拒绝写入异常工作区域 %d x %d（桌面 %d）",
+	       region.width(), region.height(), desk );
+    return;
+  }
   if (!a[desk-1]){
     QString n;
     n.setNum(desk);
