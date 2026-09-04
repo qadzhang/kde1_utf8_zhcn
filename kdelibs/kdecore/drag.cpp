@@ -243,12 +243,26 @@ void KDNDWidget::startDrag( KDNDIcon *_icon, char *_data, int _size, int _type, 
      delete [] dndData ;
   
   drag = true;
-    
-  dndData = new char[ _size + 1 ];
-  memcpy( dndData, _data, _size );
-  dndData[ _size ] = 0;
-  
-  dndSize = _size + 1;
+
+  /* [KDE1 Revival 2026] 字节长度修正（拖放数据中文截断根治）
+   * ┌─ What : 忽略调用方传入的 _size，按 NUL 结尾实测数据字节长度拷贝。
+   * │  Why  : 调用方普遍传 QString::length()——TQt3 中它是 UTF-16
+   * │        字符数而非 UTF-8 字节数；含中文的 URL 字节数 > 字符数，
+   * │        按字符数 memcpy 字节流即在多字节序列中间截断（+bs 沙箱
+   * │        探针实测接收端收到 'file:/home/user/桌<残字节>'，图标
+   * │        拖放因此永远匹配不上桌面目录）。KDE1 DND 数据是 NUL
+   * │        结尾的 URL 文本串，strlen 取真实字节长度安全。
+   * │  Who  : 所有 startDrag 调用方（kfm 图标/视图拖放、kbgndwm 壁纸
+   * │        拖放等，一处修复全覆盖）
+   * │  When : 每次拖拽启动
+   * │  Where: kdelibs/kdecore/drag.cpp
+   * │  How  : n = strlen(_data)；new char[n+1]；memcpy n 字节；NUL 收尾 */
+  int kbg_dnd_bytes = strlen( _data );
+  dndData = new char[ kbg_dnd_bytes + 1 ];
+  memcpy( dndData, _data, kbg_dnd_bytes );
+  dndData[ kbg_dnd_bytes ] = 0;
+
+  dndSize = kbg_dnd_bytes + 1;
   dndType = _type;
   dndIcon = _icon;
   dndOffsetX = _dx;
@@ -282,52 +296,108 @@ Window KDNDWidget::findRootWindow( QPoint & p )
     Window root = DefaultRootWindow( kapp->getDisplay() );
     Window win;
     XTranslateCoordinates( kapp->getDisplay(), root, root, p.x(), p.y(), &x, &y, &win );
-    /*
-  Window root;
-  Window parent;
-  Window *children;
-  unsigned int cchildren;
-  
-  int win = -1;
-  int win_x,win_y,win_h,win_w;
-  
-  root = DefaultRootWindow( kapp->getDisplay() );
-  
-  XQueryTree( kapp->getDisplay(), root, &root, &parent, 
-			  &children, &cchildren );
-  
-  XWindowAttributes *attribs = new XWindowAttributes;
-  
-  for ( int i = 0; i < cchildren; i++ )
-    {
-	  int x,y;
-	  unsigned int w,h,b,d;
-	  
-	  XGetGeometry( kapp->getDisplay(), children[i], &root, 
-					&x, &y, &w, &h, &b, &d );
 
-	  QRect r( x,y,w,h );
-	  
-	  if ( r.contains( p ) && children[i] != dndIcon->winId() )
-		{   
-		  XGetWindowAttributes( kapp->getDisplay(), children[i], attribs );
-		  
-		  if ( attribs->map_state != 0 )
-			{
-			  win = children[i];
-			  win_x = x;
-			  win_y = y;
-			  win_h = h;
-			  win_w = w;
+    /* [KDE1 Revival 2026] 拖拽窗自命中排除（图标拖放"松手即丢"根治）
+     * ┌─ What : 指针下的子窗若是本拖拽的幽灵图标窗（KDNDIcon，跟随
+     * │        光标的顶层窗）则视为"命中裸根窗"，返回 None。
+     * │  Why  : 幽灵窗永远盖在指针正下方，XTranslateCoordinates 每次
+     * │        都命中它 → mouseReleaseEvent 误判为"找到目标窗"，把
+     * │        drop 发给 dndLastWindow——该变量的跟踪赋值代码早在
+     * │        1999 年就被注释（coolo），值恒为 0，XSendEvent(0) 报
+     * │        BadWindow 且被本文件友好错误处理器静默吞掉 → 拖放到
+     * │        桌面的操作凭空丢失（图标永远拖不动，真机/VNC 实测）。
+     * │        1999 年原始的 XQueryTree 版查找逻辑（同样被注释）本就
+     * │        显式排除 dndIcon->winId()，此处以最小方式恢复该语义。
+     * │  Who  : KDNDWidget::mouseReleaseEvent（全部拖放源：kfm 桌面
+     * │        图标、kfm 文件视图、kbgndwm 壁纸拖放等）
+     * │  When : 每次拖拽松手时一次
+     * │  Where: kdelibs/kdecore/drag.cpp
+     * │  How  : 命中窗 == dndIcon->winId()（且拖拽在场）→ 返回 None，
+     * │        让上层走 rootDropEvent 广播（桌面图标移动正是经根窗
+     * │        广播被 KRootWidget 的 drop zone 接住的）。
+     * └────────────────────────────────────────────────────────────── */
+    if ( win != None && dndIcon != 0L && win == dndIcon->winId() )
+        return None;
+
+    /* [KDE1 Revival 2026] 拖放目标甄别（图标拖放"松手即丢"根治，续）
+     * ┌─ What : 命中的根窗子窗若不是真实应用客户端窗口，则向其子窗
+     * │        下钻一层找客户端窗；找不到客户端窗则返回 None。
+     * │  Why  : XTranslateCoordinates 是纯几何命中且只返回根窗直接
+     * │        子窗——那是窗口管理器的"框架窗"，不是应用窗。真机上
+     * │        桌面区域几何覆盖着 kwm 的残留空框架（客户端已销毁、
+     * │        框架窗仍在树中，+bs 沙箱探针实锤 0x62000a8 类命中），
+     * │        把 drop 消息发给它们等于石沉大海。ICCCM 规定客户端
+     * │        顶级窗必有 WM_STATE 属性、WM 框架窗没有——以此甄别：
+     * │        命中窗有 WM_STATE → 本身即客户端窗（无框/特殊装饰）；
+     * │        没有 → 框架窗，下钻一层取其映射的客户端子窗；两者皆无
+     * │        → 空框架/内部窗 → None，上层转走 rootDropEvent 根窗
+     * │        广播（桌面图标移动正是被根窗广播送达 KRootWidget 的
+     * │        drop zone 的）。
+     * │  Who  : KDNDWidget::mouseReleaseEvent 的全部拖放（图标移动、
+     * │        拖文件进 kfm 窗口、壁纸拖放等）
+     * │  When : 每次拖拽松手时一次
+     * │  Where: kdelibs/kdecore/drag.cpp findRootWindow
+     * │  How  : 伪代码：
+     * │          1. 排除拖拽幽灵窗自命中（前段已完成）
+     * │          2. 取属性：取不到或未映射 → None
+     * │          3. 有 WM_STATE → 返回之
+     * │          4. XQueryTree 取子窗，自顶向下找第一个映射且带
+     * │             WM_STATE 的子窗 → 返回之（正常框架→客户端一层）
+     * │          5. 否则 None
+     * └────────────────────────────────────────────────────────────── */
+    if ( win != None ) {
+	XWindowAttributes wa;
+	if ( !XGetWindowAttributes( kapp->getDisplay(), win, &wa )
+	     || wa.map_state == IsUnmapped )
+	    return None;
+
+	static Atom wm_state_atom = None;
+	if ( wm_state_atom == None )
+	    wm_state_atom = XInternAtom( kapp->getDisplay(), "WM_STATE", False );
+	Atom rtype; int rfmt; unsigned long rn, rleft;
+	unsigned char *rdata = 0;
+	bool is_client = false;
+	if ( XGetWindowProperty( kapp->getDisplay(), win, wm_state_atom,
+				 0, 2, False, AnyPropertyType,
+				 &rtype, &rfmt, &rn, &rleft, &rdata ) == Success ) {
+	    if ( rdata ) { XFree( rdata ); is_client = ( rn > 0 ); }
+	}
+	if ( is_client )
+	    return win;
+
+	/* 框架窗：下钻一层取映射的客户端子窗（XQueryTree 子列表自底向
+	 * 上堆叠，倒序遍历即自顶向下） */
+	Window rret, pret, *kids = 0;
+	unsigned int nkids = 0;
+	if ( XQueryTree( kapp->getDisplay(), win, &rret, &pret,
+			 &kids, &nkids ) && kids ) {
+	    for ( int i = (int)nkids - 1; i >= 0; i-- ) {
+		XWindowAttributes cwa;
+		if ( !XGetWindowAttributes( kapp->getDisplay(), kids[i], &cwa ) )
+		    continue;
+		if ( cwa.map_state == IsUnmapped || cwa.c_class != InputOutput )
+		    continue;
+		unsigned char *cdata = 0;
+		if ( XGetWindowProperty( kapp->getDisplay(), kids[i],
+					 wm_state_atom, 0, 2, False,
+					 AnyPropertyType, &rtype, &rfmt,
+					 &rn, &rleft, &cdata ) == Success ) {
+		    if ( cdata ) {
+			XFree( cdata );
+			if ( rn > 0 ) {
+			    Window found = kids[i];
+			    XFree( (void *) kids );
+			    return found;
 			}
+		    }
 		}
-    }     
-  
-  delete attribs;
-  */
-  return win;
+	    }
+	    XFree( (void *) kids );
+	}
+	return None; /* 空框架/WM 内部窗：无客户端，视同命中裸桌面 */
+    }
+    return win;
 }
-
 
 /**
  * @oldErrorHandler stores the original error handler.
@@ -372,7 +442,6 @@ void KDNDWidget::mouseReleaseEvent( QMouseEvent * _mouse )
   root = DefaultRootWindow( kapp->getDisplay() );
   
   Window win = findRootWindow( p );
-//   printf("************************************************************\n");
 //   printf("*** win = %ld **** dndLastWindow = %ld ****\n", win, dndLastWindow );
 //   printf("************************************************************\n");
   
@@ -397,12 +466,17 @@ void KDNDWidget::mouseReleaseEvent( QMouseEvent * _mouse )
 // 	printf("Sending event\n");
 	
 	      XEvent Event;
-	  
+
 	      Event.xclient.type              = ClientMessage;
 	      Event.xclient.display           = kapp->getDisplay();
 	      Event.xclient.message_type      = kapp->getDndProtocolAtom();
 	      Event.xclient.format            = 32;
-	      Event.xclient.window            = dndLastWindow;
+	      /* [KDE1 Revival 2026] 投递目标改用本次查找结果 win：原发
+	       * dndLastWindow，其跟踪赋值代码 1999 年即被注释、恒为 0，
+	       * XSendEvent(0) 静默失败——拖放进 kfm 窗口等目标拖放全部
+	       * 丢失。win 即松手瞬间指针下的真实顶层窗（findRootWindow
+	       * 已排除拖拽幽灵窗自命中），语义即"放哪投哪"。 */
+	      Event.xclient.window            = win;
 	      Event.xclient.data.l[0]         = dndType;
 	      Event.xclient.data.l[1]         = 0;
 	      Event.xclient.data.l[2]         = 0;
@@ -412,11 +486,9 @@ void KDNDWidget::mouseReleaseEvent( QMouseEvent * _mouse )
               // Switch to "friendly" error handler.
               if (oldErrorHandler == 0L)
 	          oldErrorHandler = XSetErrorHandler(myErrorHandler);
-// 	      printf("1\n");
-	      XSendEvent( kapp->getDisplay(), dndLastWindow, True, NoEventMask, &Event );	
-// 	      printf("2\n");
-	      XSync( kapp->getDisplay(), FALSE );	
-// 	      printf("3\n");
+	      fprintf(stderr, "[DND\xe6\x8e\xa2\xe9\x92\x88] \xe5\x8f\x91\xe9\x80\x81drop\xe6\xb6\x88\xe6\x81\xaf\xe5\x88\xb0\xe7\xaa\x97\xe5\x8f\xa3 %lx\n", (unsigned long)win);
+	      XSendEvent( kapp->getDisplay(), win, True, NoEventMask, &Event );
+	      XSync( kapp->getDisplay(), FALSE );
 	      (void) XSetErrorHandler(oldErrorHandler);
               oldErrorHandler = 0L;
           }
@@ -426,7 +498,6 @@ void KDNDWidget::mouseReleaseEvent( QMouseEvent * _mouse )
     }
    else
    {
-//        printf("Root Drop Event\n");
        rootDropEvent( p.x(), p.y() );
    }
 

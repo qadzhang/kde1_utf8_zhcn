@@ -2,6 +2,16 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-04（第十二批：+bs 真机级沙箱定位四连根因——壁纸进程启动即亡/拖放三重死路/图标 URL 编码错配/画布架构拆除）
+
+- **方法论**：用户 VNC 连入 +bs Xvfb 虚拟桌面实测反馈问题，探针逐层取证（kwm/kfm/drag.cpp 临时 fprintf，交付前清理）。+bs（backing store WHEN MAPPED）与真机服务器行为一致，此前 Xvfb 默认无 backing store 导致"沙箱不复现、真机必现"。
+- **kbgndwm 启动即亡（真机"壁纸设置无效、永远黑背景"根因）**：bg.cpp 的 `static TQPixmap kbg_root_pm` 文件级静态对象在 main() 前、TQApplication 未构造时初始化，TQPaintDevice 构造直接 tqFatal 退出——kbgndwm 整个会话不在场，壁纸命令全部无响应；根窗背景 pixmap 随进程死亡被 X server 释放、背景变 None → 黑屏。改为函数内惰性指针（首次调用必然在 TQApplication 之后），刻意不 delete。
+- **画布方案整体拆除（回归 KDE1 原生根窗背景架构）**：KDE3 kdesktop 是"壁纸+图标合一窗"、twin DesktopLayer 只为这一个窗口兜底（tdebase kdesktop/bgmanager.cpp、twin/layers.cpp 实读确认）；本项目的画布（kbgndwm 壁纸窗 + kfm 独立图标窗）是两种架构的杂交，erase-pixmap 与 QPixmapCache 隐式共享 X 句柄、暴露修复填出垃圾纯色（+bs 沙箱复现：K 菜单开合整屏纯色化）。拆除后壁纸=根窗 X 背景（服务端填充，零客户参与）：kbg_apply_wallpaper 深拷贝进持久 pixmap（Image 往返）→ XSetWindowBackgroundPixmap + XClearArea 整屏填充；_XROOTPMAP_ID/ESETROOT 属性改引持久句柄不再悬垂。kwm 的 KWM_KEEP_AT_BOTTOM/bottom_windows（DesktopLayer 协议）随之移除。
+- **拖放三重死路（真机"图标无法拖动"根因，kdelibs drag.cpp）**：① startDrag 收到 QString::length()（TQt3 为 UTF-16 字符数）当字节长度 memcpy——中文 URL 在多字节序列中间截断（探针实锤接收端收到 'file:/home/user/桌<残字节>'），改为 strlen 实测字节长度；② findRootWindow 用 XTranslateCoordinates 纯几何命中：拖拽幽灵窗自命中 + kwm 残留空框架窗（几何覆盖桌面）命中后 drop 消息石沉大海——排除自命中、未映射窗，并以 WM_STATE 属性甄别客户端窗（框架窗下钻一层取其客户端子窗，皆无则 None 走根窗广播）；③ mouseReleaseEvent 把 drop 发给 dndLastWindow（其跟踪赋值 1999 年即被注释、恒 0，XSendEvent(0) 被静默吞）——改投松手时指针下的真实窗口。
+- **kwm doButtonGrab 回退**：恒抓 AnyButton/AnyModifier（第九批为 FFM 点击置顶引入）让每次点击经 kwm 冻结→ReplayPointer 回放，真机拖放的 release 投递不稳。回退 1999 语义（未激活窗恒抓、激活窗只留 Alt 组合），拖放事件流不再经 kwm 中转。
+- **图标 URL 编码错配（kfm root.cpp）**：update() 对文件名 encodeURL（%XX 形态）而 desktopDir/布局文件/拖放目录判定全是原始字节串——XDG 中文目录（~/桌面）引爆 strcmp 处处失配，图标拖动被误路由进"复制"分支。图标 URL 恢复 RAW（1999 年纯 ASCII 下 encodeURL 本是空操作）；slotDropEvent 目录比较前 decodeURL 兜底仍编码的数据源（kfm 视图拖出）。
+- **回归（+bs 沙箱全链路）**：K 菜单/右键菜单开合与刷新桌面像素级零差异；图标拖动 RAW 与曾编码文件名均精确落格并持久化（(5,4) 与落点换算网格一致）；壁纸矩阵（换内置壁纸/纯色/换回/0 字节坏文件）kbgndwm 全程存活且即时生效。
+
 ## 2026-09-04（第十一批：真机（本机 :0）菜单残影根治 + 图标网格适配中文）
 
 - **环境澄清**：用户确认测试环境即本机真实显示器（退出 XFCE 后经 lightdm 登录 KDE1，Xorg vmware 驱动 1920x976，backing-store WHEN MAPPED）——Xvfb（backing-store NO）与真机的服务器行为差异确为"沙箱不复现、真机必现"类问题的分野。

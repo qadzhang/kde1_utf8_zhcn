@@ -304,59 +304,76 @@ void KBackground::doRandomize(bool fromTimer)
  * │  How  : XGetGeometry( qt_xdisplay(), qt_xrootwin() )；失败才回退
  * │        desktop() 缓存
  * └────────────────────────────────────────────────────────────── */
-/* [KDE1 Revival 2026] KDE3/TDE kdesktop 配方的桌面画布（"兼容层"）
- * ┌─ What : 全部壁纸上屏点统一经此助手：根窗背景照旧设置（kfm 透明等
- * │        消费方仍读根窗），同时把渲染结果设为画布的 erase-pixmap
- * │        并立即 repaint——画面实际由 kbgndwm 的全屏画布窗承载
- * │  Why  : 参照 KDE3 kdesktop bgmanager.cpp 的 setPixmap()：
- * │            m_pDesktop->setErasePixmap(*ep); m_pDesktop->repaint();
- * │        服务端根窗背景填充在 vmware 类驱动/DM 残留状态下不可靠
- * │        （用户实测刷新桌面黑屏、菜单关闭残留；真机 Xorg 复现），
- * │        kdesktop 自 KDE2 起改用自有桌面窗 + erase-pixmap + 显式
- * │        重绘承载画面。erase-pixmap 与 repaint 的组合保证映射/
- * │        暴露时由本进程在场控制的重绘立即生效，与驱动实现解耦。
+/* [KDE1 Revival 2026, 2026-09-04] 壁纸落地架构（回归 KDE1 原生根窗背景）
+ * ┌─ What : 壁纸渲染结果经 kbg_apply_wallpaper 统一上屏：深拷贝进
+ * │        文件级持久 QPixmap，设为根窗的 X 背景像素图
+ * │        （XSetWindowBackgroundPixmap）并 XClearArea 整屏填充，
+ * │        同时保留 Qt 层 desktop()->setBackgroundPixmap 与
+ * │        _XROOTPMAP_ID 属性（kfm 透明等消费方仍读根窗）。
+ * │  Why  : KDE3 的桌面架构是 kdesktop「壁纸+图标合一窗」（bgmanager
+ * │        的 m_pDesktop->setErasePixmap+repaint），twin 的 DesktopLayer
+ * │        只为这一个窗口兜底（twin/layers.cpp）——不存在"壁纸窗与
+ * │        图标窗分离"的层。本项目曾引入 kbgndwm 全屏画布窗模拟
+ * │        kdesktop，但 KDE1 的图标在 kfm 独立窗、不在画布里，画布
+ * │        沦为纯壁纸层：菜单等弹窗盖过画布后，画布只能靠 Qt
+ * │        erase-pixmap 客户端自修复——而该 pixmap 与 QPixmapCache
+ * │        /apply 的 bgPixmap 隐式共享 X 句柄，缓存回收或
+ * │        timerEvent 的 delete bgPixmap 之后即为悬垂句柄，暴露修复
+ * │        填出垃圾纯色（真机与 +bs Xvfb 均复现：K 菜单开合后桌面
+ * │        大面积纯色化/菜单鬼影）。KDE1 原生架构即壁纸=根窗背景：
+ * │        服务端直接从背景像素图填充，零客户参与，弹窗关闭的
+ * │        区域恢复是服务器保证的原子的重铺，任何驱动上都不可能
+ * │        出鬼影（XFCE 的根背景同理）。持久化深拷贝杜绝根窗背景
+ * │        引用已释放的 X 像素图（ESETROOT 类工具同款做法）。
  * │  Who  : KBackground::apply() 各分支与延迟渲染 timerEvent
- * │  When : 每次渲染结果产生时（含 startTimer(0) 延迟路径——这是
- * │        此前画布同步悬垂崩溃的根源：轮询式读取桌面背景在 pixmap
- * │        替换瞬间踩已释放对象；改为渲染落点直接推送，零竞态）
+ * │  When : 每次渲染结果产生时
  * │  Where: bg.cpp 文件局部
- * │  How  : setErasePixmap(pm) + repaint()；首次上屏时映射画布并
- * │        XLowerWindow 压底（画布属性 override_redirect/输入透明
- * │        在 kbgndwm.cpp 创建时已就位）
+ * │  How  : 伪代码：
+ * │          1. kbg_root_pm = pm.copy()   ← 深拷贝，所有权终身持有
+ * │          2. XSetWindowBackgroundPixmap(根窗, kbg_root_pm.handle())
+ * │          3. XClearArea(根窗, 整屏, exposures=False) ← 服务端即时填充
+ * │          4. qApp->desktop()->setBackgroundPixmap(kbg_root_pm)
+ * │             （Qt 侧簿记，保证与 X 层一致）
+ * │          5. setPixmapProperty 用 kbg_root_pm 的句柄（属性不悬垂）
  * └────────────────────────────────────────────────────────────── */
-static TQWidget *kbg_canvas_owner = 0;
-
-void KBackground::setOwnerCanvas( TQWidget *c )
+/* 根窗背景像素图的终身持有者（深拷贝）。
+ * [教训 2026-09-04] 绝不能写成文件级静态 TQPixmap 对象——静态对象在
+ * main() 之前构造，彼时 TQApplication 尚未创建，TQPaintDevice 构造函数
+ * 直接 tqFatal("Must construct a TQApplication before a TQPaintDevice")，
+ * kbgndwm 进程在启动瞬间即退出（真机/沙箱实测：会话内壁纸一变黑、
+ * kbgwm_reconfigure 全部无响应）。改用函数内惰性指针：首次调用发生在
+ * kbg_apply_wallpaper（壁纸应用路径），此时 TQApplication 必然在场；
+ * 刻意不 delete——根窗背景像素图必须活到进程最后一刻。 */
+static TQPixmap *kbg_root_pm()
 {
-  kbg_canvas_owner = c;
+  static TQPixmap *pm = 0;
+  if ( !pm )
+    pm = new TQPixmap;
+  return pm;
 }
 
 static void kbg_apply_wallpaper( const TQPixmap &pm )
 {
-  qApp->desktop()->setBackgroundPixmap( pm );
-  if ( kbg_canvas_owner ) {
-    if ( !kbg_canvas_owner->isVisible() ) {
-      kbg_canvas_owner->show();
-      XLowerWindow( qt_xdisplay(), kbg_canvas_owner->winId() );
-      XFlush( qt_xdisplay() );
-    }
-    kbg_canvas_owner->setErasePixmap( pm );
-    kbg_canvas_owner->repaint();
-  }
+  /* 深拷贝：与缓存/临时 pixmap 的 X 句柄彻底解耦（TQt3 的 copy/detach
+   * 均为内部接口；convertFromImage(convertToImage()) 是公开的等值深
+   * 拷贝路径——QImage 是纯客户端数据，往返必然生成全新 X 像素图，
+   * 仅壁纸应用时执行一次，开销可忽略） */
+  kbg_root_pm()->convertFromImage( pm.convertToImage() );
+  Display *dpy = qt_xdisplay();
+  XSetWindowBackgroundPixmap( dpy, qt_xrootwin(), kbg_root_pm()->handle() );
+  /* 0 宽高=整窗；exposures=False——纯服务端填充，无需向根窗选择者发暴露 */
+  XClearArea( dpy, qt_xrootwin(), 0, 0, 0, 0, False );
+  qApp->desktop()->setBackgroundPixmap( *kbg_root_pm() );
+  XFlush( dpy );
 }
 
 static void kbg_apply_wallpaper_color( const TQColor &c )
 {
+  /* 像素值是服务端调色板常量，不存在悬垂问题，直接设背景像素 */
+  XSetWindowBackground( qt_xdisplay(), qt_xrootwin(), c.pixel() );
+  XClearArea( qt_xdisplay(), qt_xrootwin(), 0, 0, 0, 0, False );
   qApp->desktop()->setBackgroundColor( c );
-  if ( kbg_canvas_owner ) {
-    if ( !kbg_canvas_owner->isVisible() ) {
-      kbg_canvas_owner->show();
-      XLowerWindow( qt_xdisplay(), kbg_canvas_owner->winId() );
-      XFlush( qt_xdisplay() );
-    }
-    kbg_canvas_owner->setBackgroundColor( c );
-    kbg_canvas_owner->repaint();
-  }
+  XFlush( qt_xdisplay() );
 }
 
 static void kbg_root_size( int *w, int *h )
@@ -816,11 +833,17 @@ void KBackground::timerEvent( QTimerEvent * )
   applied = true;
 }
 
-void KBackground::setPixmapProperty( QPixmap *qP )
+void KBackground::setPixmapProperty( QPixmap * )
 {
+    /* [KDE1 Revival 2026, 2026-09-04] 属性句柄改引文件级持久 pixmap
+     * （kbg_root_pm，见 kbg_apply_wallpaper 注释）——此前引用调用方
+     * 临时 pixmap 的句柄，QPixmapCache 回收或 bgPixmap delete 后属性
+     * 即指向已释放的 X 像素图（kfm 透明等消费方读到悬垂句柄）。
+     * 调用时 kbg_apply_wallpaper 已先行执行，kbg_root_pm 即当前根窗
+     * 背景真身；参数保留仅维持 1999 年签名兼容。 */
     Display *Xdisplay = kapp->getDisplay();
     Window Xroot = kapp->desktop()->handle();
-    Pixmap p = qP->handle();
+    Pixmap p = kbg_root_pm()->handle();
     Atom prop_root = XInternAtom(Xdisplay, "_XROOTPMAP_ID", False);
     Atom prop_esetroot = XInternAtom(Xdisplay, "ESETROOT_PMAP_ID", False);
 

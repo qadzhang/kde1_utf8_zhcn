@@ -796,8 +796,13 @@ void KRootWidget::update()
 	{
 	    KRootIcon *icon;
 
+	    /* [KDE1 Revival 2026] 不做 encodeURL：图标 URL 保持原始字节串。
+	     * 1999 年文件名纯 ASCII，encodeURL 是空操作；XDG 中文桌面目录
+	     * （~/桌面）引入后此行把图标 URL 变成 %XX 形态，而 desktopDir、
+	     * 布局文件、拖放目录判定全是原始形态——strcmp 处处失配，图标
+	     * 拖动被误路由到"复制"分支（真机图标拖不动的主因之一）。
+	     * TQt3 setCodecForCStrings=UTF-8 下原始 UTF-8 字节串全程一致。 */
 	    QString file = ep->d_name;
-	    KURL::encodeURL(file);
 	    file.insert(0, desktopDir);
 
 	    icon = findIcon( file.data() );
@@ -993,7 +998,12 @@ void KRootWidget::slotDropEvent( KDNDDropZone *_zone )
     if ( !u.isMalformed() )
     {
 	// Did we just move root icons ?
-	if ( strcmp( u.directoryURL(), desktopDir.data() ) == 0 )
+	/* [KDE1 Revival 2026] 编码源兜底：拖放数据可能来自仍走 encodeURL
+	 * 的路径（kfm 视图等），其目录段是 %XX 形态；先解码再与 RAW 的
+	 * desktopDir 比较，中文目录下的"移动 vs 复制"路由不再误判 */
+	QString k1_dropdir = u.directoryURL();
+	KURL::decodeURL( k1_dropdir );
+	if ( strcmp( k1_dropdir.data(), desktopDir.data() ) == 0 )
 	{
 	    QPoint p( _zone->getMouseX(), _zone->getMouseY() );
 	    moveIcons( list, p );

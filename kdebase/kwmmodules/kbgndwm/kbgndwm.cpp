@@ -33,7 +33,7 @@ KBGndManager::KBGndManager( KWMModuleApplication * )
   readSettings();
 
   // [KDE1 Revival 2026] 分辨率热变更监视起表：以 X 级真值（XGetGeometry）
-  // 初始化基准几何，之后每 2 秒 timerEvent 比对（机制与边界见 kbgndwm.h
+  // 初始化基准几何，之后每 1 秒 timerEvent 比对（机制与边界见 kbgndwm.h
   // 的 5W1H 注释）。放在 readSettings 之后、applyDesktop 之前，首次
   // 渲染即用真值尺寸
   {
@@ -50,46 +50,15 @@ KBGndManager::KBGndManager( KWMModuleApplication * )
     startTimer( 1000 ); /* 分辨率感知轮询（无画布需维护，1s 足够） */
   }
 
-  // [KDE1 Revival 2026] 全屏壁纸画布在首次渲染后创建（见 applyDesktop
-  // 之后的创建块）——必须先渲染出壁纸 pixmap、再建画布并映射，映射前
-  // X 背景属性即已携带壁纸，服务器首次填充即为壁纸（映射后 Qt 层设
-  // 背景不会刷新 X 属性，曾致整屏灰底）。
+  /* [2026-09-04] 画布方案整体移除：曾以全屏 override_redirect 画布窗
+   * 承载壁纸（模拟 KDE3 kdesktop），但 KDE3 的前提是图标与壁纸同窗
+   * （kdesktop 一个窗口），而 KDE1 图标在 kfm 独立窗——画布沦为与
+   * 图标窗争层的纯壁纸层，其 erase-pixmap 又与 QPixmapCache 隐式共享
+   * X 句柄，缓存回收后暴露修复填出垃圾纯色（真机与 +bs Xvfb 均复现
+   * K 菜单开合后桌面大面积纯色化）。回归 KDE1 原生架构：壁纸=根窗
+   // X 背景（服务端填充），落地见 bg.cpp kbg_apply_wallpaper。 */
 
   desktops = new KBackground [ MAX_DESKTOPS ];
-
-  /* [KDE1 Revival 2026] KDE3 kdesktop 式桌面画布：隐藏创建（等待首次
-   * 渲染完成由 bg.cpp kbg_apply_wallpaper 映射），winId() 先行建窗后
-   * 设 override_redirect（kwm 不管理）与最小事件掩码（点击穿透到
-   * 根窗——kfm 桌面图标与 krootwm 右键菜单不受影响，实测验证）。 */
-  canvas = new TQWidget( 0, "kbgndwm_canvas",
-			 WStyle_Customize | WStyle_NoBorder | WStyle_Tool );
-  canvas->setGeometry( 0, 0, last_root_w, last_root_h );
-  canvas->winId();
-  {
-    XSetWindowAttributes wa;
-    wa.override_redirect = True;
-    wa.event_mask = ExposureMask | StructureNotifyMask;
-    XChangeWindowAttributes( qt_xdisplay(), canvas->winId(),
-			     CWOverrideRedirect | CWEventMask, &wa );
-    /* [2026-09-04, KDE3 kwin DesktopLayer 移植] 画布注册为 kwm 的
-     * "桌面层"：kwm 在一切堆叠操作后把它压到绝对最底（桌面图标窗
-     * 恒在其上）。此前 kbgndwm 用 1s 轮询 XLowerWindow 与 kwm 的
-     * 图标压底互搏，真机持续操作下图标时隐时现——堆叠归属 kwm
-     * 统一裁决后互搏终结。 */
-    XEvent reg;
-    memset( &reg, 0, sizeof(reg) );
-    reg.xclient.type = ClientMessage;
-    reg.xclient.window = qt_xrootwin();
-    reg.xclient.message_type = XInternAtom( qt_xdisplay(),
-					    "KWM_KEEP_AT_BOTTOM", False );
-    reg.xclient.format = 32;
-    reg.xclient.data.l[0] = (long) canvas->winId();
-    XSendEvent( qt_xdisplay(), qt_xrootwin(), False,
-		SubstructureRedirectMask | SubstructureNotifyMask, &reg );
-    XFlush( qt_xdisplay() );
-  }
-  for ( int i = 0; i < MAX_DESKTOPS; i++ )
-    desktops[i].setOwnerCanvas( canvas );
 
   for ( int i = 0; i < MAX_DESKTOPS; i++ )
     desktops[i].readSettings( i, oneDesktopMode, desktop );
@@ -286,22 +255,13 @@ void KBGndManager::timerEvent( QTimerEvent * )
   last_root_h = (int) rh;
 
   /* [KDE1 Revival 2026] 分辨率热变更：清缓存 → 按新尺寸重渲染并设根窗
-   * 背景（KBackground::apply 内部经 qApp->desktop()->setBackgroundPixmap）
-   * → XClearArea 全屏重铺。XSetWindowBackgroundPixmap 只改属性不重绘，
-   * 必须显式 Clear 才能用新背景填充整个根窗；期间旧背景（平铺态）短暂
-   * 可见属正常过渡，无黑屏。 */
+   * 背景（KBackground::apply 内部经 kbg_apply_wallpaper：X 背景像素图
+   * + XClearArea 服务端整屏填充）→ 根窗再整屏清填一次兜底。 */
   QPixmapCache::clear();
-  if ( canvas && canvas->isVisible() ) {
-    /* [KDE1 Revival 2026] 先把画布拉到新尺寸并立即 repaint：erase-pixmap
-     * 仍是旧壁纸（服务端平铺填充边缘），画面不断档；精渲染完成后由
-     * kbg_apply_wallpaper 推送新 erase-pixmap 并 repaint 换新 */
-    canvas->setGeometry( 0, 0, last_root_w, last_root_h );
-    canvas->repaint();
-  }
   applyDesktop( current );
   XClearArea( qt_xdisplay(), qt_xrootwin(),
 	      0, 0, 0, 0,  /* 0 宽高 = 整窗 */
-	      True );
+	      False );    /* 纯填充，无需暴露 */
   XFlush( qt_xdisplay() );
 }
 
