@@ -109,6 +109,7 @@ Manager::Manager(): QObject(){
   kwm_command = XInternAtom(qt_xdisplay(), "KWM_COMMAND", False);
   kwm_do_not_manage = XInternAtom(qt_xdisplay(), "KWM_DO_NOT_MANAGE", False);
   kwm_keep_on_top = XInternAtom(qt_xdisplay(), "KWM_KEEP_ON_TOP", False);
+  kwm_keep_at_bottom = XInternAtom(qt_xdisplay(), "KWM_KEEP_AT_BOTTOM", False);
   kwm_activate_window = XInternAtom(qt_xdisplay(), "KWM_ACTIVATE_WINDOW", False);
   kwm_maximize_window = XInternAtom(qt_xdisplay(), "KWM_MAXIMIZE_WINDOW", False);
 
@@ -511,6 +512,7 @@ void Manager::destroyNotify(XDestroyWindowEvent *e){
     removeModule(e->window);
     removeDockWindow(e->window);
     removeTopWindow(e->window);
+    removeBottomWindow(e->window); /* [KDE1 Revival 2026] 桌面层同法清理 */
     c = getClient(e->window);
     if (c == 0 || c->window != e->window){
         return;
@@ -674,6 +676,13 @@ void Manager::clientMessage(XEvent*  ev){
       // kpanel, for instance.
     Window w = (Window) e->data.l[0];
     addTopWindow(w);
+  }
+
+  if (e->message_type == kwm_keep_at_bottom){
+      /* [KDE1 Revival 2026] 桌面层注册（kbgndwm 壁纸画布）：
+       * 对应 KDE3 kwin 的 DesktopLayer——一切堆叠操作后压到绝对最底 */
+    Window w = (Window) e->data.l[0];
+    addBottomWindow(w);
   }
 
   if ( e->message_type == kwm_window_region_changed) {
@@ -2501,6 +2510,7 @@ void Manager::raiseClient(Client* c){
   XRestackWindows(qt_xdisplay(), new_stack, i);
   delete [] new_stack;
 
+  enforceBottomWindows(); /* [KDE1 Revival 2026] 桌面层恒最底（KDE3 移植） */
   raiseElectricBorders();
 }
 
@@ -2546,6 +2556,10 @@ void Manager::lowerClient(Client* c){
     XMapWindow(qt_xdisplay(), hide_stack[i]);
   delete [] new_stack;
   XFree((void *) wins);
+
+  enforceBottomWindows(); /* [KDE1 Revival 2026] 桌面层恒最底：lowerClient 把
+                             桌面图标压到最底后，画布必须再让到其下，
+                             否则图标被画布盖住（用户实测图标消失） */
 }
 
 // close a client. clients with WM_DELETE_WINDOW protocol set
@@ -4199,6 +4213,55 @@ void Manager::addTopWindow(Window w)
 		 StructureNotifyMask
 		 );
   }
+}
+
+/* ┌─ [KDE1 Revival 2026, KDE3 kwin DesktopLayer 移植] ─────────────
+ * │ What : 桌面层窗口的登记/移除/压底执行。桌面层（本项目为 kbgndwm
+ * │       的全屏壁纸画布）必须恒处堆叠绝对最底：桌面图标窗在其上、
+ * │       普通窗口更在其上。
+ * │ Why  : 1999 年 kwm 没有"层"概念，堆叠操作只关心自己的客户与
+ * │       top_windows；非管理的画布窗被卷入图标压底（lowerClient 把
+ * │       桌面图标 XLowerWindow 到最底时画布恰好插在中间）→ 图标被
+ * │       画布盖住全部不可见（用户实测）。KDE3 kwin 以分层堆叠模型
+ * │       （DesktopLayer→Below→Normal→Dock→Above，layers.cpp）根治
+ * │       此类问题；此处移植其"桌面层"一层的最小子集：每次堆叠操作
+ * │       收尾统一 enforceBottomWindows()。
+ * │ How  : 登记时选 StructureNotify（销毁即移除）；压底即逐窗
+ * │       XLowerWindow（桌面层数通常为 1，成本可忽略）。
+ * └─────────────────────────────────────────────────────────────── */
+void Manager::addBottomWindow(Window w)
+{
+  bool already_there = False;
+  Window* w2;
+  for (w2=bottom_windows.first(); w2; w2=bottom_windows.next())
+    already_there = already_there || *w2 == w;
+
+  if (!already_there) {
+    Window *wp = new Window;
+    *wp = w;
+    bottom_windows.append(wp);
+    XSelectInput(qt_xdisplay(), w, StructureNotifyMask);
+    enforceBottomWindows();
+  }
+}
+
+void Manager::removeBottomWindow(Window w)
+{
+  Window *bw;
+  for (bw=bottom_windows.first(); bw; bw=bottom_windows.next()){
+    if (*bw == w){
+      bottom_windows.remove();
+      delete bw;
+      break;
+    }
+  }
+}
+
+void Manager::enforceBottomWindows()
+{
+  Window* w;
+  for (w=bottom_windows.first(); w; w=bottom_windows.next())
+    XLowerWindow(qt_xdisplay(), *w);
 }
 
 // removes a top window

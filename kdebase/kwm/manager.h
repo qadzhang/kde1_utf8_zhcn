@@ -522,6 +522,17 @@ private:
   void addTopWindow(Window w);
   // removes a top window
   void removeTopWindow(Window w);
+
+  /* [KDE1 Revival 2026, KDE3 kwin DesktopLayer 移植] 桌面层：外部非管理
+   * 窗口可经 KWM_KEEP_AT_BOTTOM 客户端消息注册为"桌面层"（本项目为
+   * kbgndwm 的全屏壁纸画布）。kwm 在一切堆叠操作后把桌面层压到绝对
+   * 最底——桌面图标窗（kwm 自管）恒在其上，普通窗口之上，杜绝画布
+   * 与图标互压的堆叠抖动（用户实测桌面图标被画布盖住消失）。 */
+  Atom kwm_keep_at_bottom;
+  QList <Window> bottom_windows;
+  void addBottomWindow(Window w);
+  void removeBottomWindow(Window w);
+  void enforceBottomWindows();
   Atom kwm_module;
   Atom module_init;
   Atom module_initialized;

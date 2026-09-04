@@ -2,6 +2,13 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-04（第九批：按用户指令移植 KDE3 架构——kwin 分层堆叠与首击拦截）
+
+- **方法论**：用户指出问题依旧并要求参考 KDE3（/home/user/debain_deb/kde3，Trinity 3.5.10 源码）彻底改写。取证：用户 09-03/09-04 多次全新登录测的已是新包，问题在其环境真实存在——第八批的"点击置顶验证"实为边框假阳性（点击恰落在 kwm 框架边框，走的是标题栏绑定路径）。
+- **点击内容不置顶——真根因（client.C doButtonGrab）**：1999 年 kwm 只对"未激活"窗口在客户窗上装 XGrabButton(AnyButton, AnyModifier, GrabModeSync)（点击先冻结给 kwm 执行 CommandWindow* 绑定后 ReplayPointer 回放），激活窗只留 Alt 组合——纯点击直达应用。用户 kwmrc 为焦点跟随鼠标，悬停即激活：被遮挡的已激活窗口点内容 kwm 永远收不到（git 考古实锤该机制为 1999 原生设计，非迁移丢失）。对齐 kwin 的首击拦截：doButtonGrab 改为恒抓 AnyButton/AnyModifier；配合 buttonPressEventFilter 的已激活提升分支（第八批已加，此前事件根本到不了）。沙箱实测：点击被遮挡窗口内容区（避开边框）堆叠翻转置顶。
+- **桌面层协议（kwin DesktopLayer 移植，根治图标互压）**：新 KWM_KEEP_AT_BOTTOM 客户端消息；kbgndwm 画布注册为桌面层；kwm 的 raiseClient/lowerClient 等一切堆叠操作收尾统一 enforceBottomWindows()——画布恒处绝对最底，桌面图标窗恒在其上。终结第八批"kbgndwm 1s 自愈 XLowerWindow 与 kwm 图标压底互搏"（真机持续操作下图标时隐时现的根源）；destroyNotify 同法清理。沙箱实测：提升/降低压力 3 轮后画布仍最底、图标全数可见。
+- **kpanel:go 菜单（krootwm GO 路径）**：Qt1 时代的 popup+手动 XGrabPointer hack 改 exec(QPoint)（同 show_popup 修复）；krootwm/kfm 全量弹窗审计确认均为标准 popup(pos) 无僵尸模式。
+
 ## 2026-09-02（第八批：桌面图标恢复 + 僵尸菜单根治 + 焦点跟随鼠标点击置顶）
 
 - **桌面图标消失（画布回归）修复**：kwm 维护堆叠时把桌面图标窗（desktopIcon）压到最底，kbgndwm 画布（非管理窗）若压在其下即盖住全部图标（用户实测）。kbgndwm 轮询新增画布压底自愈：XQueryTree 取根窗子窗自底向上序列，最底非画布即 XLowerWindow 归位——图标恒在画布之上、壁纸之上，其余窗口之下。沙箱实测图标全数恢复。

@@ -716,13 +716,11 @@ void kPanel::kwmCommandReceived(QString com){
   if (com.length()== 17 && com.left(9) == "kpanel:go"){
     QPoint pos(com.mid( 9, 4).toInt(), com.mid(13, 4).toInt());
     if (kmenu){
-      kmenu->popup(pos);
-      // dirty hack to work around a possible qt bug (Matthias, qt-1.33)
-      XGrabPointer( qt_xdisplay(), kmenu->winId(), TRUE,
-		    ButtonPressMask | ButtonReleaseMask |
-		    PointerMotionMask | EnterWindowMask | LeaveWindowMask,
-		    GrabModeAsync, GrabModeAsync,
-		    None, None, CurrentTime );
+      /* [KDE1 Revival 2026] 原 Qt1 hack（popup + 手动 XGrabPointer，
+       * 注释自述绕过 qt-1.33 bug）在 TQt3 下菜单无法关闭：popup() 的
+       * 抓取/关闭机制被外部 grab 干扰。改用 exec(QPoint) 正规模态
+       * 弹窗（同 show_popup 的修复），外部点击/Escape 正常关闭。 */
+      kmenu->exec( pos );
     }
 
   }

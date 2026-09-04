@@ -71,6 +71,22 @@ KBGndManager::KBGndManager( KWMModuleApplication * )
     wa.event_mask = ExposureMask | StructureNotifyMask;
     XChangeWindowAttributes( qt_xdisplay(), canvas->winId(),
 			     CWOverrideRedirect | CWEventMask, &wa );
+    /* [2026-09-04, KDE3 kwin DesktopLayer 移植] 画布注册为 kwm 的
+     * "桌面层"：kwm 在一切堆叠操作后把它压到绝对最底（桌面图标窗
+     * 恒在其上）。此前 kbgndwm 用 1s 轮询 XLowerWindow 与 kwm 的
+     * 图标压底互搏，真机持续操作下图标时隐时现——堆叠归属 kwm
+     * 统一裁决后互搏终结。 */
+    XEvent reg;
+    memset( &reg, 0, sizeof(reg) );
+    reg.xclient.type = ClientMessage;
+    reg.xclient.window = qt_xrootwin();
+    reg.xclient.message_type = XInternAtom( qt_xdisplay(),
+					    "KWM_KEEP_AT_BOTTOM", False );
+    reg.xclient.format = 32;
+    reg.xclient.data.l[0] = (long) canvas->winId();
+    XSendEvent( qt_xdisplay(), qt_xrootwin(), False,
+		SubstructureRedirectMask | SubstructureNotifyMask, &reg );
+    XFlush( qt_xdisplay() );
   }
   for ( int i = 0; i < MAX_DESKTOPS; i++ )
     desktops[i].setOwnerCanvas( canvas );
@@ -259,22 +275,8 @@ void KBGndManager::timerEvent( QTimerEvent * )
   if ( !XGetGeometry( qt_xdisplay(), qt_xrootwin(), &root_ret,
 		      &x_ret, &y_ret, &rw, &rh, &border, &depth ) )
     return;
-  /* [KDE1 Revival 2026] 画布压底自愈：kwm 维护堆叠时会把桌面图标窗
-   * （desktopIcon）压到最底——画布若在图标之下，图标即被盖住不可见
-   * （用户实测桌面图标消失）。每 tick 查根窗子窗序列（XQueryTree 自底
-   * 向上），最底者非画布则 XLowerWindow 归位，图标恒在画布之上。 */
-  if ( canvas && canvas->isVisible() ) {
-    Window rret, pret, *kids = 0;
-    unsigned int nkids = 0;
-    if ( XQueryTree( qt_xdisplay(), qt_xrootwin(), &rret, &pret,
-		     &kids, &nkids ) && nkids > 0 && kids ) {
-      if ( kids[0] != canvas->winId() )
-	XLowerWindow( qt_xdisplay(), canvas->winId() );
-    }
-    if ( kids )
-      XFree( kids );
-  }
-
+  /* [2026-09-04] 画布压底已移交 kwm 桌面层协议（KWM_KEEP_AT_BOTTOM，
+   * 见构造器注释），此处只做分辨率热变更监测 */
   if ( (int) rw == last_root_w && (int) rh == last_root_h )
     return;
 

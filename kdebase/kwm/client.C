@@ -2464,16 +2464,19 @@ void Client::adjustSize(){
 
 
 // put a passive grab above the window for some button/modifier combinations.
+/* [KDE1 Revival 2026, KDE3/kwin 对齐] 原版仅对"未激活"窗口抓
+ * AnyButton/AnyModifier（点击先冻结给 kwm：执行 CommandWindow* 绑定后
+ * ReplayPointer 回放），激活窗只留 Alt 组合——纯点击直达应用。焦点
+ * 跟随鼠标（用户 kwmrc 配置）下窗口悬停即激活，被遮挡的已激活窗口
+ * 点击内容 kwm 永远收不到，无法经点击提升（用户实测）。kwin 无论
+ * 激活与否都经 passive grab 拦截首击：改为恒抓 AnyButton/AnyModifier；
+ * 已激活窗口的纯点击由 buttonPressEventFilter 的提升分支处理后回放。
+ * grabButton() 的 Lock/NumLock 组合变体由 AnyModifier 天然覆盖。 */
 void Client::doButtonGrab(){
-  if (isActive()){
-    XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, window);
-    grabButton(AnyButton, window, Mod1Mask);
-  }
-  else {
-    XGrabButton(qt_xdisplay(), AnyButton, AnyModifier, window, True,
-		ButtonPressMask, GrabModeSync, GrabModeAsync,
-		None, normal_cursor );
-  }
+  XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, window);
+  XGrabButton(qt_xdisplay(), AnyButton, AnyModifier, window, True,
+	      ButtonPressMask, GrabModeSync, GrabModeAsync,
+	      None, normal_cursor );
   if (!options.Button3Grab)
     XUngrabButton(qt_xdisplay(), Button3, AnyModifier, window);
 }
