@@ -1,0 +1,110 @@
+# KDE1 Revival Project 补丁 006
+# 主题：popup 关闭后强制重绘被遮桌面区域（真机菜单残影根治）
+#
+# ┌─ What : TQWidget::hideWindow() 对 WType_Popup 顶层窗（QPopupMenu、
+# │        下拉框列表等）执行 XWithdrawWindow 之后，向根窗全部可见
+# │        InputOutput 子窗与根窗自身在 popup 矩形范围内发送
+# │        XClearArea(exposures=True)，强制被遮客户重绘。
+# │  Why  : 弹窗关闭后被遮区域的恢复在 X11 有两条路径：服务器
+# │        save-under/backing-store 位图恢复（不发 Expose），或
+# │        Expose 事件驱动客户重绘。本项目补丁 004 已去除 Qt 弹窗的
+# │        save-under 请求，但真机（Xorg 1.21 + vmware 驱动，
+# │        backing-store WHEN MAPPED）实测 K 菜单关闭后其像素仍烙在
+# │        桌面壁纸与图标之上（僵尸菜单残影，2026-09-04 真机截图），
+# │        而 Xvfb 沙箱（backing-store NO）从不复现——说明真机上
+# │        恢复走了服务器位图路径且该路径在 vmware 驱动下不可靠。
+# │        X.Org 官方立场（A. Jackson, 2009）：backing-store 与
+# │        save-under 从来不是保证，应用必须正确响应 Expose；同理
+# │        应用也不能假定服务器一定发 Expose。与其继续赌服务器行为，
+# │        不如在 popup 关闭时由客户端主动"补发"暴露损伤：X 协议
+# │        规定 ClearArea 的 exposures=True 对被清区域必发 Expose，
+# │        与任何服务器/驱动行为完全解耦。
+# │  Who  : 所有 TQt3 程序的 WType_Popup 顶层窗（本项目：kpanel 的
+# │        K 菜单/子菜单、krootwm 桌面菜单、kfm 图标菜单、kbgndwm
+# │        壁纸菜单等全部 Qt 弹层）
+# │  When : 每次带 WType_Popup 的顶层窗隐藏（hideWindow）时一次；
+# │        嵌套子菜单逐个各自处理自身矩形。
+# │  Where: tqt3/src/kernel/qwidget_x11.cpp TQWidget::hideWindow()
+# │  How  : 伪代码：
+# │          若本窗带 WType_Popup：先抓取 popup 全局矩形（须在
+# │          crect 被去 frame 偏移调整之前）。
+# │          XWithdrawWindow（原逻辑）后，若 popup 且矩形有效：
+# │            XSync 确保 unmap 已在服务器生效（否则补发的 expose
+# │            揭示的区域仍被本弹窗覆盖，客户重绘立即再被遮挡）；
+# │            XQueryTree 取根窗全部子窗，逐窗取属性，跳过
+# │            InputOnly 与 IsUnmapped；子窗坐标相对根窗，与 popup
+# │            矩形求交集，交集非空则 XClearArea(交集, True)；
+# │            根窗自身同样清 popup 矩形（画布未覆盖裸区由服务器
+# │            按根窗背景即时重填）；XFlush 提交。
+# │          成本：XQueryTree 一次 + 每子窗一次 GetAttributes 往返
+# │          （桌面顶层窗数十个，合计毫秒级，仅菜单关闭时发生）。
+#
+# 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
+#       已有构建树可 (cd tqt3-build && patch -p1 --forward < 本文件) 增量重编。
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
+
+--- a/src/kernel/qwidget_x11.cpp
++++ b/src/kernel/qwidget_x11.cpp
+@@ -2029,9 +2029,62 @@
+     deactivateWidgetCleanup();
+     if ( isTopLevel() ) {
+ 	tqt_deferred_map_take( this );
++
++	/* [KDE1 Revival 2026, patch 006] popup 关闭后强制重绘被遮区域。
++	 * 矩形必须在下方 crect.moveTopLeft 去帧偏移之前抓取（popup 无
++	 * 窗口装饰，二者数值一致，仅为顺序稳健）。 */
++	bool popup_force_expose = testWFlags( WType_Popup );
++	int fx = crect.x(), fy = crect.y();
++	int fw = crect.width(), fh = crect.height();
++
+ 	if ( winId() ) // in nsplugin, may be 0
+ 	    XWithdrawWindow( x11Display(), winId(), x11Screen() );
+ 
++	if ( popup_force_expose && winId() && fw > 0 && fh > 0 ) {
++	    /* 伪代码：
++	     *   XSync —— 等 unmap 在服务器真正生效，否则下面补发的
++	     *            expose 揭示的区域仍被本弹窗盖着，客户重绘又
++	     *            被立即遮挡，白做；
++	     *   遍历根窗子窗（kbgndwm 壁纸画布、kfm 桌面图标窗、kwm
++	     *   框架窗、面板等一切可能被弹窗遮过的顶层窗）：
++	     *     InputOnly 无像素、IsUnmapped 不可见 → 跳过；
++	     *     子窗属性坐标相对根窗，与 popup 矩形求交；
++	     *     交集非空 → 对该窗按交集 XClearArea(exposures=True)。
++	     *   根窗自身同样清 popup 矩形：画布未全屏覆盖的裸区由
++	     *   服务器按根窗背景即时重填。
++	     * 协议依据：ClearArea exposures=True 必发 Expose，与
++	     * backing-store / save-under 的服务器实现差异完全无关
++	     * （真机 vmware 驱动菜单残影的根治，5W1H 详本补丁头）。 */
++	    Display *dpy = x11Display();
++	    Window root = XRootWindow( dpy, x11Screen() );
++	    XSync( dpy, False );
++	    Window rret, pret, *kids = 0;
++	    unsigned int nkids = 0;
++	    if ( XQueryTree( dpy, root, &rret, &pret, &kids, &nkids ) && kids ) {
++		unsigned int i;
++		for ( i = 0; i < nkids; i++ ) {
++		    XWindowAttributes wa;
++		    if ( !XGetWindowAttributes( dpy, kids[i], &wa ) )
++			continue;
++		    if ( wa.c_class != InputOutput
++			 || wa.map_state == IsUnmapped )
++			continue;
++		    int ix = wa.x > fx ? wa.x : fx;
++		    int iy = wa.y > fy ? wa.y : fy;
++		    int ix2 = wa.x + wa.width + 2 * wa.border_width;
++		    int iy2 = wa.y + wa.height + 2 * wa.border_width;
++		    ix2 = ix2 < fx + fw ? ix2 : fx + fw;
++		    iy2 = iy2 < fy + fh ? iy2 : fy + fh;
++		    if ( ix2 > ix && iy2 > iy )
++			XClearArea( dpy, kids[i], ix - wa.x, iy - wa.y,
++				    ix2 - ix, iy2 - iy, True );
++		}
++		XFree( (void *) kids );
++	    }
++	    XClearArea( dpy, root, fx, fy, fw, fh, True );
++	    XFlush( dpy );
++	}
++
+ 	TQTLWExtra *top = topData();
+ 	crect.moveTopLeft( TQPoint(crect.x() - top->fleft, crect.y() - top->ftop ) );
+ 

@@ -35,8 +35,13 @@ void debugC( const char *msg , ...);
 #define HTML_DEFAULT_VLNK_COLOR magenta
 
 // root window grid spacing defaults -- Bernd
-#define DEFAULT_GRID_WIDTH 70
-#define DEFAULT_GRID_HEIGHT 70
+// [KDE1 Revival 2026] 70 -> 88：图标窗实际高度 = 48px 图 + 5 + 字体
+// ascent+descent + 4（KRootIcon::init），1999 年西文位图字体约 71px 恰好
+// 塞进 70 网格；TQt3/Xft 现代中文字体（Noto CJK）ascent+descent 明显更大，
+// 实测图标窗约 74px，70 网格下相邻图标互相压叠（真机截图 2026-09-04）。
+// 88 = 74 + 余量，兼顾"布置图标"列优先装箱的行容量。
+#define DEFAULT_GRID_WIDTH 88
+#define DEFAULT_GRID_HEIGHT 88
 #define DEFAULT_GRID_MAX 150
 #define DEFAULT_GRID_MIN 50
 

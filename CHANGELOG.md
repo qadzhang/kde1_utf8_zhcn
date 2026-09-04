@@ -2,6 +2,14 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-04（第十一批：真机（本机 :0）菜单残影根治 + 图标网格适配中文）
+
+- **环境澄清**：用户确认测试环境即本机真实显示器（退出 XFCE 后经 lightdm 登录 KDE1，Xorg vmware 驱动 1920x976，backing-store WHEN MAPPED）——Xvfb（backing-store NO）与真机的服务器行为差异确为"沙箱不复现、真机必现"类问题的分野。
+- **僵尸菜单残影（tqt3-patches/006-popup-hide-force-expose.patch）**：真机 K 菜单（经 krootwm 的 kpanel:go+x+y 在点击处弹出）关闭后，菜单像素烙在桌面壁纸与图标上。补丁 004 已去除 Qt 弹窗 save-under 请求，但真机恢复仍走服务器位图路径且 vmware 驱动下不可靠。补丁 006 在 TQWidget::hideWindow() 对 WType_Popup 窗 XWithdrawWindow 之后 XSync 等卸载生效，向根窗全部可见 InputOutput 子窗与根窗自身在弹窗矩形内 XClearArea(exposures=True)——协议保证必发 Expose，与服务器行为完全解耦（004 去依赖、006 主动兜底）。沙箱像素级验证：K 菜单开→关后全屏与初始态零差异。
+- **桌面图标纵向压叠（config-kfm.h 网格默认值）**：KRootIcon 窗高 = 48px 图 + 5 + 字体 ascent+descent + 4；TQt3/Xft 现代中文字体下实测约 74px，超过 1999 年西文位图字体时代的 70px 默认网格，相邻图标互相压叠。DEFAULT_GRID_WIDTH/HEIGHT 70→88。
+- **壁纸配置**：真机测试期间控制中心操作把 desktop0rc 的 UseWallpaper 关为 false（纯色背景），恢复为 absolute_zero.jpg 平铺。
+- 附：坏区域三道防线回归通过（80x60 坏区域下刷新布局不动）。
+
 ## 2026-09-04（第十批：刷新桌面黑屏/图标挤作一列/拖拽残影根治）
 
 - **定位**：用户真机症状（刷新桌面黑屏、图标挤在一起、拖动一圈圈、菜单点击不消失）在 Xvfb 沙箱全部无法复现；比对发现用户屏幕分辨率在 VirtualBox 自适应下持续变化（截图 1920x948 vs 宿主 1920x976），锁定"分辨率热变更"相关路径。逐条实证后确认两处根因：
