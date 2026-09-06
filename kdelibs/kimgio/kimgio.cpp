@@ -44,8 +44,12 @@ void kimgioRegister(void)
 		"%%BoundingBox", "T", kimgio_epsf_read, kimgio_epsf_write );
 
 #ifdef HAVE_LIBPNG
-	QImageIO::defineIOHandler( "PNG", "^.PNG", 0,
-		kimgio_png_read, kimgio_png_write );
+	/* [KDE1 Revival 2026] 不再注册 PNG 处理器：TQt3 内建 PNG（系统
+	 * libpng）本就存在且同时支持文件与内存数据两种来源；kimgio 的
+	 * 1998 年文件版处理器一经 defineIOHandler 即覆盖内建实现——
+	 * 文件加载侥幸可用，QImage/QPixmap::loadFromData 被劫持到
+	 * fopen(io->fileName())，数据型调用拿空/垃圾文件名必失败（真机
+	 * 钉钉 logo.ico 内嵌 PNG 解码 0x0、图标退化小窗的根因）。 */
 #endif
 
 #ifdef HAVE_LIBTIFF

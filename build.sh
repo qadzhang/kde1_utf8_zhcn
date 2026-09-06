@@ -154,6 +154,25 @@ if [ ! -e installed ]; then
 	cp bin/tqmoc bin/tqmake bin/tqtfindtr bin/tqtrename140 "$tqt3dir/bin/" 2>/dev/null \
 	  || { echo "错误：拷贝 TQt3 bin/ 工具失败（tqmoc/tqmake 应已编译）" >&2; exit 1; }
 	cp -P lib/libtqt-mt.so* lib/*.prl "$tqt3dir/lib/" 2>/dev/null
+	# [KDE1 Revival 2026] 运行期插件路径烧入修正：Qt3 的 configure 以
+	# $TQTDIR（=构建树）生成 qt_plgpath，运行期库会去构建树加载插件，
+	# 与系统 TDE 的插件目录叠加致图像/输入法解码器重复注册损坏
+	# （真机钉钉 logo.ico 内嵌 PNG 解码失败实锤）。改写为正式安装路径。
+	python3 - "$tqt3dir/lib" <<'K1PATCH'
+import sys, glob
+BAD = b"qt_plgpath=" + bytes("/home/user/debain_deb/kde1/tqt3-build/plugins", "utf-8")
+GOOD = b"qt_plgpath=" + bytes(sys.argv[1].rstrip("/").rsplit("/",1)[0] + "/plugins", "utf-8") if False else None
+# 目标路径以 staging 根换算：$tqt3dir = <staging>/usr/kde1/tqt3 → /usr/kde1/tqt3/plugins
+import os
+target = b"qt_plgpath=/usr/kde1/tqt3/plugins"
+for lib in glob.glob(sys.argv[1] + "/libtqt-mt.so.*.*.*"):
+    if lib.endswith(".bak"): continue
+    data = open(lib, "rb").read()
+    if target in data: continue
+    if BAD in data:
+        open(lib, "wb").write(data.replace(BAD, target + b"\x00" * (len(BAD) - len(target))))
+        print("已改写 qt_plgpath:", lib)
+K1PATCH
 	# What/Why：上游 r14.1.6 删除了 src/attic/ 但 include/ 残留两个悬垂符号链接
 	#（qttableview.h/qtmultilineedit.h，上游遗留 bug），cp -rL 解引用时会报错——
 	# 拷贝前删除悬垂链接（其目标 attic 已由 port/src 脚手架另行提供）

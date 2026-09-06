@@ -403,25 +403,34 @@ void KRootWidget::moveIcons( QStrList &_urls, QPoint &p )
     int gx = area.width() / gridwidth;
     int gy = area.height() / gridheight;
 
-    int dx = (p.x() - dndStartPos.x());
-    int dy = (p.y() - dndStartPos.y());
+    /* [KDE1 Revival 2026] 落点语义重写：图标停在鼠标松开位置。
+     * 1999 年原逻辑按"鼠标位移量换算网格增量 + 半格放大取整"平移
+     * 图标（保形移动），抓在图标中部时落点恒偏半个图标、四舍五入
+     * 方向不一——用户实测"鼠标松开后图标没有停在松开位置"。
+     * 改为：以松开点直接换算目标网格（首发图标），其余被拖图标
+     * 保持与首发图标的原有相对网格偏移（保形语义保留）。 */
+    int base_x = ( p.x() - area.x() ) / gridwidth;
+    int base_y = ( p.y() - area.y() ) / gridheight;
+    if ( base_x < 0 ) base_x = 0;
+    if ( base_y < 0 ) base_y = 0;
+    if ( base_x >= gx ) base_x = gx - 1;
+    if ( base_y >= gy ) base_y = gy - 1;
 
-    // This bit of direction magnification makes the whole
-    // procedure work more desirable. (Marcin Dalecki)
-    // Without this change the previous calculations made the
-    // icon movement *shamefully* broken! That little math......
-    if (dx < 0)
-        dx -= gridwidth / 2;
-    else
-        dx += gridwidth / 2;
-
-    if (dy < 0)
-        dy -= gridheight / 2;
-    else
-        dy += gridheight / 2;
-
-    dx /= gridwidth;
-    dy /= gridheight;
+    int anchor_x = -1, anchor_y = -1;
+    {
+	KRootIcon *a;
+	for ( a = icon_list.first(); a != 0L; a = icon_list.next() ) {
+	    if ( _urls.findRef( (const char *)0 ) ) {}
+	}
+	/* 取第一个被拖图标的原网格作锚（保形基准） */
+	char *u0 = _urls.first();
+	for ( a = icon_list.first(); a != 0L; a = icon_list.next() ) {
+	    if ( strcmp( a->getURL(), u0 ) == 0 ) {
+		anchor_x = a->gridX(); anchor_y = a->gridY();
+		break;
+	    }
+	}
+    }
 
 
       /*
@@ -466,10 +475,10 @@ void KRootWidget::moveIcons( QStrList &_urls, QPoint &p )
   		{
   		    // do not let them drop off the screen
 
-             	    int ix = icon->gridX() + dx + deltax;
+             	    int ix = base_x + ( icon->gridX() - anchor_x ) + deltax;
              	    if ((ix < 0) || (ix >= gx)) score += 1000;
 	
-           	    int iy = icon->gridY() + dy + deltay;
+           	    int iy = base_y + ( icon->gridY() - anchor_y ) + deltay;
            	    if ((iy < 0) || (iy >= gy)) score += 1000;
 
                     // do not allow them to be put upon other icons
@@ -488,8 +497,8 @@ void KRootWidget::moveIcons( QStrList &_urls, QPoint &p )
     // if there is no free space, better don't even try to move ;)
     if (minscore >= 1000)
     {
-	mdx = -dx;
-	mdy = -dy;
+	mdx = 0;
+	mdy = 0;
     }
 
     // now really move them and make them "visible" again for space checking
@@ -498,13 +507,19 @@ void KRootWidget::moveIcons( QStrList &_urls, QPoint &p )
 	KRootIcon* icon = findIcon( s );
         if (icon)
 	{
-            int ix = icon->gridX() + dx + mdx;
-            int iy = icon->gridY() + dy + mdy;
+            int ix = base_x + ( icon->gridX() - anchor_x ) + mdx;
+            int iy = base_y + ( icon->gridY() - anchor_y ) + mdy;
 
 	    icon->setGridX( ix );
 	    icon->setGridY( iy );
-	    icon->move( area.x() + gridwidth * ix + ( gridwidth - icon->QWidget::width() ) / 2,
-			area.y() + gridheight * iy + ( gridheight - icon->QWidget::height() ) );
+	    {   /* 宽标签越界钳制，同 update() 处注释 */
+		int k1cx = area.x() + gridwidth * ix
+		    + ( gridwidth - icon->QWidget::width() ) / 2;
+		if ( k1cx < area.x() )
+		    k1cx = area.x();
+		icon->move( k1cx,
+			    area.y() + gridheight * iy
+			    + ( gridheight - icon->QWidget::height() ) ); }
 	    icon->endmove();
 	}
     }
@@ -745,10 +760,14 @@ void KRootWidget::rearrangeIcons()
 	
 	icon->setGridX( x );
 	icon->setGridY( y );
-	icon->move( area.x() + gridwidth * x +
-		    ( gridwidth - icon->QWidget::width() ) / 2,
-		    area.y() + gridheight * y +
-		    ( gridheight - icon->QWidget::height() ) );
+	{   /* 宽标签越界钳制，同 update() 处注释 */
+	    int k1cx = area.x() + gridwidth * x +
+		( gridwidth - icon->QWidget::width() ) / 2;
+	    if ( k1cx < area.x() )
+		k1cx = area.x();
+	    icon->move( k1cx,
+			area.y() + gridheight * y +
+			( gridheight - icon->QWidget::height() ) ); }
     }
 
     saveLayout();
@@ -835,8 +854,16 @@ void KRootWidget::update()
 		
 		    icon->setGridX( x );
 		    icon->setGridY( y );
-		    icon->move( area.x() + gridwidth * x + ( gridwidth - icon->QWidget::width() ) / 2,
-				area.y() + gridheight * y + ( gridheight - icon->QWidget::height() ) );
+		    {   /* [KDE1 Revival 2026] 宽标签越界钳制：标签宽于网格时居中偏移为负，
+	    * 图标会被推出区域左缘（实测 215px 宽钉钉标签算出 x=-63 半个身子
+	    * 悬在屏幕外）——偏移为负时贴齐区域左缘 */
+	    int k1cx = area.x() + gridwidth * x
+		+ ( gridwidth - icon->QWidget::width() ) / 2;
+	    if ( k1cx < area.x() )
+		k1cx = area.x();
+	    icon->move( k1cx,
+			area.y() + gridheight * y
+			+ ( gridheight - icon->QWidget::height() ) ); }
 		    // This information is no longer needed
 		    layoutList.remove( lay );
 		}
@@ -901,8 +928,16 @@ void KRootWidget::update()
 		{
 		    icon->setGridX( x );
 		    icon->setGridY( y );
-		    icon->move( area.x() + gridwidth * x + ( gridwidth - icon->QWidget::width() ) / 2,
-				area.y() + gridheight * y + ( gridheight - icon->QWidget::height() ) );
+		    {   /* [KDE1 Revival 2026] 宽标签越界钳制：标签宽于网格时居中偏移为负，
+	    * 图标会被推出区域左缘（实测 215px 宽钉钉标签算出 x=-63 半个身子
+	    * 悬在屏幕外）——偏移为负时贴齐区域左缘 */
+	    int k1cx = area.x() + gridwidth * x
+		+ ( gridwidth - icon->QWidget::width() ) / 2;
+	    if ( k1cx < area.x() )
+		k1cx = area.x();
+	    icon->move( k1cx,
+			area.y() + gridheight * y
+			+ ( gridheight - icon->QWidget::height() ) ); }
 		}
 	    }
 	}
@@ -968,8 +1003,14 @@ void KRootWidget::update()
 	    QPoint p = findFreePlace();
 	    icon->setGridX( p.x() );
 	    icon->setGridY( p.y() );
-	    icon->move( area.x() + gridwidth * p.x() + ( gridwidth - icon->QWidget::width() ) / 2,
-			area.y() + gridheight * p.y() + ( gridheight - icon->QWidget::height() ) );
+	    {   /* 宽标签越界钳制，同 update() 处注释 */
+		int k1cx = area.x() + gridwidth * p.x()
+		    + ( gridwidth - icon->QWidget::width() ) / 2;
+		if ( k1cx < area.x() )
+		    k1cx = area.x();
+		icon->move( k1cx,
+			    area.y() + gridheight * p.y()
+			    + ( gridheight - icon->QWidget::height() ) ); }
 	}
     }
 
@@ -1505,6 +1546,8 @@ void KRootIcon::initFilename()
     file = url.mid( url.findRev( "/" ) + 1, url.length() );
     if ( file.find( ".kdelnk" ) == ((int)file.length()) - 7 )
 	file = file.left( file.length() - 7 );
+    else if ( file.find( ".desktop" ) == ((int)file.length()) - 8 )
+	file = file.left( file.length() - 8 );
     KURL::decodeURL( file );
     // This changes "%2f" to "/"
     // Just for a nicer display
@@ -1528,7 +1571,11 @@ void KRootIcon::initFilename()
     // │  When : 每个桌面图标构造时（initFilename）
     // │  How  : 只读 KSimpleConfig 打开 .kdelnk → readEntry("Name", 文件名)
     // └──────────────────────────────────────────────────────────────────┘
-    if ( n.right( 7 ) == ".kdelnk" )
+    /* [KDE1 Revival 2026] .kdelnk 与现代 .desktop 双格式：后缀两种都认，
+     * 组先按 1999 的 [KDE Desktop Entry] 读，键空则切 [Desktop Entry]
+     *（钉钉 com.alibabainc.dingtalk.desktop 等现代条目由此显示
+     * Name=钉钉 而非原始文件名；与 kbind.cpp openKConfig 同配方） */
+    if ( n.right( 7 ) == ".kdelnk" || n.right( 8 ) == ".desktop" )
     {
       QFile f( n );
       if ( f.open( IO_ReadOnly ) )
@@ -1536,6 +1583,8 @@ void KRootIcon::initFilename()
         f.close();
         KSimpleConfig sc( n, true );	/* 只读，避免 KConfig 写回副作用 */
         sc.setGroup( "KDE Desktop Entry" );
+        if ( sc.readEntry( "Name" ).isNull() )
+	    sc.setGroup( "Desktop Entry" );
         file = sc.readEntry( "Name", file );
         return;
       }
@@ -1616,8 +1665,17 @@ void KRootIcon::init()
 
     p2.setFont( myfont );
 
-    if ( root->iconStyle() == 1 && !bSelected )
-	p2.drawText( textXOffset, textYOffset, conversion );
+    if ( root->iconStyle() == 1 && !bSelected ) {
+	/* [KDE1 Revival 2026] 透明标签的勾边承载：文字以 8 向 1px 偏移
+	 * 重复敲入掩码——掩码即描边外扩后的字形并集，paintEvent 里的
+	 * 深色描边笔画才有落点（XShape 异形窗形状外的一切绘制会被裁掉）。
+	 * 1999 原版只敲字形本体，描边无从谈起；现代抗锯齿字体下纯字形
+	 * 透明标签在壁纸上对比度严重不足（用户实测报障）。 */
+	for ( int k1dx = -1; k1dx <= 1; k1dx++ )
+	    for ( int k1dy = -1; k1dy <= 1; k1dy++ )
+		p2.drawText( textXOffset + k1dx, textYOffset + k1dy,
+			     conversion );
+    }
     else
       p2.fillRect( textXOffset-1, textYOffset-ascent-1, width+2, ascent+descent+2, color1 );
 
@@ -1692,8 +1750,19 @@ void KRootIcon::resizeEvent( QResizeEvent * )
     // [KDE1 Revival 2026] 空掩码防护：构造早期（init() 之前）若先收到
     // resize，mask 尚为 0x0——以空位图 ShapeSet 会把形状清成全透
     // （图标整体消失）。仅在掩码有效时设置形状。
-    if ( !mask.isNull() )
+    if ( !mask.isNull() ) {
 	XShapeCombineMask( x11Display(), winId(), ShapeBounding, 0, 0, mask.handle(), ShapeSet );
+	/* [KDE1 Revival 2026] 命中区与视觉形状分离：XShape 的 Bounding
+	 * 形状=图标位图∪文字字形——字形间隙与图标/文字间的空隙都不在
+	 * 形状内，点击直接穿到根窗（用户实测"鼠标不太容易点中图标"）。
+	 * ShapeInput 独立于 ShapeBounding：设为全矩形，视觉仍是异形
+	 * 透明窗，命中区则是整个图标窗（现代桌面标准做法）。 */
+	XRectangle k1hit;
+	k1hit.x = 0; k1hit.y = 0;
+	k1hit.width = width; k1hit.height = height;
+	XShapeCombineRectangles( x11Display(), winId(), ShapeInput,
+				 0, 0, &k1hit, 1, ShapeSet, Unsorted );
+    }
 }
 
 void KRootIcon::paintEvent( QPaintEvent * )
@@ -1727,10 +1796,23 @@ void KRootIcon::paintEvent( QPaintEvent * )
     p.fillRect( textXOffset-1, textYOffset-ascent-1, width+2,
 	ascent+descent+2, fillColor );
 
-    if ( bSelected )
+    if ( bSelected ) {
 	p.setPen( kapp->selectTextColor );
-    else
+    } else {
+	/* [KDE1 Revival 2026] 透明标签勾边：先以 8 向 1px 深色描边铺底，
+	 * 再画主体色文字——经典 KDE1 桌面图标标签的白字黑边效果；
+	 * 掩码已在 init() 同步外扩，描边笔画不会被形状裁掉 */
+	if ( root->iconStyle() == 1 ) {
+	    QColor edge( 0, 0, 0 );
+	    p.setPen( edge );
+	    for ( int k1dx = -1; k1dx <= 1; k1dx++ )
+		for ( int k1dy = -1; k1dy <= 1; k1dy++ )
+		    if ( k1dx || k1dy )
+			p.drawText( textXOffset + k1dx,
+				    textYOffset + k1dy, converted );
+	}
 	p.setPen( root->labelForeground() );
+    }
 
     QFont myfont( p.font() );
     if ( bIsLink )

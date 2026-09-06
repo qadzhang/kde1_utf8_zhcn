@@ -608,6 +608,9 @@ public:
 
   virtual ~KFolderType() {};
 
+    /* [KDE1 Revival 2026] 同 KDELnkMimeType：返回值终身持有者 */
+    QString k1_pixfile_hold;
+
     /**
      * Get the pixmap files full name.
      * WARNING: This function is NOT reentrant. Copy the returned
@@ -658,6 +661,13 @@ public:
 	KMimeType( _mime_type, _pixmap ) { }
 
   virtual ~KDELnkMimeType() {};
+
+    /* [KDE1 Revival 2026] getPixmapFile 返回值的终身持有者：原实现返回
+     * 栈上局部 QString 的 data()——悬垂指针（1999 年遗留 bug）：短路径
+     * 靠堆内存侥幸可用，长路径（现代应用绝对路径 Icon，真机钉钉
+     * /opt/apps/.../logo.ico）返回即被覆写成垃圾串，QPixmap 拿垃圾路径
+     * 加载失败 → 桌面图标退化成 34x27 小窗、难以点中。 */
+    QString k1_pixfile_hold;
 
     virtual bool run( const char *_url );
     

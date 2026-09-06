@@ -3190,7 +3190,17 @@ void Manager::getMwmHints(Client  *c){
 	  // are only interested in suppressing decorations. This is
 	  // important for StarOffice-3.1�s floating toolbars which
 	  // would be shown within a strange floatwinshell otherwise.
-	  c->decoration = mwm_hints->decorations?KWM::normalDecoration:0;
+	  /* [KDE1 Revival 2026] CSD 时代修正：decorations==0 仅对瞬态窗
+	   *（WM_TRANSIENT_FOR，工具条/对话框类）继续尊重；普通顶级窗
+	   * 一律标准装饰。1999 年不存在"顶级窗自绘标题"（CSD）的场景，
+	   * 该提示只服务于浮动工具小窗；Chrome/Chromium/Electron 等
+	   * CSD 应用对主窗请求 decorations=0，若照办则最大/最小/关闭
+	   * 按钮尽失（用户实测，XFCE 对照组有标准标题栏）。manage() 中
+	   * getWindowTrans 先于本函数执行，c->trans 就绪。 */
+	  if (mwm_hints->decorations || c->trans == None)
+	    c->decoration = KWM::normalDecoration;
+	  else
+	    c->decoration = 0;
 	  KWM::setDecoration(c->window, c->getDecoration());
 	}
       XFree((char *)mwm_hints);

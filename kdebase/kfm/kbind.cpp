@@ -30,6 +30,14 @@
 #include <kstring.h>
 
 #include "kbind.h"
+#include <ntqbitmap.h> /* [KDE1 Revival 2026] ICO BMP 掩码 */
+
+/* [KDE1 Revival 2026] kfm_pixmap_load/kfm_load_ico 前置声明
+ *（定义在本文件 KMimeBind::getPixmap 之前；line 124 装载点先于定义） */
+static bool kfm_load_ico( QPixmap *pm, const char *path );
+static bool kfm_pixmap_load( QPixmap *pm, const char *path );
+static bool kfm_ico_decode_bmp( QPixmap *pm, const uchar *data,
+				unsigned long size );
 #include "kfmpaths.h"
 #include "kfmprops.h"
 #include "kfmgui.h"
@@ -121,7 +129,7 @@ QPixmap* KMimeType::getPixmap( const char *, bool _mini )
     if ( pixmap == 0L )
     {
 	pixmap = new QPixmap;
-	pixmap->load( pixFile );
+	kfm_pixmap_load( pixmap, pixFile );
 	pixmapCache->insert( pixFile, pixmap );
     }
     
@@ -576,14 +584,28 @@ KMimeType* KMimeType::findType( const char *_url )
 		FILE *f = fopen( path, "rb" );
 		if ( f == 0 )
 		    return execType;
-		char buffer[ 10 ];
-		int n = fread( buffer, 1, 2, f );
+		char buffer[ 24 ];
+		int n = fread( buffer, 1, 23, f );
 		fclose( f );
 		if ( n < 0 )
 		    return execType;
 		buffer[ n ] = 0;
+		/* [KDE1 Revival 2026] 带执行位的桌面条目文件放行到内容 magic：
+		 * 现代 .desktop 常带 +x（用户自建启动器、deepin/玲珑应用安装即
+		 * 777），1999 年不存在这种形态——原逻辑直落 execType，双击后把
+		 * INI 文本当 shell 脚本逐行执行（真机钉钉报障实锤：sh 报
+		 * '%u: not found'）。检测到桌面条目文件头（三种历史形态）即返回
+		 * defaultType，让上层 getMagicMimeType 走内容 magic（share/magic
+		 * 的 [Desktop Entry]→application/x-kdelnk 规则）——由 types 注册
+		 * 表返回带完整图标/执行行为的 KDELnkMimeType 实例。曾直接返回
+		 * kdelnkType 指针，实测与 magic 路径实例不同源，图标退化成通用
+		 * 小图（34x27 小窗难以命中）。 */
+		if ( strncmp( buffer, "[Desktop Entry]", 15 ) == 0
+		     || strncmp( buffer, "[KDE Desktop Entry]", 19 ) == 0
+		     || strncmp( buffer, "# KDE Config File", 17 ) == 0 )
+		    return defaultType;
 		// Is it a batchfile
-		if ( strcmp( buffer, "#!" ) == 0 )
+		if ( strncmp( buffer, "#!", 2 ) == 0 )
 		    return batchType;
 		// It is a binary executable
 		return execType;
@@ -833,15 +855,15 @@ const char* KFolderType::getPixmapFile( const char *_url, bool _mini )
 	    empty = (readdir(dp) == 0L);
 	if ( empty ) // empty directory
         {
-           pixmapFile2 = getIconPath( "kfm_trash.xpm", _mini );
+           k1_pixfile_hold = getIconPath( "kfm_trash.xpm", _mini );
 	   closedir( dp );
-	   return pixmapFile2.data();
+	   return k1_pixfile_hold.data();
          }
          else
          {
-	   pixmapFile2 = getIconPath( "kfm_fulltrash.xpm", _mini );
+	   k1_pixfile_hold = getIconPath( "kfm_fulltrash.xpm", _mini );
 	   closedir( dp );
-	   return pixmapFile2.data();
+	   return k1_pixfile_hold.data();
          }
     }
     
@@ -876,9 +898,9 @@ const char* KFolderType::getPixmapFile( const char *_url, bool _mini )
     if ( icon.isEmpty() )
 	return KMimeType::getPixmapFile( _url, _mini );
 
-    pixmapFile2 = getIconPath( icon, _mini );
+    k1_pixfile_hold = getIconPath( icon, _mini );
 
-    return pixmapFile2.data();
+    return k1_pixfile_hold.data();
 }
 
 QPixmap* KFolderType::getPixmap( const char *_url, bool _mini )
@@ -888,7 +910,7 @@ QPixmap* KFolderType::getPixmap( const char *_url, bool _mini )
     if ( pixmap == 0L )
     {
 	pixmap = new QPixmap;
-	pixmap->load( _pixmapFile );
+	kfm_pixmap_load( pixmap, _pixmapFile );
 	pixmapCache->insert( _pixmapFile, pixmap );
     }
     
@@ -950,10 +972,10 @@ const char* KDELnkMimeType::getPixmapFile( const char *_url, bool _mini )
 	    {
 		QString mp = KIOServer::findDeviceMountPoint( dev.data() );
 		if ( mp.isNull() )
-		    pixmapFile2 = getIconPath( icon2, _mini );
+		    k1_pixfile_hold = getIconPath( icon2, _mini );
 		else
-		    pixmapFile2 = getIconPath( icon, _mini );
-		return pixmapFile2.data();
+		    k1_pixfile_hold = getIconPath( icon, _mini );
+		return k1_pixfile_hold.data();
 	    }
 	}
 	else
@@ -962,8 +984,8 @@ const char* KDELnkMimeType::getPixmapFile( const char *_url, bool _mini )
 	    delete config;
 	    if ( !icon.isEmpty() )
 	    {
-		pixmapFile2 = getIconPath( icon, _mini );
-		return pixmapFile2.data();
+		k1_pixfile_hold = getIconPath( icon, _mini );
+		return k1_pixfile_hold.data();
 	    }
 	}
     }
@@ -978,7 +1000,7 @@ QPixmap* KDELnkMimeType::getPixmap( const char *_url, bool _mini )
     if ( pixmap == 0L )
     {
 	pixmap = new QPixmap;
-	pixmap->load( _pixmapFile );
+	kfm_pixmap_load( pixmap, _pixmapFile );
 	pixmapCache->insert( _pixmapFile, pixmap );
     }
     
@@ -1032,6 +1054,172 @@ KMimeBind* KMimeBind::findByName( const char *_name )
   return 0L;
 }
 
+/* [KDE1 Revival 2026] Windows .ico 图标加载（钉钉等现代应用桌面图标）
+ * ┌─ What : path 为 .ico 时解析容器，取最大子图的内嵌 PNG 数据加载。
+ * │  Why  : TQt3 无 ico 格式插件，QPixmap::load 对 .ico 直接失败回落
+ * │        通用图标（用户实测钉钉 logo.ico 读不到）。现代 .ico 大尺寸
+ * │        子图普遍为 PNG 内嵌（file 实测钉钉 8 子图 256x256 RGBA PNG），
+ * │        取字节交 QPixmap::loadFromData("PNG") 即可；BMP 子图暂不
+ * │        支持（回落通用图标，行为同修复前）。
+ * │  Who  : kfm 全部 pixmap 装载点（桌面图标/绑定图标/菜单）
+ * │  When : 每次 pixmap->load 失败前尝试；仅 .ico 后缀触发
+ * │  Where: kdebase/kfm/kbind.cpp 文件局部
+ * │  How  : 伪代码：
+ * │          1. 6 字节头（保留字/类型=1/子图数）
+ * │          2. 遍历 16 字节目录项，取 w*h 最大的子图偏移与长度
+ * │          3. 读出数据，首字节 0x89 'P' 即 PNG → loadFromData
+ * │          4. 任一步失败返回 false，调用方回落原 load/通用图标
+ * └────────────────────────────────────────────────────────────── */
+static bool kfm_load_ico( QPixmap *pm, const char *path )
+{
+    QString p( path );
+    if ( p.right( 4 ).lower() != ".ico" )
+	return false;
+    FILE *f = fopen( path, "rb" );
+    if ( f == 0 )
+	return false;
+    uchar hdr[6];
+    if ( fread( hdr, 1, 6, f ) != 6 ) { fclose( f ); return false; }
+    int count = hdr[4] | ( hdr[5] << 8 );
+    if ( count <= 0 || count > 64 ) { fclose( f ); return false; }
+    /* 选图策略（5W1H 见函数头）：
+     * 桌面图标契约尺寸 ~48px。优先取 ≤64px 子图中最大者（多为
+     * 48/32/24）；若全部 >64px（如只有 256 大图的现代 ico），取最
+     * 小子图并 smoothScale 到 48——曾取最大子图，256px 大图直接
+     * 顶穿 KRootIcon 的 88px 网格数学（负坐标出屏，真机实测
+     * 264x283 窗口停在 +0-78）。 */
+    long fit_wh = 0; unsigned long fit_off = 0, fit_size = 0;
+    long small_wh = 0; unsigned long small_off = 0, small_size = 0;
+    for ( int i = 0; i < count; i++ ) {
+	uchar e[16];
+	if ( fread( e, 1, 16, f ) != 16 ) break;
+	int w = e[0] ? e[0] : 256;
+	int h = e[1] ? e[1] : 256;
+	unsigned long bytes = (unsigned long)e[8]
+	    | ((unsigned long)e[9] << 8)
+	    | ((unsigned long)e[10] << 16)
+	    | ((unsigned long)e[11] << 24);
+	unsigned long off = (unsigned long)e[12]
+	    | ((unsigned long)e[13] << 8)
+	    | ((unsigned long)e[14] << 16)
+	    | ((unsigned long)e[15] << 24);
+	if ( bytes == 0 || bytes >= (1UL<<28) )
+	    continue;
+	if ( w <= 64 && h <= 64 ) {
+	    if ( (long)w * h > fit_wh ) {
+		fit_wh = (long)w * h;
+		fit_off = off; fit_size = bytes;
+	    }
+	} else if ( small_wh == 0 || (long)w * h < small_wh ) {
+	    small_wh = (long)w * h;
+	    small_off = off; small_size = bytes;
+	}
+    }
+    /* 双通道：① ≤64px 子图（PNG 或 BMP 原生尺寸直用）；
+     * ② 仅有大图时取 PNG 大图 smoothScale 48（钉钉等现代 ico：
+     * 256 为 PNG、中小尺寸为 BMP——两通道互补）。 */
+    bool ok = false;
+    if ( fit_size > 8 ) {
+	uchar *data = new uchar[ fit_size ];
+	if ( fseek( f, (long)fit_off, SEEK_SET ) == 0
+	     && fread( data, 1, fit_size, f ) == fit_size ) {
+	    if ( data[0] == 0x89 && data[1] == 'P' )
+		ok = pm->loadFromData( data, fit_size, "PNG" );
+	    else
+		ok = kfm_ico_decode_bmp( pm, data, fit_size );
+	}
+	delete [] data;
+    }
+    if ( !ok && small_size > 8 ) {
+	uchar *data = new uchar[ small_size ];
+	if ( fseek( f, (long)small_off, SEEK_SET ) == 0
+	     && fread( data, 1, small_size, f ) == small_size
+	     && data[0] == 0x89 && data[1] == 'P' ) {
+	    ok = pm->loadFromData( data, small_size, "PNG" );
+	    if ( ok && pm->width() > 64 ) {
+		TQImage k1img = pm->convertToImage();
+		k1img = k1img.smoothScale( 48, 48 );
+		pm->convertFromImage( k1img );
+	    }
+	}
+	delete [] data;
+    }
+    fclose( f );
+    return ok;
+}
+
+/* ICO 内嵌 BMP 子图解码（BITMAPINFOHEADER + 调色板 + 自底向上像素行
+ * + AND 掩码；ICO 的 BMP 高度字段为 XOR+AND 双倍，取半）。支持
+ * 32bpp BGRA / 24bpp BGR / 8bpp 调色板三态（现代 ico 全覆盖）。
+ * 32bpp 透明像素以 1bpp 掩码近似（TQt3 32bpp 无独立 alpha 通道）。 */
+static bool kfm_ico_decode_bmp( QPixmap *pm, const uchar *data,
+				unsigned long size )
+{
+    if ( size < 40 )
+	return false;
+    unsigned w = data[4] | (data[5]<<8) | ((unsigned)data[6]<<16) | ((unsigned)data[7]<<24);
+    unsigned hf = data[8] | (data[9]<<8) | ((unsigned)data[10]<<16) | ((unsigned)data[11]<<24);
+    unsigned bpp = data[14] | (data[15]<<8);
+    unsigned h = hf / 2;
+    if ( w == 0 || h == 0 || w > 1024 || h > 1024 )
+	return false;
+    if ( bpp != 32 && bpp != 24 && bpp != 8 )
+	return false;
+    unsigned pal_entries = (bpp == 8) ? 256 : 0;
+    unsigned long pix_off = 40 + (unsigned long)pal_entries * 4;
+    unsigned rowbytes = (( w * bpp + 31 ) / 32) * 4;
+    if ( pix_off + (unsigned long)rowbytes * h > size )
+	return false;
+    bool has_alpha = false;
+    TQImage img( w, h, 32 );
+    if ( img.isNull() )
+	return false;
+    for ( unsigned y = 0; y < h; y++ ) {
+	const uchar *src = data + pix_off + ( h - 1 - y ) * rowbytes;
+	for ( unsigned x = 0; x < w; x++ ) {
+	    int r, g, b, a;
+	    if ( bpp == 32 ) {
+		const uchar *q = src + x * 4;
+		b = q[0]; g = q[1]; r = q[2]; a = q[3];
+		if ( a < 128 )
+		    has_alpha = true;
+	    } else if ( bpp == 24 ) {
+		const uchar *q = src + x * 3;
+		b = q[0]; g = q[1]; r = q[2]; a = 255;
+	    } else {
+		const uchar *pe = data + 40 + (unsigned)src[x] * 4;
+		b = pe[0]; g = pe[1]; r = pe[2]; a = 255;
+	    }
+	    img.setPixel( x, y, tqRgb( r, g, b ) );
+	}
+    }
+    if ( !has_alpha ) {
+	pm->convertFromImage( img );
+	return !pm->isNull();
+    }
+    /* 透明像素掩码化：经 8bpp 中转生成 1bpp alpha */
+    TQImage mask( w, h, 1, 2, TQImage::LittleEndian );
+    for ( unsigned y2 = 0; y2 < h; y2++ ) {
+	const uchar *src = data + pix_off + ( h - 1 - y2 ) * rowbytes;
+	for ( unsigned x2 = 0; x2 < w; x2++ )
+	    mask.setPixel( x2, y2, ( bpp == 32 && src[x2*4+3] < 128 ) ? 0 : 1 );
+    }
+    img.setAlphaBuffer( TRUE );
+    pm->convertFromImage( img );
+    TQBitmap k1bm;
+    k1bm.convertFromImage( mask, TQt::MonoOnly | TQt::ThresholdDither );
+    pm->setMask( k1bm );
+    return !pm->isNull();
+}
+
+/* 统一装载：常规路径失败且为 .ico 时走容器解析 */
+static bool kfm_pixmap_load( QPixmap *pm, const char *path )
+{
+    if ( pm->load( path ) )
+	return true;
+    return kfm_load_ico( pm, path );
+}
+
 QPixmap* KMimeBind::getPixmap( bool _mini )
 {
     if ( pixmap )
@@ -1052,12 +1240,12 @@ QPixmap* KMimeBind::getPixmap( bool _mini )
 	pixmap = new QPixmap;
 	if ( _mini )
 	{
-	     pixmap->load( miniPixmapFile );
+	     kfm_pixmap_load( pixmap, miniPixmapFile );
 	     KMimeType::pixmapCache->insert( miniPixmapFile, pixmap );
 	}
 	else
 	{
-	     pixmap->load( pixmapFile );
+	     kfm_pixmap_load( pixmap, pixmapFile );
 	     KMimeType::pixmapCache->insert( pixmapFile, pixmap );
 	}
     }
@@ -1502,7 +1690,15 @@ KSimpleConfig* KMimeBind::openKConfig( const char *_url )
     fgets( buff, 100, f );
     fclose( f );
 
-    if ( strncmp( buff, "# KDE Config File", 17 ) != 0L )
+    /* [KDE1 Revival 2026] 现代 .desktop 兼容：
+     * ① 首行除 "# KDE Config File" 外也接受以 '[' 开头的 INI 组头
+     *   （freedesktop .desktop 文件以 "[Desktop Entry]" 开头，无注释头）；
+     * ② 组名先按 1999 的 [KDE Desktop Entry] 读，关键键全空则切换
+     *   [Desktop Entry]（KDE1 KConfig 无 hasGroup，以键探组）。
+     * 覆盖 kfm 全部桌面条目路径：图标取 pixmap、双击执行 Exec、
+     * 属性对话框、弹出菜单（真机钉钉 com.alibabainc.dingtalk.desktop
+     * 显示原始文件名且不可执行的报障由此根治）。 */
+    if ( strncmp( buff, "# KDE Config File", 17 ) != 0 && buff[ 0 ] != '[' )
 	return 0L; 
        
     /* QFile *file = new QFile( decoded );
@@ -1515,6 +1711,11 @@ KSimpleConfig* KMimeBind::openKConfig( const char *_url )
 
     KSimpleConfig *config = new KSimpleConfig( decoded, true );
     config->setGroup( "KDE Desktop Entry" );
+    if ( config->readEntry( "Type" ).isNull() &&
+	 config->readEntry( "Exec" ).isNull() &&
+	 config->readEntry( "URL" ).isNull() &&
+	 config->readEntry( "Name" ).isNull() )
+	config->setGroup( "Desktop Entry" );
     return config;
 }
 
@@ -1705,7 +1906,6 @@ bool KDELnkMimeType::run( const char *_url )
     }
 
     QString typ = config->readEntry( "Type" );
-    
     // Must we start an executable ?
     if ( typ == "Application" )
     {

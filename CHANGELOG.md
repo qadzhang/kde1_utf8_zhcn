@@ -2,6 +2,17 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-07（第十三批：现代 .desktop/ICO 全面接入 + 1999 悬垂指针/图像处理器覆盖两大陈年根因 + 图标交互三修）
+
+- **方法论**：glm53f 子代理在 :98 地毯式扫描（12 场景 5 PASS/7 FAIL）+ 用户 VNC 连入 :97 实测反馈，探针逐层取证（全部于交付前清理）。:97 以 /usr/kde1 包+fcitx5+dbus 完整复刻真机登录。
+- **现代 .desktop 全链路**（钉钉报障三连根因）：① magic 规则 + openKConfig 接受 `[Desktop Entry]` 组头与组名回退（1999 只认 `# KDE Config File` 头 + `[KDE Desktop Entry]` 组）；② initFilename 认 .desktop 后缀 → Name=钉钉 正确显示；③ **带 +x 的 .desktop 不再被判可执行文件**（deepin/玲珑应用安装即 777，原逻辑把 INI 文本当 shell 逐行执行，sh 报 `%u: not found`）——检测桌面条目文件头放行到内容 magic 路径。
+- **kimgio PNG 处理器撤销注册**（陈年根因一）：kfm HTML 组件初始化时 kimgioRegister() 以 1998 文件版 PNG 处理器覆盖 TQt3 内建——文件加载侥幸可用，loadFromData 被劫持到 fopen(垃圾文件名) 必败。撤销后内建 PNG（文件+内存双通道）恢复。
+- **getPixmapFile 悬垂指针**（陈年根因二，1999 原生 bug）：返回栈上局部 QString 的 data()——短路径靠堆内存侥幸，长路径（现代应用绝对路径 Icon）返回即覆写成垃圾串。KFolderType/KDELnkMimeType 增加成员 QString 终身持有。
+- **ICO 图标支持**：kfm_load_ico 容器解析（≤64px 子图优先：PNG 直读 + BMP 子图自研解码 32/24/8bpp；仅有大图时 PNG smoothScale 48——256 大图曾顶穿 88px 网格数学出屏）。钉钉 logo.ico 64px 正确上屏。
+- **图标交互三修**：① ShapeInput 全矩形命中区（视觉仍异形透明，命中含字形间隙与图文间隙——"鼠标不容易点中"根治）；② 拖动落点重写为"松手即落点"（原增量+半格放大取整保形平移，抓中部恒偏半图标）；③ 宽标签居中负偏移钳制（215px 钉钉名曾算出 x=-63 出屏）。
+- **运行期插件路径烧入修正**：Qt3 configure 以 $TQTDIR（构建树）生成 qt_plgpath，与系统 TDE 插件目录叠加致图像/输入法处理器重复注册——build.sh 安装步骤二进制改写为 /usr/kde1/tqt3/plugins。
+- **验证**（:97 复刻环境）：钉钉双击真实启动（Elevator→Electron 8 进程、零 sh 报错）；图标拖动精确落格；exec-test.desktop 执行链通；任务栏贴边。
+
 ## 2026-09-04（第十二批：+bs 真机级沙箱定位四连根因——壁纸进程启动即亡/拖放三重死路/图标 URL 编码错配/画布架构拆除）
 
 - **方法论**：用户 VNC 连入 +bs Xvfb 虚拟桌面实测反馈问题，探针逐层取证（kwm/kfm/drag.cpp 临时 fprintf，交付前清理）。+bs（backing store WHEN MAPPED）与真机服务器行为一致，此前 Xvfb 默认无 backing store 导致"沙箱不复现、真机必现"。

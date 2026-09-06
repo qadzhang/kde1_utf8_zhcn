@@ -519,6 +519,8 @@
 #
 # KDE
 0		string	[KDE\ Desktop\ Entry]	application/x-kdelnk
+# [KDE1 Revival 2026] freedesktop 现代 .desktop（钉钉等）同判为桌面条目
+0		string	[Desktop\ Entry]	application/x-kdelnk
 0		string	\#\ KDE\ Config\ File	application/x-kdelnk
 # xmcd database file for kscd
 0		string	\#\ xmcd                text/xmcd
