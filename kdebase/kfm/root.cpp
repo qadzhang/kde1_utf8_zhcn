@@ -1481,6 +1481,9 @@ KRootIcon::KRootIcon( const char *_url, int _x, int _y ) :
     grid_y = -1;
 
     beingmoved = false;
+    k1_press_msec = k1_last_msec = 0;
+    k1_press_x = k1_press_y = 0;
+    k1_last_x = k1_last_y = 0;
     bSelected = FALSE;
 
     popupMenu = new QPopupMenu();
@@ -1851,6 +1854,17 @@ void KRootIcon::mousePressEvent( QMouseEvent *_mouse )
 	press_y = _mouse->pos().y();
 	root->dndStartPos = mapToGlobal( QPoint( press_x, press_y ) );
 
+	/* [KDE1 Revival 2026] 双击打开判定基准：记录本次按下时刻与位置，
+	 * 供 dndMouseReleaseEvent 判定是否构成双击（500ms 内两次按下）。
+	 * 1999 年为单击即开（openURL 一击触发）；现代桌面约定为单击选中、
+	 * 双击打开——且单击即开与拖动操作互相干扰（轻拖被当点击打开窗口、
+	 * 遮挡桌面后拖动全废，用户实测"拖两次才能动"）。 */
+	k1_press_msec = TQTime::currentTime().msec()
+	    + 1000 * ( TQTime::currentTime().second()
+		       + 60 * TQTime::currentTime().minute() );
+	k1_press_x = press_x;
+	k1_press_y = press_y;
+
 	select(true);
 
     }
@@ -1903,6 +1917,25 @@ void KRootIcon::dndMouseReleaseEvent( QMouseEvent *_mouse )
 
     if ( _mouse->button() != LeftButton || ( _mouse->state() & ControlButton ) == ControlButton )
       return;
+
+    /* [KDE1 Revival 2026] 双击才打开（单击=选中）：与 mousePressEvent
+     * 处记录的 k1_press_* 配对——本次按下距上次按下 <500ms 且位移
+     * <6px 视为双击。拖放路径不受影响（拖动由 dndMouseMoveEvent 的
+     * 阈值判定接管，release 走 drag 分支不会到这里）。 */
+    int k1_now = TQTime::currentTime().msec()
+	+ 1000 * ( TQTime::currentTime().second()
+		   + 60 * TQTime::currentTime().minute() );
+    bool k1_dbl = ( k1_last_msec > 0
+		    && k1_now - k1_last_msec < 500
+		    && abs( k1_press_x - k1_last_x ) < 6
+		    && abs( k1_press_y - k1_last_y ) < 6 );
+    k1_last_msec = k1_now; k1_last_x = k1_press_x; k1_last_y = k1_press_y;
+    if ( !k1_dbl ) {
+	pressed = false;
+	repaint();
+	return;
+    }
+    k1_last_msec = 0; /* 双击已消费，防三击连开 */
 
     root->unselectAllIcons();
 

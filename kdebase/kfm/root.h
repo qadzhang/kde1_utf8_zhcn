@@ -182,6 +182,11 @@ protected:
      */
     bool beingmoved;
 
+    /* [KDE1 Revival 2026] 双击打开判定状态（root.cpp mousePressEvent/
+     * dndMouseReleaseEvent，详见彼处 5W1H） */
+    int k1_press_msec, k1_press_x, k1_press_y;
+    int k1_last_msec, k1_last_x, k1_last_y;
+
     /**
      * Tells, wether this icons represents a link in the UNIX sense of
      * a link. If yes, then we have to draw the label with an italic font.
