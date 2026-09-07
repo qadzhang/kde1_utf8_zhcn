@@ -47,6 +47,7 @@ KRootWidget::KRootWidget( QWidget *parent, const char *name ) : QWidget( parent,
     if ( config )
     {
          config->setGroup("KFM Root Icons");
+	 /* [2026-09-07] 默认 1=透明勾边（掩码同光栅化器修复后） */
 	 iconstyle = config->readNumEntry( "Style", 1 );
 	 showHidden = config->readBoolEntry( "ShowHidden", DEFAULT_SHOW_HIDDEN_ROOT_ICONS );
 	 //CT 12Nov1998
@@ -1669,15 +1670,56 @@ void KRootIcon::init()
     p2.setFont( myfont );
 
     if ( root->iconStyle() == 1 && !bSelected ) {
-	/* [KDE1 Revival 2026] 透明标签的勾边承载：文字以 8 向 1px 偏移
-	 * 重复敲入掩码——掩码即描边外扩后的字形并集，paintEvent 里的
-	 * 深色描边笔画才有落点（XShape 异形窗形状外的一切绘制会被裁掉）。
-	 * 1999 原版只敲字形本体，描边无从谈起；现代抗锯齿字体下纯字形
-	 * 透明标签在壁纸上对比度严重不足（用户实测报障）。 */
+	/* [KDE1 Revival 2026, 2026-09-07] 透明标签掩码与绘制同光栅化器
+	 *（首字笔划裁剪根治）
+	 * ┌─ What : 标签掩码改为"Xft 像素图渲染 9 向文字 → 亮度阈值化
+	 * │        → QBitmap"，掩码像素与 paintEvent 实际绘制逐点对齐。
+	 * │  Why  : 此前掩码直接向 1bpp 位图 drawText——Qt3 对位图走非
+	 * │        Xft 光栅化路径，CJK 字形的原点/侧轴承与屏幕上的 Xft
+	 * │        抗锯齿绘制不一致，首字左侧笔划被形状掩码裁掉（真机
+	 * │        "主"字左半不显示）。现代工具包（KDE3 kdesktop 单图标
+	 * │        视图控件、xfdesktop 单表面 pango）不做逐字形掩码，
+	 * │        以 alpha 通道保证形状与绘制对齐；本项目保留 KDE1 逐
+	 * │        图标异形窗架构，等价物即"同一 Xft 光栅化 + 阈值化"。
+	 * │  Who  : KRootIcon::init()（全部 Style=1 透明标签图标）
+	 * │  When : 每个图标构造/图标变更时
+	 * │  Where: kdebase/kfm/root.cpp
+	 * │  How  : 伪代码：
+	 * │          1. 建与标签区同尺寸的 QPixmap，黑底
+	 * │          2. 以 paintEvent 同款字体、同款 9 向偏移画白字
+	 * │            （含描边偏移并集，即掩码应有的覆盖范围）
+	 * │          3. convertToImage 后逐像素阈值（亮度>127 置 1）
+	 * │            生成 QBitmap，替换 p2 直接敲字的掩码
+	 * └────────────────────────────────────────────────────────────── */
+	QPixmap k1lab( w, mask.height() );
+	k1lab.fill( black );
+	QPainter k1lp;
+	k1lp.begin( &k1lab );
+	k1lp.setFont( myfont );
+	k1lp.setPen( white );
+	/* 与 paintEvent 完全同款绘制：经 (const char*) 取 QString 再画
+	 * ——KCharsetConversionResult 对象版 drawText 是另一条绘制路径
+	 * （按 charset 分段换字体），首段 CJK 左半笔划会被裁掉（真机
+	 * "主"字左半不显示的根因）；QString 版路径完好（Style=0 完整
+	 * 显示即其证）。掩码与绘制必须同路径同光栅化，对齐才有意义。 */
+	QString k1txt( (const char*)conversion );
 	for ( int k1dx = -1; k1dx <= 1; k1dx++ )
 	    for ( int k1dy = -1; k1dy <= 1; k1dy++ )
-		p2.drawText( textXOffset + k1dx, textYOffset + k1dy,
-			     conversion );
+		k1lp.drawText( textXOffset + k1dx, textYOffset + k1dy,
+			       k1txt );
+	k1lp.end();
+	TQImage k1img = k1lab.convertToImage();
+	QBitmap k1bm( w, mask.height() );
+	TQImage k1mi = k1bm.convertToImage(); /* 目标 1bpp 模板 */
+	for ( int k1y = 0; k1y < k1img.height(); k1y++ )
+	    for ( int k1x = 0; k1x < k1img.width(); k1x++ )
+		k1mi.setPixel( k1x, k1y,
+			       ( tqGray( k1img.pixel( k1x, k1y ) ) > 127 )
+			       ? 1 : 0 );
+	k1bm.convertFromImage( k1mi );
+	bitBlt( &mask, 0, 0, &k1bm );
+	/* p2 不 end：掩码的图标位图部分（下方 pixmap->mask() 组合）
+	 * 仍由 p2 完成 */
     }
     else
       p2.fillRect( textXOffset-1, textYOffset-ascent-1, width+2, ascent+descent+2, color1 );
@@ -1925,10 +1967,12 @@ void KRootIcon::dndMouseReleaseEvent( QMouseEvent *_mouse )
     int k1_now = TQTime::currentTime().msec()
 	+ 1000 * ( TQTime::currentTime().second()
 		   + 60 * TQTime::currentTime().minute() );
+    /* 容差 800ms/12px：直连鼠标远宽裕；VNC/Remmina 转发链路的两击
+     * 间隔与抖动实测会超过 500ms/6px（用户 VNC 实测双击失效） */
     bool k1_dbl = ( k1_last_msec > 0
-		    && k1_now - k1_last_msec < 500
-		    && abs( k1_press_x - k1_last_x ) < 6
-		    && abs( k1_press_y - k1_last_y ) < 6 );
+		    && k1_now - k1_last_msec < 800
+		    && abs( k1_press_x - k1_last_x ) < 12
+		    && abs( k1_press_y - k1_last_y ) < 12 );
     k1_last_msec = k1_now; k1_last_x = k1_press_x; k1_last_y = k1_press_y;
     if ( !k1_dbl ) {
 	pressed = false;
