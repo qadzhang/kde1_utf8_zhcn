@@ -249,7 +249,6 @@ void KDNDWidget::startDrag( KDNDIcon *_icon, char *_data, int _size, int _type, 
    * │  Why  : 调用方普遍传 QString::length()——TQt3 中它是 UTF-16
    * │        字符数而非 UTF-8 字节数；含中文的 URL 字节数 > 字符数，
    * │        按字符数 memcpy 字节流即在多字节序列中间截断（+bs 沙箱
-   * │        探针实测接收端收到 'file:/home/user/桌<残字节>'，图标
    * │        拖放因此永远匹配不上桌面目录）。KDE1 DND 数据是 NUL
    * │        结尾的 URL 文本串，strlen 取真实字节长度安全。
    * │  Who  : 所有 startDrag 调用方（kfm 图标/视图拖放、kbgndwm 壁纸
@@ -325,7 +324,6 @@ Window KDNDWidget::findRootWindow( QPoint & p )
      * │  Why  : XTranslateCoordinates 是纯几何命中且只返回根窗直接
      * │        子窗——那是窗口管理器的"框架窗"，不是应用窗。真机上
      * │        桌面区域几何覆盖着 kwm 的残留空框架（客户端已销毁、
-     * │        框架窗仍在树中，+bs 沙箱探针实锤 0x62000a8 类命中），
      * │        把 drop 消息发给它们等于石沉大海。ICCCM 规定客户端
      * │        顶级窗必有 WM_STATE 属性、WM 框架窗没有——以此甄别：
      * │        命中窗有 WM_STATE → 本身即客户端窗（无框/特殊装饰）；
@@ -350,6 +348,36 @@ Window KDNDWidget::findRootWindow( QPoint & p )
 	if ( !XGetWindowAttributes( kapp->getDisplay(), win, &wa )
 	     || wa.map_state == IsUnmapped )
 	    return None;
+
+	/* [KDE1 Revival 2026] 桌面壳进程窗口排除（拖放被隐形窗口吞吃根治）
+	 * ┌─ What : 命中窗若属桌面壳进程（kpanel/kwm/krootwm/kbgndwm/
+	 * │        kaudioserver/kwmsound/kcminit，按 WM_CLASS 判别）则视同
+	 * │        命中裸桌面返回 None。
+	 * │  Why  : kpanel 会持有大量隐形工作窗（实测数十个 960x390 几何
+	 * │        覆盖桌面中部、有 WM_STATE 的映射窗），几何命中后 drop
+	 * │        消息发给它们即石沉大海——桌面图标拖放大面积失灵
+	 * │        （真机与复刻环境均复现）。壳进程窗永远不是拖放目标；
+	 * │        图标窗与 kfm 文件窗类名为 kfm，不受排除影响。
+	 * │  Who  : 全部 KDE1 DND 拖放源
+	 * │  When : findRootWindow 命中判定时
+	 * │  Where: kdelibs/kdecore/drag.cpp
+	 * │  How  : XGetClassHint 读 WM_CLASS，res_name 命中壳进程名表
+	 * │        → 返回 None 走根窗广播（KRootWidget 的 drop zone 接收）。
+	 * └────────────────────────────────────────────────────────────── */
+	static const char *k1_shell_procs[] = { "kpanel", "kwm", "krootwm",
+	    "kbgndwm", "kaudioserver", "kwmsound", "kcminit", 0 };
+	XClassHint k1ch;
+	if ( XGetClassHint( kapp->getDisplay(), win, &k1ch ) ) {
+	    bool k1_is_shell = false;
+	    for ( int i = 0; k1_shell_procs[i]; i++ )
+		if ( k1ch.res_name
+		     && strcmp( k1ch.res_name, k1_shell_procs[i] ) == 0 )
+		    k1_is_shell = true;
+	    if ( k1ch.res_name ) XFree( k1ch.res_name );
+	    if ( k1ch.res_class ) XFree( k1ch.res_class );
+	    if ( k1_is_shell )
+		return None;
+	}
 
 	static Atom wm_state_atom = None;
 	if ( wm_state_atom == None )
@@ -486,7 +514,6 @@ void KDNDWidget::mouseReleaseEvent( QMouseEvent * _mouse )
               // Switch to "friendly" error handler.
               if (oldErrorHandler == 0L)
 	          oldErrorHandler = XSetErrorHandler(myErrorHandler);
-	      fprintf(stderr, "[DND\xe6\x8e\xa2\xe9\x92\x88] \xe5\x8f\x91\xe9\x80\x81drop\xe6\xb6\x88\xe6\x81\xaf\xe5\x88\xb0\xe7\xaa\x97\xe5\x8f\xa3 %lx\n", (unsigned long)win);
 	      XSendEvent( kapp->getDisplay(), win, True, NoEventMask, &Event );
 	      XSync( kapp->getDisplay(), FALSE );
 	      (void) XSetErrorHandler(oldErrorHandler);
@@ -557,12 +584,15 @@ void KDNDWidget::rootDropEvent( int _x, int _y )
       else
       {
 	  XEvent Event;
-      
-	  XWindowAttributes Wattr;
-	  XGetWindowAttributes(kapp->getDisplay(), children[i], &Wattr);
-	  if (Wattr.map_state == IsUnmapped)
-		continue;
- 
+
+	  /* [KDE1 Revival 2026] 不再跳过未映射窗（桌面拖放失灵根治）：
+	   * 1999 年原逻辑只向"已映射"的根子窗广播 DndRootProtocol——但
+	   * 接收方 KRootWidget 的宿主窗是永不映射的隐藏窗（drop zone 挂
+	   * 其上，经 kapp 的 x11EventFilter 路由），广播永远送不到；历史
+	   * 会话"偶尔能拖动"纯系图标窗恰未被 WM 装框而成为根子窗顶替
+	   * 接收的偶然（复刻环境探针实锤：广播发出、slotDropEvent 零触
+	   * 发）。XSendEvent 对未映射窗合法送达其客户端，无 DND 处理器
+	   * 的进程（kpanel 等）收下即弃，无副作用。 */
 	  Event.xclient.type              = ClientMessage;
 	  Event.xclient.display           = kapp->getDisplay();
 	  Event.xclient.message_type      = kapp->getDndRootProtocolAtom();

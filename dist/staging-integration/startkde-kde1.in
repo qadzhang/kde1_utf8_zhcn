@@ -58,13 +58,18 @@ fi
 # libpulsedsp（padsp 命令背后的预载库）把 OSS 调用转发到
 # PipeWire/PulseAudio。注意 LD_PRELOAD 必须是库文件路径——
 # 写命令名 padsp 会被动态链接器当作库名解析失败并告警（无害但无效）
+# [2026-09-07] padsp 预载范围收窄到仅音频进程：全局 LD_PRELOAD 曾把
+# libpulsedsp 注入会话所有进程（kwm/kfm/kpanel/...），其 libc 钩子
+# （open/select 转发）破坏拖放事件链——真机与复刻环境均实测图标
+# 拖动全废（staging 环境单加此预载即复现）。/dev/dsp 只有 kaudioserver
+# 打开，故仅它需要兼容层：此处只导出路径变量，由 startkde 在拉起
+# kaudioserver 时以进程级 LD_PRELOAD 注入（见 kdebase/startkde 音效段）。
 PULSEDSP=""
 for _pd in /usr/lib/x86_64-linux-gnu/pulseaudio/libpulsedsp.so \
            /usr/lib/pulseaudio/libpulsedsp.so; do
     [ -f "$_pd" ] && PULSEDSP="$_pd" && break
 done
-if [ -n "$PULSEDSP" ]; then
-    export LD_PRELOAD="${PULSEDSP}${LD_PRELOAD:+:$LD_PRELOAD}"
-fi
+export KDE1_PULSEDSP="$PULSEDSP"
+
 
 exec "$KDE1_PREFIX/bin/startkde"

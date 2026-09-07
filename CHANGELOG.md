@@ -2,6 +2,14 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-07（第十五批：拖放广播投递根治——真机"图标拖不动"的总根因）
+
+- **定位方法**：构建"真机完全复刻环境"（真 startkde-kde1 包装脚本 + /usr/kde1 包 + 1920x976 +bs Xvfb + VNC），探针逐步收窄断点（交付前全部清理，含一批以转义字节形态漏删的旧探针）。
+- **总根因（kdelibs drag.cpp rootDropEvent）**：桌面拖放的 drop 经根窗广播（DndRootProtocol）送达 KRootWidget 的 drop zone——但其宿主窗是**永不映射的隐藏窗**，而 1999 年的广播实现**跳过所有未映射窗**→广播永远送不到接收者。历史会话"偶尔能拖动"纯系图标窗恰未被 WM 装框、作为根子窗顶替接收的偶然（kwm 装框时机竞态即"时灵时不灵"）。修复：广播不再跳过未映射窗（XSendEvent 对未映射窗合法送达其客户端，无 DND 处理器的进程收下即弃）。
+- **findRootWindow 壳进程窗口排除**：kpanel 持有大量隐形工作窗（实测数十个 960x390、有 WM_STATE 的映射窗）几何覆盖桌面中部，几何命中后 drop 消息石沉大海——按 WM_CLASS 排除 kpanel/kwm/krootwm/kbgndwm/kaudioserver/kwmsound/kcminit（图标窗与 kfm 文件窗类名 kfm 不受影响，命 中即视同裸桌面走根窗广播）。
+- **padsp 预载收窄**：会话包装脚本原以全局 LD_PRELOAD 注入 libpulsedsp（其 libc 钩子有干扰嫌疑且属粗放用法）——改为仅 kaudioserver 进程级注入（wrapper 导出 KDE1_PULSEDSP，startkde 拉起 kaudioserver 时注入），其余进程零预载。
+- **验证**（真包装复刻环境）：三轮拖动全部精确落格（(0,0)→(3,3)，后两轮点空格正确框选）；双击钉钉启动 Electron；kaudioserver 存活；kfm/kaudioserver 的 LD_PRELOAD 均已隔离。
+
 ## 2026-09-07（第十四批：桌面图标统一双击打开 + 用户实测四反馈处置）
 
 - **双击打开统一交互**（用户实测：钉钉单击即开、其余图标双击，行为不一致且单击即开与拖动互相干扰——轻拖被当点击误开窗口、遮挡桌面后拖动全废）：KRootIcon 记录两次按下时刻/位置（500ms 内、位移 <6px 判双击），单击只选中，双击才 openURL；拖动路径不受影响（阈值判定先接管）。沙箱实测：单击零窗口弹出、双击 Home 开 kfm 窗、双击钉钉启动 Electron。

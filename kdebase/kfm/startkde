@@ -19,7 +19,17 @@ kcontrol -init
 # The sleeps reduce disk usage during startup.
 # kaudioserver will put itself in the background automagically
 
-sleep 1 ; kaudioserver
+# [KDE1 Revival 2026, 2026-09-07] padsp 仅注入音频进程：libpulsedsp 的
+# libc 钩子（open/select 转发）在全会话级 LD_PRELOAD 下破坏拖放事件链
+# （真机图标拖动全废的根因，复刻环境单加该预载即复现）。/dev/dsp 仅
+# kaudioserver 打开——会话包装脚本（startkde-kde1）已改为只导出
+# KDE1_PULSEDSP 路径变量，此处拉起 kaudioserver 时做进程级注入；
+# 其余进程零预载。
+sleep 1 ; if [ -n "${KDE1_PULSEDSP:-}" ]; then
+    LD_PRELOAD="$KDE1_PULSEDSP${LD_PRELOAD:+:$LD_PRELOAD}" kaudioserver
+else
+    kaudioserver
+fi
 (sleep 1 && exec kwmsound) &
 
 # Add -ncols 96 after kfm if using a 8-bit display
