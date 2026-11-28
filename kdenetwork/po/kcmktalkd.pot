@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1998-12-12 15:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -63,15 +62,12 @@ msgid "Unsupported URL"
 msgstr ""
 
 #: soundpage.cpp:157
-msgid ""
-"Sorry, this type of URL is currently unsupportedby the KDE System Sound "
-"Module"
+msgid "Sorry, this type of URL is currently unsupportedby the KDE System Sound Module"
 msgstr ""
 
 #: soundpage.cpp:164
 #, c-format
-msgid ""
-"Sorry, but \n"
+msgid "Sorry, but \n"
 "%s\n"
 "does not seem to be a WAV--file."
 msgstr ""
@@ -82,8 +78,7 @@ msgstr ""
 
 #: soundpage.cpp:175
 #, c-format
-msgid ""
-"The file\n"
+msgid "The file\n"
 "%s\n"
 "is already in the list"
 msgstr ""
@@ -127,8 +122,7 @@ msgid "&Banner displayed on answering machine startup :"
 msgstr ""
 
 #: answmachpage.cpp:83
-msgid ""
-"The person you're asking to talk with is not answering.\n"
+msgid "The person you're asking to talk with is not answering.\n"
 "Please leave a message to be delivered via E-Mail.\n"
 "Just start typing and when you're done, exit normally."
 msgstr ""
@@ -156,15 +150,13 @@ msgid "Forward &method"
 msgstr ""
 
 #: forwmachpage.cpp:54
-msgid ""
-"FWA : Forward announcement only. Direct connection. Not recommended.\n"
-"FWR : Forward all requests, changing info when necessary. Direct "
-"connection.\n"
+msgid "FWA : Forward announcement only. Direct connection. Not recommended.\n"
+"FWR : Forward all requests, changing info when necessary. Direct connection.\n"
 "FWT : Forward all requests and take the talk. No direct connection.\n"
 "\n"
-"Recommended use : FWT it you want to use it behind a firewall (and if "
-"ktalkd\n"
+"Recommended use : FWT it you want to use it behind a firewall (and if ktalkd\n"
 "can access both networks), and FWR otherwise.\n"
 "\n"
 "See Help for further explanations.\n"
 msgstr ""
+

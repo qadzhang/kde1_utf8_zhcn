@@ -18,6 +18,12 @@
 //  along with this program; if not, write to the Free Software
 //  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 //
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 
 #include <qapp.h>
 #include <qmenubar.h>
@@ -183,7 +189,7 @@ MyButtonGroup::MyButtonGroup (QWidget* parent, const char* name)
 void MyButtonGroup::resizeEvent( QResizeEvent * )
 {
   int x = width()-2;
-  QObjectList  *list = queryList( "QPushButton" );
+  QObjectList  *list = queryList( "TQPushButton" );  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
   QObjectListIt it( *list );
   while ( it.current() ) {  
     x -= (BUTTON_WIDTH+4);
@@ -344,7 +350,7 @@ KJotsMain::KJotsMain(const char* name)
   keys->connectItem( KAccel::Save , this, SLOT(saveFolder()) );
   keys->connectItem( KAccel::Quit, qApp, SLOT(quit()) );
   keys->connectItem( KAccel::Cut , me_text, SLOT(cut()) );
-  keys->connectItem( KAccel::Copy , me_text, SLOT(copyText()) );
+  keys->connectItem( KAccel::Copy , me_text, SLOT(copy()) );   // [KDE1 Revival 2026] MyMultiEdit 无 copyText() 槽，TQt3 的复制槽是 copy()（与同处的 cut()/paste() 一致）
   keys->connectItem( KAccel::Paste , me_text, SLOT(paste()) );
 
   keys->insertItem(i18n("PreviousPage"),    "PreviousPage",    CTRL+Key_J);
@@ -382,7 +388,7 @@ KJotsMain::KJotsMain(const char* name)
 
   id = edit_menu->insertItem(klocale->translate("C&ut"),me_text, SLOT(cut()));
   keys->changeMenuAccel(edit_menu, id, KAccel::Cut); 
-  id = edit_menu->insertItem(klocale->translate("&Copy") , me_text, SLOT(copyText()) );
+  id = edit_menu->insertItem(klocale->translate("&Copy") , me_text, SLOT(copy()) );   // [KDE1 Revival 2026] 同上
   keys->changeMenuAccel(edit_menu, id, KAccel::Copy); 
   id = edit_menu->insertItem(klocale->translate("&Paste"), me_text, SLOT(paste()));
   keys->changeMenuAccel(edit_menu, id, KAccel::Paste); 

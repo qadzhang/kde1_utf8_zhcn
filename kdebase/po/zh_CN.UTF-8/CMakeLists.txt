@@ -27,6 +27,7 @@ konsole.gmo
 kpager.gmo
 kpanel.gmo
 krootwm.gmo
+kspectacle.gmo
 kstart.gmo
 kvt.gmo
 kwm.gmo

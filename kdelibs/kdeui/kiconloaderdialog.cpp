@@ -21,6 +21,11 @@
 //  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] nameChanged 信号改为 const QString&（TQt3 已无 const char* 版本）
+
 #include <qapplication.h>
 #include <qdir.h>
 #include <qpainter.h>
@@ -197,17 +202,17 @@ void KIconLoaderCanvas::mouseMoveEvent( QMouseEvent *e)
 {
   if( (e->pos().x() > numCols() * cellWidth()) || (e->pos().y() > numRows() * cellHeight()) )
     {
-      emit nameChanged("");
+      emit nameChanged(QString());
       return;
     }
   int item_nr = findRow(e->pos().y()) * numCols() + findCol(e->pos().x());
   if( item_nr >= (int) name_list.count() || item_nr < 0 )
     {
-      emit nameChanged("");
+      emit nameChanged(QString());
       return;
     }
   QString name = name_list.at(item_nr);
-  emit nameChanged( (const char *) name );
+  emit nameChanged( name );
 }
 
 void KIconLoaderCanvas::mousePressEvent( QMouseEvent *e)
@@ -275,7 +280,7 @@ void KIconLoaderDialog::init()
   connect( ok, SIGNAL(clicked()), this, SLOT(accept()) );
   connect( cancel, SIGNAL(clicked()), this, SLOT(reject()) );
   // [KDE1 Revival 2026] TQLabel 槽只有 setText(const TQString&)——const char* 槽不存在
-connect( canvas, SIGNAL(nameChanged(const char *)), l_name, SLOT(setText(const TQString&)) );
+connect( canvas, SIGNAL(nameChanged(const QString &)), l_name, SLOT(setText(const TQString&)) );
   connect( canvas, SIGNAL(doubleClicked()), this, SLOT(accept()) );
   connect( canvas, SIGNAL(interrupted()), this, SLOT(needReload()) );
   connect( i_filter, SIGNAL(returnPressed()), this, SLOT(filterChanged()) );

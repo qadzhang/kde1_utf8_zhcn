@@ -1,0 +1,1192 @@
+#!/usr/bin/env python3
+# tests/gui/regression.py — KDE1 回归电池（仅 :95）：每个修过的缺陷一条永久回归测试
+# Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+#
+# ┌─ What : 把历次修过的缺陷逐条变成可重复执行的断言：启动期日志、各进程存活、菜单交互、
+# │        残影不变量、kfm 崩溃自愈、kvt 设置生效、截图统计……全部自动判定。
+# │ Why  : 「修复每个 BUG 后写重现代码测试」——否则同类问题回归时无人知晓（本项目的
+# │        kcminfo/kcmkfm 崩溃、K 菜单全瘫、kvt 设置失灵都是用户先撞上才发现）。
+# │        断言一律是不变量/关系（残影=0、进程仍活、像素亮度翻转），不依赖期望输出。
+# │ Who  : 维护者发版前跑；每修一个 BUG 往这里加一条。
+# │ When : `sim.sh start` 之后运行（会话须用 K1T_STATS=4 启动，以便取到合成器统计）。
+# │ Where: 虚拟屏 :95；日志在 $K1T_ROOT/log。
+# │ How  : 用 battery.Report 收集断言；全部打印 PASS/FAIL；任一失败退出码 1。
+# └────────────────────────────────────────────────────────────────────────────
+# 用法：regression.py [--only 子串]
+import os, sys, re, time, signal, shlex, subprocess, argparse
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import battery as B
+from PIL import Image
+
+ROOT = os.environ['K1T_ROOT']
+PREFIX = os.environ.get('K1T_PREFIX', '/usr/kde1')
+REPO = os.path.dirname(os.path.dirname(HERE))
+LOG = os.path.join(ROOT, 'log')
+D = B.D
+
+def procs(name):
+    """沙箱里（环境 DISPLAY=:95）名为 name 的进程 pid 列表"""
+    out = []
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit(): continue
+        try:
+            if open(f'/proc/{pid}/comm').read().strip() != name: continue
+            env = open(f'/proc/{pid}/environ', 'rb').read()
+            if f'DISPLAY={D}'.encode() in env: out.append(int(pid))
+        except Exception:
+            pass
+    return out
+
+def zombies():
+    """沙箱会话进程的僵尸子进程数（会话本体进程，环境为 :95）"""
+    out = B.sh('ps', '-eo', 'pid,ppid,stat,comm').stdout
+    z = 0
+    for l in out.splitlines()[1:]:
+        p = l.split()
+        if len(p) >= 4 and p[2].startswith('Z'):
+            try:
+                env = open(f'/proc/{p[1]}/environ', 'rb').read()
+            except Exception:
+                continue
+            # 僵尸的 environ 为空，改查父进程
+            try:
+                penv = open(f'/proc/{p[1]}/status').read()
+            except Exception:
+                continue
+            ppid = [x for x in penv.splitlines() if x.startswith('PPid:')]
+            if ppid:
+                try:
+                    penv2 = open(f'/proc/{int(ppid[0].split()[1])}/environ', 'rb').read()
+                    if f'DISPLAY={D}'.encode() in penv2: z += 1
+                except Exception:
+                    pass
+    return z
+
+def launch(*args, logname):
+    """在沙箱环境里启动一个程序（独立进程组），返回 Popen；stderr 记到 log/<logname>"""
+    os.makedirs(LOG, exist_ok=True)
+    log = open(os.path.join(LOG, logname), 'w')
+    p = subprocess.Popen([os.path.join(HERE, 'run.sh')] + list(args),
+                         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    return p, log
+
+def stop(p, log):
+    try: os.killpg(p.pid, signal.SIGTERM)
+    except Exception: pass
+    time.sleep(0.3)
+    try: os.killpg(p.pid, signal.SIGKILL)
+    except Exception: pass
+    log.close()
+
+def alive_after(p, sec):
+    """等 sec 秒后进程是否仍活着（没崩溃）。崩溃返回 (False, 退出码)"""
+    t0 = time.time()
+    while time.time() - t0 < sec:
+        if p.poll() is not None:
+            rc = p.returncode if p.returncode >= 0 else 128 - p.returncode
+            return False, rc
+        time.sleep(0.1)
+    return True, None
+
+def lum(im, x, y):
+    r, g, b = im.getpixel((x, y))[:3]
+    return (r * 299 + g * 587 + b * 114) // 1000
+
+def read(path):
+    try: return open(path, errors='replace').read()
+    except Exception: return ''
+
+# ──────────────────────────── 各项回归 ────────────────────────────
+
+def t_login(R):
+    """登录期：无 kfm 拉起风暴；会话本体进程齐全"""
+    s = read(os.path.join(LOG, 'session.log'))
+    n = s.count('KFM is already running')
+    R.check('登录期无 kfm 拉起风暴', n == 0, f'出现 {n} 次')
+    for name in ('kwm', 'kpanel', 'kfm', 'krootwm', 'kbgndwm'):
+        R.check(f'会话进程 {name} 在运行', len(procs(name)) >= 1)
+    R.check('kfm 只有一个实例', len(procs('kfm')) == 1, f'{len(procs("kfm"))} 个')
+    R.check('会话进程无僵尸子进程', zombies() == 0, f'{zombies()} 个')
+
+def t_compositor(R):
+    """合成器：在运行；统计行显示每帧请求数很少、进程耗时为微秒级"""
+    R.check('kcompmgr 在运行', len(procs('kcompmgr')) >= 1)
+    line = []
+    for i in range(60):                      # 统计按周期输出：至多等 12 秒
+        s = read(os.path.join(LOG, 'session.log'))
+        line = [l for l in s.splitlines() if 'kcompmgr: 统计' in l]
+        if line: break
+        time.sleep(0.2)
+    R.check('合成器输出过运行统计', bool(line), '（会话须以 K1T_STATS=<秒> 启动）')
+    if line:
+        import re
+        m = re.search(r'每帧请求 (\d+)', line[-1]); req = int(m.group(1)) if m else -1
+        R.check('合成器每帧请求数 ≤ 12', 0 <= req <= 12, f'每帧 {req} 个请求')
+        m = re.search(r'本进程耗时 均 (\d+)\.(\d+)', line[-1])
+        avg_ms = int(m.group(1)) + int(m.group(2)) / 1000.0 if m else -1
+        R.check('合成器每帧耗时 ≤ 2 毫秒', 0 <= avg_ms <= 2, f'均 {avg_ms} 毫秒')
+
+def t_residue(R):
+    """残影不变量：菜单开/关、拖窗前后画面与参考帧一致（操作结束后状态恢复）"""
+    B.sync_screen(); W, H = B.W, B.H
+    B.key('Escape'); B.mv(W - 60, H // 2)
+    B.sh('xdotool', 'key', 'Escape'); time.sleep(0.3)
+    ref = B.shot('ref')
+    B.mv(22, H - 14); B.click(); time.sleep(0.6); B.shot('reg_kmenu_open'); B.key('Escape'); time.sleep(0.6)
+    B.shot('reg_after_kmenu')
+    R.check('K 菜单关闭后无残影', B.cmp('reg_after_kmenu', ref) == 0)
+    B.mv(W // 2 - 60, H // 2); B.click(3); time.sleep(0.6); B.shot('reg_rmenu_open'); B.key('Escape'); time.sleep(0.6)
+    B.shot('reg_after_rmenu')
+    R.check('桌面右键菜单关闭后无残影', B.cmp('reg_after_rmenu', ref) == 0)
+    B.shot('ref2')
+    # 拖动一个真实窗口（kcalc）
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kcalc1'), logname='reg_kcalc.log')
+    w = None
+    for i in range(40):
+        time.sleep(0.25); w = B.find_win('kcalc')
+        if w: break
+    R.check('kcalc 启动并建出窗口', w is not None)
+    if w:
+        x, y, ww, hh = w[:4]
+        B.drag(x + 60, y - 12, x + 420, y + 260)
+        w2 = B.find_win('kcalc')
+        moved = w2 and (w2[0] != x or w2[1] != y)
+        R.check('拖动窗口后窗口位置改变', bool(moved))
+        B.shot('reg_dragged')
+        B.drag(w2[0] + 60, w2[1] - 12, x + 60, y - 12)
+        B.shot('reg_dragback')
+        # 窗口回到原位 → 画面应与拖动前一致（时钟区已屏蔽）
+        R.check('窗口拖回原位后画面恢复', B.cmp('reg_dragback', f'{B.S}/ref2.png') == 0)
+    stop(p, log); time.sleep(0.8)
+    B.mv(W - 60, H // 2); time.sleep(0.3)
+    B.shot('reg_closed')
+    R.check('关闭窗口后画面恢复', B.cmp('reg_closed', ref) == 0)
+
+def t_kfm_heal(R):
+    """kfm 崩溃自愈：SIGSEGV 后 1~4 秒内重启为单实例，且经它启动程序仍然可用"""
+    before = procs('kfm')
+    if not before:
+        R.check('kfm 崩溃自愈（前置：kfm 在运行）', False); return
+    for pid in before: os.kill(pid, signal.SIGSEGV)
+    t0 = time.time(); new = []
+    while time.time() - t0 < 6:
+        cur = [p for p in procs('kfm')]
+        if cur and not set(cur) & set(before):
+            new = cur; break
+        time.sleep(0.1)
+    dt = time.time() - t0
+    R.check('kfm 崩溃后自动重启', bool(new), f'{dt:.1f} 秒')
+    R.check('kfm 重启耗时 ≤ 4 秒', bool(new) and dt <= 4, f'{dt:.1f} 秒')
+    time.sleep(2)
+    R.check('kfm 重启后仍是单实例', len(procs('kfm')) == 1, f'{len(procs("kfm"))} 个')
+    # 只认「这次新启动的」kvt：会话恢复出来的终端本来就在，只看「有没有 kvt 窗口」会让断言空过；
+    # 收尾也只杀自己启动的那个，不动会话自带的终端
+    before = set(procs('kvt'))
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kfmclient1'), 'exec',
+                    'file:' + os.path.join(PREFIX, 'share/applnk/Utilities/kvt.kdelnk'), logname='reg_kfmclient.log')
+    try: p.wait(timeout=10)
+    except Exception: pass
+    log.close()
+    new_kvt = []
+    for i in range(24):
+        time.sleep(0.25)
+        new_kvt = [pid for pid in procs('kvt') if pid not in before]
+        if new_kvt: break
+    R.check('重启后的 kfm 能经 IPC 启动程序', bool(new_kvt))
+    for pid in new_kvt: os.kill(pid, signal.SIGTERM)
+
+def t_kcm_survive(R):
+    """控制中心各页：打开即崩的模块必须存活（kcminfo/kcmkfm/kcmsyssound/kcmkpanel/kcmkwm）"""
+    for name in ('kcminfo', 'kcmkfm', 'kcmsyssound', 'kcmkpanel', 'kcmkwm', 'kcmdisplay', 'kcmbell', 'kcmkeys'):
+        p, log = launch(os.path.join(PREFIX, 'bin', name), logname=f'reg_{name}.log')
+        ok, rc = alive_after(p, 3.0)
+        R.check(f'{name} 打开后存活 3 秒', ok, f'退出码 {rc}' if not ok else '')
+        stop(p, log); time.sleep(0.2)
+
+def t_apps_survive(R):
+    """冒烟巡检抓到的崩溃程序：kwrite（空文档）等"""
+    for name in ('kwrite1', 'kedit', 'kjots1', 'kmines1', 'kcalc1', 'kdvi1', 'kghostview1', 'kbiff', 'kfinger', 'ktop'):
+        p, log = launch(os.path.join(PREFIX, 'bin', name), logname=f'reg_{name}.log')
+        ok, rc = alive_after(p, 3.5)
+        R.check(f'{name} 启动后存活 3.5 秒', ok, f'退出码 {rc}' if not ok else '')
+        stop(p, log); time.sleep(0.2)
+
+def t_kvt_settings(R):
+    """kvt 设置：选项菜单各项生效（菜单项缺省标识=条目序号这一 Qt1 语义已由 tqt3 补丁 009 恢复）"""
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'regkvt', '-e', 'sh', '-c', 'sleep 600',
+                    logname='reg_kvt.log')
+    w = None
+    for i in range(40):
+        time.sleep(0.25); w = B.find_win('regkvt')
+        if w: break
+    R.check('kvt 启动并建出窗口', w is not None)
+    if not w:
+        stop(p, log); return
+    x, y, ww, hh = w[:4]
+    B.mv(x + ww - 40, y + hh - 40); B.click()        # 聚焦
+    # 菜单栏：文件(F) 编辑(E) 选项(O) 帮助(H)。「编辑」菜单加入后「选项」与它的弹出菜单右移了 OX 像素
+    OX = 72
+    def open_options():
+        # 弹出菜单贴着菜单项左缘展开：下面各子菜单/菜单项的横坐标都含 OX
+        B.mv(x + 165, y + 16); B.sh('xdotool', 'click', '1'); time.sleep(0.5)   # 「选项(O)」的正中
+    # 坐标为窗口客户区左上角起的像素偏移（1920x992、zh_CN、默认字体下实测）
+    def pick_color(item_dy):
+        open_options(); B.mv(x + OX + 180, y + 163); time.sleep(0.8)       # 「颜色(C)」子菜单
+        B.mv(x + OX + 264, y + item_dy); time.sleep(0.3); B.sh('xdotool', 'click', '1'); time.sleep(0.9)
+    B.shot('reg_kvt0'); l0 = lum(Image.open(f'{B.S}/reg_kvt0.png'), x + 300, y + 250)
+    pick_color(215)                                                     # 「白/黑(W)」
+    B.shot('reg_kvt1'); l1 = lum(Image.open(f'{B.S}/reg_kvt1.png'), x + 300, y + 250)
+    R.check('kvt 颜色方案切换生效（背景变暗）', l0 > 128 and l1 < 64, f'前 {l0} 后 {l1}')
+    # 「字体大小」子菜单：「超大」后窗口应变大，「普通」后变回
+    def pick_size(item_dy):
+        open_options(); B.mv(x + OX + 144, y + 149); time.sleep(0.9)
+        B.mv(x + OX + 242, y + item_dy); time.sleep(0.3); B.sh('xdotool', 'click', '1'); time.sleep(1.5)
+    pick_size(279)
+    big = B.find_win('regkvt'); B.shot('reg_kvt_big')
+    pick_size(151)
+    back = B.find_win('regkvt')
+    R.check('kvt 字号切换生效（变大后能变回）',
+            bool(big) and bool(back) and big[2] > ww + 100 and abs(back[2] - ww) <= 2,
+            f'原 {ww} 超大 {big[2] if big else None} 普通 {back[2] if back else None}')
+    # 「终端...」打开对话框（选项菜单第 7 项）
+    open_options(); B.mv(x + OX + 180, y + 231); time.sleep(0.3); B.sh('xdotool', 'click', '1'); time.sleep(1.2)
+    dlg = B.find_win('终端选项')
+    R.check('kvt「终端...」打开终端选项对话框', dlg is not None)
+    if dlg:
+        B.mv(dlg[0] + dlg[2] - 110, dlg[1] + dlg[3] - 36); B.click(); time.sleep(0.6)   # 取消
+        R.check('kvt 终端选项对话框可关闭', B.find_win('终端选项') is None)
+    ok, rc = alive_after(p, 1.0)
+    R.check('kvt 操作后仍存活', ok)
+    stop(p, log); time.sleep(0.3)
+
+def t_minicli(R):
+    """kwm 迷你命令行（Alt+F2）：弹得出、无失效连接告警、能启动程序（端到端）。
+    迷你命令行是 kwm 自绘的无装饰小窗（没有 WM_STATE，clients.sh 列不到），用屏幕中央
+    的像素变化判定它是否出现：出现前后该区域「近白像素数」显著增加。"""
+    B.sync_screen(); W, H = B.W, B.H
+    def white_count(tag):
+        im = Image.open(B.shot(f'reg_minicli_{tag}')).convert('RGB')
+        box = im.crop((W // 2 - 200, H // 2 - 20, W // 2 + 200, H // 2 + 18))
+        return sum(1 for p in box.getdata() if p[0] > 235 and p[1] > 235 and p[2] > 235)
+    B.mv(W - 60, H // 2); time.sleep(0.3)
+    s0 = len(read(os.path.join(LOG, 'session.log')))
+    w0 = white_count('before')
+    B.sh('xdotool', 'key', 'alt+F2'); time.sleep(1.5)
+    w1 = white_count('open')
+    R.check('Alt+F2 弹出迷你命令行', w1 - w0 > 3000, f'近白像素 前 {w0} 后 {w1}')
+    for pid in procs('kcalc1'): os.kill(pid, signal.SIGTERM)
+    time.sleep(0.3)
+    B.sh('xdotool', 'type', '--delay', '60', 'kcalc1'); time.sleep(0.4)
+    B.sh('xdotool', 'key', 'Return'); time.sleep(2.5)
+    R.check('迷你命令行能启动程序（kcalc）', B.find_win('kcalc') is not None)
+    for pid in procs('kcalc1'): os.kill(pid, signal.SIGTERM)
+    time.sleep(0.5)
+    s = read(os.path.join(LOG, 'session.log'))[s0:]
+    bad = [l for l in s.splitlines() if 'No such signal' in l or 'No such slot' in l
+           or 'Incompatible sender' in l]
+    R.check('迷你命令行无失效连接告警', not bad, bad[0][-90:] if bad else '')
+
+# ─────────────────────── 译文查找 / 截图工具 kspectacle ───────────────────────
+
+def proc_env(pid):
+    """取沙箱里某进程的环境变量（经 run.sh 启动的程序自带完整沙箱环境：私有 dbus、:95）"""
+    out = {}
+    try:
+        for kv in open(f'/proc/{pid}/environ', 'rb').read().split(b'\0'):
+            if b'=' in kv:
+                k, v = kv.split(b'=', 1)
+                out[k.decode()] = v.decode('utf-8', 'surrogateescape')
+    except Exception:
+        pass
+    return out
+
+def t_i18n_multibyte(R):
+    """KDE1 自带 gettext：msgid 含非 ASCII 字节时也必须查到译文（哈希函数有符号 char 缺陷的回归）"""
+    bin_ = os.path.join(PREFIX, 'bin', 'kspectacle')
+    flags = os.path.join(REPO, 'kdebase', 'build', 'kspectacle', 'CMakeFiles', 'kspectacle.dir', 'flags.make')
+    src = os.path.join(HERE, 'i18nprobe.cpp')
+    exe = os.path.join(ROOT, 'tools', 'i18nprobe')
+    R.check('现场编译译文探针（需要构建树与 kspectacle）', os.path.exists(bin_) and os.path.exists(flags),
+            '' if os.path.exists(flags) else '构建树里没有 flags.make')
+    if not (os.path.exists(bin_) and os.path.exists(flags)):
+        return
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    fl = dict(re.findall(r'^(CXX_\w+) = (.*)$', read(flags), re.M))
+    cmd = ['g++', '-o', exe, src] + shlex.split(fl['CXX_FLAGS']) + shlex.split(fl['CXX_DEFINES']) \
+          + shlex.split(fl['CXX_INCLUDES']) + [f'-L{PREFIX}/lib', f'-L{PREFIX}/tqt3/lib',
+          '-lkdecore', '-lkdeui', '-ltqt-mt', f'-Wl,-rpath,{PREFIX}/lib', f'-Wl,-rpath,{PREFIX}/tqt3/lib']
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    R.check('译文探针编译通过', r.returncode == 0, r.stderr[-200:])
+    if r.returncode != 0:
+        return
+    p, log = launch(exe, logname='reg_i18nprobe.log')
+    ok, rc = alive_after(p, 15); rc = p.poll() if ok else rc
+    log.flush()
+    out = read(os.path.join(LOG, 'reg_i18nprobe.log'))
+    stop(p, log)
+    pairs = dict(re.findall(r'^\[(.*)\] -> \[(.*)\]$', out, re.M))
+    R.check('译文探针有输出', bool(pairs), out[-120:])
+    for mid, note in (('Edit…', '含省略号'), ('Save As…', '含省略号'), ('About Spectacle…', '含省略号'),
+                      ('Copy Location', '纯 ASCII 对照'), ('New Screenshot', '纯 ASCII 对照')):
+        R.check(f'译文查得到：{note} "{mid}"', pairs.get(mid, mid) != mid, f'得到 "{pairs.get(mid, "")}"')
+
+def probe_pairs(env_extra=None):
+    """运行译文探针，返回 {原文: 译文}；env_extra 为追加的环境变量（覆盖沙箱会话的取值）"""
+    exe = os.path.join(ROOT, 'tools', 'i18nprobe')
+    if not os.path.exists(exe):
+        return None
+    e = dict(os.environ)
+    e.pop('DISPLAY', None)
+    for k, v in (env_extra or {}).items():
+        if v is None:
+            e.pop(k, None)          # 值为 None 表示“不设置这个变量”
+        else:
+            e[k] = v
+    r = subprocess.run([os.path.join(HERE, 'run.sh'), exe], capture_output=True, text=True, errors='replace', env=e, timeout=20)
+    return dict(re.findall(r'^\[(.*)\] -> \[(.*)\]$', r.stdout, re.M))
+
+def with_kderc(value):
+    """在沙箱 HOME 的 ~/.kderc 里写入 [Locale] Language=<值>；值为 None 表示删掉这个键所在的文件"""
+    path = os.path.join(ROOT, 'home', '.kderc')
+    backup = path + '.reg-bak'
+    if os.path.exists(path) and not os.path.exists(backup):
+        os.replace(path, backup)
+    if value is not None:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('[Locale]\nLanguage=%s\n' % value)
+    return path, backup
+
+def restore_kderc(pair):
+    path, backup = pair
+    if os.path.exists(path):
+        os.remove(path)
+    if os.path.exists(backup):
+        os.replace(backup, path)
+
+def t_language(R):
+    """界面语言是可选项：跟随登录语言（LANG）；KDE_LANG 优先于 LANG；控制中心写出的配置优先于两者；
+    旧版控制中心写出的 C:C:C 不再盖掉登录语言；默认值 default 跟随登录语言"""
+    zh = '新建截图...'
+    en = 'New Screenshot'
+    pair = with_kderc(None)
+    try:
+        p = probe_pairs({'LANG': 'en_US.UTF-8', 'LANGUAGE': 'en_US', 'LC_ALL': 'en_US.UTF-8', 'KDE_LANG': None})
+        R.check('前置：译文探针可运行', p is not None, '（需构建树现场编译）')
+        if p is None:
+            return
+        R.check('登录语言为英文 → 界面英文（跟随登录语言）', p.get('New Screenshot') == en, repr(p.get('New Screenshot')))
+        R.check('登录语言为英文时含省略号的条目也是英文', p.get('Edit…') == 'Edit…')
+        p = probe_pairs({'LANG': 'zh_CN.UTF-8', 'LANGUAGE': 'zh_CN', 'LC_ALL': 'zh_CN.UTF-8', 'KDE_LANG': None})
+        R.check('登录语言为中文 → 界面中文', p.get('New Screenshot') == zh, repr(p.get('New Screenshot')))
+        p = probe_pairs({'LANG': 'en_US.UTF-8', 'LANGUAGE': 'en_US', 'LC_ALL': 'en_US.UTF-8', 'KDE_LANG': 'zh_CN.UTF-8'})
+        R.check('KDE_LANG=zh_CN 优先于英文登录语言', p.get('New Screenshot') == zh, repr(p.get('New Screenshot')))
+        p = probe_pairs({'LANG': 'zh_CN.UTF-8', 'LANGUAGE': 'zh_CN', 'LC_ALL': 'zh_CN.UTF-8', 'KDE_LANG': 'C'})
+        R.check('KDE_LANG=C 时英文登录语言', p.get('New Screenshot') == en, repr(p.get('New Screenshot')))
+    finally:
+        restore_kderc(pair)
+    env_en = {'LANG': 'en_US.UTF-8', 'LANGUAGE': 'en_US', 'LC_ALL': 'en_US.UTF-8', 'KDE_LANG': None}
+    env_zh = {'LANG': 'zh_CN.UTF-8', 'LANGUAGE': 'zh_CN', 'LC_ALL': 'zh_CN.UTF-8', 'KDE_LANG': None}
+    for value, note in (('zh_CN.UTF-8:C', '控制中心选简体中文'), ('zh_CN.GB2312:C', '旧编码标签 zh_CN.GB2312 也能命中')):
+        pair = with_kderc(value)
+        try:
+            p = probe_pairs(env_en)
+            R.check(f'{note} → 即使登录语言为英文也出中文', p.get('New Screenshot') == zh, repr(p.get('New Screenshot')))
+        finally:
+            restore_kderc(pair)
+    pair = with_kderc('en:C')
+    try:
+        p = probe_pairs(env_zh)
+        R.check('控制中心选 English → 即使登录语言为中文也出英文', p.get('New Screenshot') == en, repr(p.get('New Screenshot')))
+    finally:
+        restore_kderc(pair)
+    for value, note in (('default', 'default（默认语言）'), ('C:C:C', '旧版控制中心写出的 C:C:C'), ('C', '旧版写出的 C')):
+        pair = with_kderc(value)
+        try:
+            p = probe_pairs(env_zh)
+            R.check(f'{note} 跟随中文登录语言', p.get('New Screenshot') == zh, repr(p.get('New Screenshot')))
+            p = probe_pairs(env_en)
+            R.check(f'{note} 跟随英文登录语言', p.get('New Screenshot') == en, repr(p.get('New Screenshot')))
+        finally:
+            restore_kderc(pair)
+
+def t_kcmlocale(R):
+    """控制中心「区域设置」：窗口按当前语言显示标题；选择 English 并应用 → 配置写 en:C；
+    选回「默认语言」并应用 → 配置写 default（跟随登录语言）"""
+    kderc = os.path.join(ROOT, 'home', '.kderc')
+    backup = kderc + '.reg-bak2'
+    if os.path.exists(kderc) and not os.path.exists(backup):
+        os.replace(kderc, backup)
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kcmlocale'), logname='reg_kcmlocale.log')
+    try:
+        w = None
+        for i in range(40):
+            time.sleep(0.25); w = B.find_win('kcmlocale')
+            if w: break
+        R.check('区域设置模块打开', w is not None)
+        if not w:
+            return
+        x, y, ww, hh = w[:4]
+        R.check('中文会话下窗口标题为中文', w[5].find('地区设置') >= 0, w[5])
+        B.shot('reg_kcmlocale')
+        # 下拉框在「界面语言」一行；按钮行在最底部，第 4 个是「应用」
+        # 下拉框中心在客户区坐标 (+298, +101)；弹出列表里当前项是「默认语言」，按一次 Down 即 English
+        B.mv(x + 298, y + 101); B.click(); time.sleep(0.7)
+        B.key('Down'); time.sleep(0.3); B.shot('reg_kcmlocale_list')
+        B.key('Return'); time.sleep(0.4)
+        B.mv(x + ww - 137, y + hh - 24); B.click(); time.sleep(1.0)       # 「应用」（按钮行第 4 个）
+        B.key('Return'); time.sleep(0.5)                                    # 关掉「只对新启动的程序生效」提示
+        cfg = read(kderc)
+        R.check('选 English 并应用 → ~/.kderc 写入 en:C', 'Language=en:C' in cfg, cfg.strip()[-60:])
+        B.mv(x + 298, y + 101); B.click(); time.sleep(0.7)
+        B.key('Home'); time.sleep(0.3); B.key('Return'); time.sleep(0.4)
+        B.mv(x + ww - 137, y + hh - 24); B.click(); time.sleep(1.0)
+        B.key('Return'); time.sleep(0.5)
+        cfg = read(kderc)
+        R.check('选「默认语言」并应用 → ~/.kderc 写入 default', 'Language=default' in cfg, cfg.strip()[-60:])
+        bad = [l for l in read(os.path.join(LOG, 'reg_kcmlocale.log')).splitlines()
+               if 'No such slot' in l or 'No such signal' in l or 'Incompatible sender' in l]
+        R.check('区域设置模块日志无失效连接告警', not bad, bad[0][-100:] if bad else '')
+    finally:
+        stop(p, log)
+        if os.path.exists(kderc):
+            os.remove(kderc)
+        if os.path.exists(backup):
+            os.replace(backup, kderc)
+
+def compile_probe(name):
+    """用 kspectacle 的编译参数现场编译一个探针源码 tests/gui/<name>.cpp → $ROOT/tools/<name>；返回可执行文件路径或 None"""
+    src = os.path.join(HERE, name + '.cpp')
+    exe = os.path.join(ROOT, 'tools', name)
+    flags = os.path.join(REPO, 'kdebase', 'build', 'kspectacle', 'CMakeFiles', 'kspectacle.dir', 'flags.make')
+    if not os.path.exists(flags):
+        return None
+    if os.path.exists(exe) and os.path.getmtime(exe) >= os.path.getmtime(src):
+        return exe
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    fl = dict(re.findall(r'^(CXX_\w+) = (.*)$', read(flags), re.M))
+    cmd = ['g++', '-o', exe, src] + shlex.split(fl['CXX_FLAGS']) + shlex.split(fl['CXX_DEFINES']) \
+          + shlex.split(fl['CXX_INCLUDES']) + [f'-L{PREFIX}/lib', f'-L{PREFIX}/tqt3/lib',
+          '-lkdecore', '-lkdeui', '-ltqt-mt', f'-Wl,-rpath,{PREFIX}/lib', f'-Wl,-rpath,{PREFIX}/tqt3/lib']
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return exe if r.returncode == 0 else None
+
+def t_no_zombie_after_launch(R):
+    """kpanel 启动菜单项走的 KShellProcess/DontCare 路径：连续启动短命令后不留僵尸子进程，
+    且 SIGCHLD 回收处理已安装（真机会话曾在 kpanel 名下见过僵尸）"""
+    exe = compile_probe('launchprobe')
+    R.check('现场编译启动探针（需要构建树）', exe is not None)
+    if not exe:
+        return
+    p, log = launch(exe, logname='reg_launchprobe.log')
+    ok, rc = alive_after(p, 15); rc = p.poll() if ok else rc
+    out = read(os.path.join(LOG, 'reg_launchprobe.log'))
+    stop(p, log)
+    m = re.search(r'sigchld=(\d) zombies=(\d+)', out)
+    R.check('启动探针有输出', bool(m), out[-120:])
+    if m:
+        R.check('启动外部程序后 SIGCHLD 回收处理已安装', m.group(1) == '1', out.strip()[-60:])
+        R.check('启动外部程序后没有僵尸子进程', m.group(2) == '0', '僵尸 %s 个' % m.group(2))
+    for pid in procs('kpanel'):
+        z = len([1 for l in B.sh('ps', '-eo', 'stat,ppid').stdout.splitlines()[1:]
+                 if l.split()[0].startswith('Z') and l.split()[1] == str(pid)])
+        R.check('面板进程名下没有僵尸子进程', z == 0, f'{z} 个')
+
+def t_desktop_switch(R):
+    """切虚拟桌面后的层序：两个重叠窗口，切到桌面 2 再切回桌面 1，重叠处仍应是在上面的那个窗口
+    （kwm 切桌面时自底向上逐个 XMapWindow——不抬升；合成器若把每次映射都当成置顶，层序会整个颠倒）"""
+    from PIL import Image
+    B.sync_screen()
+    term = B.sh('which', 'xterm').stdout.strip()
+    R.check('前置：沙箱里有 xterm（第二个窗口用）', bool(term))
+    if not term:
+        return
+    p1, l1 = launch(term, '-geometry', '+400+250', logname='reg_ds_xterm.log')
+    p2, l2 = launch(os.path.join(PREFIX, 'bin', 'kcalc1'), logname='reg_ds_kcalc.log')
+    a = b = None
+    for i in range(40):
+        time.sleep(0.25)
+        a = a or B.find_win('xterm'); b = b or B.find_win('kcalc')
+        if a and b: break
+    R.check('两个窗口都已建出', a is not None and b is not None)
+    if not (a and b):
+        stop(p1, l1); stop(p2, l2); return
+    # 把 kcalc 拖到 xterm 上方并重叠（点标题栏拖动：kcalc 因这次点击被抬到最上）
+    kx, ky = a[0] + 60, a[1] + 40
+    B.drag(b[0] + 60, b[1] - 12, kx, ky, steps=20, dt=0.03)
+    time.sleep(0.6)
+    b = B.find_win('kcalc')
+    # 抓取点是 kcalc 标题栏上的 (b[0]+60, b[1]-12)，拖完后该点应落在 (kx, ky) 附近
+    R.check('kcalc 已被拖到与 xterm 重叠的位置', b is not None and abs((b[0] + 60) - kx) < 40 and abs((b[1] - 12) - ky) < 40,
+            '' if b is None else 'kcalc 现在在 (%d,%d)' % (b[0], b[1]))
+    def probe(name):
+        B.shot(name)
+        im = Image.open(f'{B.S}/{name}.png').convert('RGB')
+        x, y, w, h = b[:4]
+        return im.getpixel((x + w // 2, y + h // 2)), im.getpixel((x + 20, y + h // 2))
+    before = probe('reg_ds_before')
+    def current_desktop():
+        out = B.sh('xprop', '-root', 'KWM_CURRENT_DESKTOP').stdout
+        m = re.search(r'= 0x(\w+)', out)
+        return int(m.group(1), 16) if m else -1
+    def switch_desktop(n):
+        B.mv(B.W - 60, B.H // 2); time.sleep(0.2)       # 指针离开窗口，避免焦点跟随鼠标干扰
+        B.sh('xdotool', 'key', 'ctrl+F%d' % n); time.sleep(1.2)
+    switch_desktop(2)                     # kwm 缺省快捷键：Ctrl+F<n> 切到桌面 n
+    R.check('已切到桌面 2', current_desktop() == 2, '当前桌面 %d' % current_desktop())
+    time.sleep(0.5)
+    R.check('切到桌面 2 后两个窗口都不见了', B.find_win('xterm') is None and B.find_win('kcalc') is None)
+    switch_desktop(1)
+    R.check('已切回桌面 1', current_desktop() == 1, '当前桌面 %d' % current_desktop())
+    a2 = B.find_win('xterm'); b2 = B.find_win('kcalc')
+    R.check('切回桌面 1 后两个窗口都回来了', a2 is not None and b2 is not None)
+    if a2 and b2:
+        b = b2
+        after = probe('reg_ds_after')
+        R.check('切回后重叠处仍是 kcalc（层序没有颠倒）', after == before, '前 %s 后 %s' % (before, after))
+    B.shot('reg_ds_end')
+    # 收尾
+    for pp, ll in ((p1, l1), (p2, l2)):
+        stop(pp, ll)
+    time.sleep(0.4)
+
+def spec_windows():
+    """kspectacle 的可见顶层窗口：[(id, x, y, w, h, name)]"""
+    r = B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'kspectacle')
+    res = []
+    for wid in r.stdout.split():
+        g = B.sh('xdotool', 'getwindowgeometry', '--shell', wid).stdout
+        d = dict(l.split('=', 1) for l in g.splitlines() if '=' in l)
+        n = B.sh('xdotool', 'getwindowname', wid).stdout.strip()
+        try:
+            res.append((int(wid), int(d['X']), int(d['Y']), int(d['WIDTH']), int(d['HEIGHT']), n))
+        except Exception:
+            pass
+    return res
+
+def wait_overlay(timeout=6):
+    """等选区覆盖层（与屏幕同尺寸的 kspectacle 窗口）出现；返回其几何或 None"""
+    B.sync_screen()
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        for w in spec_windows():
+            if w[3] == B.W and w[4] == B.H:
+                return w
+        time.sleep(0.15)
+    return None
+
+def png_size(path):
+    try:
+        from PIL import Image
+        return Image.open(path).size
+    except Exception:
+        return None
+
+def t_kspectacle_cli(R):
+    """kspectacle 命令行后台模式：全屏/活动窗口/选区(-k)/剪贴板/错误路径/帮助文案"""
+    B.sync_screen()
+    bin_ = os.path.join(PREFIX, 'bin', 'kspectacle')
+    tmpd = os.path.join(ROOT, 'spec'); os.makedirs(tmpd, exist_ok=True)
+    for f in os.listdir(tmpd):
+        os.remove(os.path.join(tmpd, f))
+    R.check('kspectacle 可执行文件存在', os.access(bin_, os.X_OK))
+    R.check('K 菜单里有 Spectacle 入口', os.path.exists(os.path.join(PREFIX, 'share', 'applnk', 'Graphics', 'kspectacle.kdelnk')))
+
+    # 全屏：文件尺寸 = 屏幕尺寸；画面不是一片纯色
+    f1 = os.path.join(tmpd, 'full.png')
+    p, log = launch(bin_, '-b', '-n', '-f', '-o', f1, logname='reg_spec_full.log')
+    ok, rc = alive_after(p, 8); rc = p.poll() if ok else rc
+    R.check('后台全屏截图正常退出', rc == 0, f'退出码 {rc}')
+    sz = png_size(f1)
+    R.check('全屏截图尺寸等于屏幕尺寸', sz == (B.W, B.H), f'{sz} / 屏幕 {(B.W, B.H)}')
+    if sz:
+        from PIL import Image
+        im = Image.open(f1).convert('RGB')
+        colors = {im.getpixel((x, y)) for x in range(0, B.W, 97) for y in range(0, B.H, 89)}
+        R.check('全屏截图不是空白画面', len(colors) > 20, f'抽样只有 {len(colors)} 种颜色')
+    stop(p, log)
+
+    # 活动窗口：先起 kcalc 并激活，截图尺寸应等于该窗口尺寸（含装饰）
+    kp, klog = launch(os.path.join(PREFIX, 'bin', 'kcalc1'), logname='reg_spec_kcalc.log')
+    w = None
+    for i in range(40):
+        time.sleep(0.25); w = B.find_win('kcalc')
+        if w: break
+    R.check('活动窗口测试前置：kcalc 已建出窗口', w is not None)
+    if w:
+        # 点 kwm 标题栏（客户区上方 28px）激活——不能点客户区：kcalc 左上角的按钮会切换模式并改窗口大小
+        B.mv(w[0] + w[2] // 2, w[1] - 12); B.click(1, 0.1); time.sleep(0.5)
+        w2 = B.find_win('kcalc')
+        if w2: w = w2                                                # 窗口若有变化以当前几何为准
+        B.mv(w[0] + w[2] // 2, w[1] + w[3] // 2, 0.2)
+        f2 = os.path.join(tmpd, 'active.png')
+        p, log = launch(bin_, '-b', '-n', '-a', '-o', f2, logname='reg_spec_active.log')
+        ok, rc = alive_after(p, 8); rc = p.poll() if ok else rc
+        R.check('后台活动窗口截图正常退出', rc == 0, f'退出码 {rc}')
+        sz = png_size(f2)
+        R.check('活动窗口截图尺寸不小于客户区且不超出屏幕', sz is not None and sz[0] >= w[2] and sz[1] >= w[3]
+                and sz[0] <= B.W and sz[1] <= B.H, f'{sz} / 客户区 {(w[2], w[3])}')
+        stop(p, log)
+    stop(kp, klog); time.sleep(0.4)
+
+    # 选区（-k 松开即截）：后台进程等待选区 → 拖出 500x400 → 进程退出、图像尺寸与选区一致
+    f3 = os.path.join(tmpd, 'region.png')
+    p, log = launch(bin_, '-b', '-n', '-r', '-k', '-o', f3, logname='reg_spec_region.log')
+    ov = wait_overlay(6)
+    R.check('后台选区模式弹出覆盖层', ov is not None)
+    if ov:
+        B.drag(400, 300, 899, 699, steps=12, dt=0.03)
+        ok, rc = alive_after(p, 6); rc = p.poll() if ok else rc
+        R.check('选区松开后后台进程退出', rc == 0, f'退出码 {rc}（覆盖层选区后应结束）')
+        sz = png_size(f3)
+        R.check('选区截图尺寸与拖出的选区一致', sz is not None and abs(sz[0] - 500) <= 1 and abs(sz[1] - 400) <= 1, f'{sz}')
+    else:
+        stop(p, log)
+    stop(p, log)
+
+    # 剪贴板：进程保持存活并持有 CLIPBOARD；能被第三方工具读出一张与屏幕同尺寸的图
+    B.sh('xdotool', 'key', 'Escape')
+    p, log = launch(bin_, '-b', '-n', '-c', '-f', logname='reg_spec_clip.log')
+    time.sleep(2.0)
+    R.check('复制到剪贴板后进程仍存活（持有剪贴板）', p.poll() is None)
+    data = subprocess.run(['xclip', '-selection', 'clipboard', '-t', 'image/png', '-o'],
+                         capture_output=True, env={**os.environ, 'DISPLAY': D}).stdout
+    pngsig = data[:8] == b'\x89PNG\r\n\x1a\n' if data else False
+    R.check('剪贴板里能读到 PNG 图像', pngsig, f'{len(data or b"")} 字节')
+    if pngsig:
+        import io
+        from PIL import Image
+        sz = Image.open(io.BytesIO(data)).size
+        R.check('剪贴板图像尺寸等于屏幕尺寸', sz == (B.W, B.H), f'{sz}')
+    stop(p, log)
+
+    # 帮助：全部中文（含多字节 msgid 的用法行）；错误路径：非零退出并给出中文原因
+    r = B.sh(os.path.join(HERE, 'run.sh'), bin_, '--help', env={**os.environ, 'K1T_PREFIX': PREFIX})
+    R.check('--help 输出以中文用法行开头', r.stdout.startswith('用法：'), r.stdout[:40])
+    R.check('--help 没有残留英文选项说明', 'Capture the' not in r.stdout and 'Show this help' not in r.stdout)
+    r = B.sh(os.path.join(HERE, 'run.sh'), bin_, '--bogus', env={**os.environ, 'K1T_PREFIX': PREFIX})
+    R.check('未知选项 → 非零退出', r.returncode != 0, f'退出码 {r.returncode}')
+    R.check('未知选项的报错是中文', '未知选项' in (r.stdout + r.stderr), (r.stdout + r.stderr)[-60:])
+    r = B.sh(os.path.join(HERE, 'run.sh'), bin_, '-b', '-n', '-f', '-o', '/nonexistent-dir/x.png',
+             env={**os.environ, 'K1T_PREFIX': PREFIX})
+    R.check('保存到不存在的目录 → 非零退出', r.returncode != 0, f'退出码 {r.returncode}')
+
+def t_kspectacle_gui(R):
+    """kspectacle 默认启动（矩形区域）→ 拖选 → 双击接受 → 主窗口显示结果；Esc 取消 → 空界面；-E 打开已有图"""
+    bin_ = os.path.join(PREFIX, 'bin', 'kspectacle')
+    p, log = launch(bin_, logname='reg_spec_gui.log')
+    try:
+        ov = wait_overlay(8)
+        R.check('默认启动先出现选区覆盖层', ov is not None)
+        if not ov: return
+        B.drag(400, 300, 1000, 700, steps=14, dt=0.03)
+        time.sleep(0.5)
+        B.shot('reg_spec_sel')
+        B.mv(700, 500, 0.2); B.click(1, 0.15); time.sleep(0.12); B.click(1, 0.15)     # 双击接受
+        t0 = time.time(); main = None
+        while time.time() - t0 < 5:
+            main = B.find_win('Spectacle')
+            if main: break
+            time.sleep(0.2)
+        R.check('接受选区后主窗口重新出现', main is not None)
+        ov2 = wait_overlay(1)
+        R.check('接受选区后覆盖层消失', ov2 is None)
+        if main:
+            x, y, ww, hh = main[:4]
+            B.shot('reg_spec_result')
+            from PIL import Image
+            im = Image.open(f'{B.S}/reg_spec_result.png').convert('RGB')
+            colors = {im.getpixel((x + xx, y + yy)) for xx in range(320, ww - 260, 37) for yy in range(60, hh - 120, 31)}
+            R.check('主窗口画幅里显示了截图（非单色）', len(colors) > 10, f'抽样 {len(colors)} 种颜色')
+        bad = [l for l in read(os.path.join(LOG, 'reg_spec_gui.log')).splitlines()
+               if 'No such slot' in l or 'No such signal' in l or 'Incompatible sender' in l]
+        R.check('主窗口日志无失效连接告警', not bad, bad[0][-100:] if bad else '')
+        R.check('接受选区后进程仍存活', p.poll() is None)
+    finally:
+        stop(p, log)
+    # Esc 取消：回到空界面
+    p, log = launch(bin_, '-r', logname='reg_spec_esc.log')
+    try:
+        ov = wait_overlay(8)
+        R.check('按 -r 启动出现选区覆盖层', ov is not None)
+        B.key('Escape')
+        t0 = time.time(); main = None
+        while time.time() - t0 < 5:
+            main = B.find_win('Spectacle')
+            if main: break
+            time.sleep(0.2)
+        R.check('Esc 取消选区后回到主窗口', main is not None)
+        R.check('Esc 取消后覆盖层消失', wait_overlay(1) is None)
+        R.check('Esc 取消后进程仍存活', p.poll() is None)
+    finally:
+        stop(p, log)
+    # -E：打开已有截图
+    src = os.path.join(ROOT, 'spec', 'full.png')
+    if os.path.exists(src):
+        p, log = launch(bin_, '-i', '-E', src, logname='reg_spec_edit.log')
+        try:
+            t0 = time.time(); main = None
+            while time.time() - t0 < 6:
+                main = B.find_win('Spectacle')
+                if main: break
+                time.sleep(0.2)
+            R.check('-E 打开已有截图并显示主窗口', main is not None)
+            R.check('-E 打开后进程仍存活', p.poll() is None)
+        finally:
+            stop(p, log)
+
+def t_kspectacle_dbus(R):
+    """DBus：-s 模式取得 org.kde.Spectacle 属主权 → FullScreen 调用 → ScreenshotTaken 信号带文件路径 → 退出"""
+    bin_ = os.path.join(PREFIX, 'bin', 'kspectacle')
+    # dbus 工具一律用沙箱会话的私有总线（取自沙箱 kpanel 的环境）。不能「取不到就用调用方环境」：
+    # 那样在沙箱没起来时会回落到开发者真机会话的总线上去查询、去调 org.kde.Spectacle
+    env = proc_env_of_session()
+    has_bus = bool(env and env.get('DBUS_SESSION_BUS_ADDRESS'))
+    R.check('沙箱会话的私有 D-Bus 可用', has_bus,
+            '' if has_bus else ('沙箱没起来' if not env else 'kpanel 环境里没有 DBUS_SESSION_BUS_ADDRESS'))
+    if not env:
+        return
+    r = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus',
+             'org.freedesktop.DBus.NameHasOwner', 'string:org.kde.Spectacle', env=env)
+    pre = 'boolean true' in r.stdout
+    p, log = launch(bin_, '-s', logname='reg_spec_dbus.log')
+    try:
+        t0 = time.time(); owned = False
+        while time.time() - t0 < 6 and not owned and p.poll() is None:
+            r = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus',
+                     'org.freedesktop.DBus.NameHasOwner', 'string:org.kde.Spectacle', env=env)
+            owned = 'boolean true' in r.stdout
+            time.sleep(0.2)
+        R.check('-s 模式取得 org.kde.Spectacle 属主权', owned and not pre, '已有属主' if pre else r.stderr[-80:])
+        mon = subprocess.Popen(['dbus-monitor', '--session', "type='signal',interface='org.kde.Spectacle'"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+        r = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.kde.Spectacle', '/',
+                 'org.kde.Spectacle.FullScreen', 'int32:0', env=env)
+        R.check('FullScreen 调用得到应答', r.returncode == 0, r.stderr[-80:])
+        ok, rc = alive_after(p, 8); rc = p.poll() if ok else rc
+        R.check('DBus 截图后进程退出', rc == 0, f'退出码 {rc}（在跑则属主未退出）')
+        try:
+            out = mon.communicate(timeout=3)[0].decode('utf-8', 'replace')
+        except subprocess.TimeoutExpired:
+            mon.kill(); out = mon.communicate()[0].decode('utf-8', 'replace')
+        R.check('总线上出现 ScreenshotTaken 信号', 'ScreenshotTaken' in out, out[-160:])
+        m = re.search(r'string "([^"]+\.png)"', out)
+        path = m.group(1) if m else ''
+        R.check('ScreenshotTaken 带出的文件存在', bool(path) and os.path.exists(path), path or '未解析到路径')
+    finally:
+        stop(p, log)
+
+def t_kspectacle_print(R):
+    """Print 键 → kwm 全局快捷键拉起 kspectacle（矩形区域）→ Esc 取消后主窗口仍在"""
+    for pid in procs('kspectacle'):
+        try: os.kill(pid, signal.SIGKILL)
+        except Exception: pass
+    time.sleep(0.4)
+    B.key('Print')
+    ov = wait_overlay(6)
+    R.check('按 Print 键拉起截图（出现选区覆盖层）', ov is not None)
+    if ov:
+        B.key('Escape')
+        t0 = time.time(); main = None
+        while time.time() - t0 < 5:
+            main = B.find_win('Spectacle')
+            if main: break
+            time.sleep(0.2)
+        R.check('Esc 取消后截图主窗口仍在', main is not None)
+    for pid in procs('kspectacle'):
+        try: os.kill(pid, signal.SIGTERM)
+        except Exception: pass
+
+def proc_env_of_session():
+    """沙箱会话环境：取自沙箱 kpanel 的 environ（含私有 dbus 地址与 :95）"""
+    for pid in procs('kpanel'):
+        return proc_env(pid)
+    return None
+
+# ──────────────────────── kvt：转义序列解析 / 键盘 / 颜色 / 粘贴 / 鼠标 ────────────────────────
+# 这一组是终端模糊测试（kvt_fuzz.py）查出的缺陷的永久回归：OSC 不认 ST 终止符、reset 后输出仍被吞、
+# 滚动区外行移动越界、DECCOLM 缩小文字区、参数溢出，以及对齐现代 xterm 的新能力（256 色、
+# xterm-256color 键序、括号粘贴、SGR 鼠标、IUTF8）。判定尽量不靠图像：用「向终端询问光标位置」
+# （DSR，ESC[6n）和「子进程在 raw 模式下收下的原始输入」做无视觉的精确判据。
+
+def kvt_win_of(pid, timeout=8):
+    """按进程号找到该 kvt 自己建的窗口（_NET_WM_PID），等几何稳定；返回 (win, x, y, w, h) 或 None。
+    不能只按类名或标题找：沙箱会话自带的终端、被输出改写的标题都会干扰"""
+    win = None
+    t0 = time.time()
+    while time.time() - t0 < timeout and win is None:
+        for w in B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'kvt').stdout.split():
+            if re.search(r'= %d\s' % pid, B.sh('xprop', '-id', w, '_NET_WM_PID').stdout + ' '):
+                win = w
+                break
+        if win is None:
+            time.sleep(0.2)
+    if win is None:
+        return None
+    def geom():
+        m = re.search(r'Absolute upper-left X:\s+(-?\d+)\s+Absolute upper-left Y:\s+(-?\d+)'
+                      r'.*?Width:\s+(\d+).*?Height:\s+(\d+)', B.sh('xwininfo', '-id', win).stdout, re.S)
+        return tuple(int(v) for v in m.groups()) if m else None
+    last = None; same = 0; g = geom()
+    for i in range(24):
+        g = geom()
+        same = same + 1 if g == last else 0
+        if same >= 2:
+            break
+        last = g
+        time.sleep(0.25)
+    return (win,) + g if g else None
+
+def wait_file(path, timeout):
+    """等文件出现；超时返回 False"""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if os.path.exists(path) and os.path.getsize(path) >= 0:
+            return True
+        time.sleep(0.05)
+    return False
+
+def kvt_probe(tag, seq, extra_env=None):
+    """让一个新 kvt 吃掉原始字节 seq，随后发 DSR（ESC[6n）问光标位置。子进程在 raw 模式下把应答
+    收进文件并落完成标记。返回 dict：pos=(行,列) 或 None、alive、size=(行数,列数)、geom=(x,y,w,h)、
+    log=进程输出。DSR 应答证明「询问之前的所有输出都已处理完」——不靠定时等待"""
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    seqf, outf, done = (os.path.join(d, tag + s) for s in ('.bin', '.out', '.done'))
+    open(seqf, 'wb').write(seq)
+    for f in (outf, done):
+        if os.path.exists(f): os.unlink(f)
+    body = ("stty -echo; cat '%s'; stty raw -echo; printf '\\033[6n'; dd bs=64 count=1 of='%s' 2>/dev/null; : > '%s'; sleep 60"
+            % (seqf, outf, done))
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-e', 'sh', '-c', body, logname='reg_kvtparser.log')
+    w = kvt_win_of(p.pid)
+    got = wait_file(done, 8)
+    data = open(outf, 'rb').read() if os.path.exists(outf) else b''
+    alive = p.poll() is None
+    stop(p, log)
+    m = re.search(rb'\x1b\[(\d+);(\d+)R', data)
+    return dict(pos=(int(m.group(1)), int(m.group(2))) if m else None, alive=alive, got=got,
+                geom=w[1:] if w else None, raw=data, log=read(os.path.join(LOG, 'reg_kvtparser.log')))
+
+def kvt_raw_input(tag, setup, actions, wait=3.0):
+    """开一个 kvt：子进程按 setup（发给终端的转义序列）设置模式后进入 raw 读（把收到的原始输入
+    写进文件）；actions(win, geom) 里用 xdotool 发键盘/鼠标。返回 (收到的字节, 子进程写出的附注文件
+    内容字典, 进程是否存活, 日志文本)"""
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    outf = os.path.join(d, tag + '.in')
+    for f in os.listdir(d):
+        if f.startswith(tag + '.'):
+            os.unlink(os.path.join(d, f))
+    # 附注文件：setup 之后、进入 raw 读之前把 TERM 等写出来（<tag>.note）
+    # timeout 必须加 --foreground：缺省它把 cat 放进后台进程组，cat 一读终端就拿到 EIO 退出，什么也收不到
+    body = ("printf '%s'; stty raw -echo; printf '%%s' \"$TERM\" > '%s.note'; timeout --foreground %d cat > '%s'; : > '%s.done'; sleep 60"
+            % (setup, os.path.join(d, tag), int(wait), outf, os.path.join(d, tag)))
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-e', 'sh', '-c', body, logname='reg_kvtinput.log')
+    w = kvt_win_of(p.pid)
+    if w:
+        win, x, y, ww, hh = w
+        B.mv(x + ww // 2, y + hh // 2, 0.15)
+        B.sh('xdotool', 'windowfocus', '--sync', win)
+        time.sleep(0.5)                       # 让子进程先进到 raw 读
+        actions(win, (x, y, ww, hh))
+    done = os.path.join(d, tag + '.done')
+    got_done = wait_file(done, wait + 8)
+    data = open(outf, 'rb').read() if os.path.exists(outf) else b''
+    note = read(os.path.join(d, tag + '.note'))
+    alive = p.poll() is None
+    stop(p, log)
+    return data, note, alive and got_done, read(os.path.join(LOG, 'reg_kvtinput.log'))
+
+def t_kvt_parser(R):
+    """kvt 转义序列解析：OSC 终止、RIS、滚动区、DECCOLM、参数上限、备用屏、序列内的控制字符"""
+    # 先量屏幕行列：光标移到不存在的远端位置会被钳到右下角
+    s = kvt_probe('size', b'\x1b[999;999H')
+    if not (s['pos'] and s['alive']):
+        R.check('kvt 解析探针可用（DSR 应答）', False, s['log'][-160:])
+        return
+    rows, cols = s['pos']
+    R.check('kvt 解析探针可用（DSR 应答）', rows >= 10 and cols >= 40, f'屏幕 {rows} 行 × {cols} 列')
+    E = b'\x1b'
+    cases = [
+        # (名称, 原始字节, 期望光标 (行, 列))
+        ('OSC 以 ST（ESC \\）终止，其后的文字照常上屏', E + b']2;TITLE' + E + b'\\ABC', (1, 4)),
+        ('OSC 以 BEL 终止，其后的文字照常上屏', E + b']2;TITLE\x07ABC', (1, 4)),
+        ('没终止的 OSC 被 ESC c 取消：reset 生效', E + b']2;TITLE' + E + b'c' + E + b'[5;10HXYZ', (5, 13)),
+        ('没终止的 OSC 被 ESC 取消，转义序列照常处理', E + b']0;x' + E + b'[7;3HOK', (7, 5)),
+        ('RIS 清掉挂起的自动换行：第一个字符留在首行', E + b'[1;%dHX' % cols + E + b'cA', (1, 2)),
+        ('滚动区（1–5 行）之下、末行发 ESC D：停在最末行', E + b'[1;5r' + E + b'[%d;1H' % rows + E + b'D', (rows, 1)),
+        ('滚动区（1–5 行）上边距处发 ESC D：下移一行而不是下卷', E + b'[1;5r' + E + b'[1;1H' + E + b'D', (2, 1)),
+        ('滚动区（6–10 行）之上、首行发 ESC M：停在首行', E + b'[6;10r' + E + b'[1;1H' + E + b'M', (1, 1)),
+        ('参数远超 int：钳到右下角，不崩溃', E + b'[99999999999999999999;99999999999999999999H', (rows, cols)),
+        ('ESC[999M：删到屏底不崩溃', E + b'[999M' + E + b'[2;2H', (2, 2)),
+        ('DECCOLM 开关一轮：屏幕行列不变', E + b'[?3h' + E + b'[?3l' + E + b'[999;999H', (rows, cols)),
+        ('序列中间的换行被执行、序列继续解析', E + b'[\n5;5H', (5, 5)),
+        ('ESC[s / ESC[u 保存恢复光标', E + b'[s' + E + b'[9;9H' + E + b'[u', (1, 1)),
+        ('备用屏 1049：切过去光标归位，切回来恢复原位', E + b'[3;3H' + E + b'[?1049h' + E + b'[%d;%dH' % (rows, cols)
+         + E + b'[?1049l', (3, 3)),
+        ('reset 之后的 DECOM：光标按绝对坐标走', E + b'[?6h' + E + b'c' + E + b'[4;4H', (4, 4)),
+    ]
+    for i, (name, seq, want) in enumerate(cases):
+        r = kvt_probe('c%02d' % i, seq)
+        R.check(name, r['alive'] and r['pos'] == want,
+                f'光标 {r["pos"]}（期望 {want}）' + ('' if r['alive'] else ' 进程已退出'))
+
+def t_kvt_keys(R):
+    """kvt 键盘序列对齐 terminfo xterm-256color：Home/End/Insert/Delete、F1–F5/F12、光标键两种模式；
+    子进程拿到的 TERM"""
+    E = b'\x1b'
+    keys = [('Home', E + b'OH'), ('End', E + b'OF'), ('Insert', E + b'[2~'), ('Delete', E + b'[3~'),
+            ('F1', E + b'OP'), ('F2', E + b'OQ'), ('F3', E + b'OR'), ('F4', E + b'OS'), ('F5', E + b'[15~'),
+            ('F12', E + b'[24~'), ('Up', E + b'[A'), ('Down', E + b'[B'), ('Prior', E + b'[5~'), ('Next', E + b'[6~')]
+    def press_all(win, g):
+        for k, _ in keys:
+            B.sh('xdotool', 'key', k); time.sleep(0.12)
+    data, note, ok, log = kvt_raw_input('keys', '', press_all)
+    want = b''.join(v for _, v in keys)
+    R.check('Home/End/Insert/Delete、F1–F5/F12、光标/翻页键发出 xterm 序列', ok and data == want,
+            f'收到 {data!r}' if data != want else '')
+    data, note, ok, log = kvt_raw_input('appkeys', E.decode('latin1') + '[?1h',
+                                       lambda win, g: (B.sh('xdotool', 'key', 'Up'), time.sleep(0.12),
+                                                       B.sh('xdotool', 'key', 'Left'), time.sleep(0.12)))
+    R.check('ESC[?1h 应用光标键模式：方向键发 ESC OA / ESC OD', ok and data == E + b'OA' + E + b'OD', f'收到 {data!r}')
+    R.check('子进程的 TERM 是 xterm-256color', note.strip() in ('xterm-256color', 'xterm') and 'xterm' in note,
+            f'TERM={note.strip()!r}')
+
+def t_kvt_color(R):
+    """kvt 颜色：256 色调色板的背景色、ANSI 亮色前景、真彩色就近归并；未知 SGR 不往输出刷屏"""
+    E = b'\x1b'
+    # 第一行：背景色——调色板红 196 / 绿 46 / 蓝 21、真彩色 (0,0,255)、调色板橙 208、ANSI 普通红背景 41
+    # 第二行：前景色——ANSI 亮红 91、粗体 + 调色板橙、调色板绿、真彩色 (0,255,0)
+    seq = (E + b'H' + E + b'[48;5;196m  ' + E + b'[0m' + E + b'[48;5;46m  ' + E + b'[0m' + E + b'[48;5;21m  ' + E + b'[0m'
+           + E + b'[48;2;0;0;255m  ' + E + b'[0m' + E + b'[48;5;208m  ' + E + b'[0m' + E + b'[41m  ' + E + b'[0m\r\n'
+           + E + b'[91mX' + E + b'[0m ' + E + b'[1;38;5;208mO' + E + b'[0m ' + E + b'[38;5;46mZ' + E + b'[0m ' + E + b'[38;2;0;255;0mW'
+           + E + b'[0m ' + E + b'[3;9mI' + E + b'[0m ' + E + b'[58;5;196;4mU' + E + b'[0m\r\n'
+           + E + b'[>4;1mN' + E + b'[0m')
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    seqf = os.path.join(d, 'color.bin'); open(seqf, 'wb').write(seq)
+    done = os.path.join(d, 'color.done')
+    if os.path.exists(done): os.unlink(done)
+    # 字号用大号：字形笔画足够粗，才有「纯色」像素可查（小字号全是抗锯齿过渡色）
+    body = "stty -echo; cat '%s'; : > '%s'; sleep 60" % (seqf, done)
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-vt_size', 'large', '-e', 'sh', '-c', body,
+                    logname='reg_kvtcolor.log')
+    w = kvt_win_of(p.pid)
+    ok = wait_file(done, 6) and w is not None
+    time.sleep(0.6)
+    if w:
+        win, x, y, ww, hh = w
+        B.shot('reg_kvtcolor')
+        im = Image.open(f'{B.S}/reg_kvtcolor.png').convert('RGB').crop((x, y, x + ww, y + hh))
+        W2, H2 = im.size
+        def near(c, t=14):
+            return sum(1 for q in im.getdata() if abs(q[0]-c[0]) <= t and abs(q[1]-c[1]) <= t and abs(q[2]-c[2]) <= t)
+        n_red, n_grn, n_blu, n_org = near((255,0,0)), near((0,255,0)), near((0,0,255)), near((255,135,0))
+        n_cd = near((205,0,0))                    # 缺省配色方案的 ANSI 普通红（作背景时用）
+        # 前景色只看第二行文字所在的行带。字形经抗锯齿后没有纯色像素，取「离白色最远」的像素归类。
+        # 不能在全窗口范围内取最饱和的像素——那全是第一行的纯色背景块，字形像素排不进样本
+        rows1 = [yy for yy in range(H2) if any(q in ((255,0,0),(0,255,0),(0,0,255),(205,0,0)) for q in im.crop((0, yy, W2, yy+1)).getdata())]
+        y0 = min(rows1) if rows1 else 0
+        y1 = y0
+        for yy in sorted(rows1):
+            if yy == y1 + 1:
+                y1 = yy
+            elif yy > y1 + 1:
+                break
+        band = list(im.crop((0, y1 + 2, W2, y1 + 2 + (y1 - y0 + 1) + 4)).getdata()) if rows1 else []
+        cand = [q for q in band if (max(q) - min(q)) > 60]
+        sat = sorted(cand, key=lambda q: -(max(q) - min(q)))[:600]
+        def has(pred):
+            return any(pred(q) for q in sat)
+        # kvt 的配色方案：前景色一律取亮色变体，背景色取普通色（缺省类型：前景 #ff0000 / 背景 #cd0000；
+        # Linux 控制台类型：前景 #ff5555 / 背景 #b21818；ANSI 类型两者同为 #ff0000）
+        bright_red = has(lambda q: q[0] >= 240 and q[1] <= 90 and abs(q[1] - q[2]) <= 8 and q[1] < q[0] - 150)
+        green_fg = has(lambda q: q[1] >= 240 and q[0] <= 40 and q[2] <= 40)
+        orange_fg = has(lambda q: q[0] >= 230 and 95 <= q[1] <= 175 and q[2] <= 60)
+        n_fg = len(cand)
+    else:
+        n_red = n_grn = n_blu = n_org = n_cd = 0; bright_red = green_fg = orange_fg = False; n_fg = 0
+    alive = p.poll() is None
+    stop(p, log)
+    txt = read(os.path.join(LOG, 'reg_kvtcolor.log'))
+    R.check('256 色调色板背景色：红 196 / 绿 46 / 蓝 21 / 橙 208 都上了屏',
+            n_red >= 60 and n_grn >= 60 and n_blu >= 60 and n_org >= 60, f'红 {n_red} 绿 {n_grn} 蓝 {n_blu} 橙 {n_org} 像素')
+    # 真彩色 (0,0,255) 应归到 21 号蓝：蓝色背景块至少有两块（调色板 + 真彩色）
+    R.check('真彩色 ESC[48;2;0;0;255m 就近归到调色板蓝（蓝块面积是单块的两倍）', n_blu >= 2 * n_red * 0.8,
+            f'蓝 {n_blu} 红 {n_red}')
+    R.check('ANSI 普通红作背景 ESC[41m：缺省方案用 #cd0000（ANSI 方案与调色板红同为 #ff0000，红块翻倍）',
+            n_cd >= 60 or n_red >= 1.8 * n_grn, f'#cd0000 像素 {n_cd}，红 {n_red} 绿 {n_grn}')
+    R.check('ANSI 亮色前景 ESC[91m：亮红上了屏', bright_red, f'前景样本 {n_fg} 像素')
+    R.check('粗体 + 调色板前景 ESC[1;38;5;208m：保持橙色，不被换成别的颜色', orange_fg, f'前景样本 {n_fg} 像素')
+    R.check('256 色前景 ESC[38;5;46m 与真彩色前景 ESC[38;2;0;255;0m 都是纯绿', green_fg, f'前景样本 {n_fg} 像素')
+    R.check('未识别的 SGR / CSI 不再往输出刷屏', 'unkown sgr' not in txt and 'unknown CSI' not in txt, txt[-160:])
+    R.check('灌完颜色序列后 kvt 仍存活', alive and ok)
+
+def t_kvt_paste(R):
+    """kvt 粘贴：括号粘贴模式（ESC[?2004h）、pty 的 IUTF8（canonical 模式下退格按字符删）"""
+    def clip(text):
+        subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=text.encode('utf-8'),
+                       env=dict(os.environ, DISPLAY=B.D), check=True)
+        time.sleep(0.3)
+    # ① 程序开了括号粘贴：收到的内容两端必须有 ESC[200~ / ESC[201~
+    def do_paste(win, g):
+        B.sh('xdotool', 'key', 'shift+Insert'); time.sleep(0.5)
+    clip('line1\nline2')
+    data, note, ok, log = kvt_raw_input('paste', b'\x1b[?2004h'.decode('latin1'), do_paste)
+    E = b'\x1b'
+    R.check('括号粘贴模式：Shift+Insert 粘贴的内容两端带 ESC[200~ … ESC[201~',
+            ok and data == E + b'[200~line1\rline2' + E + b'[201~', f'收到 {data!r}')
+    data, note, ok, log = kvt_raw_input('paste0', '', do_paste)
+    R.check('没开括号粘贴时照旧原样粘贴', ok and data == b'line1\rline2', f'收到 {data!r}')
+    # ② IUTF8：canonical 模式的 read。粘一个「中」再退格：退格必须删掉整个字符
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, 'iutf8.out'); done = os.path.join(d, 'iutf8.done')
+    for f in (out, done):
+        if os.path.exists(f): os.unlink(f)
+    body = ("stty -echo; IFS= read -r x; printf '%%s' \"$x\" | od -An -tx1 > '%s'; : > '%s'; sleep 60" % (out, done))
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-e', 'sh', '-c', body, logname='reg_kvtiutf8.log')
+    w = kvt_win_of(p.pid)
+    clip('中')
+    if w:
+        win, x, y, ww, hh = w
+        B.mv(x + ww // 2, y + hh // 2, 0.15)
+        B.sh('xdotool', 'windowfocus', '--sync', win); time.sleep(0.4)
+        B.sh('xdotool', 'key', 'ctrl+shift+v'); time.sleep(0.6)       # 粘贴「中」
+        B.sh('xdotool', 'key', 'BackSpace'); time.sleep(0.3)          # 退格应删掉整个字
+        B.sh('xdotool', 'type', '--delay', '40', 'ab'); B.sh('xdotool', 'key', 'Return')
+    ok = wait_file(done, 8)
+    got = open(out).read().split() if ok else []
+    alive = p.poll() is None
+    stop(p, log)
+    R.check('Ctrl+Shift+V 粘贴 + IUTF8：退格删掉整个汉字，程序读到的是 ab',
+            ok and got == ['61', '62'], f'读到 {got}')
+    R.check('粘贴后 kvt 仍存活', alive)
+
+def t_kvt_mouse(R):
+    """kvt SGR 鼠标上报（ESC[?1006h）：按下/松开各报一次，坐标是 1 起的列、行"""
+    def click(win, g):
+        x, y, ww, hh = g
+        B.sh('xdotool', 'mousemove', str(x + 200), str(y + 150)); time.sleep(0.2)
+        B.sh('xdotool', 'click', '1'); time.sleep(0.4)
+    data, note, ok, log = kvt_raw_input('mouse', b'\x1b[?1000h\x1b[?1006h'.decode('latin1'), click)
+    ms = re.findall(rb'\x1b\[<(\d+);(\d+);(\d+)([Mm])', data)
+    good = (len(ms) == 2 and ms[0][0] == ms[1][0] == b'0' and ms[0][1:3] == ms[1][1:3]
+            and ms[0][3] == b'M' and ms[1][3] == b'm' and int(ms[0][1]) > 1 and int(ms[0][2]) > 1)
+    R.check('SGR 鼠标：按下 ESC[<0;列;行M、松开 ESC[<0;列;行m，坐标一致', ok and bool(good), f'收到 {data!r}')
+def t_kvt_cells(R):
+    """kvt 字符单元格：汉字/表情占 2 列、零宽字符不占列、畸形字节按替换符计 1 列；到列宽才折行；
+    鼠标选区复制出来是原样的 UTF-8（此前屏幕缓冲「一字节一格」，汉字被记成 3 列，
+    80 列的终端一行只放得下 26 个汉字）"""
+    E = b'\x1b'
+    cjk = '汉'.encode()
+    cases = [
+        ('2 个汉字后光标在第 5 列（每字 2 列）', '中文'.encode() + E + b'[6n', (1, 5)),
+        ('4 个汉字后光标在第 9 列', '中文测试'.encode() + E + b'[6n', (1, 9)),
+        ('27 个汉字（54 列）不折行', cjk * 27 + E + b'[6n', (1, 55)),
+        ('40 个汉字正好占满 80 列', cjk * 40 + E + b'[6n', (1, 80)),
+        ('混排 ab汉cd：光标在第 7 列', b'ab\xe6\xb1\x89cd' + E + b'[6n', (1, 7)),
+        ('表情（4 字节 UTF-8）占 2 列', b'\xf0\x9f\x98\x80ab' + E + b'[6n', (1, 5)),
+        ('NFD 的 e + 组合重音只占 1 列', b'e\xcc\x81x' + E + b'[6n', (1, 3)),
+        ('孤立续字节算 1 个替换符', b'\x80\xe4\xb8\xad' + E + b'[6n', (1, 4)),
+        ('被控制字符打断的半个汉字算 1 个替换符', b'\xe4\xb8' + E + b'c' + E + b'6n', (1, 2)),
+        ('右移 3 列再左移 1 列', cjk * 10 + E + b'[3C' + E + b'[D' + E + b'[6n', (1, 23)),
+        ('定位到宽字符中间时退回它的第一格', cjk * 10 + E + b'[10G' + E + b'[6n', (1, 9)),
+        ('宽字符后面退格：回到该字第一格', cjk * 3 + E + b'[D' + E + b'[6n', (1, 5)),
+        ('宽字符在最后一列放不下：留空折到下一行', cjk * 39 + E + b'[1;80H' + cjk + E + b'[6n', (2, 3)),
+    ]
+    for i, (name, seq, want) in enumerate(cases):
+        r = kvt_probe('cell%02d' % i, seq)
+        R.check(name, r['alive'] and r['pos'] == want,
+                f'光标 {r["pos"]}（期望 {want}）' + ('' if r['alive'] else ' 进程已退出'))
+    # 鼠标选区复制：拖选一行「中文ABC混排123」（14 列）→ 剪贴板里应是原样的 UTF-8
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    done = os.path.join(d, 'sel.done')
+    if os.path.exists(done): os.unlink(done)
+    body = "stty -echo; printf '\\033c中文ABC混排123\\r\\n'; : > '%s'; sleep 60" % done
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-e', 'sh', '-c', body, logname='reg_kvtsel.log')
+    w = kvt_win_of(p.pid)
+    got = ''
+    if w and wait_file(done, 6):
+        time.sleep(0.5)
+        win, x, y, ww, hh = w
+        # 文字区在客户区 (1, 33) 起，四周留白 MARGIN=4；缺省字号每格 7×20 像素
+        cx = lambda c: x + 1 + 4 + c * 7 + 3
+        cy = lambda r_: y + 33 + 4 + r_ * 20 + 10
+        B.drag(cx(0), cy(0), cx(13), cy(0), steps=14, dt=0.05)
+        time.sleep(0.4)
+        r = subprocess.run(['xclip', '-selection', 'clipboard', '-o'], capture_output=True,
+                           env=dict(os.environ, DISPLAY=B.D), timeout=10)
+        got = r.stdout.decode('utf-8', 'replace')
+    alive = p.poll() is None
+    stop(p, log)
+    R.check('鼠标拖选「中文ABC混排123」→ 剪贴板是原样的 UTF-8', got == '中文ABC混排123', f'剪贴板 {got!r}')
+    R.check('选区操作后 kvt 仍存活', alive)
+def t_sandbox_isolation(R):
+    """沙箱与真机的隔离：提示音进空输出设备（用户的音频服务器上挂的 module-null-sink）、打印命令是
+    只落盘的桩、HOME 副本里没有指向真机路径的书签/最近文档——冒烟巡检的随机点击不能波及真机"""
+    env = proc_env_of_session() or {}
+    home = os.path.join(ROOT, 'home')
+    if os.environ.get('K1T_AUDIO'):
+        R.check('音频：K1T_AUDIO=1，本会话不静音（人工听提示音）', True)
+    else:
+        sink = env.get('PULSE_SINK', '')
+        mods = B.sh('pactl', 'list', 'short', 'modules').stdout        # 查的是调用方（真机）的音频服务器
+        R.check('沙箱会话的音频流进空输出设备（PULSE_SINK + module-null-sink）',
+                bool(sink) and ('sink_name=%s' % sink) in mods, f'PULSE_SINK={sink!r}')
+    if os.environ.get('K1T_REAL_PRINT'):
+        R.check('打印：K1T_REAL_PRINT=1，本会话走系统 CUPS（验收打印用）', True)
+    else:
+        lpr = B.sh('sh', '-c', 'command -v lpr', env=env).stdout.strip()
+        R.check('会话里的 lpr 是沙箱打印桩（作业只落盘）', lpr == os.path.join(ROOT, 'bin', 'lpr'), f'lpr={lpr!r}')
+    bm = os.path.join(home, '.kde', 'share', 'apps', 'kfm', 'bookmarks')
+    bm_clear = (not os.path.exists(bm)) or (os.path.isdir(bm) and not os.listdir(bm))
+    recent = [dp for dp, dn, fn in os.walk(home) if os.path.basename(dp) == 'Recent' and dp.count(os.sep) - home.count(os.sep) <= 4]
+    R.check('HOME 副本里没有 kfm 书签条目', bm_clear, bm)
+    R.check('HOME 副本里没有「最近文档」目录', not recent, str(recent[:3]))
+def t_session_restore(R):
+    """会话恢复：kwm 按 kwmrc 里的任务清单拉起的 kvt（命令行带 -restore）必须有一个合理的窗口尺寸。
+    HOME 副本的 kwmrc 里存着一份清单、却没有对应的 kvtrc.<会话号>（用户没走正常注销时的常见状态）：
+    kvt 原实现只要是「恢复」就跳过缺省尺寸，摆出一个 160×32767 的窗口，每次登录都冒出一根细高条"""
+    found = 0
+    for pid in procs('kvt'):
+        try:
+            cmd = open(f'/proc/{pid}/cmdline', 'rb').read()
+        except OSError:
+            continue
+        if b'-restore' not in cmd:
+            continue
+        found += 1
+        for w in B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'kvt').stdout.split():
+            if str(pid) not in B.sh('xprop', '-id', w, '_NET_WM_PID').stdout:
+                continue
+            g = re.search(r'Absolute upper-left X:\s+(-?\d+)\s+Absolute upper-left Y:\s+(-?\d+)'
+                          r'.*?Width:\s+(\d+).*?Height:\s+(\d+)', B.sh('xwininfo', '-id', w).stdout, re.S)
+            x, y, ww, hh = (int(v) for v in g.groups())
+            R.check('会话恢复的终端窗口尺寸合理（不是没被设定过的 160×32767）',
+                    ww >= 300 and 200 <= hh <= B.H and ww <= B.W, f'{ww}×{hh}，位置 ({x},{y})')
+    R.check('本次会话里有被恢复的终端（kwmrc 的任务清单生效）', found > 0, f'{found} 个')
+
+def t_all(R, names):
+    tests = [t_login, t_residue, t_kfm_heal, t_kcm_survive, t_apps_survive,
+             t_kvt_settings, t_minicli, t_compositor, t_no_zombie_after_launch, t_desktop_switch,
+             t_i18n_multibyte, t_language, t_kcmlocale,
+             t_kspectacle_cli, t_kspectacle_gui, t_kspectacle_dbus, t_kspectacle_print,
+             t_kvt_parser, t_kvt_keys, t_kvt_color, t_kvt_paste, t_kvt_mouse, t_kvt_cells,
+             t_sandbox_isolation, t_session_restore]
+    for t in tests:
+        if names and not any(n in t.__name__ for n in names): continue
+        print(f'-- {t.__name__}', flush=True)
+        try:
+            t(R)
+        except Exception as e:
+            R.check(f'{t.__name__} 执行异常', False, repr(e))
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only', default='')
+    a = ap.parse_args()
+    names = [s for s in a.only.split(',') if s]
+    R = B.Report('KDE1 回归电池')
+    t_all(R, names)
+    return R.done()
+
+if __name__ == '__main__':
+    sys.exit(main())

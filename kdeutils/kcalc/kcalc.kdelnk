@@ -1,6 +1,8 @@
 # KDE Config File 
 [KDE Desktop Entry]
 Name=Calculator
+Name[zh_CN.UTF-8]=KCalc 计算器
+Name[zh_CN]=KCalc 计算器
 Name[ca]=Calculadora
 Name[cs]=Kalkula�ka
 Name[da]=Regnemaskine
@@ -24,6 +26,8 @@ Exec=kcalc1  -caption "%c" %i %m
 Icon=kcalc.xpm
 DocPath=kcalc/index.html
 Comment=A Scientific Calculator
+Comment[zh_CN.UTF-8]=科学计算器
+Comment[zh_CN]=科学计算器
 Comment[ca]=Una calculadora cient�fica
 Comment[cs]=V�deck� kalkula�ka
 Comment[da]=En videnskabelig regnemaskine

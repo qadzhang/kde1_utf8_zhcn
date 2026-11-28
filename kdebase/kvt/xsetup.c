@@ -21,6 +21,12 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] kvt：Xft 统一字体模型（惰性初始化、单元格度量、像素色缓存）
+//   [2026-11-28] kvt：对外终端类型首选 xterm-256color（配合 256 色与 xterm 键序）；像素色缓存改为按需增长
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,15 +39,42 @@
 #include "rxvt.h"
 #include "command.h"
 #include "xsetup.h"
-/* [KDE1 Revival 2026] kvt UTF-8 渲染（路线乙）：
-   惰性初始化 Xft 字体与绘制句柄。XftFont 取 monospace 且 pixelsize 对齐
-   原核心字体的单元高度，保证基线/行高一致；XftDraw 绑定 vt_win。
-   screen.c 的绘制段在文本含 UTF-8 多字节时改经 XftDrawStringUtf8 输出。 */
+/* [KDE1 Revival 2026] kvt Xft 统一字体模型（路线乙）：
+   What : 终端的全部文本（ASCII 与 UTF-8 多字节）统一经 Xft/fontconfig 绘制，
+          网格单元的度量（列宽、行高、基线）取自同一个 Xft 字体。
+   Why  : Qt1 的 QFont::handle() 恒返回核心 X 字体 id，kvt 据此拿字体画 ASCII；
+          TQt3 启用 Xft 后 handle() 对 Xft 字体恒返回 0——于是「字体...」对话框选的
+          字体、配置里的 defaultFont 全都不生效，终端永远退回 1999 年的点阵字体
+          （6x13 一族），中文则另开一个「按点阵行高对齐」的等宽 Xft 字体凑合显示。
+          把字体来源改为「TQt 字体 → 同族的 Xft 字体」后，设置即时生效、中西文同一
+          套字体体系、抗锯齿渲染，与桌面上其它 TQt 程序一致。
+   Who  : kvt_reinit_fonts()（main.C）负责按六档字号填充 kvt_xft_fonts[]；
+          LoadNewFont()/extract_fonts_and_geometry() 选定当前档并重算单元度量；
+          screen.c 的 scr_refresh() 绘制时取 kvt_xftfont 与 kvt_xft_color()。
+   When : 启动、「字体...」选字体、字号菜单切换时。
+   Where: 本文件 + main.C + screen.c。
+   How  : 伪代码——
+            选定字号 num：kvt_xftfont = kvt_xft_fonts[num]（可能为空）
+            单元度量：行高 = ascent+descent；列宽 = 量一个 "M" 的步进
+                      （与逐段紧排绘制时 Xft 实际使用的步进同源）
+            兜底：用户用 -vt_font 显式指定核心字体 → 保持 1999 年核心字体渲染，
+                  多字节仍走 Xft（按点阵行高对齐，即原路线乙行为）；
+                  由 TQt 字体派生不出 Xft 字体 → 同样退回核心字体路径 */
 #include <X11/Xft/Xft.h>
 
-XftFont *kvt_xftfont = 0;
-XftDraw *kvt_xftdraw = 0;
-int kvt_xft_ready(void);	/* 实现见本文件尾部（依赖前部声明的全局量） */
+XftFont *kvt_xftfont = 0;			/* 当前档的 Xft 字体（也是 ASCII 的绘制字体） */
+XftDraw *kvt_xftdraw = 0;			/* 绑定 vt_win 的 Xft 绘制目标 */
+XftFont *kvt_xft_fonts[NUM_FONTS];		/* 六档字号：由 TQt 字体派生，main.C 填充 */
+int kvt_core_font_forced = 0;			/* -vt_font 显式指定核心字体：不启用 Xft 统一模型 */
+int kvt_font_ascent = 8, kvt_font_descent = 2;	/* 当前单元的基线上移量/下沉量 */
+int kvt_xft_ready(void);	/* 以下函数实现见本文件尾部（依赖前部声明的全局量） */
+void kvt_xft_pick_font(void);
+void kvt_cell_metrics(int *fwidth, int *fheight);
+void kvt_xft_color_reset(void);
+XftFont *kvt_xft_mbfont(XftFont *base);
+int kvt_xft_is_mono(Display *d, XftFont *f);
+int kvt_xft_color(unsigned long pixel, XftColor *out);	/* 像素值 → 缓存的 XftColor（写出参数；成功返回 1） */
+XftFont *kvt_xft_font_for(int rendition);	/* 按显示属性取常规/粗体 Xft 字体 */
 #include "screen.h"
 #include "sbar.h"
 #include "debug.h"
@@ -137,7 +170,7 @@ int		screen;		/* the X screen number */
 char            *terminal;	/* contents of the TERM variable */
 XColor		background_color;
 XColor		foreground_color;
-extern unsigned long pixel_colors[10];
+extern unsigned long pixel_colors[KVT_NCOLORS];	/* [KDE1 Revival 2026] 原声明写成 10，与定义不符 */
 
 char *fg_string_tmp = NULL;
 char *bg_string_tmp = NULL;
@@ -153,14 +186,14 @@ extern KeySym GreekSwitchKeysym;
 extern int GreekMode;
 #endif
 
+/* [KDE1 Revival 2026] 对外声明的终端类型（putenv 给子进程的 TERM）。kvt 现在支持 xterm 的
+ * 256 色调色板与 ANSI 亮色，键盘序列也对齐现代 xterm（F1–F4 = ESC O P…S、Home/End =
+ * ESC O H/F、Insert/Delete = ESC[2~/ESC[3~），所以首选 xterm-256color，系统的 terminfo
+ * 里没有这一项时退回 xterm。旧表里的 kvt-color / xterm-color 是早已过时的名字
+ * （xterm-color 那一项连 Home/End 键都没定义），不再使用。 */
 static char *termlist[] = {
-    "kvt-color",
-    "xterm-color",
-    "kvt",
+    "xterm-256color",
     "xterm",
-    "vt100",
-    "ansi",
-    "dump",
     0
 };
 
@@ -257,6 +290,7 @@ int init_display(int argc,char **argv)
     } else if((strcmp(argv[i],"-vt_font")==0)&&(i+1<argc)) {
       reg_fonts[DEFAULT_FONT] = argv[++i];
       reg_font_handles[DEFAULT_FONT] = 0;
+      kvt_core_font_forced = 1;	/* [KDE1 Revival 2026] 显式指定核心字体 → 保持核心字体渲染 */
     } else if((strcmp(argv[i],"-vt_size")==0)&&(i+1<argc)) {
       kvt_set_fontnum (argv[++i]);
     } else if(strcmp(argv[i],"-no_menubar")==0) {
@@ -467,6 +501,8 @@ void extract_colors( char *fg_string, char *bg_string){
     winattr.background_pixel = background;
     XChangeWindowAttributes(display, vt_win, CWBackPixel, &winattr);
   }
+  /* [KDE1 Revival 2026] 像素值已全部重新分配：Xft 颜色缓存随之失效 */
+  kvt_xft_color_reset();
 }
 
 
@@ -496,13 +532,16 @@ static void extract_fonts_and_geometry(char *font_string, int font_id,
 	mainfontfid = 0;
   }
 
+  /* [KDE1 Revival 2026] Xft 统一字体模型：mainfont 仅作兜底，单元度量取自 Xft 字体 */
+  kvt_xft_pick_font();
+  kvt_cell_metrics(&sizehints.width_inc, &sizehints.height_inc);
 
 /*   This is an rxvt bug. (Matthias ) */
-/*   sizehints.width_inc = XTextWidth(mainfont,"M",1); */
+/*   MyWinInfo.fwidth = XTextWidth(mainfont,"M",1); */
   /* better: */ 
-  sizehints.width_inc = mainfont->max_bounds.width;
-
-  sizehints.height_inc = mainfont->ascent + mainfont->descent;
+  /* [KDE1 Revival 2026] 中文更正：列宽不再取自核心字体 max_bounds，而是 Xft 字体里 "M" 的实测步进
+     （kvt_cell_metrics，见本文件尾部）；上面两行原注释保留备查。 */
+  /* （核心字体路径的原度量已并入 kvt_cell_metrics；以下中文注释说明其来历） */
 
   /* use the size increments for the kvt-widget, too.
     (Matthias) */ 
@@ -742,12 +781,9 @@ void LoadNewFont(){
   }
   XSetFont(display,gc,mainfont->fid);
   XSetFont(display,rvgc,mainfont->fid);
-  MyWinInfo.fheight = mainfont->ascent + mainfont->descent;
-/*   This is an rxvt bug. (Matthias ) */
-/*   MyWinInfo.fwidth = XTextWidth(mainfont,"M",1); */
-
-  /* better: */ 
-  MyWinInfo.fwidth = mainfont->max_bounds.width;
+  /* [KDE1 Revival 2026] Xft 统一字体模型：按新字号重选 Xft 字体并重算单元度量 */
+  kvt_xft_pick_font();
+  kvt_cell_metrics(&MyWinInfo.fwidth, &MyWinInfo.fheight);
 
 
   w = MyWinInfo.cwidth*MyWinInfo.fwidth + sizehints.base_width;
@@ -800,15 +836,106 @@ void NewFont(int direction)
 }
 
 
-/* [KDE1 Revival 2026] kvt UTF-8 渲染（路线乙）：Xft 惰性初始化。
-   XftFont 取 monospace 且 pixelsize 对齐原核心字体的单元高度（行高/
-   基线一致）；XftDraw 绑定 vt_win 与默认 Visual/colormap。 */
+/* ┌─ [KDE1 Revival 2026] Xft 统一字体模型（设计见本文件顶部说明）
+ * What : 当前档字体的选定、单元度量、绘制目标、颜色缓存与粗体变体
+ * How  : 伪代码——
+ *   kvt_xft_pick_font：未强制核心字体时，kvt_xftfont = kvt_xft_fonts[font_num]
+ *   kvt_cell_metrics：有 Xft 字体 → 行高 = ascent+descent，列宽 = "M" 的步进
+ *                     否则 → 取核心字体 mainfont 的对应量（1999 年原逻辑）
+ *   kvt_xft_ready    ：没有 Xft 字体时兜底开一个「按核心行高对齐的等宽字体」
+ *                     （仅多字节经 Xft 的原路线乙行为）；绘制目标惰性绑定 vt_win
+ *   kvt_xft_color    ：像素值 → XftColor，按像素值缓存（按需增长；换色时整体失效）
+ *   kvt_xft_font_for ：RS_BOLD → 惰性打开同族粗体；打不开则回退常规体
+ *                     （调用方据返回值是否等于常规体决定要不要双画加粗）
+ *   kvt_xft_is_mono  ：量 "M" 与 "i" 的步进是否相等
+ *   kvt_xft_mbfont   ：多字节段的字体选择（自带 CJK 字形则沿用 base，否则换等宽 CJK 字体） */
+static XftFont *kvt_xftbold = 0;		/* 当前常规体的粗体变体（惰性） */
+static int kvt_xftbold_tried = 0;
+static XftFont *kvt_xft_cjk = 0;		/* 常规体不含 CJK 字形时，多字节段改用的等宽字体（惰性） */
+
+/* 字体是否等宽：量 "M" 与 "i" 的步进是否相等（都拿不到字形时视为等宽）。
+ * 显式传入 Display：本函数在 kvt_reinit_fonts() 里被调用，那时全局 display 尚未赋值。 */
+int kvt_xft_is_mono(Display *d, XftFont *f)
+{
+    XGlyphInfo em, ei;
+    XftChar32 cm = XftCharIndex(d, f, 'M'), ci = XftCharIndex(d, f, 'i');
+    if (!cm || !ci)
+	return 1;
+    XftGlyphExtents(d, f, &cm, 1, &em);
+    XftGlyphExtents(d, f, &ci, 1, &ei);
+    return em.xOff == ei.xOff;
+}
+
+void kvt_xft_pick_font(void)
+{
+    if (kvt_core_font_forced)
+	return;
+    kvt_xftfont = (font_num >= 0 && font_num < NUM_FONTS) ? kvt_xft_fonts[font_num] : 0;
+    if (kvt_xftbold) {
+	XftFontClose(display, kvt_xftbold);
+	kvt_xftbold = 0;
+    }
+    kvt_xftbold_tried = 0;
+    if (kvt_xft_cjk) {
+	XftFontClose(display, kvt_xft_cjk);
+	kvt_xft_cjk = 0;
+    }
+}
+
+/* 多字节段该用哪个字体画：base 自带 CJK 字形就用 base（中西文同一字体）；
+ * 否则换成一个按单元高度打开的等宽 CJK 字体（系统 monospace 在中文系统上
+ * 即 Noto Sans Mono CJK）。打不开退回 base。 */
+XftFont *kvt_xft_mbfont(XftFont *base)
+{
+    char pat[64];
+    if (!base)
+	return base;
+    if (XftCharIndex(display, base, 0x4E2D) != 0	/* 中 */
+	|| XftCharIndex(display, base, 0x65E5) != 0)	/* 日 */
+	return base;
+    if (!kvt_xft_cjk) {
+	snprintf(pat, sizeof(pat), "monospace:lang=zh-cn:pixelsize=%d",
+		 MyWinInfo.fheight > 0 ? MyWinInfo.fheight : 16);
+	kvt_xft_cjk = XftFontOpenName(display, screen, pat);
+    }
+    return kvt_xft_cjk ? kvt_xft_cjk : base;
+}
+
+/* 当前的「真正绘制字体」是否为 Xft 统一模型（多字节兜底字体不算） */
+static int kvt_xft_unified(void)
+{
+    return !kvt_core_font_forced && kvt_xftfont != 0;
+}
+
+void kvt_cell_metrics(int *fwidth, int *fheight)
+{
+    if (kvt_xft_unified()) {
+	XGlyphInfo ext;
+	kvt_font_ascent = kvt_xftfont->ascent;
+	kvt_font_descent = kvt_xftfont->descent;
+	*fwidth = kvt_xftfont->max_advance_width;
+	/* 列宽取 "M" 的实际步进：逐段紧排绘制用的正是每个字形的步进，
+	 * max_advance_width 是名义上限，个别字体二者差 1 像素会让整行渐进错位 */
+	XftTextExtentsUtf8(display, kvt_xftfont, (XftChar8 *)"M", 1, &ext);
+	if (ext.xOff > 0)
+	    *fwidth = ext.xOff;
+	if (*fwidth <= 0)
+	    *fwidth = 8;
+	*fheight = kvt_font_ascent + kvt_font_descent;
+    } else {
+	kvt_font_ascent = mainfont->ascent;
+	kvt_font_descent = mainfont->descent;
+	*fwidth = mainfont->max_bounds.width;
+	*fheight = kvt_font_ascent + kvt_font_descent;
+    }
+}
+
 int kvt_xft_ready(void)
 {
     if ( !kvt_xftfont ) {
 	char pat[64];
 	snprintf(pat, sizeof(pat), "monospace:pixelsize=%d",
-		 MyWinInfo.fheight > 0 ? MyWinInfo.fheight : 16);
+		 mainfont ? (mainfont->ascent + mainfont->descent) : 16);
 	kvt_xftfont = XftFontOpenName(display, screen, pat);
     }
     if ( kvt_xftfont && !kvt_xftdraw && vt_win )
@@ -816,4 +943,95 @@ int kvt_xft_ready(void)
 				    DefaultVisual(display, screen),
 				    colormap);
     return kvt_xftfont && kvt_xftdraw;
+}
+
+XftFont *kvt_xft_font_for(int rendition)
+{
+    if (!(rendition & RS_BOLD))
+	return kvt_xftfont;
+    if (!kvt_xftbold_tried) {
+	FcChar8 *fam = (FcChar8 *)"monospace";
+	double size = 10.0;
+	int slant = FC_SLANT_ROMAN;
+	kvt_xftbold_tried = 1;
+	/* 同族同字号同倾斜，只把字重换成粗体（fontconfig 找不到时返回空） */
+	FcPatternGetString(kvt_xftfont->pattern, FC_FAMILY, 0, &fam);
+	if (FcPatternGetDouble(kvt_xftfont->pattern, FC_SIZE, 0, &size) != FcResultMatch)
+	    size = 10.0;
+	FcPatternGetInteger(kvt_xftfont->pattern, FC_SLANT, 0, &slant);
+	kvt_xftbold = XftFontOpen(display, screen,
+				  XFT_FAMILY, XftTypeString, fam,
+				  XFT_SIZE, XftTypeDouble, size,
+				  XFT_WEIGHT, XftTypeInteger, XFT_WEIGHT_BOLD,
+				  XFT_SLANT, XftTypeInteger, slant,
+				  (void *)0);
+    }
+    return kvt_xftbold ? kvt_xftbold : kvt_xftfont;
+}
+
+/* 像素值 → XftColor 的缓存：终端里出现的颜色有限（ANSI 16 色 + 自定义前后景 + 256 色调色板里
+ * 实际用到的项），换色时整体失效。每次绘制都向服务器查询并分配一次太慢（整屏重绘要成百上千次），
+ * 故按像素值缓存。
+ * [KDE1 Revival 2026] 原实现是 64 项的定长数组，满了就让调用方退回核心字体路径——256 色调色板下
+ * 会把画面画成两种字体混排。现改为按需增长（翻倍），并改成「写出参数」：定长数组时返回的是数组内
+ * 指针，数组一旦 realloc 这些指针就悬空了。 */
+struct kvt_xclr_entry {
+    unsigned long pixel;
+    XftColor color;
+    int valid;
+};
+static struct kvt_xclr_entry *kvt_xclr = 0;
+static int kvt_xclr_n = 0, kvt_xclr_cap = 0;
+
+void kvt_xft_color_reset(void)
+{
+    int i;
+    Visual *vis = DefaultVisual(display, screen);
+    for (i = 0; i < kvt_xclr_n; i++) {
+	if (kvt_xclr[i].valid) {
+	    XftColorFree(display, vis, colormap, &kvt_xclr[i].color);
+	    kvt_xclr[i].valid = 0;
+	}
+    }
+    kvt_xclr_n = 0;			/* 已分配的容量留着复用 */
+}
+
+/* 伪代码：
+ *     在已缓存的项里按像素值找 → 找到：写出，返回 1
+ *     缓存满了 → 容量翻倍（首次 64）后 realloc
+ *     XQueryColor 取该像素的 RGB → XftColorAllocValue 得到 XftColor
+ *     成功：入缓存，写出，返回 1；失败：返回 0（调用方退回核心字体路径） */
+int kvt_xft_color(unsigned long pixel, XftColor *out)
+{
+    int i;
+    Visual *vis = DefaultVisual(display, screen);
+    XColor c;
+    XRenderColor rc;
+    for (i = 0; i < kvt_xclr_n; i++)
+	if (kvt_xclr[i].valid && kvt_xclr[i].pixel == pixel) {
+	    *out = kvt_xclr[i].color;
+	    return 1;
+	}
+    if (kvt_xclr_n == kvt_xclr_cap) {
+	struct kvt_xclr_entry *grown;
+	kvt_xclr_cap = kvt_xclr_cap ? kvt_xclr_cap * 2 : 64;
+	grown = (struct kvt_xclr_entry *)realloc(kvt_xclr, sizeof(struct kvt_xclr_entry) * kvt_xclr_cap);
+	if (!grown)
+	    return 0;
+	kvt_xclr = grown;
+    }
+    i = kvt_xclr_n;
+    c.pixel = pixel;
+    XQueryColor(display, colormap, &c);
+    rc.red = c.red;
+    rc.green = c.green;
+    rc.blue = c.blue;
+    rc.alpha = 0xffff;
+    if (!XftColorAllocValue(display, vis, colormap, &rc, &kvt_xclr[i].color))
+	return 0;
+    kvt_xclr[i].pixel = pixel;
+    kvt_xclr[i].valid = 1;
+    kvt_xclr_n++;
+    *out = kvt_xclr[i].color;
+    return 1;
 }

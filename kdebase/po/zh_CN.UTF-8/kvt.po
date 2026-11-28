@@ -1,6 +1,5 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: kvt\n"
+msgstr "Project-Id-Version: kvt\n"
 "POT-Creation-Date: 1999-03-04 18:41+0100\n"
 "Content-Type: charset=UTF-8\n"
 "PO-Revision-Date: 1999-04-03 12:20+0800\n"
@@ -133,8 +132,7 @@ msgid "Save &Options"
 msgstr "保存选项(&O)"
 
 #: main.C:688
-msgid ""
-"\n"
+msgid "\n"
 "\n"
 "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
 "(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
@@ -143,8 +141,7 @@ msgid ""
 "\n"
 "Terminal emulation for the KDE Desktop Environment\n"
 "based on Robert Nation's rxvt-2.08"
-msgstr ""
-"\n"
+msgstr "\n"
 "\n"
 "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
 "(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
@@ -171,22 +168,18 @@ msgid "Hint"
 msgstr "提示"
 
 #: main.C:1153
-msgid ""
-"New color settings will be displayed\n"
+msgid "New color settings will be displayed\n"
 "when the keyboard is unsecured."
-msgstr ""
-"新的颜色设置在停止键盘防窃听后\n"
+msgstr "新的颜色设置在停止键盘防窃听后\n"
 "显示."
 
 #: main.C:1474
-msgid ""
-"Copyright(C) 1996, 1997 Matthias Ettrich\n"
+msgid "Copyright(C) 1996, 1997 Matthias Ettrich\n"
 "Copyright(C) 1997 M G Berberich\n"
 "Terminal emulation for the KDE Desktop Environment\n"
 "based on Robert Nation's rxvt-2.08\n"
 "\n"
-msgstr ""
-"(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
+msgstr "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
 "(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
 "KDE 桌面环境的终端模拟器\n"
 "基于Robert Nation 编写的rxvt-2.08\n"
@@ -196,10 +189,8 @@ msgid "Permitted arguments are:\n"
 msgstr "允许的参数是:\n"
 
 #: main.C:1479
-msgid ""
-"-e <command> <arg> ...    execute command with ars - must be last argument\n"
-msgstr ""
-"-e <command> <arg> ...    以arg作为参数执行命令, -e 必须是最后一个参数\n"
+msgid "-e <command> <arg> ...    execute command with ars - must be last argument\n"
+msgstr "-e <command> <arg> ...    以arg作为参数执行命令, -e 必须是最后一个参数\n"
 
 #: main.C:1480
 msgid "-display <name>           specify the display (server)\n"
@@ -246,11 +237,9 @@ msgid "-no_scrollbar             hide the scrollbar\n"
 msgstr "-no_scrollbar             隐藏滚动条\n"
 
 #: main.C:1491
-msgid ""
-"-T <text>                 text in window titlebar \n"
+msgid "-T <text>                 text in window titlebar \n"
 "                          (Obsolete. Use -caption instead)\n"
-msgstr ""
-"-T <text>                 窗口标题行文本\n"
+msgstr "-T <text>                 窗口标题行文本\n"
 "                          (过时的,请使用 -caption)\n"
 
 #: main.C:1493
@@ -266,49 +255,35 @@ msgid "-n <text>                 name in icon or icon window\n"
 msgstr "-n <text>                 图标上的名字\n"
 
 #: main.C:1496
-msgid ""
-"-7                        run in 7 bit mode\n"
+msgid "-7                        run in 7 bit mode\n"
 "-8                        run in 8 bit mode\n"
-msgstr ""
-"-7                        7bit模式\n"
+msgstr "-7                        7bit模式\n"
 "-8                        8bit模式\n"
 
 #: main.C:1498
-msgid ""
-"-ls                       initiate kvt's shell as a login shell\n"
-"-ls-                      initiate kvt's shell as a non-login shell "
-"(default)\n"
-msgstr ""
-"-ls                       KVT的shell是login shell\n"
+msgid "-ls                       initiate kvt's shell as a login shell\n"
+"-ls-                      initiate kvt's shell as a non-login shell (default)\n"
+msgstr "-ls                       KVT的shell是login shell\n"
 "-ls-                      KVT的shell不是login shell (默认)\n"
 
 #: main.C:1500
-msgid ""
-"-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or "
-"ignore\n"
-msgstr ""
-"-meta <arg>              8bit字符是使用ESCAPE前缀,使用8THBIT,还是忽略\n"
+msgid "-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or ignore\n"
+msgstr "-meta <arg>              8bit字符是使用ESCAPE前缀,使用8THBIT,还是忽略\n"
 
 #: main.C:1501
 msgid "-sl <number>              save number lines in scroll-back buffer\n"
 msgstr "-sl <number>              在回滚缓冲区里保存 number 行\n"
 
 #: main.C:1502
-msgid ""
-"-pageup <keysym>          use hot key alt-keysym to scroll up through the "
-"buffer\n"
-"-pagedown <keysym>        use hot key alt-keysym to scroll down through "
-"buffer\n"
-msgstr ""
-"-pageup <keysym>          使用热键alt-keysym来向上查看回滚缓冲区\n"
+msgid "-pageup <keysym>          use hot key alt-keysym to scroll up through the buffer\n"
+"-pagedown <keysym>        use hot key alt-keysym to scroll down through buffer\n"
+msgstr "-pageup <keysym>          使用热键alt-keysym来向上查看回滚缓冲区\n"
 "-pagedown <keysym>        使用热键alt-keysym来向下查看回滚缓冲区\n"
 
 #: main.C:1506
-msgid ""
-"-grk9\t\tgreek kbd = ELOT 928 (default)\n"
+msgid "-grk9\t\tgreek kbd = ELOT 928 (default)\n"
 "-grk4\t\tgreek kbd = IBM 437\n"
-msgstr ""
-"-grk9\t\tgreek kbd = ELOT 928 (默认)\n"
+msgstr "-grk9\t\tgreek kbd = ELOT 928 (默认)\n"
 "-grk4\t\tgreek kbd = IBM 437\n"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
@@ -336,3 +311,42 @@ msgstr "退出(&X)"
 msgid "OK"
 msgstr "确定"
 
+msgid "\n"
+"\n"
+"(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
+"(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
+"(C) 1998 Ivan Schreter (schreter@kdk.sk)\n"
+"(C) 1999 Leon Widdershoven (l.widdershoven@fz-juelich.de)\n"
+"\n"
+"Terminal emulation for the KDE Desktop Environment\n"
+"based on Robert Nation's rxvt-2.08\n"
+"\n"
+"Please report bugs at bugs.kde.org\n"
+"\n"
+"NOTE: kvt is obsolete. Use konsole in stead"
+msgstr "\n"
+"\n"
+"(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
+"(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
+"(C) 1998 Ivan Schreter (schreter@kdk.sk)\n"
+"(C) 1999 Leon Widdershoven (l.widdershoven@fz-juelich.de)\n"
+"\n"
+"KDE 桌面环境的终端模拟器\n"
+"基于 Robert Nation 的 rxvt-2.08\n"
+"\n"
+"请到 bugs.kde.org 报告缺陷\n"
+"\n"
+"注意：kvt 已过时，请改用 konsole"
+
+
+#: main.C
+msgid "&Edit"
+msgstr "编辑(&E)"
+
+#: main.C
+msgid "&Copy"
+msgstr "复制(&C)"
+
+#: main.C
+msgid "&Paste"
+msgstr "粘贴(&P)"

@@ -1,3 +1,9 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1175,7 +1181,7 @@ void KfmGui::slotSelectAll()
 {
     // if a QLineEdit is focused, the user really intends to go to
     // the beginning of the line when they press CTRL-A (a la sh, emacs).  
-    if (focusWidget()->inherits("QLineEdit"))
+    if (focusWidget()->inherits("TQLineEdit"))  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
     {
         KfmView::clipboard->clear();
         KfmView::clipboard->append(((QLineEdit*)focusWidget())->text());
@@ -1320,7 +1326,7 @@ void KfmGui::slotUpdateEditMenu ()
     // If user has selected text in a web page,
     // or if a qlineedit has focus, enable only the Copy method.
     if ( !txt.isEmpty() || 
-         (focusWidget()->inherits("QLineEdit") &&
+         (focusWidget()->inherits("TQLineEdit") &&
           ((QLineEdit*)focusWidget())->text()[0] != '\0') )
     {
         edit->setItemEnabled ( edit->idAt (0), true ); // copy
@@ -1629,7 +1635,7 @@ void KfmGui::slotCopy()
 {
     // We have to deal with two clipboards : 
     // the system one (QClipboard) and the kfm one (KfmView::clipboard)
-    if (focusWidget()->inherits("QLineEdit"))
+    if (focusWidget()->inherits("TQLineEdit"))
     {
         KfmView::clipboard->clear();
         const char * txt = ((QLineEdit*)focusWidget())->text();
@@ -1646,7 +1652,7 @@ void KfmGui::slotCopy()
 
 void KfmGui::slotPaste()
 {
-    if (focusWidget()->inherits("QLineEdit"))
+    if (focusWidget()->inherits("TQLineEdit"))
         ((QLineEdit*)focusWidget())->paste();
     else 
         view->getActiveView()->slotPaste();

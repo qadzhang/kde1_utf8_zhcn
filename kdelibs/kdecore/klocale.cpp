@@ -18,6 +18,12 @@
 */
 
 #ifdef HAVE_CONFIG_H
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] translate() 查找前把非 UTF-8 的 msgid 转 UTF-8；语言值归一（C:C:C → default）；KDE_LANG 空串视同未设
+
 #include <config.h>
 #endif
 
@@ -159,6 +165,25 @@ static bool klocale_mo_exists( QDir &d, const char *catalogue )
 
 #ifdef ENABLE_NLS
 
+/* 判断配置里的语言值是否是「只由 C 和空项组成」（旧版「默认语言」的写法），见构造函数 */
+static bool klocale_is_legacy_default(const QString &value)
+{
+    QString rest = value;
+    if (rest.isEmpty() || rest == "default")
+        return true;
+    while (true) {
+        QString item;
+        int f = rest.find(':');
+        if (f >= 0) { item = rest.left(f); rest = rest.mid(f + 1); }
+        else        { item = rest; rest = ""; }
+        if (!item.isEmpty() && item != "C")
+            return false;
+        if (rest.isEmpty())
+            break;
+    }
+    return true;
+}
+
 KLocale::KLocale( const char *catalogue )
 {
 #ifdef HAVE_SETLOCALE
@@ -174,6 +199,10 @@ KLocale::KLocale( const char *catalogue )
     
     QString languages;
     const char *g_lang = getenv("KDE_LANG");
+    /* [KDE1 Revival 2026] KDE_LANG 设成空串等同没设：否则会跳过配置里选定的语言，
+     * 又给不出任何语言，界面直接回落到登录语言——与控制中心里选的相悖 */
+    if (g_lang && g_lang[0] == '\0')
+        g_lang = 0;
     languages = g_lang;
     
     bool set_locale_vars=false;
@@ -182,8 +211,15 @@ KLocale::KLocale( const char *catalogue )
 	QString setting;
 	KConfig* config = kapp->getConfig();
 	config->setGroup("Locale");
-	if (!g_lang) 
+	if (!g_lang) {
 	    languages = config->readEntry("Language", "default");
+	    /* [KDE1 Revival 2026] 旧版控制中心把「默认语言」一项写成 C（或 C:C:C），本意就是
+	     * 「跟随登录语言」。若照字面当成英文，用户只要应用过一次语言设置，登录时选的
+	     * 语言就永远被盖掉。这里把「只由 C 和空项组成」的旧值归一为 default。
+	     * 要显式选英文，新版控制中心写的是 en。 */
+	    if (klocale_is_legacy_default(languages))
+		languages = "default";
+	}
 #ifdef HAVE_SETLOCALE
 	setting = config->readEntry("Collate", "default");
 	if (setting!="default") 
@@ -403,18 +439,64 @@ KLocale::~KLocale()
     delete catalogues;
 }
 
+/* ┌─ What : 判断 C 字符串是不是合法 UTF-8
+// │  Why  : translate() 要据此决定 1999 年源码里的字面量要不要先按 Latin-1 转码
+// │  How  : 伪代码：逐字节扫描——ASCII 直接过；多字节序列按前导字节取长度、续字节须为
+// │        10xxxxxx；拒绝过长编码、代理区、超出 U+10FFFF 的码点 */
+static bool klocale_is_utf8(const char *s)
+{
+    const unsigned char *p = (const unsigned char *) s;
+    while (*p) {
+        if (*p < 0x80) { p++; continue; }
+        int n;
+        unsigned int c = *p;
+        if ((c & 0xE0) == 0xC0)      { n = 1; c &= 0x1F; }
+        else if ((c & 0xF0) == 0xE0) { n = 2; c &= 0x0F; }
+        else if ((c & 0xF8) == 0xF0) { n = 3; c &= 0x07; }
+        else return false;
+        for (int i = 0; i < n; i++) {
+            p++;
+            if ((*p & 0xC0) != 0x80)
+                return false;
+            c = (c << 6) | (*p & 0x3F);
+        }
+        p++;
+        if (n == 1 && c < 0x80) return false;
+        if (n == 2 && (c < 0x800 || (c >= 0xD800 && c <= 0xDFFF))) return false;
+        if (n == 3 && (c < 0x10000 || c > 0x10FFFF)) return false;
+    }
+    return true;
+}
+
 const char *KLocale::translate(const char *msgid)
 {
+    if (!msgid)
+        return 0;                     /* [KDE1 Revival 2026] 保留 Qt1 语义：空指针原样返回，不解引用 */
     const char *text = msgid;
+    /* [KDE1 Revival 2026] 源码字面量不是合法 UTF-8 时，先按 Latin-1 转成 UTF-8 再查找。
+     * Why  : 1999 年的源文件是 Latin-1 编码，带重音字母的字面量（如关于框里的作者名
+     *        "Jörg"、字体示例里的 "£"）把单个高位字节原样编进了程序；而译文目录是
+     *        UTF-8 的——不转码，这些条目永远查不到译文（字符集无关的哈希修复后剩下
+     *        的最后一类查不到）。章程规定历史文件不得转码重存，故在查找入口转。
+     * How  : 合法 UTF-8 → 原样查；否则转成 UTF-8 放在本函数的局部变量里（QCString
+     *        自带缓冲，查找期间有效），用它查；「找到了」的判定改为与查找键比较。
+     *        没找到时仍返回原指针，显示效果与修改前一致。 */
+    QCString normalized;
+    const char *key = msgid;
+    if (!klocale_is_utf8(msgid)) {
+        normalized = QString::fromLatin1(msgid).utf8();
+        if (normalized.data())
+            key = normalized.data();
+    }
     for (const char *catalogue = catalogues->first(); catalogue; 
 	 catalogue = catalogues->next()) 
     {
-	text = k_dcgettext( catalogue, msgid, lang);
-	if ( text != msgid) // we found it
+	text = k_dcgettext( catalogue, key, lang);
+	if ( text != key) // we found it
 	    break;
     }
 
-    return text;
+    return text == key ? msgid : text;
 }
 
 QString KLocale::directory() 

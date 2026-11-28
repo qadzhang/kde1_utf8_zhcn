@@ -48,10 +48,16 @@ not, write to the Free Software Foundation, Inc., 675 Mass Ave,
 Cambridge, MA 02139, USA.  */
 
 #ifdef HAVE_CONFIG_H
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 哈希函数按无符号字节计算（原 (unsigned long) *str++ 使含非 ASCII 字节的 msgid 永远查不到译文）
+
 # include <config.h>
 #endif
 
 /* Stephan Kulow: some defaults */
+
 #ifndef GNULOCALEDIR
 #define GNULOCALEDIR "/usr/share/locale/"
 #endif
@@ -1083,7 +1089,12 @@ hash_string (const char *str_param)
   while (*str != '\0')
     {
       hval <<= 4;
-      hval += (unsigned long) *str++;
+      hval += (unsigned long) (unsigned char) *str++;
+      /* [KDE1 Revival 2026] 上面的 (unsigned char) 不可省：x86-64 上 char 有符号，原文的
+       * (unsigned long) *str++ 会把 >= 0x80 的字节符号扩展成 0xFFFF...FFxx，高位污染哈希值；
+       * GNU gettext 的同名函数按无符号字节计算，msgfmt 生成的哈希表亦然。两者不一致时，
+       * msgid 含任何非 ASCII 字节（如省略号 "…"）的条目都落到错误的哈希槽、永远查不到
+       * 译文——表现为界面上零星几个英文。 */
       g = hval & ((unsigned long) 0xf << (HASHWORDBITS - 4));
       if (g != 0)
 	{

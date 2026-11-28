@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1999-04-26 03:29+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -15,8 +14,7 @@ msgstr ""
 "Content-Transfer-Encoding: ENCODING\n"
 
 #: kmcomposewin.cpp:1516 kmmainwin.cpp:377 kpgp.cpp:546
-msgid ""
-"Sorry, but this feature\n"
+msgid "Sorry, but this feature\n"
 "is still missing"
 msgstr ""
 
@@ -45,15 +43,13 @@ msgid "Moved all messages into trash"
 msgstr ""
 
 #: kmmainwin.cpp:516
-msgid ""
-"Cannot remove a\n"
+msgid "Cannot remove a\n"
 "system folder."
 msgstr ""
 
 #: kmmainwin.cpp:520
 #, c-format
-msgid ""
-"Are you sure you want to remove the folder\n"
+msgid "Are you sure you want to remove the folder\n"
 "\"%s\", discarding it's contents ?"
 msgstr ""
 
@@ -467,8 +463,7 @@ msgid "Phrases"
 msgstr ""
 
 #: kmsettings.cpp:391
-msgid ""
-"The following placeholders are supported in the reply phrases:\n"
+msgid "The following placeholders are supported in the reply phrases:\n"
 "%D=date, %S=subject, %F=sender, %%=percent sign"
 msgstr ""
 
@@ -932,8 +927,7 @@ msgid "KMail Confirm"
 msgstr ""
 
 #: kmcomposewin.cpp:921
-msgid ""
-"Close and discard\n"
+msgid "Close and discard\n"
 "edited message?"
 msgstr ""
 
@@ -994,8 +988,7 @@ msgid "Spellcheck - KMail"
 msgstr ""
 
 #: kmcomposewin.cpp:2139
-msgid ""
-"Error starting KSpell. Please make sure you have ISpell properly configured."
+msgid "Error starting KSpell. Please make sure you have ISpell properly configured."
 msgstr ""
 
 #: kmfolder.cpp:147
@@ -1104,15 +1097,13 @@ msgstr ""
 
 #: kmacctmgr.cpp:116 kmacctmgr.cpp:223 kmacctmgr.cpp:285
 #, c-format
-msgid ""
-"Account %s has no mailbox defined!\n"
+msgid "Account %s has no mailbox defined!\n"
 "Mail checking aborted\n"
 "Check your account settings!"
 msgstr ""
 
 #: kmacctmgr.cpp:207 kmacctmgr.cpp:264
-msgid ""
-"You need to add an account in the network\n"
+msgid "You need to add an account in the network\n"
 "section of the settings in order to\n"
 "receive mail."
 msgstr ""
@@ -1130,14 +1121,12 @@ msgid "KMail notification"
 msgstr ""
 
 #: main.cpp:307
-msgid ""
-"$HOME is not set!\n"
+msgid "$HOME is not set!\n"
 "KMail cannot start without it.\n"
 msgstr ""
 
 #: main.cpp:373
-msgid ""
-"The directory ~/KMail exists. From now on, KMail uses the\n"
+msgid "The directory ~/KMail exists. From now on, KMail uses the\n"
 "directory ~/Mail for it's messages.\n"
 "KMail can move the contents of the directory ~/KMail into\n"
 "~/Mail, but this will replace existing files with the same\n"
@@ -1161,8 +1150,7 @@ msgstr ""
 
 #: kmacctlocal.cpp:113
 #, c-format
-msgid ""
-"Cannot remove mail from\n"
+msgid "Cannot remove mail from\n"
 "mailbox `%s':\n"
 "%s"
 msgstr ""
@@ -1180,8 +1168,7 @@ msgid "Incorrect Password"
 msgstr ""
 
 #: kmacctpop.cpp:185
-msgid ""
-"Please specify Host, Port  and\n"
+msgid "Please specify Host, Port  and\n"
 "destination folder in the settings\n"
 "and try again."
 msgstr ""
@@ -1200,8 +1187,7 @@ msgstr ""
 
 #: kmacctpop.cpp:317
 #, c-format
-msgid ""
-"Account: %s\n"
+msgid "Account: %s\n"
 "In %s:\n"
 "%s"
 msgstr ""
@@ -1212,35 +1198,30 @@ msgstr ""
 
 #: kmfolderdir.cpp:78
 #, c-format
-msgid ""
-"Error while creating folder `%s':\n"
+msgid "Error while creating folder `%s':\n"
 "%s"
 msgstr ""
 
 #: kmfoldermgr.cpp:136
 #, c-format
-msgid ""
-"Creating missing folder\n"
+msgid "Creating missing folder\n"
 "`%s'"
 msgstr ""
 
 #: kmfoldermgr.cpp:139
 #, c-format
-msgid ""
-"Cannot create folder `%s'\n"
+msgid "Cannot create folder `%s'\n"
 "in %s"
 msgstr ""
 
 #: kmsender.cpp:124
-msgid ""
-"Please specify a send\n"
+msgid "Please specify a send\n"
 "method in the settings\n"
 "and try again."
 msgstr ""
 
 #: kmsender.cpp:130
-msgid ""
-"Please set the required fields in the\n"
+msgid "Please set the required fields in the\n"
 "identity settings:\n"
 "user-name and email-address"
 msgstr ""
@@ -1274,8 +1255,7 @@ msgid "Sending failed:"
 msgstr ""
 
 #: kmsender.cpp:525
-msgid ""
-"Please specify a mailer program\n"
+msgid "Please specify a mailer program\n"
 "in the settings."
 msgstr ""
 
@@ -1290,8 +1270,7 @@ msgstr ""
 
 #: kmsender.cpp:667
 #, c-format
-msgid ""
-"Cannot open SMTP connection to\n"
+msgid "Cannot open SMTP connection to\n"
 "host %s for sending:\n"
 "%s"
 msgstr ""
@@ -1310,8 +1289,7 @@ msgstr ""
 
 #: kmsender.cpp:787
 #, c-format
-msgid ""
-"a SMTP error occured.\n"
+msgid "a SMTP error occured.\n"
 "Command: %s\n"
 "Response: %s\n"
 "Return code: %d"
@@ -1344,8 +1322,7 @@ msgstr ""
 
 #: kmidentity.cpp:162
 #, c-format
-msgid ""
-"Failed to execute signature script\n"
+msgid "Failed to execute signature script\n"
 "%s\n"
 "%s"
 msgstr ""
@@ -1356,8 +1333,7 @@ msgstr ""
 
 #: kmfilter.cpp:197
 #, c-format
-msgid ""
-"Unknown filter action `%s'\n"
+msgid "Unknown filter action `%s'\n"
 "in filter rule `%s'.\n"
 "Ignoring it."
 msgstr ""
@@ -1427,14 +1403,12 @@ msgid "<any header>"
 msgstr ""
 
 #: kpgp.cpp:151
-msgid ""
-"Couldn't find PGP executable.\n"
+msgid "Couldn't find PGP executable.\n"
 "Please check your PATH is set correctly."
 msgstr ""
 
 #: kpgp.cpp:193
-msgid ""
-"Could not find PGP executable.\n"
+msgid "Could not find PGP executable.\n"
 "Please check your PATH is set correctly."
 msgstr ""
 
@@ -1447,8 +1421,7 @@ msgid "PGP Warning"
 msgstr ""
 
 #: kpgp.cpp:287
-msgid ""
-"Could not find the public keys for the\n"
+msgid "Could not find the public keys for the\n"
 "recipients of this mail.\n"
 "Message will not be encrypted."
 msgstr ""
@@ -1470,8 +1443,7 @@ msgid "decrypt the message."
 msgstr ""
 
 #: kpgp.cpp:326
-msgid ""
-"You just entered an invalid passphrase.\n"
+msgid "You just entered an invalid passphrase.\n"
 "Do you wan't to try again, continue and\n"
 "leave the message unsigned, or cancel sending the message?"
 msgstr ""
@@ -1481,8 +1453,7 @@ msgid "Retry"
 msgstr ""
 
 #: kpgp.cpp:342
-msgid ""
-"Do you wan't to encrypt anyway, leave the\n"
+msgid "Do you wan't to encrypt anyway, leave the\n"
 "message as is, or cancel the message?"
 msgstr ""
 
@@ -1491,14 +1462,12 @@ msgid "Encrypt"
 msgstr ""
 
 #: kpgp.cpp:359
-msgid ""
-"Do you wan't to leave the message as is,\n"
+msgid "Do you wan't to leave the message as is,\n"
 "or cancel the message?"
 msgstr ""
 
 #: kpgp.cpp:717
-msgid ""
-"Please enter your\n"
+msgid "Please enter your\n"
 "PGP passphrase"
 msgstr ""
 
@@ -1555,15 +1524,13 @@ msgid "The passphrase you entered is invalid."
 msgstr ""
 
 #: kpgpbase.cpp:618
-msgid ""
-"The key(s) you wan't to encrypt your message\n"
+msgid "The key(s) you wan't to encrypt your message\n"
 "to are not trusted. No encryption done."
 msgstr ""
 
 #: kpgpbase.cpp:621
 #, c-format
-msgid ""
-"The following key(s) are not trusted:\n"
+msgid "The following key(s) are not trusted:\n"
 "%s\n"
 "They will not be able to decrypt the message"
 msgstr ""
@@ -1574,43 +1541,37 @@ msgstr ""
 
 #: kfileio.cpp:47
 #, c-format
-msgid ""
-"The specified file does not exist:\n"
+msgid "The specified file does not exist:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:54
 #, c-format
-msgid ""
-"This is a directory and not a file:\n"
+msgid "This is a directory and not a file:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:61
 #, c-format
-msgid ""
-"You do not have read permissions to the file:\n"
+msgid "You do not have read permissions to the file:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:72 kmaddrbook.cpp:152
 #, c-format
-msgid ""
-"Could not read file:\n"
+msgid "Could not read file:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:75 kmaddrbook.cpp:155
 #, c-format
-msgid ""
-"Could not open file:\n"
+msgid "Could not open file:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:78
 #, c-format
-msgid ""
-"Error while reading file:\n"
+msgid "Error while reading file:\n"
 "%s"
 msgstr ""
 
@@ -1621,36 +1582,31 @@ msgstr ""
 
 #: kfileio.cpp:124
 #, c-format
-msgid ""
-"File %s exists.\n"
+msgid "File %s exists.\n"
 "Do you want to replace it ?"
 msgstr ""
 
 #: kfileio.cpp:144
 #, c-format
-msgid ""
-"Failed to make a backup copy of %s.\n"
+msgid "Failed to make a backup copy of %s.\n"
 "Continue anyway ?"
 msgstr ""
 
 #: kfileio.cpp:156 kfileio.cpp:175
 #, c-format
-msgid ""
-"Could not write to file:\n"
+msgid "Could not write to file:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:159
 #, c-format
-msgid ""
-"Could not open file for writing:\n"
+msgid "Could not open file for writing:\n"
 "%s"
 msgstr ""
 
 #: kfileio.cpp:163 kmaddrbook.cpp:158
 #, c-format
-msgid ""
-"Error while writing file:\n"
+msgid "Error while writing file:\n"
 "%s"
 msgstr ""
 
@@ -1734,3 +1690,37 @@ msgstr ""
 #: charsetsDlg.cpp:84
 msgid "&Qute unknonw characters"
 msgstr ""
+
+msgid "Directory:"
+msgstr ""
+
+msgid "Enter a name for this server.\n"
+"This name is used to identify\n"
+"this configuration."
+msgstr ""
+
+msgid "Enter a port for this server.\n"
+"The port is part of the URL for the server\n"
+"for example, in http://my.server.org:800\n"
+"800 is the port number.\n"
+"The standard port for web servers is 80\n"
+"To use a port number under 1024 you will \n"
+"need the root password."
+msgstr ""
+
+msgid "Enter the name of the directory where\n"
+"the web pages are located.\n"
+msgstr ""
+
+msgid "MyServer"
+msgstr ""
+
+msgid "Port Number:"
+msgstr ""
+
+msgid "You have finished configuring\n"
+"the web server.\n"
+"Press OK to save it, Cancel to\n"
+"forget about it.\n"
+msgstr ""
+

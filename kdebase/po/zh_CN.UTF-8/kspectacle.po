@@ -1,0 +1,261 @@
+# KDE 1 版 Spectacle 的简体中文翻译
+# 译文对齐 KDE Spectacle 6.8.3 的 zh_CN 官方翻译（po/zh_CN/spectacle.po）
+# Copyright (C) 2026 KDE1 Revival Project
+# This file is distributed under the same license as the kdebase package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kspectacle\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 00:30+0800\n"
+"PO-Revision-Date: 2026-11-28 00:30+0800\n"
+"Last-Translator: KDE1 Revival Project\n"
+"Language-Team: zh_CN <i18n@kde.org>\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Usage: kspectacle [options]"
+msgstr "用法：kspectacle [选项]"
+
+msgid "No screenshot available."
+msgstr "没有可用的屏幕截图。"
+
+msgid "Screenshot Modes"
+msgstr "截图模式"
+
+msgid "Include mouse pointer"
+msgstr "包含鼠标指针"
+
+msgid "Include window titlebar and borders"
+msgstr "包含窗口标题栏和边框"
+
+msgid "Only capture the current pop up menu"
+msgstr "仅截取当前弹出菜单"
+
+msgid "Capture on click"
+msgstr "点击时截图"
+
+msgid "Delay:"
+msgstr "延迟："
+
+msgid "sec"
+msgstr "秒"
+
+msgid "New Screenshot"
+msgstr "新建截图..."
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save As…"
+msgstr "另存为…"
+
+msgid "Copy to Clipboard"
+msgstr "复制到剪贴板"
+
+msgid "Copy Location"
+msgstr "复制位置"
+
+msgid "Edit…"
+msgstr "编辑…"
+
+msgid "Options"
+msgstr "选项"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Take a new screenshot with the current mode and options"
+msgstr "按当前模式和选项截取新的屏幕截图"
+
+msgid "After taking a screenshot:"
+msgstr "截图之后："
+
+msgid "Do not copy anything"
+msgstr "不复制截图"
+
+msgid "Save file to default folder"
+msgstr "保存文件到默认文件夹"
+
+msgid "Copy image to clipboard"
+msgstr "复制截图到剪贴板"
+
+msgid "Copy file location to clipboard"
+msgstr "复制截图文件位置到剪贴板"
+
+msgid "Quit after manual Save or Copy"
+msgstr "手动保存或复制后退出"
+
+msgid "Remember selected area:"
+msgstr "记住所选区域："
+
+msgid "Never"
+msgstr "从不"
+
+msgid "Until Spectacle is closed"
+msgstr "直到 Spectacle 关闭"
+
+msgid "Open Default Screenshots Folder"
+msgstr "打开默认截图文件夹"
+
+msgid "About Spectacle…"
+msgstr "关于 Spectacle…"
+
+msgid "Screenshot"
+msgstr "屏幕截图"
+
+msgid "Screenshots"
+msgstr "屏幕截图"
+
+msgid "Cannot save an empty screenshot image."
+msgstr "无法保存空白截屏图像。"
+
+msgid "Cannot save screenshot. The save filename is invalid."
+msgstr "无法保存屏幕截图。该文件名无效。"
+
+msgid "Cannot save screenshot. Error while opening file."
+msgstr "无法保存屏幕截图。打开文件时出错。"
+
+msgid "Cannot save screenshot. Error while writing file."
+msgstr "无法保存屏幕截图。写入文件时出错。"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "An error occurred while taking a screenshot."
+msgstr "尝试进行屏幕截图时发生错误。"
+
+msgid "New Screenshot Saved"
+msgstr "已保存新屏幕截图"
+
+msgid "A screenshot was saved as '%s' to '%s' and the file path of the screenshot has been saved to your clipboard."
+msgstr "屏幕截图已经使用名称“%s”保存到了“%s”，该截图的文件路径已保存到剪贴板。"
+
+msgid "The screenshot was copied to the clipboard and saved as <link url=\"%s\">%s</link>"
+msgstr "屏幕截图已复制到剪贴板并保存为 <link url=\"%s\">%s</link>"
+
+msgid "The screenshot was saved as <link url=\"%s\">%s</link>"
+msgstr "屏幕截图已保存为 <link url=\"%s\">%s</link>"
+
+msgid "A screenshot was saved to your clipboard."
+msgstr "屏幕截图已保存到剪贴板。"
+
+msgid "The image editor (kpaint) is not installed. Install the kde1-graphics package."
+msgstr "未安装图像编辑器（kpaint）。请安装 kde1-graphics 软件包。"
+
+msgid "\nKDE Screenshot Utility\n\nKDE 1 port written with GLM-5.4 (Z.ai) for the KDE1 Revival Project."
+msgstr "\nKDE 屏幕截图工具\n\nKDE 1 移植版，由 GLM-5.4 (Z.ai) 为 KDE1 Revival Project 编写。"
+
+msgid "KDE Screenshot Utility"
+msgstr "KDE 屏幕截图工具"
+
+msgid "Capture the entire desktop (default)"
+msgstr "截取整个桌面 (默认)"
+
+msgid "Capture the current monitor"
+msgstr "截取当前显示器"
+
+msgid "Capture the active window"
+msgstr "截取活动窗口"
+
+msgid "Capture the window currently under the cursor, including parents of pop-up menus"
+msgstr "截取鼠标光标所在的窗口，包括弹出菜单的父窗口元素"
+
+msgid "Capture the window currently under the cursor, excluding parents of pop-up menus"
+msgstr "截取鼠标光标所在的窗口，不包括父窗口的弹出菜单"
+
+msgid "Capture a rectangular region of the screen"
+msgstr "截取屏幕中的一个矩形区域"
+
+msgid "Launch Spectacle without taking a screenshot"
+msgstr "启动 Spectacle，但不截图"
+
+msgid "Start in GUI mode (default)"
+msgstr "启动到图形界面模式 (默认)"
+
+msgid "Take a screenshot and exit without showing the GUI"
+msgstr "截图后自动退出，不显示图形界面"
+
+msgid "Start in DBus-Activation mode"
+msgstr "启动到 DBus 激活模式"
+
+msgid "In background mode, do not pop up a notification when the screenshot is taken"
+msgstr "在后台模式下，截图时不弹出通知"
+
+msgid "In background mode, save image to specified file"
+msgstr "在后台模式下，将图像保存到指定的文件"
+
+msgid "In background mode, delay before taking the shot (in milliseconds)"
+msgstr "在后台模式下，截图前的延迟时间 (毫秒)"
+
+msgid "In background mode, copy screenshot image to clipboard, unless -o is also used."
+msgstr "在后台模式下，将截图复制到剪贴板，除非同时使用了 -o 参数。"
+
+msgid "In background mode, copy screenshot file path to clipboard"
+msgstr "在后台模式下，将截图文件路径复制到剪贴板"
+
+msgid "Wait for a click before taking screenshot. Invalidates delay"
+msgstr "截图前等待鼠标点击。延迟设置将被忽略"
+
+msgid "Starts a new GUI instance of spectacle without registering to DBus"
+msgstr "启动一个新的 Spectacle 图形界面实例，但不在 DBus 中注册。"
+
+msgid "In background mode, include pointer in the screenshot"
+msgstr "在后台模式下，屏幕截图中包含指针"
+
+msgid "In background mode, exclude decorations in the screenshot"
+msgstr "在后台模式下，屏幕截图中不包含窗口装饰"
+
+msgid "Open and edit existing screenshot file"
+msgstr "打开并编辑已有截图文件"
+
+msgid "Accept region selection on click-and-release"
+msgstr "点击后松开时接受选区"
+
+msgid "When used with -f/--fullscreen, capture all screens scaled to the same size"
+msgstr "当与 -f/--fullscreen 参数一起使用时，对所有屏幕截图并缩放到相同大小"
+
+msgid "Show this help"
+msgstr "显示此帮助"
+
+msgid "Show version information"
+msgstr "显示版本信息"
+
+msgid "Unknown option"
+msgstr "未知选项"
+
+msgid "Missing value for option"
+msgstr "选项缺少参数值"
+
+msgid "Screen recording is not available in the KDE 1 port of Spectacle."
+msgstr "KDE 1 移植版 Spectacle 不支持屏幕录像。"
+
+msgid "Another instance of Spectacle is already running."
+msgstr "已有一个 Spectacle 实例在运行。"
+
+msgid "Cannot open the screenshot file."
+msgstr "无法打开截图文件。"
+
+msgid "Click and drag to make a selection.\nDouble click the selection to accept and crop.\nRight click to clear the selection."
+msgstr "单击并拖动以建立选区。\n双击接受选区并进行剪切。\n右键单击以清除选区。"
+
+msgid "Full Screen"
+msgstr "全屏"
+
+msgid "Current Screen"
+msgstr "当前屏幕"
+
+msgid "Active Window"
+msgstr "活动窗口"
+
+msgid "Window Under Cursor"
+msgstr "光标所在窗口"
+
+msgid "Rectangular Region"
+msgstr "绘制矩形区域"
+

@@ -113,6 +113,7 @@ add_subdirectory(krootwm)
 add_subdirectory(kdm)
 add_subdirectory(kscreensaver)
 add_subdirectory(kmenuedit)
+add_subdirectory(kspectacle)   # [KDE1 Revival 2026] Spectacle 截图工具（取代 ksnapshot）
 add_subdirectory(kaudio)
 add_subdirectory(kcontrol)
 add_subdirectory(kappfinder)

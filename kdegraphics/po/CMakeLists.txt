@@ -11,6 +11,5 @@ install(FILES
     kghostview.pot
     kiconedit.pot
     kpaint.pot
-    ksnapshot.pot
     kview.pot
     DESTINATION ${KDE1_LOCALE}/zh_CN.UTF-8)

@@ -1,6 +1,5 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: kcmkpanel\n"
+msgstr "Project-Id-Version: kcmkpanel\n"
 "POT-Creation-Date: 1999-04-09 02:04+0200\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "PO-Revision-Date: 1998-02-21 05:04+0800\n"
@@ -101,8 +100,7 @@ msgid "Unsaved Changes"
 msgstr "未保存修改"
 
 #: kpaint.cpp:173
-msgid ""
-"You have unsaved changes, you will loose them if you close this window now."
+msgid "You have unsaved changes, you will loose them if you close this window now."
 msgstr "你所做的修改没有保存,如果关闭这个窗口,所做的修改将要丢失 ."
 
 #: kpaint.cpp:210
@@ -164,7 +162,7 @@ msgstr "关闭窗口"
 
 #: kpaint.cpp:445
 msgid "Copy Region"
-msgstr "区域拷贝"
+msgstr "复制区域"
 
 #: kpaint.cpp:446
 msgid "Cut Region"
@@ -220,8 +218,7 @@ msgstr "保存选项"
 
 #: kpaint.cpp:495
 #, c-format
-msgid ""
-"KPaint version %s\n"
+msgid "KPaint version %s\n"
 "\n"
 "(c) %s\n"
 "\n"
@@ -244,11 +241,9 @@ msgid "KPaint: Could not open file"
 msgstr "KPaint: 无法打开文件"
 
 #: kpaint.cpp:685
-msgid ""
-"Error: Could not open file\n"
+msgid "Error: Could not open file\n"
 "KPaint could not open the specified file."
-msgstr ""
-"错误: 无法打开文件\n"
+msgstr "错误: 无法打开文件\n"
 "KPaint  无法打开指定的文件."
 
 #: kpaint.cpp:693
@@ -257,12 +252,10 @@ msgstr "KPaint: 未知的格式"
 
 #
 #: kpaint.cpp:694
-msgid ""
-"Error: Unknown Format\n"
+msgid "Error: Unknown Format\n"
 "KPaint does not understand the format of the specified file\n"
 "or the file is corrupt."
-msgstr ""
-"错误: 未知格式\n"
+msgstr "错误: 未知格式\n"
 "KPaint 不知道指定文件的格式或者文件已损坏."
 
 #: line.cpp:19 manager.cpp:71
@@ -287,7 +280,7 @@ msgstr "喷嘴"
 
 #: manager.cpp:79
 msgid "Text"
-msgstr ""
+msgstr "文本"
 
 #: manager.cpp:81
 msgid "Area Select"

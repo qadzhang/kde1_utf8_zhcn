@@ -9,6 +9,11 @@
 // End of the KControl port, added 'kfmclient configure' call.
 // (c) David Faure 1998
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 空指针防护
+
 #include <ntqfontdatabase.h>
 #include <ntqfontmetrics.h>
 #include <ntqstringlist.h>
@@ -241,25 +246,32 @@ void KFontOptions::updateGUI()
     if ( fixedName.isEmpty() )
         fixedName = DEFAULT_VIEW_FIXED_FONT;  
     
+    /* [KDE1 Revival 2026] 空值防护：readEntry 读到缺失键（如配置里没有
+     * DefaultCharset）返回 NULL 串，TQt3 下其 C 串是 NULL——Qt1 时代是 ""，
+     * 原代码直接 strcmp 即段错误（实测 kcmkfm 一打开即崩，2026-11-26）。
+     * NULL 串按空串处理（与上面 isEmpty 的默认值回退语义一致）。 */
+    if ( charsetName.isNull() )
+        charsetName = "";
+
     QStrListIterator sit( standardFonts );
     int i;
     for ( i = 0; sit.current(); ++sit, i++ )
     {
-        if ( !strcmp( stdName, sit.current() ) )
+        if ( stdName == sit.current() )
             m_pStandard->setCurrentItem( i );
     }
 
     QStrListIterator fit( fixedFonts );
     for ( i = 0; fit.current(); ++fit, i++ )
     {
-        if ( !strcmp( fixedName, fit.current() ) )
+        if ( fixedName == fit.current() )
             m_pFixed->setCurrentItem( i );
     }
 
     QStrListIterator cit( charsets );
     for ( i = 0; cit.current(); ++cit, i++ )
     {
-        if ( !strcmp( charsetName, cit.current() ) )
+        if ( charsetName == cit.current() )
             m_pCharset->setCurrentItem( i );
     }
 
@@ -275,6 +287,8 @@ void KFontOptions::saveSettings()
     g_pConfig->writeEntry( "StandardFont", stdName );
     g_pConfig->writeEntry( "FixedFont", fixedName );
     // If the user chose "Use language charset", write an empty string
+    if ( charsetName.isNull() )
+        charsetName = "";   /* [KDE1 Revival 2026] 同 updateGUI：NULL 串的 C 串为 NULL */
     if (!strcmp(charsetName,i18n("Use language charset")))
         charsetName = "";
     g_pConfig->writeEntry( "DefaultCharset", charsetName );

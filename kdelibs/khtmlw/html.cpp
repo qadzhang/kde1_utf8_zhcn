@@ -21,6 +21,11 @@
 //
 // KDE HTML Widget
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 3 处 const QFont& 绑到按值返回的 painter->font()（悬垂引用）改为按值
+
 #include <kurl.h>
 #include <kapp.h>
 #include <kcharsets.h>
@@ -2002,7 +2007,10 @@ void KHTMLWidget::timerEvent( QTimerEvent * )
 	return;
 
     debugM("Storing font info\n");
-    const QFont &oldFont = painter->font();
+    // [KDE1 Revival 2026] Qt1 的 QPainter::font() 返回 const QFont&，TQt3 改为按值返回：
+    // 仍按引用接住就是绑到临时对象上（函数返回即销毁），下面 setFont(oldFont) 用的是
+    // 已释放的内存——轻则字体恢复错乱，重则崩溃。改为按值保存一份拷贝。
+    const QFont oldFont = painter->font();
 
     debugM("Setting font\n");
     painter->setFont( *font_stack.top() );

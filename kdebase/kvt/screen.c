@@ -11,13 +11,32 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] scr_power_on：RIS 一并复位反显与光标可见性（终端模糊测试发现）
+//   [2026-11-28] 颜色：属性字改为 9 位前景 + 9 位背景，支持 xterm 256 色调色板与 ANSI 亮色；
+//                 scr_index 修正 xvt 笔误（direction = -1）并钳制行号（滚动区外会越界写）；
+//                 粘贴支持括号粘贴模式（ESC[?2004h）
+//   [2026-11-28] 屏幕缓冲改为「一字符一格」（KVT_CELL，宽字符两格，零宽字符附着在基底格上）：
+//                 输入经流式 UTF-8 解码，列号即显示列——汉字不再按 3 列记账（见 screen.h）
+
 #include <stdio.h>
 
-/* [KDE1 Revival 2026] kvt UTF-8 渲染（路线乙）：绘制段含多字节文本时经
-   Xft/fontconfig 输出，见 xsetup.c 的 kvt_xft_ready 与 qmbxft 同源设计 */
+/* [KDE1 Revival 2026] kvt 文本绘制经 Xft/fontconfig 输出（路线乙）：
+   ASCII 与 UTF-8 多字节统一走 Xft（Xft 统一字体模型，见 xsetup.c 顶部说明）；
+   用户用 -vt_font 显式指定核心字体时，退回「ASCII 走核心字体、多字节走 Xft」
+   的原路线乙行为。 */
 #include <X11/Xft/Xft.h>
 extern XftFont *kvt_xftfont;
 extern XftDraw *kvt_xftdraw;
+/* [KDE1 Revival 2026] Xft 统一字体模型：单元基线度量、像素→XftColor 缓存、粗体变体
+   （见 xsetup.c 顶部说明） */
+extern int kvt_font_ascent, kvt_font_descent;
+extern int kvt_core_font_forced;
+int kvt_xft_color(unsigned long pixel, XftColor *out);
+XftFont *kvt_xft_font_for(int rendition);
+XftFont *kvt_xft_mbfont(XftFont *base);
 extern int kvt_xft_ready(void);
 extern Colormap colormap;
 #include <sys/types.h>
@@ -88,7 +107,7 @@ char save_charset = 'B';
 #define RENDSIZE sizeof(RENDITION)
 
 /* This tells what's acutally on the screen */
-unsigned char *displayed_text = NULL;
+KVT_CELL *displayed_text = NULL;
 RENDITION *displayed_rend = NULL;
 
 char charsets[2]={'B','B'};
@@ -100,7 +119,11 @@ int selection_screen = LOW;
 int selected = SELECTION_CLEAR;
 int select_mode = SELECTION_MODE_CHAR;	/* bmg */
 int wordsel_left, wordsel_right;	/* bmg */
-unsigned char *ch = NULL;
+/* [KDE1 Revival 2026] 绘制循环的段缓冲：一段同属性的单元格，以及它对应的 UTF-8 文本
+ * （每格最多 7 字节：码点 4 + 附着的零宽字符 3） */
+static KVT_CELL *kvt_run_cells = NULL;
+static unsigned char *kvt_run_utf8 = NULL;
+static int kvt_run_cap = 0;
 int current_screen = LOW;
 
 /* this is a pointer to an array of size cwidth, with a 1 for any
@@ -173,9 +196,18 @@ char *default_color_names[18] =
 #define STD_BOLD_COLOR (5)
 
 int color_type = COLOR_TYPE_DEFAULT;
-char **color_names = std_color_names;
-char colors_loaded[18] = {1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
-unsigned long pixel_colors[18];
+/* [KDE1 Revival 2026] 初始颜色名表与初始颜色类型（DEFAULT）保持一致。原实现把它初始化成只有 10 项的
+ * std_color_names：用户不从菜单里另选颜色方案之前，「粗体 = 亮色」要取第 10–17 项，越界读到数组之外，
+ * 粗体彩色文字（ls --color 的目录、vim 的语法高亮）显示出什么颜色全看内存里挨着的是谁。 */
+char **color_names = default_color_names;
+/* [KDE1 Revival 2026] 颜色表共 KVT_NCOLORS = 258 项：
+ *   0/1    默认前景/背景（像素由 xsetup.c 直接填入，不经名字分配）
+ *   2–17   上表第 2–17 项：ANSI 8 色及其亮色（随 color_type 换表）
+ *   18–257 xterm 256 色调色板的 16–255 号（色名在 kvt_palette_name() 里按需生成，
+ *          与 color_type 无关；调色板 0–15 号即上面的 2–17，不另占表项）
+ * 调色板项按需分配（首次用到才 XAllocColor）。 */
+char colors_loaded[KVT_NCOLORS] = {1,1};
+unsigned long pixel_colors[KVT_NCOLORS];
 int fore_color = 0;
 int back_color = 1;
 
@@ -204,6 +236,412 @@ void memset2(RENDITION* rend, RENDITION rstyle, int n){
 }
 
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * [KDE1 Revival 2026] 字符单元格支持例程（数据模型见 screen.h 的 KVT_CELL 说明）
+ * ┌─ What : 判断字符的显示宽度、流式解码 UTF-8、把单元格内容转回 UTF-8、光标与宽字符的
+ * │        对齐、整行/整段填空格并清掉被切断的宽字符残半。
+ * │ Why  : 屏幕缓冲从「一字节一格」改成「一字符一格」后，列号就是显示列——汉字占 2 列、
+ * │        ASCII 占 1 列，与 wcwidth、与 less / vim / bash 的列算法一致；选区复制出来
+ * │        必须是原样的 UTF-8（含零宽字符），粘贴到现代程序才不乱码。
+ * │ Who  : scr_add_lines（输入）、screen_refresh（绘制）、kvt_selection_text（复制）、
+ * │        各擦除/插入/删除/滚动例程。
+ * │ When : 每处理一个输入字节；每画一段；每次复制；每次改动一段单元格。
+ * │ Where: screen.c 内部（static）。
+ * │ How  : 宽度：东亚宽字符/全角字符/常见表情 = 2，零宽字符（组合用记号、变体选择符、
+ * │          零宽连接符）= 0，其余 = 1。
+ * │        解码：标准 UTF-8 状态机。前导字节定长度，续字节必须是 10xxxxxx；过长编码、
+ * │          代理区、超出 U+10FFFF、孤立续字节一律解成 U+FFFD。多字节序列可以跨两次输入
+ * │          到达——状态留在解码器里等后续字节；若等来的是别的字节（含控制字符），先吐出
+ * │          U+FFFD，再把那个字节重新解一次（resync）。
+ * │        单元格 → UTF-8：跳过宽字符第二格；代理对合成一个码点；带上附着槽里的零宽字符。
+ * ═══════════════════════════════════════════════════════════════════════════ */
+struct kvt_range { unsigned int lo, hi; };
+static const struct kvt_range kvt_wide_range[] = {
+  {0x1100,0x115F},{0x2E80,0x303E},{0x3041,0x33FF},{0x3400,0x4DBF},{0x4E00,0x9FFF},
+  {0xA000,0xA4CF},{0xA960,0xA97F},{0xAC00,0xD7A3},{0xF900,0xFAFF},{0xFE10,0xFE19},
+  {0xFE30,0xFE6F},{0xFF00,0xFF60},{0xFFE0,0xFFE6},{0x1F300,0x1F64F},{0x1F680,0x1F6FF},
+  {0x1F900,0x1F9FF},{0x20000,0x2FFFD},{0x30000,0x3FFFD}
+};
+static const struct kvt_range kvt_zero_range[] = {
+  {0x0300,0x036F},{0x0483,0x0489},{0x0591,0x05BD},{0x0610,0x061A},{0x064B,0x065F},
+  {0x0670,0x0670},{0x06D6,0x06DC},{0x093C,0x093C},{0x094D,0x094D},{0x0E31,0x0E31},
+  {0x0E34,0x0E3A},{0x0E47,0x0E4E},{0x200B,0x200F},{0x2060,0x2064},{0x20D0,0x20F0},
+  {0xFE00,0xFE0F},{0xFE20,0xFE2F},{0xFEFF,0xFEFF}
+};
+
+static int kvt_in_ranges(const struct kvt_range *t, int n, unsigned int cp)
+{
+  int i;
+  for (i = 0; i < n; i++)
+    if (cp >= t[i].lo && cp <= t[i].hi)
+      return 1;
+  return 0;
+}
+
+/* 字符占几列：2 = 宽字符，0 = 零宽（附着到前一个字符上），1 = 普通 */
+static int kvt_char_width(unsigned int cp)
+{
+  if (cp < 0x300)
+    return 1;
+  if (kvt_in_ranges(kvt_zero_range, (int)(sizeof(kvt_zero_range) / sizeof(kvt_zero_range[0])), cp))
+    return 0;
+  if (kvt_in_ranges(kvt_wide_range, (int)(sizeof(kvt_wide_range) / sizeof(kvt_wide_range[0])), cp))
+    return 2;
+  return 1;
+}
+
+/* 这一格是不是宽字符的第二格 */
+static int kvt_is_cont(KVT_CELL c)
+{
+  unsigned short u = KVT_BASE(c);
+  return u == KVT_WIDE_CONT || (u >= 0xDC00 && u <= 0xDFFF);
+}
+
+/* 这一格是不是宽字符的第一格 */
+static int kvt_is_wide_start(KVT_CELL c)
+{
+  unsigned short u = KVT_BASE(c);
+  if (u == KVT_WIDE_CONT)
+    return 0;
+  return (u >= 0xD800 && u <= 0xDBFF) || kvt_char_width(u) == 2;
+}
+
+/* 流式 UTF-8 解码器的状态：已凑齐的部分码点、还差几个续字节、本序列总长度 */
+static struct { unsigned int cp; int need; int len; } kvt_dec = { 0, 0, 0 };
+
+/* 喂一个字节。返回 1 = 得到一个完整字符（*cp 是码点），0 = 多字节序列还没收全。
+ * 非法序列解成 U+FFFD。若这个字节本身不是合法续字节、打断了一个进行中的序列，
+ * *resync 置 1——调用方要把同一个字节再喂一次（它可能是新字符的开头，包括控制字符）。 */
+static int kvt_utf8_feed(unsigned char b, unsigned int *cp, int *resync)
+{
+  *resync = 0;
+  if (kvt_dec.need == 0)
+    {
+      if (b < 0x80)
+	{
+	  *cp = b;
+	  return 1;
+	}
+      if (b >= 0xC2 && b <= 0xDF)
+	{
+	  kvt_dec.cp = b & 0x1F;
+	  kvt_dec.need = 1;
+	  kvt_dec.len = 2;
+	}
+      else if (b >= 0xE0 && b <= 0xEF)
+	{
+	  kvt_dec.cp = b & 0x0F;
+	  kvt_dec.need = 2;
+	  kvt_dec.len = 3;
+	}
+      else if (b >= 0xF0 && b <= 0xF4)
+	{
+	  kvt_dec.cp = b & 0x07;
+	  kvt_dec.need = 3;
+	  kvt_dec.len = 4;
+	}
+      else
+	{
+	  *cp = 0xFFFD;		/* 孤立续字节、过长编码、超出 U+10FFFF */
+	  return 1;
+	}
+      return 0;
+    }
+  if ((b & 0xC0) != 0x80)
+    {
+      kvt_dec.need = 0;
+      *cp = 0xFFFD;
+      *resync = 1;
+      return 1;
+    }
+  kvt_dec.cp = (kvt_dec.cp << 6) | (b & 0x3F);
+  if (--kvt_dec.need > 0)
+    return 0;
+  *cp = kvt_dec.cp;
+  /* 过长编码（码点小于该长度能表示的最小值）、UTF-16 代理区、超出上限：都是非法的 */
+  if ((kvt_dec.len == 2 && *cp < 0x80) || (kvt_dec.len == 3 && *cp < 0x800)
+      || (kvt_dec.len == 4 && *cp < 0x10000) || *cp > 0x10FFFF
+      || (*cp >= 0xD800 && *cp <= 0xDFFF))
+    *cp = 0xFFFD;
+  return 1;
+}
+
+/* 码点 → UTF-8，返回写了几字节 */
+static int kvt_utf8_put(unsigned char *out, unsigned int cp)
+{
+  if (cp < 0x80)
+    {
+      out[0] = (unsigned char)cp;
+      return 1;
+    }
+  if (cp < 0x800)
+    {
+      out[0] = (unsigned char)(0xC0 | (cp >> 6));
+      out[1] = (unsigned char)(0x80 | (cp & 0x3F));
+      return 2;
+    }
+  if (cp < 0x10000)
+    {
+      out[0] = (unsigned char)(0xE0 | (cp >> 12));
+      out[1] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+      out[2] = (unsigned char)(0x80 | (cp & 0x3F));
+      return 3;
+    }
+  out[0] = (unsigned char)(0xF0 | (cp >> 18));
+  out[1] = (unsigned char)(0x80 | ((cp >> 12) & 0x3F));
+  out[2] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+  out[3] = (unsigned char)(0x80 | (cp & 0x3F));
+  return 4;
+}
+
+/* 一段单元格 → UTF-8（跳过宽字符第二格；代理对合成一个码点；带上附着槽里的零宽字符）。返回字节数 */
+static int kvt_cells_utf8(const KVT_CELL *cells, int n, unsigned char *out)
+{
+  int i, len = 0;
+  unsigned int cp;
+  for (i = 0; i < n; i++)
+    {
+      unsigned short u = KVT_BASE(cells[i]), m = KVT_COMB(cells[i]);
+      if (u == KVT_WIDE_CONT)
+	continue;
+      if (u >= 0xD800 && u <= 0xDBFF && i + 1 < n)
+	{
+	  unsigned short lo = KVT_BASE(cells[i+1]);
+	  if (lo >= 0xDC00 && lo <= 0xDFFF)
+	    {
+	      cp = 0x10000 + (((unsigned int)(u - 0xD800) << 10) | (unsigned int)(lo - 0xDC00));
+	      len += kvt_utf8_put(out + len, cp);
+	      if (m)
+		len += kvt_utf8_put(out + len, m);
+	      if (KVT_COMB(cells[i+1]))
+		len += kvt_utf8_put(out + len, KVT_COMB(cells[i+1]));
+	      i++;
+	      continue;
+	    }
+	}
+      len += kvt_utf8_put(out + len, u);
+      if (m)
+	len += kvt_utf8_put(out + len, m);
+    }
+  return len;
+}
+
+/* 当前光标所在行在缓冲区里的起始下标 */
+static int kvt_rowbase(void)
+{
+  return (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1);
+}
+
+/* 光标不能停在宽字符的中间。dir > 0（向右移）：跳到下一个字符；否则退回这个宽字符的第一格 */
+static void kvt_fix_cursor(int dir)
+{
+  int base = kvt_rowbase();
+  if (cScreen->col > 0 && cScreen->col < MyWinInfo.cwidth &&
+      kvt_is_cont(cScreen->text[base + cScreen->col]))
+    {
+      if (dir > 0 && cScreen->col + 1 < MyWinInfo.cwidth)
+	cScreen->col++;
+      else
+	cScreen->col--;
+    }
+}
+
+/* 把一行里的 [c0, c1] 格设为 v */
+static void kvt_fill_cells(int base, int c0, int c1, KVT_CELL v)
+{
+  int k;
+  for (k = c0; k <= c1; k++)
+    cScreen->text[base + k] = v;
+}
+
+/* 收拾一行里宽字符的残半：没了开头的第二格、没了第二格的开头，都变回空格（row 指向该行第一格） */
+static void kvt_repair_cells(KVT_CELL *row, int ncols)
+{
+  int k;
+  for (k = 0; k < ncols; k++)
+    {
+      if (kvt_is_cont(row[k]))
+	row[k] = ' ';
+      else if (kvt_is_wide_start(row[k]) &&
+	       (k + 1 >= ncols || !kvt_is_cont(row[k + 1])))
+	row[k] = ' ';
+    }
+}
+
+/* 改动过 [c0, c1] 之后收拾宽字符的残半：没了开头的第二格、没了第二格的开头，都变回空格 */
+static void kvt_repair_row(int base, int c0, int c1)
+{
+  int k;
+  if (c0 < 0)
+    c0 = 0;
+  if (c1 > MyWinInfo.cwidth - 1)
+    c1 = MyWinInfo.cwidth - 1;
+  for (k = c0; k <= c1; k++)
+    {
+      if (kvt_is_cont(cScreen->text[base + k]))
+	cScreen->text[base + k] = ' ';
+      else if (kvt_is_wide_start(cScreen->text[base + k]) &&
+	       (k + 1 > MyWinInfo.cwidth - 1 || !kvt_is_cont(cScreen->text[base + k + 1])))
+	cScreen->text[base + k] = ' ';
+    }
+}
+
+/* 选词时判断一格算不算「词的一部分」：ASCII 按用户可配的字符类表，非 ASCII 与宽字符第二格都算 */
+static int kvt_wordchar(KVT_CELL c)
+{
+  unsigned short u = KVT_BASE(c);
+  if (u == KVT_WIDE_CONT || u >= 0x100)
+    return 1;
+  return ischarclass(u);
+}
+
+/* 绘制缓冲按列数分配（不够大时重分） */
+static void kvt_run_alloc(int cwidth)
+{
+  if (cwidth + 1 > kvt_run_cap)
+    {
+      if (kvt_run_cells)
+	free(kvt_run_cells);
+      if (kvt_run_utf8)
+	free(kvt_run_utf8);
+      kvt_run_cap = cwidth + 16;
+      kvt_run_cells = (KVT_CELL *)malloc((unsigned int)kvt_run_cap * sizeof(KVT_CELL));
+      kvt_run_utf8 = (unsigned char *)malloc((unsigned int)kvt_run_cap * 8);
+    }
+}
+
+/* 光标移到下一行行首（停在下边距则滚动）；返回移动后光标处的缓冲区下标 */
+static int kvt_wrap_now(void)
+{
+  int x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +MyWinInfo.cwidth;
+  cScreen->text[x] = '\n';
+  if (cScreen->row == cScreen->bmargin)
+    screen_scroll(cScreen->tmargin,cScreen->bmargin,1);
+  else if (cScreen->row < MyWinInfo.cheight - 1)
+    cScreen->row++;
+  cScreen->col = 0;
+  cScreen->wrap_next = 0;
+  return (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1);
+}
+
+/* 在光标处放一个字符（码点）。
+ * 伪代码：
+ *   DEL → 忽略
+ *   换行 / 回车 / 制表 → 与原来一样移动光标（制表后若停在宽字符中间，退回它的第一格）
+ *   其它控制字符 → 忽略
+ *   零宽字符 → 并进本行前一个字符所在格的附着槽（行首没有基底字符就丢弃）
+ *   挂起的自动换行生效（wrap_next）→ 先折行
+ *   宽字符而光标在最后一列（放不下）→ 最后一格留空格，折到下一行再写
+ *   插入模式 → 先在光标处插入该字符宽度那么多个空格
+ *   写入：码元（或代理对）进格，第二格标 KVT_WIDE_CONT；列号前进「宽度」
+ *   被盖掉一半的旧宽字符：剩下的那一格变空格
+ *   列号到行尾 → 停在最后一列，记下挂起的自动换行 */
+static void kvt_put_char(unsigned int cp)
+{
+  int x, w, base;
+
+  MyWinInfo.offset = 0;
+  switch (cp)
+    {
+    case 127:
+      break;
+    case '\n':
+      x = kvt_rowbase() + MyWinInfo.cwidth;
+      cScreen->text[x] = '\0';
+      cScreen->wrap_next = 0;
+      if (cScreen->row == cScreen->bmargin)
+	screen_scroll(cScreen->tmargin,cScreen->bmargin,1);
+      else if (cScreen->row < MyWinInfo.cheight - 1)
+	cScreen->row++;
+      break;
+    case '\r':
+      cScreen->col = 0;
+      cScreen->wrap_next = 0;
+      x = kvt_rowbase() + MyWinInfo.cwidth;
+      cScreen->text[x] = '\0'; /* Matthias */
+      break;
+    case '\t':
+      if (cScreen->col < MyWinInfo.cwidth - 1)
+	{
+	  cScreen->col++;
+	  while((tabs[cScreen->col] == 0)&&(cScreen->col < MyWinInfo.cwidth-1))
+	    cScreen->col++;
+	  kvt_fix_cursor(-1);
+	}
+      break;
+    default:
+      if (cp < ' ')
+	break;
+      w = kvt_char_width(cp);
+      if (w == 0)
+	{
+	  if (cScreen->col > 0)
+	    {
+	      base = kvt_rowbase();
+	      x = base + cScreen->col - 1;
+	      if (kvt_is_cont(cScreen->text[x]) && x > base)
+		x--;
+	      if (KVT_COMB(cScreen->text[x]) == 0)
+		cScreen->text[x] |= ((KVT_CELL)cp << 16);
+	    }
+	  break;
+	}
+      if (cScreen->wrap_next)
+	kvt_wrap_now();
+      base = kvt_rowbase();
+      /* 防御：光标不该停在宽字符中间，万一停了就退回它的第一格 */
+      if (cScreen->col > 0 && kvt_is_cont(cScreen->text[base + cScreen->col]))
+	cScreen->col--;
+      if (w == 2 && cScreen->col == MyWinInfo.cwidth - 1)
+	{
+	  x = base + cScreen->col;
+	  cScreen->text[x] = ' ';
+	  cScreen->rendition[x] = rstyle;
+	  kvt_wrap_now();
+	  base = kvt_rowbase();
+	}
+      if (cScreen->insert)
+	scr_insert_delete_characters(w,INSERT);
+      x = base + cScreen->col;
+      if (cp > 0xFFFF)
+	{
+	  cScreen->text[x] = (KVT_CELL)(0xD800 + ((cp - 0x10000) >> 10));
+	  cScreen->rendition[x++] = rstyle;
+	  cScreen->text[x] = (KVT_CELL)(0xDC00 + ((cp - 0x10000) & 0x3FF));
+	  cScreen->rendition[x++] = rstyle;
+	}
+      else
+	{
+	  cScreen->text[x] = (KVT_CELL)cp;
+	  cScreen->rendition[x++] = rstyle;
+	  if (w == 2)
+	    {
+	      cScreen->text[x] = KVT_WIDE_CONT;
+	      cScreen->rendition[x++] = rstyle;
+	    }
+	}
+      /* 被盖掉一半的旧宽字符：紧跟在我们写下的格之后若是个第二格，它的开头已经被盖掉 */
+      if (x < base + MyWinInfo.cwidth && kvt_is_cont(cScreen->text[x]))
+	cScreen->text[x] = ' ';
+      cScreen->col += w;
+      if(cScreen->col == MyWinInfo.cwidth)
+	{
+	  cScreen->col = MyWinInfo.cwidth -1;
+	  cScreen->wrap_next = cScreen->wrap;
+	}
+    }
+}
+
+/* 控制字符打断了一个没收全的多字节字符：它不可能再完整，按替换符上屏 */
+void scr_utf8_flush(void)
+{
+  if (kvt_dec.need)
+    {
+      kvt_dec.need = 0;
+      kvt_put_char(0xFFFD);
+    }
+}
 
 /***************************************************************************
  *  Perform any initialisation on the screen data structures.  
@@ -350,7 +788,7 @@ void scrn_reset(void)
 {
   static int previous_rows[NSCREENS] = {-1,-1};
   static int previous_cols[NSCREENS] = {-1,-1};
-  unsigned char *new_screen;
+  KVT_CELL *new_screen;
   RENDITION *new_rend;
   int i,j,k,l,sl;
 
@@ -383,7 +821,7 @@ void scrn_reset(void)
       else
 	sl = MyWinInfo.saved_lines;
       new_screen = safemalloc((MyWinInfo.cheight+sl)*
-			   (MyWinInfo.cwidth+1)*sizeof(char),"new_screen");
+			   (MyWinInfo.cwidth+1)*sizeof(KVT_CELL),"new_screen");
       new_rend = safemalloc((MyWinInfo.cheight+sl)*
 			   (MyWinInfo.cwidth+1)*RENDSIZE,"new_rend");
       /* copy from old buffer to new buffer, as appropriate. */
@@ -417,6 +855,10 @@ void scrn_reset(void)
 	safefree(screens[i].rendition,"Screens.rend","scrn_reset");
       screens[i].text = new_screen;
       screens[i].rendition = new_rend;      
+      /* [KDE1 Revival 2026] 列数变了之后按格搬运的旧内容里，宽字符可能被新的行首/行尾切开：
+         逐行收拾残半（否则行首会多出半个字形，或行尾的字压到下一行） */
+      for(j=0;j<(MyWinInfo.cheight+sl);j++)
+	kvt_repair_cells(&new_screen[j*(MyWinInfo.cwidth+1)], MyWinInfo.cwidth);
 
       /* Make sure the cursor is on the screen */
       if(previous_rows[i] > 0)
@@ -451,7 +893,7 @@ void scrn_reset(void)
   if(displayed_rend != NULL)
     safefree(displayed_rend,"displayed_rend","scrn_reset");
   displayed_text = safemalloc(MyWinInfo.cheight*(MyWinInfo.cwidth+1)*
-			   sizeof(char),"displayed_text");
+			   sizeof(KVT_CELL),"displayed_text");
   displayed_rend = safemalloc(MyWinInfo.cheight*(MyWinInfo.cwidth+1)*
 			   RENDSIZE,"displayed_rend");
   for(j=0;j<(MyWinInfo.cheight);j++)
@@ -480,9 +922,7 @@ void scrn_reset(void)
       else
 	tabs[i] = 0;
     }
-  if(ch != NULL)
-    free(ch);
-  ch = (unsigned char *)malloc(MyWinInfo.cwidth + 1);
+  kvt_run_alloc(MyWinInfo.cwidth);	/* [KDE1 Revival 2026] 绘制缓冲随列数分配 */
 
   tty_set_size(comm_fd,MyWinInfo.cwidth,MyWinInfo.cheight);
 }
@@ -519,6 +959,17 @@ void scr_power_on(void)
     }
   charsets[0]='B';
   charsets[1]='B';
+  /* [KDE1 Revival 2026] RIS（ESC c，即 reset 命令的核心）必须把 DEC 私有模式一并复位——xterm 的做法。
+   * 原实现只恢复颜色、字符集、边距、自动换行、原点模式与插入模式，反显（ESC[?5h）与
+   * 光标隐藏（ESC[?25l）不在其列：终端被乱码切进反显之后，连 reset 命令都关不掉，
+   * 只能再显式发 ESC[?5l（终端模糊测试实测，16 份语料有 8 份 reset 后画面仍不对）。 */
+  scr_rev_vid(LOW);
+  for (i=0;i<NSCREENS;i++)
+    screens[i].cursor_is_visible = 1;
+  /* [KDE1 Revival 2026] 挂起的自动换行（wrap_next：刚打满最后一列、下一个字符先折行）也属光标
+   * 状态：不复位的话 RIS 之后第一个字符会落到第 2 行行首 */
+  for (i=0;i<NSCREENS;i++)
+    screens[i].wrap_next = 0;
   MyWinInfo.offset = 0;
   for(j=0;j<(MyWinInfo.cheight);j++)
     {
@@ -558,6 +1009,7 @@ void scr_backspace(void)
     {
       cScreen->row--;
       cScreen->col = MyWinInfo.cwidth - 1;
+      kvt_fix_cursor(-1);	/* [KDE1 Revival 2026] 行尾若是宽字符，退到它的第一格 */
     }
   else if (cScreen->wrap_next ){
     /* Matthias */ 
@@ -751,14 +1203,16 @@ void scr_secure(void)
 
 void scr_add_lines(unsigned char *c,int nl_count,int n)
 {
-  int i,nl,x;
-  char c_tmp; /* Matthias */ 
+  int i,nl;
+  unsigned int cp;
+  int resync;
+
 #ifdef DEBUG
   check_text("add_lines");
 #endif
 
   if(selected)check_selection(cScreen->row,cScreen->col);
-      
+	      
   nl = cScreen->row + nl_count - cScreen->bmargin;
 
   if((nl_count > 0)&&(nl>0))
@@ -775,92 +1229,28 @@ void scr_add_lines(unsigned char *c,int nl_count,int n)
   if(cScreen->col >= MyWinInfo.cwidth)
     cScreen->col =  MyWinInfo.cwidth-1;
 
-  /* some debug stuff from Matthias */ 
-/*   printf("scr_add (%d,%d)='",cScreen->row, cScreen->col ); */
-/*   for (i=0;i<n;i++) printf("%c", c[i]); */
-/*   printf("'\n"); */
-
-  x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-    (cScreen->col);
+  /* [KDE1 Revival 2026] 逐字节喂给流式 UTF-8 解码器，每解出一个码点就放进一个单元格。
+   * 伪代码：
+   *   for 每个输入字节：
+   *     解码器还没凑齐一个字符 → 继续等下一个字节
+   *     解出一个码点 → 放到光标处（kvt_put_char）
+   *     这个字节打断了一个非法的进行中序列（resync）→ 它自己再解一次、再放一次
+   * （原实现把每个字节直接写进一格，见 screen.h 的 KVT_CELL 说明。） */
   for(i=0;i<n;i++)
     {
-      /***********************************************************************
-       *  Adds a single character at the current cursor location
-       *  new lines in the string.
-       ***********************************************************************/
-
-      MyWinInfo.offset = 0;
-      c_tmp = c[i];
-      switch (c_tmp)
+      if (!kvt_utf8_feed(c[i], &cp, &resync))
+	continue;
+      for (;;)
 	{
-	case 127:
-	  break;
-	case '\n':
-	  /* 2 lines Matthias */ 
- 	  x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +MyWinInfo.cwidth;
-  	  cScreen->text[x] = '\0';
-
-	  cScreen->wrap_next = 0;
-	  if (cScreen->row == cScreen->bmargin)
-	    screen_scroll(cScreen->tmargin,cScreen->bmargin,1);
-	  else if (cScreen->row < MyWinInfo.cheight - 1)
-	    cScreen->row++;
-	  x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-	    (cScreen->col);
-	  break;
-	case '\r':
-	  cScreen->col = 0;
-	  cScreen->wrap_next = 0;
- 	  x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +MyWinInfo.cwidth;
- 	  cScreen->text[x] = '\0'; /* Matthias */ 
-	  x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-	    (cScreen->col);
-	  break;
-	case '\t':
-	  if (cScreen->col < MyWinInfo.cwidth - 1) 
-	    {
-	      cScreen->col++;
-	      while((tabs[cScreen->col] == 0)&&(cScreen->col < MyWinInfo.cwidth-1))
-		cScreen->col++;
-	      x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-		(cScreen->col);
-
-	    }
-	  break;
-	default:
-	  if (cScreen->wrap_next) 
-	    {
-	      /* 2 lines Matthias */ 
-	      x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +MyWinInfo.cwidth;
- 	      cScreen->text[x] = '\n';  
-	      
-	      if (cScreen->row == cScreen->bmargin)
-		screen_scroll(cScreen->tmargin,cScreen->bmargin,1);
-	      else if (cScreen->row < MyWinInfo.cheight - 1)
-		cScreen->row++;      
-	      cScreen->col = 0;
-	      x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-		(cScreen->col);
-	      cScreen->wrap_next = 0;
-	    }
-	  if (cScreen->insert) 
-	    scr_insert_delete_characters(1,INSERT);
-	  cScreen->text[x] = c[i];
-
-/*  	  displayed_text[cScreen->row*(MyWinInfo.cwidth+1)+cScreen->col] = '\0';  */
-/* 	  displayed_rend[cScreen->row*(MyWinInfo.cwidth+1)+cScreen->col] = 255; */
-	  cScreen->rendition[x++] = rstyle;
-	  cScreen->col++;
-	  if(cScreen->col == MyWinInfo.cwidth)
-	    {
-	      cScreen->col = MyWinInfo.cwidth -1;
-	      x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) +
-		(cScreen->col);
-	      cScreen->wrap_next = cScreen->wrap;
-	    }
+	  kvt_put_char(cp);
+	  if (!resync)
+	    break;
+	  if (!kvt_utf8_feed(c[i], &cp, &resync))
+	    break;
 	}
     }
 }
+
 
 /****************************************************************************
  * 
@@ -872,8 +1262,9 @@ void scr_add_lines(unsigned char *c,int nl_count,int n)
 int screen_scroll(int row1,int row2,int count)
 {
   int i;
-  unsigned char *dest1,*source1;
+  KVT_CELL *dest1,*source1;
   RENDITION *dest2,*source2;
+  int line_cells = MyWinInfo.cwidth + 1;	/* [KDE1 Revival 2026] 一行 = cwidth 格 + 行尾折行标记 */
 
   selanchor_row -= count;
   selend_row -= count;
@@ -886,7 +1277,7 @@ int screen_scroll(int row1,int row2,int count)
 	{
 	  row1 = -MyWinInfo.saved_lines;
 	  MyWinInfo.sline_top += count;
-	  if(MyWinInfo.sline_top > MyWinInfo.saved_lines)
+	  if (MyWinInfo.sline_top > MyWinInfo.saved_lines)
 	    MyWinInfo.sline_top = MyWinInfo.saved_lines;
 	}
 
@@ -894,89 +1285,86 @@ int screen_scroll(int row1,int row2,int count)
 	{
 	  count = row2 - row1 +1;
 	}
-      dest1 =&cScreen->text[(row1+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1)];
-      source1 = &cScreen->text[(row1+MyWinInfo.saved_lines+count)*
-			   (MyWinInfo.cwidth+1)];
-      dest2 =&cScreen->rendition[(row1+MyWinInfo.saved_lines)*
-					 (MyWinInfo.cwidth+1)];
-      source2 = &cScreen->rendition[(row1+MyWinInfo.saved_lines+count)*
-					    (MyWinInfo.cwidth+1)];
+      dest1 =&cScreen->text[(row1+MyWinInfo.saved_lines)*line_cells];
+      source1 = &cScreen->text[(row1+MyWinInfo.saved_lines+count)*line_cells];
+      dest2 =&cScreen->rendition[(row1+MyWinInfo.saved_lines)*line_cells];
+      source2 = &cScreen->rendition[(row1+MyWinInfo.saved_lines+count)*line_cells];
       /* Forward overlapping memcpy's are probably OK, but backwards
        * doesn't work with SunOS 4.1.3,
        * so this is OK, but for the next section, do it one line
        * at a time. */
+      /* [KDE1 Revival 2026] 源区与目标区是重叠的（滚动行数少于区域行数时），memcpy 的行为按
+       * C 标准是未定义的——「大概没事」只是碰上 glibc 把 memcpy 实现成 memmove。AddressSanitizer
+       * 的 memcpy-param-overlap 检查一启动就报这里。改用为重叠区域而设的 memmove。 */
       if((row2-count-row1+1) > 0)
 	{
-	  memcpy(dest1,source1,(MyWinInfo.cwidth+1)*(row2-count-row1+1));
-	  dest1+=(MyWinInfo.cwidth+1)*(row2-count-row1+1);
-	  memcpy(dest2,source2,
-		 (MyWinInfo.cwidth+1)*(row2-count-row1+1)*RENDSIZE);
-	  dest2+=(MyWinInfo.cwidth+1)*(row2-count-row1+1);
+	  memmove(dest1,source1,line_cells*(row2-count-row1+1)*sizeof(KVT_CELL));
+	  dest1+=line_cells*(row2-count-row1+1);
+	  memmove(dest2,source2,
+		 line_cells*(row2-count-row1+1)*RENDSIZE);
+	  dest2+=line_cells*(row2-count-row1+1);
 	}
 
-      /* copy blank lines in at the bottom */
-      memset(dest1,' ',(MyWinInfo.cwidth+1)*count);
-      memset2(dest2,DEFAULT_RSTYLE,(MyWinInfo.cwidth+1)*count);
-
-      dest1--;
-      dest1 += MyWinInfo.cwidth + 1; /* Matthias */ 
-      for(i=0;i<(count+1);i++)
+      /* copy blank lines in at the bottom（每格一个空格；行尾折行标记 = 0——那一格存的是滚走
+         的旧内容的标记，必须显式清掉，否则空行会被当成「折行接续」） */
+      for(i=0;i<count;i++)
 	{
-	  *dest1 = 0;
-	  dest1 += MyWinInfo.cwidth+1;
+	  kvt_fill_cells((int)(dest1 - cScreen->text), 0, MyWinInfo.cwidth - 1, ' ');
+	  dest1[MyWinInfo.cwidth] = 0;
+	  dest1 += line_cells;
 	}
+      memset2(dest2,DEFAULT_RSTYLE,line_cells*count);
     }
   else
     {
-      dest1 =&cScreen->text[(row2+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1)];
-      source1 = &cScreen->text[(row2+MyWinInfo.saved_lines+count)*
-			       (MyWinInfo.cwidth+1)];
-      dest2 =&cScreen->rendition[(row2+MyWinInfo.saved_lines)*
-				 (MyWinInfo.cwidth+1)];
-      source2 =&cScreen->rendition[(row2+MyWinInfo.saved_lines+count)*
-				    (MyWinInfo.cwidth+1)];
+      dest1 =&cScreen->text[(row2+MyWinInfo.saved_lines)*line_cells];
+      source1 = &cScreen->text[(row2+MyWinInfo.saved_lines+count)*line_cells];
+      dest2 =&cScreen->rendition[(row2+MyWinInfo.saved_lines)*line_cells];
+      source2 = &cScreen->rendition[(row2+MyWinInfo.saved_lines+count)*line_cells];
+      /* 整行连同折行标记一起搬（原实现只搬 cwidth 个字节，折行标记留在原来的物理行上） */
       for(i=row2;i>=row1-count;i--)
 	{
-	  memcpy(dest1,source1,MyWinInfo.cwidth);
-	  dest1 -= (MyWinInfo.cwidth+1);
-	  source1 -= (MyWinInfo.cwidth+1);
-	  memcpy(dest2,source2,MyWinInfo.cwidth*RENDSIZE);
-	  dest2 -= (MyWinInfo.cwidth+1);
-	  source2 -= (MyWinInfo.cwidth+1);
+	  memcpy(dest1,source1,line_cells*sizeof(KVT_CELL));
+	  dest1 -= line_cells;
+	  source1 -= line_cells;
+	  memcpy(dest2,source2,line_cells*RENDSIZE);
+	  dest2 -= line_cells;
+	  source2 -= line_cells;
 	}
       /* copy blank lines in at the top */
       for(;i>=row1;i--)
 	{
-	  memset(dest1,' ',MyWinInfo.cwidth);
+	  kvt_fill_cells((int)(dest1 - cScreen->text), 0, MyWinInfo.cwidth - 1, ' ');
 	  memset2(dest2,DEFAULT_RSTYLE,MyWinInfo.cwidth);
-	  dest2 -= (MyWinInfo.cwidth+1);
+	  dest2 -= line_cells;
 	  *(dest1+MyWinInfo.cwidth) = 0;
-	  dest1 -= (MyWinInfo.cwidth+1);
+	  dest1 -= line_cells;
 	}
     }
   return count;
 }
 
+
 /***************************************************************************
  *
  * Find a word for word-select-mode
- * 
+ *
+ *
  ***************************************************************************/
-
 static void scr_word_selection(int row, int col)	/* bmg */
 {
   int i;
-  unsigned char *ptr;
+  int base;
 
-  ptr = cScreen->text+(row+MyWinInfo.saved_lines-MyWinInfo.offset)*
-    (MyWinInfo.cwidth+1);
+  base = (row+MyWinInfo.saved_lines-MyWinInfo.offset)*
+  (MyWinInfo.cwidth+1);
   
-  if (!ischarclass(*(ptr+col))) {
+  if (!kvt_wordchar(cScreen->text[base+col])) {
     selanchor_col = selend_col = col; 
   } else {
     if (col>0) {
       for (i=col-1;; --i) {
-	if (i<0 || !ischarclass(*(ptr+i))) {
+	if (i<0 || !kvt_wordchar(cScreen->text[base+i])) {
 	  selanchor_col = i+1;
 	  break;
 	}
@@ -987,7 +1375,7 @@ static void scr_word_selection(int row, int col)	/* bmg */
     
     if (col<MyWinInfo.cwidth) {
       for (i=col+1;; ++i) {
-	if (i==MyWinInfo.cwidth || !ischarclass(*(ptr+i))) {
+	if (i==MyWinInfo.cwidth || !kvt_wordchar(cScreen->text[base+i])) {
 	  selend_col = i-1;
 	  break;
 	}
@@ -1009,17 +1397,17 @@ static void scr_word_selection(int row, int col)	/* bmg */
 static void scr_word_expand(int row, int col)	/* bmg */
 {
   int i, dir;
-  unsigned char *ptr;
+  int base;
 
-  ptr = cScreen->text+(row+MyWinInfo.saved_lines-MyWinInfo.offset)*
-    (MyWinInfo.cwidth+1);
+  base = (row+MyWinInfo.saved_lines-MyWinInfo.offset)*
+  (MyWinInfo.cwidth+1);
 
   dir = (selanchor_row>row ? -1 : 
 	 (selanchor_row<row ? 1 :
 	  (wordsel_left>col ? -1 : 
 	   (wordsel_right<col ? 1 : 0))));
   
-  if (!ischarclass(*(ptr+col))) {
+  if (!kvt_wordchar(cScreen->text[base+col])) {
     switch(dir) {
     case -1:
       selend_col = col;
@@ -1036,7 +1424,7 @@ static void scr_word_expand(int row, int col)	/* bmg */
   case -1:
     if (col>0) {
       for (i=col-1;; --i) {
-	if (i<0 || !ischarclass(*(ptr+i))) {
+	if (i<0 || !kvt_wordchar(cScreen->text[base+i])) {
 	  selend_col = i+1;
 	  break;
 	}
@@ -1053,7 +1441,7 @@ static void scr_word_expand(int row, int col)	/* bmg */
   case 1:
     if (col<MyWinInfo.cwidth) {
       for (i=col+1;; ++i) {
-	if (i==MyWinInfo.cwidth || !ischarclass(*(ptr+i))) {
+	if (i==MyWinInfo.cwidth || !kvt_wordchar(cScreen->text[base+i])) {
 	  selend_col = i-1;
 	  break;
 	}
@@ -1123,6 +1511,9 @@ inline void  check_selection(int row, int col)
  *************************************************************************/
 void scr_move(int x,int y,int relative)
 {
+  /* [KDE1 Revival 2026] 相对移动的方向：向右落在宽字符中间就跳过去，向左或绝对定位就退回第一格
+     （下面的 x 会被挪用作缓冲区下标，先把方向记下来） */
+  int kvt_dir = (relative & COL_RELATIVE) ? (x > 0 ? 1 : (x < 0 ? -1 : 0)) : 0;
   MyWinInfo.offset = 0;
   cScreen->col = (relative & COL_RELATIVE) ? cScreen->col + x : x;
   if (cScreen->col < 0)
@@ -1173,6 +1564,7 @@ void scr_move(int x,int y,int relative)
   if (cScreen->row >= MyWinInfo.cheight)
     cScreen->row = MyWinInfo.cheight - 1;
   cScreen->wrap_next = 0;
+  kvt_fix_cursor(kvt_dir);
 }
 
 
@@ -1194,15 +1586,26 @@ void scr_index(int direction)
     cScreen->wrap_next = 0;
   }
 
+  /* [KDE1 Revival 2026] 原代码两处缺陷：
+   *   ① 第二个条件写的是 (direction = -1)——赋值而非比较（xvt 笔误）：光标在上边距且不在下边距时，
+   *      ESC D（下移一行）会被当成「反向换行」把滚动区向下卷一行；
+   *   ② 光标在滚动区之外时 row += direction 不钳制：设了 ESC[1;5r 后把光标放到末行再发 ESC D，
+   *      row 变成 cheight，后续打印写到屏幕缓冲区之外（堆越界写）；行 0 同理会变成 -1。
+   * 终端语义：只有停在下边距时下移才上卷、停在上边距时上移才下卷；其余情况移动一行。 */
   if ((cScreen->row == cScreen->bmargin)&&(direction == 1))
     {
       screen_scroll(cScreen->tmargin,cScreen->bmargin,1);
     }
-  else if ((cScreen->row == cScreen->tmargin)&&(direction = -1))
+  else if ((cScreen->row == cScreen->tmargin)&&(direction == -1))
     screen_scroll(cScreen->tmargin,cScreen->bmargin,-1);
   else
     cScreen->row += direction;
+  if (cScreen->row < 0)
+    cScreen->row = 0;
+  if (cScreen->row >= MyWinInfo.cheight)
+    cScreen->row = MyWinInfo.cheight - 1;
   cScreen->wrap_next = 0;
+  kvt_fix_cursor(0);	/* [KDE1 Revival 2026] 换了行，同一列上可能是宽字符的第二格 */
   if(selected)check_selection(cScreen->row,cScreen->row);
 }
 
@@ -1232,6 +1635,7 @@ void scr_restore_cursor(void)
   cScreen->charset = save_charset_num;
   charsets[cScreen->charset] = save_charset;
   set_font_style();
+  kvt_fix_cursor(0);	/* [KDE1 Revival 2026] 屏幕内容可能已变：别停在宽字符中间 */
 }
 
 /***************************************************************************
@@ -1239,24 +1643,20 @@ void scr_restore_cursor(void)
  ****************************************************************************/
 void scr_erase_line(int mode)
 {
-  unsigned char *starttext;
   RENDITION *startrend;
+  int base;
   
 #ifdef DEBUG
   check_text("erase line");
 #endif
 
   MyWinInfo.offset = 0;
-  starttext = &cScreen->text[(cScreen->row+MyWinInfo.saved_lines)*
-			     (MyWinInfo.cwidth+1)];
-  startrend = &cScreen->rendition[(cScreen->row+MyWinInfo.saved_lines)*
-				  (MyWinInfo.cwidth+1)];
+  base = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1);
+  startrend = &cScreen->rendition[base];
 
   /* Matthias */ 
   if (cScreen->wrap_next){
-    int x;
-    x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) + MyWinInfo.cwidth;
-    cScreen->text[x] = '\0';
+    cScreen->text[base + MyWinInfo.cwidth] = '\0';
     cScreen->wrap_next = 0;
   }
 
@@ -1267,23 +1667,25 @@ void scr_erase_line(int mode)
       check_text("erase line start");
 #endif
       /* erase to start of line */
-      memset(starttext,' ',cScreen->col+1);
+      kvt_fill_cells(base, 0, cScreen->col, ' ');
       memset2(startrend,DEFAULT_RSTYLE,(cScreen->col+1));
+      kvt_repair_row(base, 0, cScreen->col+1);
       break;
     case END :
 #ifdef DEBUG
       check_text("erase line end");
 #endif
       /* erase to end of line */
-      memset(starttext+cScreen->col,' ',MyWinInfo.cwidth - cScreen->col);
+      kvt_fill_cells(base, cScreen->col, MyWinInfo.cwidth - 1, ' ');
       memset2(startrend+cScreen->col, rstyle & ~RS_CURSOR,
 	     (MyWinInfo.cwidth - cScreen->col));
+      kvt_repair_row(base, cScreen->col, MyWinInfo.cwidth - 1);
       break;
     case ENTIRE :
 #ifdef DEBUG
       check_text("erase line entire");
 #endif
-      memset(starttext,' ',MyWinInfo.cwidth);
+      kvt_fill_cells(base, 0, MyWinInfo.cwidth - 1, ' ');
       memset2(startrend,rstyle & ~RS_CURSOR,MyWinInfo.cwidth);
       break;
     default :
@@ -1300,33 +1702,30 @@ void scr_erase_line(int mode)
 }
 
 
-/* Matthias */
 void scr_erase_char(int n){
-  unsigned char *starttext;
-  /* int back_color, fore_color; */
   RENDITION *startrend;
-  /* int end,i; */
+  int base;
   if (n < 1)
     return;
   MyWinInfo.offset = 0;
   
-  starttext = &cScreen->text[(cScreen->row+MyWinInfo.saved_lines)*
-			     (MyWinInfo.cwidth+1) + cScreen->col];
-  startrend = &cScreen->rendition[(cScreen->row+MyWinInfo.saved_lines)*
-				  (MyWinInfo.cwidth+1) + cScreen->col];
+  base = kvt_rowbase();
+  startrend = &cScreen->rendition[base + cScreen->col];
 
   if (n + cScreen->col > MyWinInfo.cwidth)
     n = MyWinInfo.cwidth - cScreen->col;
   
-  memset(starttext,' ',n);
+  kvt_fill_cells(base, cScreen->col, cScreen->col + n - 1, ' ');
   memset2(startrend, rstyle & ~RS_CURSOR, n);
+  kvt_repair_row(base, cScreen->col, cScreen->col + n);	/* 多看一格：被切断的宽字符残半 */
 }
  
 
 
+
 /***************************************************************************
  *  erase part or the whole of the screen
- ***************************************************************************/
+ **************************************************************************/
 void scr_erase_screen(int mode)
 {
   int j,x,a,b,startr,startc,endr,endc;
@@ -1373,11 +1772,14 @@ void scr_erase_screen(int mode)
 	b = MyWinInfo.cwidth-1;
       x=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*
 	(MyWinInfo.cwidth+1)+a;
-      memset(&cScreen->text[x],' ',b-a+1);
+      kvt_fill_cells(x - a, a, b, ' ');
       /* memset2(&cScreen->rendition[x],DEFAULT_RSTYLE,(b-a+1)); */
       memset2(&cScreen->rendition[x],rstyle & ~RS_CURSOR,(b-a+1));
+      kvt_repair_row(x - a, a, b+1);
     }
 }
+
+
 
 
 /**************************************************************************
@@ -1394,7 +1796,7 @@ void scr_E(void)
     {
       x=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*
 	(MyWinInfo.cwidth+1);
-      memset(&cScreen->text[x],'E',MyWinInfo.cwidth);
+      kvt_fill_cells(x, 0, MyWinInfo.cwidth - 1, 'E');
       memset2(&cScreen->rendition[x],DEFAULT_RSTYLE,MyWinInfo.cwidth);
     }
 } 
@@ -1418,8 +1820,10 @@ void scr_insert_delete_lines(int count, int insdel)
   if (cScreen->row > cScreen->bmargin)
     return;
 
+  /* [KDE1 Revival 2026] 删行数超出到底边距的行数时，原实现直接什么都不做；按终端语义
+   * （xterm 等）应把光标行到底边距全部删掉——否则 ESC[999M 这种「删到屏底」的惯用写法失效 */
   if ((insdel==DELETE)&&(count > cScreen->bmargin - cScreen->row + 1))
-    return;
+    count = cScreen->bmargin - cScreen->row + 1;
 
   if((insdel==INSERT)&&(count > cScreen->bmargin - cScreen->row + 1))
     count = cScreen->bmargin - cScreen->row + 1;  
@@ -1445,8 +1849,9 @@ void scr_insert_delete_lines(int count, int insdel)
  ****************************************************************************/
 void scr_insert_delete_characters(int count, int insdel)
 {
-  unsigned char *starttext,*endtext;
+  KVT_CELL *starttext,*endtext;
   RENDITION *startrend, *endrend;
+  int base;
 
 #ifdef DEBUG
   check_text("insert_del");
@@ -1459,20 +1864,14 @@ void scr_insert_delete_characters(int count, int insdel)
   MyWinInfo.offset = 0;
   if(selected)check_selection(cScreen->row,cScreen->col);
 
-  starttext = &cScreen->text[(cScreen->row+MyWinInfo.saved_lines)*
-			     (MyWinInfo.cwidth+1) + (cScreen->col)];
-  startrend = &cScreen->rendition[(cScreen->row+MyWinInfo.saved_lines)*
-				  (MyWinInfo.cwidth+1) + (cScreen->col)];
+  base = kvt_rowbase();
+  starttext = &cScreen->text[base + cScreen->col];
+  startrend = &cScreen->rendition[base + cScreen->col];
 
   /* Matthias */ 
-  {
-    int x;
-    x = (cScreen->row+MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) + MyWinInfo.cwidth;
-    cScreen->text[x] = '\0';
-    cScreen->wrap_next = 0;
-  }
+  cScreen->text[base + MyWinInfo.cwidth] = '\0';
+  cScreen->wrap_next = 0;
   
-
   if(insdel == DELETE)
     {
       while(( *(starttext+count) != 0)&&(*starttext != 0))
@@ -1496,11 +1895,9 @@ void scr_insert_delete_characters(int count, int insdel)
       /* INSERT count characters */
       /* find end of line */
 
-      endtext=&cScreen->text[(cScreen->row+MyWinInfo.saved_lines)*
-			     (MyWinInfo.cwidth+1) + (MyWinInfo.cwidth-1)];
+      endtext=&cScreen->text[base + (MyWinInfo.cwidth-1)];
       *(endtext+1) = 0;
-      endrend=&cScreen->rendition[(cScreen->row+MyWinInfo.saved_lines)*
-				  (MyWinInfo.cwidth+1)+(MyWinInfo.cwidth-1)];
+      endrend=&cScreen->rendition[base + (MyWinInfo.cwidth-1)];
       while(endtext - count >= starttext)
 	{
 	  *endtext = *(endtext-count);
@@ -1518,6 +1915,8 @@ void scr_insert_delete_characters(int count, int insdel)
     }
   cScreen->wrap_next = 0;
 
+  /* [KDE1 Revival 2026] 整格搬动会把宽字符从中间切开：剩下的半边变回空格 */
+  kvt_repair_row(base, cScreen->col, MyWinInfo.cwidth - 1);
 }
 
 
@@ -1609,15 +2008,15 @@ void scr_move_up_down(int direction)
   screen_refresh();
 }
 
+static unsigned char *kvt_selection_text(void);	/* [KDE1 Revival 2026] 选区 → 文本，定义见 scr_make_selection 之后 */
+
 
 /***************************************************************************
  *  Make the selection currently delimited by the selection end markers.
  ***************************************************************************/
 void scr_make_selection(int time)
 {
-  unsigned char *str, *ptr;
-  int i, total,j,a,b,tx;
-  int start_row, start_col, end_row, end_col;
+  unsigned char *str;
   
   if((selected == SELECTION_BEGIN)||
      (selected == SELECTION_INIT))
@@ -1638,6 +2037,40 @@ void scr_make_selection(int time)
 
   
   selection_screen = current_screen;
+  str = kvt_selection_text();
+  if (str)
+    {
+      kvt_set_selection(str);
+      safefree(str, "schwachsinn", "sel_text" );
+    }
+}
+
+/* [KDE1 Revival 2026] 把当前已完成的选区转成文本（malloc 副本；没有选区返回 NULL）。
+ * ┌─ What : 按选区的两个端点（selanchor_… / selend_… 两组行列变量），从屏幕缓冲区里把选中的
+ * │         字节抄出来。
+ * │  Why  : 这段逻辑原在 scr_make_selection() 里、结果直接发布到剪贴板。现代终端的「复制」
+ * │         （Ctrl+Shift+C、右键菜单的复制）要求选区还在时随时能再发布一次，所以拆成函数复用。
+ * │  Who  : scr_make_selection()（鼠标松开）、scr_copy_selection()（键盘/菜单复制）。
+ * │  When : 选区处于 SELECTION_COMPLETE 状态时。
+ * │  Where: cScreen->text；换行折行的行尾补 '\n'，行尾空格去掉。
+ * │  How  : 伪代码：
+ * │           不是「已完成」状态 → 返回 NULL
+ * │           确定起点行/列 ≤ 终点行/列
+ * │           for 每一行：取该行的 [a, b] 列区间（首行从起点列起，末行到终点列止）
+ * │             起点向左、终点向右扩张到 UTF-8 字符边界（见下）
+ * │             越界 → 清除选区，返回 NULL
+ * │             抄出这些字节；若是折行的行尾（行满且行尾标记非 0）→ 去掉尾部空格、补 '\n'
+ * │           返回字符串
+ * └──────────────────────────────────────────────────────────────────────────── */
+static unsigned char *kvt_selection_text(void)
+{
+  unsigned char *str, *ptr;
+  int i, total,j,a,b,tx;
+  int start_row, start_col, end_row, end_col;
+  int e, wrapped;
+
+  if (selected != SELECTION_COMPLETE)
+    return NULL;
   /* Set start_row, col and end_row, col to point to the 
    * selection endpoints. */
   if(((selend_col <= selanchor_col)&&(selend_row == selanchor_row))||
@@ -1656,8 +2089,9 @@ void scr_make_selection(int time)
       start_col = selanchor_col;
     }
 
+  /* [KDE1 Revival 2026] 每格最多 7 字节 UTF-8（码点 4 + 附着的零宽字符 3） */
   total = (end_row - start_row +1)*(MyWinInfo.cwidth+1);
-  str = (unsigned char *)safemalloc(total + 1,"sel_text");
+  str = (unsigned char *)safemalloc(total * 8 + 1,"sel_text");
 
   ptr = str;
   /* save all points between start and end with selection flag */
@@ -1670,52 +2104,51 @@ void scr_make_selection(int time)
       if(j == end_row)
 	  b = end_col;
 
-      tx=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*
-	(MyWinInfo.cwidth+1);
+      tx=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*(MyWinInfo.cwidth+1);
 
-      /* [KDE1 Revival 2026] 选区按 UTF-8 字符边界扩张（验收目标 8）：
-         kvt 逐字节存格（一个汉字占 3 格），鼠标可落在续字节格上——
-         不扩张则复制出的串从续字节起/止，是断裂的非法 UTF-8，粘贴到
-         现代程序即乱码（破坏"与现代应用双向复制粘贴中文"）。
-         扩张法：起点向左跳过全部 0x80-0xBF 续字节（落在前导字节上）；
-         终点向右吞掉跟随的续字节（补全最后一个多字节字符） */
-      {
-	int guard;
-	for (guard = 0; guard < 8 && a > 0 &&
-	       (((unsigned char)cScreen->text[tx+a]) & 0xC0) == 0x80;
-	     a--, guard++)
-	  ;
-	for (guard = 0; guard < 8 && b < MyWinInfo.cwidth - 1 &&
-	       (((unsigned char)cScreen->text[tx+b+1]) & 0xC0) == 0x80;
-	     b++, guard++)
-	  ;
-      }
+      /* [KDE1 Revival 2026] 选区端点落在宽字符中间时并入整个字符：起点在第二格 → 退到第一格；
+         终点在第一格 → 连第二格一起。选区按格取，天然切在 UTF-8 字符边界上（原来按字节存格时
+         要在这里向两侧扩张续字节） */
+      if (a > 0 && kvt_is_cont(cScreen->text[tx+a]))
+	a--;
+      if (b < MyWinInfo.cwidth - 1 && kvt_is_wide_start(cScreen->text[tx+b]))
+	b++;
+
       if(((tx + a) < 0)||
 	 ((tx+b)>=(MyWinInfo.saved_lines+MyWinInfo.cheight)*
 	  (MyWinInfo.cwidth+1)))
 	{
 	  scr_clear_selection();
-	  return;
+	  safefree(str, "sel_text", "kvt_selection_text" );
+	  return NULL;
 	}
-      for(i = a ; i <= b ; i++)
+      /* 选到了行尾、而这一行不是折行接续的 → 去掉尾部空格、补一个换行 */
+      wrapped = (b == (MyWinInfo.cwidth-1) && cScreen->text[tx + MyWinInfo.cwidth] != 0);
+      e = b;
+      if (b == (MyWinInfo.cwidth-1) && !wrapped)
 	{
-	  *ptr++ =  cScreen->text[tx+i];
+	  while (e >= a && KVT_BASE(cScreen->text[tx+e]) == ' ' && KVT_COMB(cScreen->text[tx+e]) == 0)
+	    e--;
 	}
-      /* some modifications by me  Matthias */ 
-      if(b == (MyWinInfo.cwidth-1)&& !cScreen->text [tx + MyWinInfo.cwidth])
-	{
-	  ptr--;
-	  while(ptr >= str && *ptr == ' ' )
-	    ptr--;
-	  ptr++;
-	  *ptr++ = '\n';
-	}
+      if (e >= a)
+	ptr += kvt_cells_utf8(&cScreen->text[tx+a], e - a + 1, ptr);
+      if (b == (MyWinInfo.cwidth-1) && !wrapped)
+	*ptr++ = '\n';
     }  
   *ptr = 0;
+  return str;
+}
 
-  kvt_set_selection(str);
-  safefree(str, "schwachsinn", "sel_text" );
-  return;
+/* [KDE1 Revival 2026] 「复制」：把当前选区重新发布到剪贴板。选区在鼠标松开时已经发布过一次，
+ * 这里是给键盘复制（Ctrl+Shift+C）与菜单复制用的；没有选区时不动剪贴板。 */
+void scr_copy_selection(void)
+{
+  unsigned char *str = kvt_selection_text();
+  if (str)
+    {
+      kvt_set_selection(str);
+      safefree(str, "schwachsinn", "sel_text" );
+    }
 }
 
 
@@ -1737,7 +2170,18 @@ void scr_paste_selection()
       s[i]='\r';
   }
 
-  send_string(s,strlen(s));
+  /* [KDE1 Revival 2026] 括号粘贴模式（ESC[?2004h 开启，bash 5.1+ / vim 等默认启用）：粘贴内容
+   * 两端包上 ESC[200~ … ESC[201~。应用程序据此把粘贴与键入区分开——多行文本不会被当成一串
+   * 待执行命令逐行跑掉（往 shell 里粘贴一段带换行的文本时的安全护栏）。程序没开这个模式就
+   * 照旧原样发送。 */
+  if (kvt_bracketed_paste())
+    {
+      send_string((unsigned char *)"\033[200~", 6);
+      send_string(s,strlen(s));
+      send_string((unsigned char *)"\033[201~", 6);
+    }
+  else
+    send_string(s,strlen(s));
 
   /* [KDE1 Revival 2026] kvt_get_selection 返回 strdup 副本——原实现每次
      粘贴泄漏一份选区拷贝（长期会话积累），用后释放 */
@@ -2046,7 +2490,7 @@ void scr_refresh(int x,int y,int width,int height)
    * screen underneath! */
   for(j=r1;j<=r2;j++)
     {
-      memset(&displayed_text[j*(MyWinInfo.cwidth+1)+c1],0,c2-c1+1);
+      memset(&displayed_text[j*(MyWinInfo.cwidth+1)+c1],0,(c2-c1+1)*sizeof(KVT_CELL));
       memset2(&displayed_rend[j*(MyWinInfo.cwidth+1)+c1],
 	     DEFAULT_RSTYLE,(c2-c1+1));
     }
@@ -2075,6 +2519,7 @@ void screen_refresh()
 
   GC thisGC;
   int xcursor = 0;
+  int xcursor2;			/* [KDE1 Revival 2026] 光标落在宽字符上时，它的第二格 */
   static int d_xcursor = 0;
   int outline = False;
 #ifdef DEBUG
@@ -2090,8 +2535,10 @@ void screen_refresh()
   sbar_show(MyWinInfo.cheight+MyWinInfo.sline_top-1,MyWinInfo.offset,
 	    MyWinInfo.offset + MyWinInfo.cheight -1);
 
+   /* 光标旧位置标记为「必须重画」：RS_DIRTY 是真实属性不可能带的位（原实现用 255，位布局改动后
+      那是合法属性值了） */
    if(d_xcursor < (MyWinInfo.cheight*(MyWinInfo.cwidth+1))) 
-     displayed_rend[d_xcursor] = 255 | DEFAULT_RSTYLE; 
+     displayed_rend[d_xcursor] = RS_DIRTY | DEFAULT_RSTYLE; 
 
 #ifdef USE_XCOPYAREA
   if((refresh_type != SLOW))
@@ -2106,7 +2553,7 @@ void screen_refresh()
 	{
 	  xrow=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*(MyWinInfo.cwidth+1);
 	  xrow2 = j*(MyWinInfo.cwidth+1);
-	  if(strcmp(&displayed_text[xrow2],&cScreen->text[xrow])!=0)
+	  if(memcmp(&displayed_text[xrow2], &cScreen->text[xrow], (MyWinInfo.cwidth+1)*sizeof(KVT_CELL))!=0)
 	    {
 	      /* look for a similar line */
 	      for(k=0;k<MyWinInfo.cheight;k++)
@@ -2116,15 +2563,14 @@ void screen_refresh()
 		  xrow2 = k*(MyWinInfo.cwidth+1);
 		  
 		  j0=j;
-		  if(strcmp(&displayed_text[xrow2],&(cScreen->text[xrow]))==0)
+		  if(memcmp(&displayed_text[xrow2], &(cScreen->text[xrow]), (MyWinInfo.cwidth+1)*sizeof(KVT_CELL))==0)
 		    {
 		      trow = xrow + MyWinInfo.cwidth+1;
 		      trow2 = xrow2 + MyWinInfo.cwidth+1;
 		      count = 1;
 		      j++;
 		      while((j<MyWinInfo.cheight)&&
-			    (strcmp(&displayed_text[trow2],
-				    &(cScreen->text[trow]))==0))
+			    (memcmp(&displayed_text[trow2], &(cScreen->text[trow]), (MyWinInfo.cwidth+1)*sizeof(KVT_CELL))==0))
 			{
 			  trow += MyWinInfo.cwidth+1;
 			  trow2 += MyWinInfo.cwidth+1;		      
@@ -2147,7 +2593,7 @@ void screen_refresh()
 			  for(l = 0; l< count;l++)
 			    {
 			      memcpy(&displayed_text[j0], &displayed_text[k],
-				     (MyWinInfo.cwidth+1));
+					     (MyWinInfo.cwidth+1)*sizeof(KVT_CELL));
 			      memcpy(&displayed_rend[j0], &displayed_rend[k],
 				     (MyWinInfo.cwidth+1)*RENDSIZE);
 			      k += MyWinInfo.cwidth+1;
@@ -2161,7 +2607,7 @@ void screen_refresh()
 			  for(l = count-1; l>=0;l--)
 			    {
 			      memcpy(&displayed_text[j0], &displayed_text[k],
-				     (MyWinInfo.cwidth+1));
+					     (MyWinInfo.cwidth+1)*sizeof(KVT_CELL));
 			      memcpy(&displayed_rend[j0], &displayed_rend[k],
 				     (MyWinInfo.cwidth+1)*RENDSIZE);
 			      k -= MyWinInfo.cwidth+1;
@@ -2178,13 +2624,21 @@ void screen_refresh()
 
   xcursor = (cScreen->row + MyWinInfo.saved_lines)*(MyWinInfo.cwidth+1) 
     + cScreen->col;
+  /* [KDE1 Revival 2026] 光标落在宽字符上：两格一起标 RS_CURSOR。绘制按「属性相同的连续格」
+     分段，只标第一格的话宽字符会被切成两个窄段，第二格的白底再盖掉半个字形 */
+  xcursor2 = (cScreen->col + 1 < MyWinInfo.cwidth &&
+	      kvt_is_wide_start(cScreen->text[xcursor])) ? xcursor + 1 : xcursor;
   if (cScreen->cursor_is_visible) /* Matthias */  
-    cScreen->rendition[xcursor] |= RS_CURSOR;
+    {
+      cScreen->rendition[xcursor] |= RS_CURSOR;
+      cScreen->rendition[xcursor2] |= RS_CURSOR;
+    }
   d_xcursor = (cScreen->row + MyWinInfo.offset);
   if(d_xcursor >= MyWinInfo.cheight)
     {
       d_xcursor = 0;
       cScreen->rendition[xcursor] &= ~RS_CURSOR;
+      cScreen->rendition[xcursor2] &= ~RS_CURSOR;
     }
   d_xcursor = d_xcursor * (MyWinInfo.cwidth+1)  + cScreen->col;
 
@@ -2194,7 +2648,7 @@ void screen_refresh()
     {
       xrow=(j+MyWinInfo.saved_lines-MyWinInfo.offset)*(MyWinInfo.cwidth+1);
       xrow2 = j*(MyWinInfo.cwidth+1);
-      y1 = j*MyWinInfo.fheight + MARGIN + mainfont->ascent;
+      y1 = j*MyWinInfo.fheight + MARGIN + kvt_font_ascent;
       force_next = 0;
       for(k=0;k<MyWinInfo.cwidth;k++)
 	{	
@@ -2212,7 +2666,7 @@ void screen_refresh()
 		}
 
 	      rval = cScreen->rendition[x];
-	      ch[0] = cScreen->text[x];
+	      kvt_run_cells[0] = cScreen->text[x];
 	      displayed_text[x2]= cScreen->text[x];
 	      displayed_rend[x2]= cScreen->rendition[x];
 	      x++;
@@ -2230,7 +2684,7 @@ void screen_refresh()
 		{
 		  displayed_text[xrow2+k0]= cScreen->text[x];
 		  displayed_rend[xrow2+k0++]= cScreen->rendition[x];
-		  ch[n++] = cScreen->text[x++];
+		  kvt_run_cells[n++] = cScreen->text[x++];
 		  if(displayed_rend[x2++] & RS_BOLD)
 		    {
 		      force_next = 1;
@@ -2240,10 +2694,11 @@ void screen_refresh()
 	      outline = False;
 	      thisGC = gc;
 	      
-	      fore = ( rval >>8 ) & ( 0x0ff);
-	      back = ( rval >>16 ) & ( 0x0ff);
+	      /* [KDE1 Revival 2026] 色号取自 9 位字段（布局见 screen.h） */
+	      fore = ( rval >> RS_FG_SHIFT ) & RS_COLOR_MASK;
+	      back = ( rval >> RS_BG_SHIFT ) & RS_COLOR_MASK;
 	      
-	      rval = rval & 0x0ff;
+	      rval = rval & RS_FLAG_MASK;
 	      if(rval != 0)
 		{
 		  if((rval & RS_RVID)&&(rval & RS_SELECTED))
@@ -2268,26 +2723,29 @@ void screen_refresh()
 		  if (rval & (RS_RVID | RS_SELECTED | RS_CURSOR)) 
 		    thisGC = rvgc;
 
+		  /* [KDE1 Revival 2026] 字符集替换只动每格的低 16 位（只对 ASCII 生效） */
 		  if(rval & RS_GBFONT)
 		    {
 		      for(x=0;x<n;x++)
-			if (ch[x] == '#') ch[x] = '\036';
+			if (KVT_BASE(kvt_run_cells[x]) == '#')
+			  kvt_run_cells[x] = (kvt_run_cells[x] & 0xFFFF0000u) | 0x036;
 		    }
 		  if(rval & RS_GRFONT)
 		    {
 /* 		      printf("check GRFONT '"); */
 		      for(x=0;x<n;x++){
-/* 			printf("%c", ch[x]); */
+			unsigned short kvt_u = KVT_BASE(kvt_run_cells[x]);
 			/* handle 0 and h --- see below (Matthias) */
-			if (ch[x] == '0'){
-			  ch[x] = ' ';
+			if (kvt_u == '0'){
+			  kvt_u = ' ';
 			}
-			else if (ch[x] == 'h'){
-			  ch[x] = ' ';
+			else if (kvt_u == 'h'){
+			  kvt_u = ' ';
 			}
-			if (ch[x] >=0x5f && ch[x] <=0x7e){
-			  ch[x] = (ch[x] == 0x5f) ? 0x7f : ch[x] - 0x5f;
+			if (kvt_u >=0x5f && kvt_u <=0x7e){
+			  kvt_u = (kvt_u == 0x5f) ? 0x7f : kvt_u - 0x5f;
 			}
+			kvt_run_cells[x] = (kvt_run_cells[x] & 0xFFFF0000u) | kvt_u;
 		      }
 /* 		      printf("\n"); */
 		    }
@@ -2297,8 +2755,9 @@ void screen_refresh()
 	      if (rval & (RS_RVID | RS_SELECTED | RS_CURSOR)) {
 		switch (color_type){
 		case COLOR_TYPE_Linux:
+		  /* [KDE1 Revival 2026] 亮色变体只对 ANSI 8 色（2–9）存在；调色板色保持原色 */
 		  if (rval & RS_BOLD)
-		    newgcv.foreground = pixel_colors[back==1?0:back+8];
+		    newgcv.foreground = pixel_colors[(back >= 2 && back <= 9) ? back+8 : (back == 1 ? 0 : back)];
 		  else 
 		    newgcv.foreground = pixel_colors[back];
 		  newgcv.background = pixel_colors[fore];
@@ -2309,7 +2768,7 @@ void screen_refresh()
 		  break;
 		default: /* COLOR_TYPE_DEFAULT */
 		  newgcv.foreground = pixel_colors[back];
-		  newgcv.background = pixel_colors[fore<3?fore:fore+8];
+		  newgcv.background = pixel_colors[(fore >= 3 && fore <= 9) ? fore+8 : fore];
 		  break;
 		}
 		  
@@ -2318,7 +2777,9 @@ void screen_refresh()
 		switch (color_type){
 		case COLOR_TYPE_Linux:
 		  if (rval & RS_BOLD){
-		    if (fore >= 2) {
+		    if (fore >= 18) {
+		      newgcv.foreground = pixel_colors[fore];
+		    } else if (fore >= 2) {
 		      newgcv.foreground = pixel_colors[fore+8];
 		    } else {
 		      newgcv.foreground = pixel_colors[STD_BOLD_COLOR];
@@ -2333,7 +2794,7 @@ void screen_refresh()
 		  newgcv.background = pixel_colors[back];
 		  break;
 		default: /* COLOR_TYPE_DEFAULT */
-		  newgcv.foreground = pixel_colors[fore<3?fore:fore+8];
+		  newgcv.foreground = pixel_colors[(fore >= 3 && fore <= 9) ? fore+8 : fore];
 		  newgcv.background = pixel_colors[back];
 		  break;
 		}
@@ -2344,70 +2805,93 @@ void screen_refresh()
 #endif
 	      x1 = k*MyWinInfo.fwidth + MARGIN;
 	      
-	      /* [KDE1 Revival 2026] UTF-8 多字节段：kvt 逐字节存格，连续同属性
-	         字节天然聚合为完整 UTF-8 段；含高位字节的段改经 Xft 绘制
-	         （背景按列网格宽度填充保持网格对齐，bold 以双画近似加粗；
-	         下划线/GRFONT/COLOR 恢复沿用下方公共逻辑，两路径共用） */
+	      /* [KDE1 Revival 2026] 文本绘制（Xft 统一字体模型，见 xsetup.c 顶部说明）。
+	         屏幕缓冲一字符一格（KVT_CELL）：连续同属性的格聚成一段；整段背景一次画满
+	         （n × 列宽，保持网格对齐）；字形按「片」画——窄字符连续紧排（等宽字体步进 =
+	         列宽），宽字符单独画在它两格的起点上。这样无论 CJK 回退字体的字形宽一点还是
+	         窄一点，后面的字符都不会偏离网格。
+	         · 统一模型（缺省）：全部文本经 Xft，颜色取像素缓存，粗体用真正的粗体
+	           字体（fontconfig 找不到同族粗体时回退双画加粗）
+	         · 核心字体路径（-vt_font 显式指定）：ASCII 段用 XDrawImageString 画核心
+	           字体，含非 ASCII 的段仍经 Xft */
 	      {
-		int has_mb = 0;
-		for (x = 0; x < n; x++) {
-		  if ((unsigned char)ch[x] >= 0x80) { has_mb = 1; break; }
-		}
-		if (has_mb && kvt_xft_ready()) {
-		  XGCValues mbgcv;
-		  XColor mbfc, mbbc;
-		  XftColor mbxfg, mbxbg;
-		  Visual *mbvis = DefaultVisual(display, DefaultScreen(display));
-		  XGetGCValues(display, thisGC, GCForeground|GCBackground, &mbgcv);
-		  mbfc.pixel = mbgcv.foreground;
-		  mbbc.pixel = mbgcv.background;
-		  XQueryColor(display, colormap, &mbfc);
-		  XQueryColor(display, colormap, &mbbc);
-		  {
-		    XRenderColor mbrf = { mbfc.red, mbfc.green, mbfc.blue, 0xffff };
-		    XRenderColor mbrb = { mbbc.red, mbbc.green, mbbc.blue, 0xffff };
-		    if (XftColorAllocValue(display, mbvis, colormap, &mbrf, &mbxfg) &&
-			XftColorAllocValue(display, mbvis, colormap, &mbrb, &mbxbg)) {
-		      XftDrawRect(kvt_xftdraw, &mbxbg, x1,
-				  y1 - mainfont->ascent,
-				  n*MyWinInfo.fwidth, MyWinInfo.fheight);
-		      XftDrawStringUtf8(kvt_xftdraw, &mbxfg, kvt_xftfont,
-					x1, y1, (XftChar8*)ch, n);
-		      if (rval & RS_BOLD && color_type != COLOR_TYPE_Linux)
-			XftDrawStringUtf8(kvt_xftdraw, &mbxfg, kvt_xftfont,
-					  x1+1, y1, (XftChar8*)ch, n);
-		      XftColorFree(display, mbvis, colormap, &mbxfg);
-		      XftColorFree(display, mbvis, colormap, &mbxbg);
-		    } else {
-		      XDrawImageString(display,vt_win,thisGC,x1,y1,ch,n);
-		    }
+		  XftColor *xfg = 0, *xbg = 0;
+		  XftColor kvt_cfg, kvt_cbg;
+		  XGCValues ugcv;
+		  int has_mb = 0, i0, len8;
+		  for (x = 0; x < n; x++) {
+		    if (KVT_BASE(kvt_run_cells[x]) >= 0x80 || KVT_COMB(kvt_run_cells[x])) { has_mb = 1; break; }
 		  }
-		} else {
-		  XDrawImageString(display,vt_win,thisGC,x1,y1,ch,n);
-		  if (rval & RS_BOLD && color_type != COLOR_TYPE_Linux)
-		    XDrawString(display,vt_win,thisGC,x1+1,y1,ch,n);
-		}
+		  if (kvt_xft_ready() && (!kvt_core_font_forced || has_mb)) {
+		      /* 从画笔读回本段的前后景像素（Xlib 本地读取，无往返），按像素值取缓存 */
+		      XGetGCValues(display, thisGC, GCForeground | GCBackground, &ugcv);
+		      /* 写出参数：缓存按需增长，不返回会被 realloc 弄悬空的指针 */
+		      if (kvt_xft_color(ugcv.foreground, &kvt_cfg) && kvt_xft_color(ugcv.background, &kvt_cbg)) {
+			  xfg = &kvt_cfg;
+			  xbg = &kvt_cbg;
+		      }
+		  }
+		  if (xfg && xbg) {
+		      int want_bold = (rval & RS_BOLD) && color_type != COLOR_TYPE_Linux;
+		      XftFont *xf = kvt_xft_font_for(rval);	/* RS_BOLD → 粗体变体（没有则仍是常规体） */
+		      int fake_bold = want_bold && xf == kvt_xftfont;
+		      if (has_mb) {
+			  /* 含非 ASCII：字体不含 CJK 字形时换成等宽 CJK 字体（粗体随之双画） */
+			  XftFont *mb = kvt_xft_mbfont(xf);
+			  if (mb != xf) {
+			      xf = mb;
+			      fake_bold = want_bold;
+			  }
+		      }
+		      XftDrawRect(kvt_xftdraw, xbg, x1,
+					  y1 - kvt_font_ascent,
+					  n*MyWinInfo.fwidth, MyWinInfo.fheight);
+		      /* 逐片绘制：i0 起若是一个宽字符 → 这一「片」就是它的两格；否则把连续的窄字符
+		         并成一片紧排 */
+		      i0 = 0;
+		      while (i0 < n) {
+			  int ncell = kvt_is_wide_start(kvt_run_cells[i0]) ? 2 : 1;
+			  int j0 = i0 + ncell;
+			  if (ncell == 1)
+			      while (j0 < n && !kvt_is_wide_start(kvt_run_cells[j0]))
+				  j0++;
+			  ncell = j0 - i0;
+			  len8 = kvt_cells_utf8(&kvt_run_cells[i0], ncell, kvt_run_utf8);
+			  if (len8 > 0) {
+			      XftDrawStringUtf8(kvt_xftdraw, xfg, xf,
+						x1 + i0*MyWinInfo.fwidth, y1, kvt_run_utf8, len8);
+			      if (fake_bold)	/* 没有粗体变体：双画近似加粗 */
+				XftDrawStringUtf8(kvt_xftdraw, xfg, xf,
+						  x1 + i0*MyWinInfo.fwidth + 1, y1, kvt_run_utf8, len8);
+			  }
+			  i0 = j0;
+		      }
+		  } else {
+		      len8 = kvt_cells_utf8(kvt_run_cells, n, kvt_run_utf8);
+		      XDrawImageString(display,vt_win,thisGC,x1,y1,(char *)kvt_run_utf8,len8);
+		      if (rval & RS_BOLD && color_type != COLOR_TYPE_Linux)
+			XDrawString(display,vt_win,thisGC,x1+1,y1,(char *)kvt_run_utf8,len8);
+		  }
 	      }
-
 	      if(rval != 0) {
 		  
 		/* On the smallest font, underline overwrites the next row */
-		if ((rval & RS_ULINE)&&(mainfont->descent > 1))
+		if ((rval & RS_ULINE)&&(kvt_font_descent > 1))
 		  XDrawLine(display,vt_win,thisGC,x1,y1+1,
 			    x1+n*MyWinInfo.fwidth-1,y1+1);
 		  
 		/* support for ACS_BOARD and ACS_BLOCK (Matthias) */ 
 		if(rval & RS_GRFONT) {
 		  for(x=0;x<n;x++){
-		    if (displayed_text[xrow2 + k + x] == '0'){
+		    if (KVT_BASE(displayed_text[xrow2 + k + x]) == '0'){
 		      XSetFillStyle(display, thisGC, FillSolid); 
 		      XFillRectangle(display, vt_win, thisGC, 
 				     x1 + x*MyWinInfo.fwidth,
-				     y1 - mainfont->ascent,
+				     y1 - kvt_font_ascent,
 				     MyWinInfo.fwidth,
 				     MyWinInfo.fheight);
 		    }
-		    else if (displayed_text[xrow2 + k + x] == 'h'){
+		    else if (KVT_BASE(displayed_text[xrow2 + k + x]) == 'h'){
 		      if (!stipple_data_pixmap){
 			stipple_data_pixmap = XCreateBitmapFromData(
 								    display, vt_win, 
@@ -2419,7 +2903,7 @@ void screen_refresh()
 		      XSetFillStyle(display, thisGC, FillStippled);
 		      XFillRectangle(display, vt_win, thisGC, 
 				     x1 + x*MyWinInfo.fwidth,
-				     y1 - mainfont->ascent,
+				     y1 - kvt_font_ascent,
 				     MyWinInfo.fwidth,
 				     MyWinInfo.fheight); 
 		      XSetFillStyle(display, thisGC, FillSolid); 
@@ -2447,7 +2931,7 @@ void screen_refresh()
 	      if(outline)
 		{
 		  XDrawRectangle(display,vt_win,thisGC,x1,
-				 y1-mainfont->ascent,
+				 y1-kvt_font_ascent,
 				 MyWinInfo.fwidth-1,MyWinInfo.fheight-1);
 		}
 	      if(k0-1>k)k=k0-1;
@@ -2455,7 +2939,10 @@ void screen_refresh()
 	}
     }
   if (cScreen->cursor_is_visible)  /* Matthias */
-    cScreen->rendition[xcursor] &= ~RS_CURSOR;
+    {
+      cScreen->rendition[xcursor] &= ~RS_CURSOR;
+      cScreen->rendition[xcursor2] &= ~RS_CURSOR;	/* [KDE1 Revival 2026] 宽字符的第二格一并撤标 */
+    }
 }
 
 /**************************************************************************
@@ -2546,7 +3033,102 @@ void scr_rev_vid(int mode)
 void free_color(int color)
 {
   XFreeColors(display, colormap, &pixel_colors[color], 1, 0);
-  colors_loaded[color] = 0;
+    colors_loaded[color] = 0;
+}
+
+/* [KDE1 Revival 2026] xterm 256 色调色板。
+ * ┌─ What : ① 取调色板某号的 RGB；② 调色板号 → 颜色表下标；③ 真彩色按「最接近的调色板号」
+ * │          归并；④ 调色板项的色名（#rrggbb，按需生成，返回常驻指针）。
+ * │ Why  : kvt 的颜色按单元存在属性字里，但表里只有 ANSI 16 色。现代命令行程序
+ * │         （ls --color 的 256 色主题、vim/htop/mc 配色）普遍发 ESC[38;5;Nm（调色板）
+ * │         与 ESC[38;2;R;G;Bm（真彩色）。调色板色直接入表；真彩色在属性字里放不下
+ * │         24 位，按最接近的调色板色显示——256 色终端面对真彩色程序的标准退化方式。
+ * │ Who  : command.c 的 SGR 处理。
+ * │ When : 收到带扩展颜色的 SGR 时（①③③每次调用现算；④首次调用后常驻）。
+ * │ Where: 调色板号 < 16 即 ANSI 16 色 → 表下标 2 + 号；号 ≥ 16 → 表下标 18 + 号 - 16。
+ * │ How  : 调色板定义与 xterm 一致：
+ * │           0–15    ANSI 16 色标准值（只用于算距离；显示用用户配置的 2–17 项）
+ * │           16–231  6×6×6 色立方体，分量取 {0,0x5f,0x87,0xaf,0xd7,0xff}
+ * │           232–255 灰阶，8 + 10×(号-232)
+ * │         最近色：256 号逐个算 RGB 平方距离取最小（256 次整数乘加，可忽略）。
+ * └────────────────────────────────────────────────────────────────────────── */
+static const unsigned char kvt_ansi16_rgb[16][3] = {
+  {0,0,0},{128,0,0},{0,128,0},{128,128,0},{0,0,128},{128,0,128},{0,128,128},{192,192,192},
+  {128,128,128},{255,0,0},{0,255,0},{255,255,0},{0,0,255},{255,0,255},{0,255,255},{255,255,255}
+};
+static const int kvt_cube_level[6] = {0,0x5f,0x87,0xaf,0xd7,0xff};
+
+static void kvt_palette_rgb(int n, int *r, int *g, int *b)
+{
+  int i;
+  if (n < 16)
+    {
+      *r = kvt_ansi16_rgb[n][0]; *g = kvt_ansi16_rgb[n][1]; *b = kvt_ansi16_rgb[n][2];
+      return;
+    }
+  if (n < 232)
+    {
+      i = n - 16;
+      *r = kvt_cube_level[i / 36]; *g = kvt_cube_level[(i / 6) % 6]; *b = kvt_cube_level[i % 6];
+      return;
+    }
+  *r = *g = *b = 8 + 10 * (n - 232);
+}
+
+int scr_color_index(int palette)
+{
+  if (palette < 0)
+    palette = 0;
+  if (palette > 255)
+    palette = 255;
+  return palette < 16 ? 2 + palette : 18 + palette - 16;
+}
+
+int scr_nearest_color(int r, int g, int b)
+{
+  int n, pr, pg, pb, d, best = 0, bestd = 0x7fffffff;
+  if (r < 0) r = 0; if (r > 255) r = 255;
+  if (g < 0) g = 0; if (g > 255) g = 255;
+  if (b < 0) b = 0; if (b > 255) b = 255;
+  for (n = 0; n < 256; n++)
+    {
+      kvt_palette_rgb(n, &pr, &pg, &pb);
+      d = (r - pr) * (r - pr) + (g - pg) * (g - pg) + (b - pb) * (b - pb);
+      if (d < bestd)
+	{
+	  bestd = d;
+	  best = n;
+	}
+    }
+  return best;
+}
+
+static const char *kvt_palette_name(int index)
+{
+  static char names[240][8];
+  static int inited = 0;
+  int i, r, g, b;
+  if (!inited)
+    {
+      for (i = 0; i < 240; i++)
+	{
+	  kvt_palette_rgb(i + 16, &r, &g, &b);
+	  sprintf(names[i], "#%02x%02x%02x", r, g, b);
+	}
+      inited = 1;
+    }
+  return names[index - 18];
+}
+
+/* 颜色表某一项的色名。调色板项（≥ 18）与颜色类型无关；ANSI 颜色类型的表只到 9 项，
+ * 它的「亮色」10–17 借用默认表的亮色 */
+static const char *kvt_color_name(int color)
+{
+  if (color >= 18)
+    return kvt_palette_name(color);
+  if (color >= 10 && color_type == COLOR_TYPE_ANSI)
+    return default_color_names[color];
+  return color_names[color];
 }
 
 /***************************************************************************
@@ -2555,12 +3137,15 @@ void free_color(int color)
 int alloc_color(int color)
 {
   XColor new_color;
+  const char *name = kvt_color_name(color);
 
-  if (XParseColor(display, colormap, color_names[color], &new_color) == 0) {
-    error("invalid color %s", color_names[color]);
+  if (XParseColor(display, colormap, name, &new_color) == 0) {
+    if (color < 18)		/* 调色板项分配失败只保持原色，不报错刷屏 */
+      error("invalid color %s", name);
     return(0);
   } else if (XAllocColor(display, colormap, &new_color) == 0) {
-    error("can't allocate color %s", color_names[color]);
+    if (color < 18)
+      error("can't allocate color %s", name);
     return(0);
   } else {
     pixel_colors[color] = new_color.pixel;
@@ -2569,59 +3154,47 @@ int alloc_color(int color)
   }
 }
 
-/***************************************************************************
- * Set the text foreground color
- **************************************************************************/
-void scr_fore_color(int color)
+/* [KDE1 Revival 2026] 设置前景/背景色号（颜色表下标，布局见 screen.h）。
+ * 伪代码：
+ *   色号非法（越界；「默认背景」不能当前景，「默认前景」不能当背景）→ 返回
+ *   该色尚未分配 → 分配；失败则返回（保持原色）
+ *   把色号写进 rstyle 的对应字段
+ *   选的是 ANSI 8 色且当前颜色类型带亮色表 → 顺带把它的亮色变体也分配好
+ *   （绘制时「粗体/反显 = 亮色」要用到，原实现同样在这里预分配）。
+ * 原实现 scr_fore_color/scr_back_color 以 SGR 码为参数、只认 30–47，并用 8 位字段拼位；
+ * 现在由 command.c 先把 SGR 码（含 90–107、38/48;5;N、38/48;2;R;G;B）解析成色号再调这里。 */
+static int kvt_color_ready(int index)
 {
-#ifdef DEBUG
-  check_text("set_color");  
-#endif
-  color -= 30;
-  
-  /*   if((color <0)||(color > 7)) */ /* Matthias */ 
-  if((color <-2)||(color > 7))
-    return;
-  
-  if(colors_loaded[color+2]) {
-    fore_color = color+2;
-    rstyle = (rstyle &(0xffff00ff) ) | (fore_color <<8);
-  } else if (alloc_color(color+2)) {
-    fore_color = color+2;
-    rstyle = (rstyle &(0xffff00ff) ) | (fore_color <<8);
-  }
-  if (color_type != COLOR_TYPE_ANSI && color >= 0 && 
-      !colors_loaded[color+10]) {
-    alloc_color(color+10);
-  }
-}  
+  if (index < 0 || index >= KVT_NCOLORS)
+    return 0;
+  if (!colors_loaded[index] && !alloc_color(index))
+    return 0;
+  return 1;
+}
 
-/***************************************************************************
- * Set the text background color
- **************************************************************************/
-void scr_back_color(int color)
+static void kvt_alloc_bright(int index)
 {
-#ifdef DEBUG
-  check_text("set_back_color");  
-#endif
-  color -= 40;
+  if (index >= 2 && index <= 9 && color_type != COLOR_TYPE_ANSI &&
+      !colors_loaded[index + 8])
+    alloc_color(index + 8);
+}
 
-  /*   if((color <0)||(color > 7)) */ /* Matthias */ 
-  if((color <-2)||(color > 7))
+void scr_set_fg(int index)
+{
+  if (index == 1 || !kvt_color_ready(index))
     return;
+  fore_color = index;
+  rstyle = (rstyle & ~RS_FG_MASK) | (index << RS_FG_SHIFT);
+  kvt_alloc_bright(index);
+}
 
-
-  if(colors_loaded[color+2]) {
-    back_color = color+2;
-    rstyle = (rstyle &(0xff00ffff) ) | (back_color <<16);
-  } else if (alloc_color(color+2)) {
-    back_color = color+2;
-    rstyle = (rstyle &(0xff00ffff) ) | (back_color <<16);
-  }
-  if (color_type != COLOR_TYPE_ANSI && color >=0 && 
-      !colors_loaded[color+10]) {
-    alloc_color(color+10);
-  }
+void scr_set_bg(int index)
+{
+  if (index < 1 || !kvt_color_ready(index))
+    return;
+  back_color = index;
+  rstyle = (rstyle & ~RS_BG_MASK) | (index << RS_BG_SHIFT);
+  kvt_alloc_bright(index);
 }
 
 /***************************************************************************
@@ -2634,9 +3207,22 @@ void mouse_report (XButtonEvent * ev, int release)
 {
    int y = (ev->y - MARGIN)/MyWinInfo.fheight;
    int x = (ev->x - MARGIN)/MyWinInfo.fwidth;
+   /* [KDE1 Revival 2026] SGR 鼠标编码（程序以 ESC[?1006h 开启）：ESC[<b;x;yM（按下）/
+    * ESC[<b;x;ym（松开）。b 的低 2 位是 0 起的按键号，位 2/3/4（4/8/16）是 Shift/Alt/Ctrl——
+    * 与下面 X10 编码的首字节减 32 是同一个数；滚轮上/下是 64/65。坐标是 1 起的十进制，
+    * 不像 X10 那样受单字节上限 223 的限制。 */
+   int code = ButtonNumber (ev->button) + KeyState (ev->state);
+   if (ev->button == Button4)
+     code = 64 + KeyState (ev->state);
+   else if (ev->button == Button5)
+     code = 65 + KeyState (ev->state);
+   if (kvt_sgr_mouse ())
+     {
+       cprintf ("\033[<%d;%d;%d%c", code, x + 1, y + 1, release ? 'm' : 'M');
+       return;
+     }
    cprintf ("\033[M%c%c%c",
-              ((release > 0) ? '#' : (040 + ButtonNumber (ev->button) +
-			KeyState (ev->state))),
+              ((release > 0) ? '#' : (040 + code)),
               (041 + x),
               (041 + y));
 }

@@ -22,6 +22,11 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] insertLanguage 改收 const QString&
+
 #ifndef __KLANGCOMBO_H__
 #define __KLANGCOMBO_H__
 
@@ -38,7 +43,7 @@ public:
   KLanguageCombo(QWidget *parent=0, const char *name=0);
   ~KLanguageCombo();
 
-  void insertLanguage(const char *lang);  
+  void insertLanguage(const QString &lang);  
 
   QString tag(const char *lang);   
   QString language(const char *lang);

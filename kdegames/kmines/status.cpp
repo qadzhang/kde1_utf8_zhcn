@@ -1,3 +1,9 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 #include "status.h"
 #include "defines.h"
 #include "field.h"
@@ -76,7 +82,7 @@ KStatus::KStatus(QWidget *parent, const char *name)
 	mesg->installEventFilter(parent);
 	
 	connect( this, SIGNAL(exleft(const char *)),
-			 left, SLOT(display(const char *)) );
+			 this, SLOT(showMinesLeft(const char *)) );
 	connect( this, SIGNAL(freezeTimer()), dg, SLOT(freeze()) );
 	connect( this, SIGNAL(getTime(int *, int *)),
 		 	 dg,   SLOT(getTime(int *, int *)) );
@@ -177,6 +183,16 @@ void KStatus::changeCase(uint case_mode, uint inc)
 	}
 }
 
+void KStatus::showMinesLeft(const char *s)
+{
+	/* [KDE1 Revival 2026] exleft(const char*) 发来的是十进制数字串（见 update()）。
+	   原来直接接到 TQLCDNumber 的 display(const char*) 槽——TQt3 的 TQLCDNumber 只有
+	   display(int)/display(double)/display(const TQString&)，该连接静默失效，
+	   「剩余雷数」显示永远不更新。这里转成 TQString 交给 display（数字串原样显示，
+	   保留 "012" 这类前导零）。 */
+	left->display( QString( s ) );
+}
+
 void KStatus::update(bool mine)
 {
 	static char perc[5];
@@ -256,7 +272,7 @@ void KStatus::print()
 		QPainter p(&prt);
 		QPixmap pi(width(), height());
 		bitBlt(&pi, 0, 0, this, 0, 0, width(), height(), CopyROP);
-		QObjectList *ol = queryList("QWidget");
+		QObjectList *ol = queryList("TQWidget");  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
 		QObjectListIt it(*ol);
 		QObject *obj;
 		QWidget *w;

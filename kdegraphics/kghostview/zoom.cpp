@@ -9,6 +9,11 @@
  *****************************************************************************/
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 信号 activated(const QString&)（TQt3 已无 const char* 版本）
+
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -58,8 +63,10 @@ Zoom::Zoom( QWidget *parent, const char *name )
       sbMag->setMinimumSize( sbMag->size() );
       //      connect ( sbMag, SIGNAL (valueIncreased()),		SLOT (slotValueIncreased()) );
       //      connect ( sbMag, SIGNAL (valueDecreased()),		SLOT (slotValueDecreased()) );
-      connect (sbMag, SIGNAL (activated (const char *)),
-	       SLOT (slotZoom (const char *)) );
+      /* [KDE1 Revival 2026] TQt3 的 TQComboBox::activated 只有 (int) 与 (const TQString&) 两种，
+         原 activated(const char*) 连接在 TQt3 下静默失效（缩放比例下拉框选了没反应） */
+      connect (sbMag, SIGNAL (activated (const TQString &)),
+	       SLOT (slotZoomText (const TQString &)) );
 
       QLabel* tmpQLabel;
       tmpQLabel = new QLabel( sbMag, i18n("&Zoom factor"), this );
@@ -128,6 +135,13 @@ Zoom::withPercent (int rmag)
   wp+="%";
 
   return (const char *)wp;
+}
+
+void
+Zoom::slotZoomText (const TQString &val)
+{
+      TQCString utf8 = val.utf8();
+      slotZoom (utf8.data ());
 }
 
 void

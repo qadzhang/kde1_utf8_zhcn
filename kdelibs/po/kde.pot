@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1998-11-18 11:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -461,3 +460,696 @@ msgstr ""
 #: po/texts.cpp:138
 msgid "&About..."
 msgstr ""
+
+msgid "\n"
+"please don't use -test together with -lock.\n"
+"use klock instead.\n"
+"\n"
+msgstr ""
+
+msgid "  -corners xxxx     Placing cursor in corner performs action:\n"
+"                     x = i  no action (ignore)\n"
+"                     x = s  save screen\n"
+"                     x = l  lock screen\n"
+"                    order: top-left, top-right, bottom-left, bottom-right\n"
+"  -delay num        Amount of idle time before screen saver\n"
+"                     starts  (default 10min)\n"
+"  -desc             Print the screen saver's description to stdout\n"
+"  -install          Install screen saver\n"
+"  -lock             Require password to stop screen saver\n"
+"  -allow-root       Accept root password to unlock\n"
+"  -nice num         Run with specified nice value\n"
+"\n"
+"  -preview wid      Run in the specified XWindow\n"
+"  -inroot           Run in the root window\n"
+"  -setup            Setup screen saver\n"
+"  -test             Invoke the screen saver immediately\n"
+msgstr ""
+
+msgid "3D mode"
+msgstr ""
+
+msgid "About Attraction"
+msgstr ""
+
+msgid "About Banner"
+msgstr ""
+
+msgid "About Bat"
+msgstr ""
+
+msgid "About Blob"
+msgstr ""
+
+msgid "About Bouboule"
+msgstr ""
+
+msgid "About Flame"
+msgstr ""
+
+msgid "About Forest"
+msgstr ""
+
+msgid "About Hop"
+msgstr ""
+
+msgid "About KPipes"
+msgstr ""
+
+msgid "About KSpace"
+msgstr ""
+
+msgid "About Laser"
+msgstr ""
+
+msgid "About Lines"
+msgstr ""
+
+msgid "About Lissie"
+msgstr ""
+
+msgid "About Morph3D"
+msgstr ""
+
+msgid "About Polygon"
+msgstr ""
+
+msgid "About Pyro"
+msgstr ""
+
+msgid "About Rock"
+msgstr ""
+
+msgid "About Science"
+msgstr ""
+
+msgid "About Slip"
+msgstr ""
+
+msgid "About Swarm"
+msgstr ""
+
+msgid "About The Matrix"
+msgstr ""
+
+msgid "Algorithm"
+msgstr ""
+
+msgid "Attraction"
+msgstr ""
+
+msgid "Attraction Version 1.0\n"
+"\n"
+"Copyright (c) 1992-1997 by Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"Ported to kscreensaver by:\n"
+"\n"
+"Tom Vijlbrief <tom.vijlbrief@knoware.nl> oct 1998"
+msgstr ""
+
+msgid "Banner"
+msgstr ""
+
+msgid "Banner Version 0.1\n"
+"\n"
+"written by Martin R. Jones 1996\n"
+"mjones@kde.org"
+msgstr ""
+
+msgid "Bat"
+msgstr ""
+
+msgid "Bat\n"
+"\n"
+"Copyright (c) 1986 by Sun Microsystems\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Batchcount:"
+msgstr ""
+
+msgid "Beginning:"
+msgstr ""
+
+msgid "Black Screen of Death"
+msgstr ""
+
+msgid "Blank Screen"
+msgstr ""
+
+msgid "Blobs"
+msgstr ""
+
+msgid "Blobsaver Version 0.1\n"
+"\n"
+"written by Tiaan Wessels 1997\n"
+"tiaan@netsys.co.za"
+msgstr ""
+
+msgid "Bouboule"
+msgstr ""
+
+msgid "Bouboule v0.1 -- a glob of spheres twisting and changing size\n"
+"\n"
+"Copyright (c) 1996 by Jeremie PETIT\n"
+"\n"
+"Ported to kscreensave by Cedric Tefft"
+msgstr ""
+
+msgid "Circular Bounce"
+msgstr ""
+
+msgid "Cloud"
+msgstr ""
+
+msgid "Color-change frequency:"
+msgstr ""
+
+msgid "Color:"
+msgstr ""
+
+msgid "Contraction"
+msgstr ""
+
+msgid "Curvature"
+msgstr ""
+
+msgid "Cycles:"
+msgstr ""
+
+msgid "End:"
+msgstr ""
+
+msgid "Enter Password"
+msgstr ""
+
+msgid "Exponential"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Failed contacting audio server\n"
+msgstr ""
+
+msgid "Flame"
+msgstr ""
+
+msgid "Flame Version 3.3\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr ""
+
+msgid "Forest"
+msgstr ""
+
+msgid "Forest\n"
+"\n"
+"Copyright (c) 1995 by Pascal Pensa\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Frame Show sec."
+msgstr ""
+
+msgid "GL can not render with root visual\n"
+msgstr ""
+
+msgid "Glow"
+msgstr ""
+
+msgid "Gravity"
+msgstr ""
+
+msgid "Hide Background"
+msgstr ""
+
+msgid "Hop"
+msgstr ""
+
+msgid "Hop Version 3.3\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Horizonal Sine"
+msgstr ""
+
+msgid "Intensity:"
+msgstr ""
+
+msgid "Inverse"
+msgstr ""
+
+msgid "KDE Applications Index"
+msgstr ""
+
+msgid "KDE is great"
+msgstr ""
+
+msgid "KPipes\n"
+"Copyright (c) 1998\n"
+"Lars Doelle <lars.doelle@on-line.de>"
+msgstr ""
+
+msgid "KSpace\n"
+"Copyright (c) 1998\n"
+"Bernd Johannes Wuebben <wuebben@kde.org>"
+msgstr ""
+
+msgid "Laser"
+msgstr ""
+
+msgid "Laser Version 3.3\n"
+"\n"
+"Copyright (c) 1995 by Pascal Pensa\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr ""
+
+msgid "Length:"
+msgstr ""
+
+msgid "Lines"
+msgstr ""
+
+msgid "Lines Version 0.1.1\n"
+"\n"
+"written by Dirk Staneker 1997\n"
+"dirk.stanerker@student.uni-tuebingen.de"
+msgstr ""
+
+msgid "Lissie"
+msgstr ""
+
+msgid "Lissie\n"
+"\n"
+"Copyright (c) 1996 by Alexander Jolk\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Matrix"
+msgstr ""
+
+msgid "Max Levels:"
+msgstr ""
+
+msgid "Message:"
+msgstr ""
+
+msgid "Middle:"
+msgstr ""
+
+msgid "Mode:"
+msgstr ""
+
+msgid "Morph3D\n"
+"\n"
+"Copyright (c) 1997 by Marcelo F. Vianna\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Morph3D (GL)"
+msgstr ""
+
+msgid "Motion:"
+msgstr ""
+
+msgid "Move"
+msgstr ""
+
+msgid "No one can be told what the Matrix is...\n"
+"Matrix Version 3.3\n"
+"\n"
+"Copyright (c) 1999 by Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"Ported to kscreensaver by Eric Plante."
+msgstr ""
+
+msgid "Num Points:"
+msgstr ""
+
+msgid "Num of Lissies:"
+msgstr ""
+
+msgid "Num of Trees:"
+msgstr ""
+
+msgid "Number of Bees:"
+msgstr ""
+
+msgid "Number of Pipes"
+msgstr ""
+
+msgid "Number of bats:"
+msgstr ""
+
+msgid "Number of points:"
+msgstr ""
+
+msgid "Number:"
+msgstr ""
+
+msgid "Object Type:"
+msgstr ""
+
+msgid "Option %s is not support on this plattform!"
+msgstr ""
+
+msgid "Pipes (GL)"
+msgstr ""
+
+msgid "Point size:"
+msgstr ""
+
+msgid "Polar Coordinates"
+msgstr ""
+
+msgid "Polygon Version 0.1\n"
+"\n"
+"written by Martin R. Jones 1996\n"
+"mjones@kde.org"
+msgstr ""
+
+msgid "Polygons"
+msgstr ""
+
+msgid "Pyro"
+msgstr ""
+
+msgid "Pyro Version 3.4\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr ""
+
+msgid "Random"
+msgstr ""
+
+msgid "Random Linear"
+msgstr ""
+
+msgid "Rock"
+msgstr ""
+
+msgid "Rock Version 3.3\n"
+"\n"
+"Copyright (c) 1992 by Jamie Zawinski\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr ""
+
+msgid "Rotate"
+msgstr ""
+
+msgid "Samecolor Pixels:"
+msgstr ""
+
+msgid "Science"
+msgstr ""
+
+msgid "Science Version"
+msgstr ""
+
+msgid "Setup Blob Saver"
+msgstr ""
+
+msgid "Setup KAttraction"
+msgstr ""
+
+msgid "Setup KBat"
+msgstr ""
+
+msgid "Setup KBouboule"
+msgstr ""
+
+msgid "Setup KFlame"
+msgstr ""
+
+msgid "Setup KForest"
+msgstr ""
+
+msgid "Setup KHop"
+msgstr ""
+
+msgid "Setup KLaser"
+msgstr ""
+
+msgid "Setup KLissie"
+msgstr ""
+
+msgid "Setup KMatrix"
+msgstr ""
+
+msgid "Setup KMorph3d"
+msgstr ""
+
+msgid "Setup KPipes"
+msgstr ""
+
+msgid "Setup KPyro"
+msgstr ""
+
+msgid "Setup KSlip"
+msgstr ""
+
+msgid "Setup KSpace"
+msgstr ""
+
+msgid "Setup KSwarm"
+msgstr ""
+
+msgid "Setup Science"
+msgstr ""
+
+msgid "Setup kbanner"
+msgstr ""
+
+msgid "Setup kblankscrn"
+msgstr ""
+
+msgid "Setup klines"
+msgstr ""
+
+msgid "Setup kpolygon"
+msgstr ""
+
+msgid "Setup krock"
+msgstr ""
+
+msgid "Shadow Passwords"
+msgstr ""
+
+msgid "Slip"
+msgstr ""
+
+msgid "Slip\n"
+"\n"
+"Copyright (c) 1991 by Scott Draves\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "Sorry. This screensaver needs a color display"
+msgstr ""
+
+msgid "Space (GL)"
+msgstr ""
+
+msgid "Speed:"
+msgstr ""
+
+msgid "Sphere"
+msgstr ""
+
+msgid "Swarm"
+msgstr ""
+
+msgid "Swarm\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr ""
+
+msgid "The media \"%s\" can now be manually ejected"
+msgstr ""
+
+msgid "Usage"
+msgstr ""
+
+msgid "Usage: %s -install|-setup|-test|-desc|-preview wid|-inroot\n"
+"       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"
+msgstr ""
+
+msgid "Vertices:"
+msgstr ""
+
+msgid "Volume Management"
+msgstr ""
+
+msgid "Warning: You won't be able to lock the screen!\n"
+"\n"
+"Your system uses shadow passwords.\n"
+"Please contact your system administrator.\n"
+"Tell him that you need suid for the kcheckpass1 program!"
+msgstr ""
+
+msgid "Warp Interval:"
+msgstr ""
+
+msgid "Wave"
+msgstr ""
+
+msgid "Whirl"
+msgstr ""
+
+msgid "filename"
+msgstr ""
+
+msgid "grabbing screen..."
+msgstr ""
+
+msgid "rendering lens..."
+msgstr ""
+
+msgid "written by"
+msgstr ""
+
+msgid "Oops"
+msgstr ""
+
+msgid "About KFax"
+msgstr ""
+
+msgid "DIN A3 20.7x42 cm"
+msgstr ""
+
+msgid "DIN A4 21x29.7 cm"
+msgstr ""
+
+msgid "DIN A5 15.1x21 cm"
+msgstr ""
+
+msgid "DIN A6 10.7x14.8 cm"
+msgstr ""
+
+msgid "DIN B4 25.5x36.4 cm"
+msgstr ""
+
+msgid "Japanese Legal 25.7x36.4 cm"
+msgstr ""
+
+msgid "Japanese Letter 18.2x25.7 cm"
+msgstr ""
+
+msgid "US Executive 7.25x10.5 in"
+msgstr ""
+
+msgid "US Ledger 11x17 in"
+msgstr ""
+
+msgid "US Legal 8.5x14 in"
+msgstr ""
+
+msgid "US Letter 8.5x11 in"
+msgstr ""
+
+msgid "Version "
+msgstr ""
+
+msgid "(Re)Start Server"
+msgstr ""
+
+msgid "Add Server"
+msgstr ""
+
+msgid "Delete Server"
+msgstr ""
+
+msgid "KRN-Decoder"
+msgstr ""
+
+msgid "Log Window"
+msgstr ""
+
+msgid "Save Configuration"
+msgstr ""
+
+msgid "New Document"
+msgstr ""
+
+msgid "Open Document"
+msgstr ""
+
+msgid "About kfontmanager"
+msgstr ""
+
+msgid "Available X11 Fonts"
+msgstr ""
+
+msgid "Can not create:\n"
+" ~/.kde/share/config/kdefonts\n"
+msgstr ""
+
+msgid "Font Explorer"
+msgstr ""
+
+msgid "Fonts made available to KDE"
+msgstr ""
+
+msgid "KDE Font Manager"
+msgstr ""
+
+msgid "KDE Fonts"
+msgstr ""
+
+msgid "Length     \tMethod\tSize         \tRatio\tDate     \tTime\tCRC-32\tName\t"
+msgstr ""
+
+msgid "Permissions\tOwner/Group\tPacked      \tSize       \tRatio\tCRC   \tTimeStamp     \tName\t"
+msgstr ""
+
+msgid "Permissions\tOwner/Group\tSize      \tTimeStamp         \tName\t"
+msgstr ""
+
+msgid "Permissions\tOwner/Group\tSize        \tTimeStamp\tName\t"
+msgstr ""
+
+msgid "Raw X11 Font List"
+msgstr ""
+
+msgid "The Quick Brown Fox Jumps Over The Lazy Dog\n"
+"AaBbCc123"
+msgstr ""
+
+msgid "The environment variable HOME\n"
+"is not set\n"
+msgstr ""
+
+msgid "kfontmanager Version 0.1\n"
+"Copyright 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+msgstr ""
+
+msgid "kfontmanager Version 0.2\n"
+"Copyright 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+msgstr ""
+
+msgid "~/.kde/share/config/kdefonts exists but\n"
+"is not writeable\n"
+"Can't save KDE Fontlist."
+msgstr ""
+

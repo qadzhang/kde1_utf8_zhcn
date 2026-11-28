@@ -17,6 +17,13 @@
     the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
     Boston, MA 02111-1307, USA.
 */
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
+
 #include <qpainter.h>
 #include <qdrawutil.h>
 #include <qpalette.h>
@@ -789,7 +796,17 @@ void KMenuBar::setMenuBarPos(menuPosition mpos)
 //          menu->setMouseTracking(true);
 //----------------------------------------------------------------------------
         // Repair repaired Accelerators (Eh, those Trolls...)
-        QObjectList	*accelerators = queryList( "QAccel" );
+        /* [KDE1 Revival 2026] 中文更正：TQt3 下既不需要、也不能再这样「修复」快捷键。
+         * Qt1 的 QAccel 靠事件过滤器盯住所在顶层窗口：所属顶层窗口一变就要手工摘掉/重挂，
+         * 并用 QAccel::tlwDestroyed() 槽在旧顶层窗口销毁时解除引用。TQt3 改由
+         * TQAccelManager::correctSubWindow() 在每次按键时按 d->watch->topLevelWidget()
+         * 动态判定所属顶层窗口；TQAccel::eventFilter() 已是空函数（源码标注 serves no purpose
+         * anymore），也不再有 tlwDestroyed 槽——原代码跑到这里会报
+         * 「No such slot TQAccel::tlwDestroyed()」，且 queryList 返回的链表从不删除（泄漏）。
+         * 故整段停用，行为由 TQt3 自行保证。原代码保留如下备查。 */
+#if 0
+        // Repair repaired Accelerators (Eh, those Trolls...)
+        QObjectList	*accelerators = queryList( "TQAccel" );  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
         QObjectListIt it( *accelerators );
         QObject *obj;
         while ( (obj=it.current()) != 0 )
@@ -801,6 +818,7 @@ void KMenuBar::setMenuBarPos(menuPosition mpos)
           Parent->installEventFilter(obj);
           connect( Parent, SIGNAL(destroyed()), obj, SLOT(tlwDestroyed()));
         }
+#endif
 //----------------------------------------------------------------------------
 
         return;

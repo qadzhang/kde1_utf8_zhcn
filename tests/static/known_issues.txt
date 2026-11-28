@@ -1,0 +1,182 @@
+# tests/static/known_issues.txt — Qt1→TQt3 语义扫描的豁免表
+#
+# ┌─ What : qt3_semantics_scan.py 的已甄别发现清单。扫描器每条发现 = 规则|文件|代码片段，
+# │        登记在此的不再告警；未登记的发现使扫描器以退出码 1 失败（发版门禁）。
+# │ Why  : 扫描规则是文本模式，必然包含「形似而实非」的写法；把它们连同甄别理由固定
+# │        下来，后来者不必重复甄别，新代码引入同类写法时又能被立刻拦住。
+# │ How  : 每行「规则|相对路径|代码片段<TAB># 理由」。按片段而非行号匹配（行号会漂移）。
+# │        本文件由 `qt3_semantics_scan.py --emit-known` 生成——**生成前必须人工甄别新增的发现**：
+# │        是真缺陷就修掉（不要登记），是误报才在 reason() 里补理由后重新生成。
+# └────────────────────────────────────────────────────────────────────────────
+
+# kdebase/kcontrol/display/general.cpp
+R8|kdebase/kcontrol/display/general.cpp|QFont( "helvetica", 12 ) );	# 显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体
+R8|kdebase/kcontrol/display/general.cpp|QFont( "fixed", 10 ), true );	# 显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体
+R8|kdebase/kcontrol/display/general.cpp|QFont( "helvetica", 12, QFont::Bold ) );	# 显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体
+R8|kdebase/kcontrol/display/general.cpp|QFont( "helvetica", 12 )  );	# 显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体
+R8|kdebase/kcontrol/display/general.cpp|QFont( "helvetica", 12, QFont::Normal) );	# 显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体
+
+# kdebase/kcontrol/display/kresourceman.cpp
+R7|kdebase/kcontrol/display/kresourceman.cpp|aRetFont.setCharSet( (QFont::CharSet)aValue.mid( nOldIndex+1,	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdebase/kdehelp/helpwin.cpp
+R6|kdebase/kdehelp/helpwin.cpp|fileName += location.data() + 1;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kdm/kgreeter.cpp
+R5|kdebase/kdm/kgreeter.cpp|if (f.handle() == -1) {	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdebase/kdm/kgreeter.cpp|if (f.handle() != -1) {	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+
+# kdebase/kfm/kURLcompletion.cpp
+R6|kdebase/kfm/kURLcompletion.cpp|url = url.data() + 5;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kfm/kbind.cpp
+R6|kdebase/kfm/kbind.cpp|if ( strncmp( filename.data() + len - pattern_len + 1, s + 1, pattern_len - 1 ) == 0 )	# 已按字节长度修正（len 取 strlen，见该处注释）
+R6|kdebase/kfm/kbind.cpp|QString n = decoded.data() + 5;	# 已按字节长度修正（len 取 strlen，见该处注释）
+
+# kdebase/kfm/kfmdlg.cpp
+R4|kdebase/kfm/kfmdlg.cpp|connect( m_pTree, SIGNAL( selected( const char*, const char* ) ), this, SLOT( slotSelected( const char*, const char* ) ) );	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+R4|kdebase/kfm/kfmdlg.cpp|connect( m_pTree, SIGNAL( highlighted( const char*, const char* ) ), this, SLOT( slotHighlighted( const char*, const char* ) ) );	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+
+# kdebase/kfm/kfmgui.cpp
+R4|kdebase/kfm/kfmgui.cpp|connect( treeView, SIGNAL( urlSelected( const char *, int ) ),	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+R6|kdebase/kfm/kfmgui.cpp|treeView->slotshowDirectory(url.data()+5);	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+R6|kdebase/kfm/kfmgui.cpp|treeView->slotshowDirectory(url.data()+5);	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kfm/kioslave/file.cpp
+R6|kdebase/kfm/kioslave/file.cpp|name = token.data() + 5;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+R6|kdebase/kfm/kioslave/file.cpp|re = TQString((const char*)name.data() + 1);	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+R6|kdebase/kfm/kioslave/file.cpp|QString s( token.data() + 7 );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+R6|kdebase/kfm/kioslave/file.cpp|stat( buff.data()+5, &sbuff );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+R6|kdebase/kfm/kioslave/file.cpp|lstat( buff.data()+5, &lbuff );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kfm/root.cpp
+R5|kdebase/kfm/root.cpp|XShapeCombineMask( x11Display(), winId(), ShapeBounding, 0, 0, mask.handle(), ShapeSet );	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R6|kdebase/kfm/root.cpp|QString n = decoded.data() + 5;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kfontmanager/kfontexplorer.cpp
+R7|kdebase/kfontmanager/kfontexplorer.cpp|selFont.setCharSet(charsetsIds[index]);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdebase/kmenuedit/DesktopPathDialogData.cpp
+R7|kdebase/kmenuedit/DesktopPathDialogData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdebase/kmenuedit/DesktopPathDialogData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdebase/kmenuedit/IconPathDialogData.cpp
+R7|kdebase/kmenuedit/IconPathDialogData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdebase/kmenuedit/IconPathDialogData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdebase/konsole/src/TEWidget.C
+R8|kdebase/konsole/src/TEWidget.C|return QFont("fixed");	# fontconfig 对旧族名有标准别名；TQt3 Xft 引擎按文字系统自动回退 CJK 字体，中文不缺字
+
+# kdebase/kvt/main.C
+R5|kdebase/kvt/main.C|return fnt->handle();	# 仅 -vt_font 显式指定核心字体（rawMode）的路径会用到；Xft 统一字体模型下其余路径不依赖字体句柄（见 xsetup.c 顶部说明）
+R7|kdebase/kvt/main.C|&& (fnt->charSet() == QFont::ISO_8859_1	# 仅 family=="fixed" 的 rawMode 路径才进入，默认字体不触发
+R7|kdebase/kvt/main.C||| fnt->charSet() == QFont::ISO_8859_2)) {	# 仅 family=="fixed" 的 rawMode 路径才进入，默认字体不触发
+R7|kdebase/kvt/main.C|int chset = (fnt->charSet() == QFont::ISO_8859_1)?1:2;	# 仅 family=="fixed" 的 rawMode 路径才进入，默认字体不触发
+
+# kdebase/kwm/kURLcompletion.cpp
+R6|kdebase/kwm/kURLcompletion.cpp|url = url.data() + 5;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdebase/kwm/taskmgr.C
+R6|kdebase/kwm/taskmgr.C|fm.ascent() + fm.leading()/2 + 2, _text.data()+3 );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdegames/kasteroids/QwSpriteField/example.cpp
+R8|kdegames/kasteroids/QwSpriteField/example.cpp|painter.setFont(QFont("Courier",12));	# 测试/示例程序，不随包发布
+R8|kdegames/kasteroids/QwSpriteField/example.cpp|textsprite("QwTextSprite",QFont("Helvetica",18)),	# 测试/示例程序，不随包发布
+
+# kdegraphics/kdvi/kdvi.cpp
+R4|kdegraphics/kdvi/kdvi.cpp|SLOT(showTip(const char *)) );	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+R4|kdegraphics/kdvi/kdvi.cpp|connect( marklist, SIGNAL(selected(const char *)),	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+
+# kdegraphics/kview/viewer.cpp
+R4|kdegraphics/kview/viewer.cpp|connect( _imageList, SIGNAL(selected(const char *)),	# 信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效
+
+# kdelibs/kab/AssertDialogData.cpp
+R7|kdelibs/kab/AssertDialogData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdelibs/kab/widget.cc
+R8|kdelibs/kab/widget.cc|p->setFont(QFont("times", 24, QFont::Normal, true));	# fontconfig 对旧族名有标准别名；TQt3 Xft 引擎按文字系统自动回退 CJK 字体，中文不缺字
+R8|kdelibs/kab/widget.cc|p->setFont(QFont("times", 12, QFont::Normal, true));	# fontconfig 对旧族名有标准别名；TQt3 Xft 引擎按文字系统自动回退 CJK 字体，中文不缺字
+
+# kdelibs/kdecore/kcharsets.cpp
+R7|kdelibs/kdecore/kcharsets.cpp|f.setCharSet(qcharset);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdelibs/kdecore/kcharsets.cpp|fnt.setCharSet(QFont::AnyCharSet);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdelibs/kdecore/kcharsets.cpp|fnt.setCharSet(qtCharset());	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdelibs/kdecore/kcharsets.cpp|fnt.setCharSet(QFont::AnyCharSet);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdelibs/kdecore/kcharsetsdata.cpp
+R7|kdelibs/kdecore/kcharsetsdata.cpp|f.setCharSet(qcharset);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdelibs/kdecore/kclipboard.cpp
+R6|kdelibs/kdecore/kclipboard.cpp|return ba.data() + m_mimeTypeLen;	# QByteArray 内部字节运算
+
+# kdelibs/kdecore/kconfigbase.cpp
+R7|kdelibs/kdecore/kconfigbase.cpp|aRetFont.setCharSet( chId );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdelibs/kdecore/krootprop.cpp
+R7|kdelibs/kdecore/krootprop.cpp|aRetFont.setCharSet( (QFont::CharSet)aValue.mid( nOldIndex+1,	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdelibs/kdetest/kfontdialogtest.cpp
+R8|kdelibs/kdetest/kfontdialogtest.cpp|app.setFont(QFont("Helvetica",12));	# 测试/示例程序，不随包发布
+
+# kdelibs/kdetest/kpopuptest.cpp
+R8|kdelibs/kdetest/kpopuptest.cpp|app.setFont(QFont("helvetica", 12, QFont::Bold), TRUE);	# 测试/示例程序，不随包发布
+
+# kdelibs/kdetest/krulertest.cpp
+R8|kdelibs/kdetest/krulertest.cpp|testapp->setFont(QFont("Helvetica",12),true);	# 测试/示例程序，不随包发布
+
+# kdelibs/kdetest/kwindowtest.cpp
+R4|kdelibs/kdetest/kwindowtest.cpp|toolBar->insertCombo ("one", 4, TRUE, SIGNAL(activated(const char *)), this,	# 测试程序，不随包发布
+
+# kdelibs/kdeui/kquickhelp.cpp
+R5|kdelibs/kdeui/kquickhelp.cpp|XShapeCombineMask( x11Display(), winId(), ShapeBounding, 0, 0, bm.handle(), ShapeSet );	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+
+# kdelibs/kimgio/pngr.cpp
+R1|kdelibs/kimgio/pngr.cpp|const QImage& image = iio->image();	# TQImageIO::image() 在 TQt3 返回 const TQImage&（成员引用），按引用接住是正确的
+
+# kdelibs/kimgio/xview.cpp
+R1|kdelibs/kimgio/xview.cpp|const QImage& image = imageio->image();	# TQImageIO::image() 在 TQt3 返回 const TQImage&（成员引用），按引用接住是正确的
+
+# kdenetwork/kfinger/kfinger.C
+R7|kdenetwork/kfinger/kfinger.C|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/kfinger/kfinger.C|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/kmail/kfontutils.cpp
+R7|kdenetwork/kmail/kfontutils.cpp|font.setCharSet(charset);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/korn/optdata.cpp
+R7|kdenetwork/korn/optdata.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/korn/optdata.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/krn/kfontutils.cpp
+R7|kdenetwork/krn/kfontutils.cpp|font.setCharSet(charset);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/ksirc/KMDIMgrBase.cpp
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|GC gc=XCreateGC(x11Display(),pr->handle(),valmask,&gcvals);	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|XDrawRectangle(x11Display(),pr->handle(),gc,r.x(),r.y(),r.width(),r.height());	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|XDrawLine(x11Display(), pr->handle(), gc, r.x(), dY, r.x() + r.width(), dY);	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|XDrawLine(x11Display(), pr->handle(), gc, r.x(), dY, r.x() + r.width(), dY);	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|XDrawLine(x11Display(), pr->handle(), gc, dX, r.y(), dX, r.y() + r.height());	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+R5|kdenetwork/ksirc/KMDIMgrBase.cpp|XDrawLine(x11Display(), pr->handle(), gc, dX, r.y(), dX, r.y() + r.height());	# handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体
+
+# kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp
+R7|kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/ksirc/KSOpenkSirc/open_ksircData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/ksirc/open_topData.cpp
+R7|kdenetwork/ksirc/open_topData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+R7|kdenetwork/ksirc/open_topData.cpp|font.setCharSet( (QFont::CharSet)0 );	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示
+
+# kdenetwork/mimelib/boyermor.cpp
+R6|kdenetwork/mimelib/boyermor.cpp|const char* buf = aStr.data() + aPos;	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdenetwork/mimelib/uuencode.cpp
+R3|kdenetwork/mimelib/uuencode.cpp|const char* b2 = uu1.BinaryChars().data();	# BinaryChars() 返回 const DwString&（成员引用），不是临时对象
+
+# kdeutils/kedit/kedit.cpp
+R6|kdeutils/kedit/kedit.cpp|eframe->doSave( tmpFile.data() + 5 );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
+
+# kdeutils/kfontmanager/kfontexplorer.cpp
+R7|kdeutils/kfontmanager/kfontexplorer.cpp|selFont.setCharSet(charsetsIds[index]);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示

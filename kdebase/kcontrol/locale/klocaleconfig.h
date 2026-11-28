@@ -22,12 +22,19 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 语言选择重做：单一语言下拉框，只列出已安装译文的语言（见 locale.cpp 头部）
+
 #ifndef __KLOCALECONFIG_H__
 #define __KLOCALECONFIG_H__
 
 
 #include <kcontrol.h>
 #include <qgrpbox.h>
+#include <qstringlist.h>
+#include <qvaluelist.h>
 
 #include "klangcombo.h"
 
@@ -41,7 +48,8 @@ public:
   KLocaleConfig( QWidget *parent=0, const char *name=0);
   ~KLocaleConfig( );
 
-  void loadLanguageList(KLanguageCombo *combo);
+  /* [KDE1 Revival 2026] 扫描译文目录，列出确实装了译文的语言（见 locale.cpp 头部说明） */
+  void installedLanguages();
 
 public slots:
 
@@ -51,10 +59,14 @@ public slots:
     
 private:
 
-  KLanguageCombo *combo1, *combo2, *combo3;
+  KLanguageCombo *combo;
   QGroupBox *gbox;
-  
-  QStrList tags, languages;
+
+  /* 下拉框条目 → 写进配置的语言标签：前两项固定为 default（跟随登录语言）与 en（英文） */
+  QStrList comboTags;
+  /* 已安装语言：代表标签 / 自称 / 该语言的全部目录名（三表同序） */
+  QStringList langTags, langNames;
+  QValueList<QStringList> langVariants;
   bool changedFlag;
 
 private slots:

@@ -1,0 +1,174 @@
+# KDE1 Revival Project 补丁 010
+# 主题：信号/槽连接的 Qt1 兼容——签名里的旧类名别名（"QFoo" ≡ "TQFoo"）+ 通用指针参数的编组兼容
+#
+# ┌─ What : ① TQObject::connect()/disconnect() 查找信号、查找槽、校验参数三处，对签名
+# │        参数表里的「词首 Q+大写」类名做规范化（QFoo → TQFoo），两端同等对待，使
+# │        旧名与新名互为别名。只改名字不改类型；方法名不动。
+# │        ② connect 末尾的参数编组校验：某一侧参数是「通用指针」类型时视为兼容。
+# │  Why  : KDE1 源码靠 port/ 脚手架的宏把标识符 QFoo 映射成 TQFoo，但 SIGNAL()/SLOT()
+# │        是字符串字面量，不经过宏展开，仍写着 "QListViewItem *"；TQt 自身类的元对象
+# │        存的是 "TQListViewItem*"。于是「信号或槽属于 TQt 类、参数带 Qt 类类型」的连接
+# │        运行期全部失败——只往 stderr 报一行 "No such signal" / "Incompatible sender/
+# │        receiver arguments"，功能静默失效。冒烟巡检实测命中：kbiff、kghostview、ktop……
+# │        反过来，KDE1 自己的类经 moc 生成的元数据存的是未展开的旧名，两端各说各话。
+# │        此前靠手工把个别连接串改成 TQ 名（累计 87 处），治标；在底座统一成别名，一次修好。
+# │        编组问题同源：tqmoc 解析 KDE1 类时看到的也是未展开的名字，于是 `const QString &`
+# │        这类 Qt 值类型参数在 KDE1 类的元数据里一律记为通用指针，而 TQt 自身类的同类参数
+# │        是具名类型；不放宽则跨库连接一律报 "Incompatible sender/receiver marshalling"
+# │        （冒烟巡检实测：图标选择对话框的名称提示、kmenuedit、kdmconfig）。
+# │  Who  : 全部经 port/ 脚手架迁移的 KDE1 程序。纯 TQt3 程序里两端规范化后仍相等、两侧都
+# │        是具名类型，无影响。唯一的理论风险是同一程序里同时存在名为 QFoo 与 TQFoo 的两个
+# │        不同类——KDE1 无此情形。
+# │  When : 每次 connect()/disconnect() 精确查找失败时才走别名查找（开销 = 遍历该类信号表）。
+# │  Where: tqt3/src/kernel/qmetaobject.cpp（findSignal/findSlot）
+# │        tqt3/src/kernel/qobject.cpp（checkConnectArgs、connect 里的编组校验）
+# │  How  : 伪代码：
+# │          tqt_alias_sig(s)：取 '(' 之后的参数表，把「前一个字符不是标识符字符、
+# │                              本字符是 Q、下一个字符是大写」处的 Q 前面补一个 T
+# │          查找：先精确查字典；查不到 → 规范化待查名 → 遍历字典逐个规范化成员名比较
+# │          参数校验：信号、槽两个签名各自规范化后按原逻辑比较
+# │          编组校验：某一侧参数类型为 static_QUType_ptr → 视为与对侧兼容
+# │                     （两端参数名已经过上面的核对，传递的都是指向同一 C++ 对象的指针）
+# │        不能在此兼容、须改源码的（真类型不同）：const char* ↔ const TQString&、
+# │        TQt3 已改签名/删除的成员（如 QComboBox::activated(const char*)）。
+#
+# 操作：build.sh 按文件名序自动把补丁打入 tqt3-build/；补丁集有增删改时自动同步进
+#       构建树并增量重编（见 build.sh「补丁集指纹」；快照 tqt3/ 保持 pristine）。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.4 (Z.ai)
+
+--- a/src/kernel/qmetaobject.cpp	2026-09-19 23:01:41.000000000 +0800
++++ b/src/kernel/qmetaobject.cpp	2026-11-28 00:10:00.000000000 +0800
+@@ -409,6 +409,51 @@
+ 
+   If  \a super is true, inherited signals are included.
+ */
++/* [KDE1 Revival 补丁 010] 信号/槽签名里的旧类名别名。
++ * KDE1 源码经 port/ 脚手架的宏把标识符 QFoo 映射成 TQFoo，但 connect() 里的
++ * SIGNAL()/SLOT() 是字符串字面量，不经过宏展开，仍然写着 "QListViewItem *"；
++ * 而 TQt 自身类的元对象里存的是 "TQListViewItem*"。于是凡是「信号或槽属于 TQt 类、
++ * 且参数带 Qt 类类型」的连接，运行期一律找不到/不兼容（No such signal、
++ * Incompatible sender/receiver arguments），且只是往 stderr 报一行——功能静默失效。
++ * KDE1 自己的类经 moc 生成的元数据存的是未展开的旧名 "QListViewItem*"，两端各说各话。
++ * 这里把参数表里的「词首 Q+大写」类名统一规范化为 TQ 前缀（两端都做），使
++ * "QFoo" 与 "TQFoo" 在查找与参数匹配时互为别名。只改名字，不改类型：编译出来的
++ * 实参类型本就一致（都是宏映射后的 TQFoo）。全部模块显式 TQ 化后本别名自然成为空操作。
++ * 注意只处理 '(' 之后的参数表——方法名本身不动。 */
++static TQCString tqt_alias_sig( const char *sig )
++{
++    TQCString s( sig );
++    int lp = s.find( '(' );
++    if ( lp < 0 )
++	return s;
++    TQCString r = s.left( lp + 1 );
++    bool wordStart = true;
++    for ( int i = lp + 1; i < (int)s.length(); i++ ) {
++	char c = s[(int)i];
++	if ( c == 'Q' && wordStart && s[(int)i + 1] >= 'A' && s[(int)i + 1] <= 'Z' )
++	    r += 'T';
++	r += c;
++	wordStart = !( c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')
++		       || (c >= 'A' && c <= 'Z') );
++    }
++    return r;
++}
++
++/* 在成员字典里按别名查找：规范化后名字相等的第一个成员 */
++static const TQMetaData *tqt_alias_find( TQMemberDict *dict, const char *n )
++{
++    if ( !dict )
++	return 0;
++    TQCString want = tqt_alias_sig( n );
++    TQAsciiDictIterator<TQConstMetaData> it( *dict );
++    while ( it.current() ) {
++	if ( tqt_alias_sig( it.current()->name ) == want )
++	    return it.current();
++	++it;
++    }
++    return 0;
++}
++
+ int TQMetaObject::findSignal( const char* n, bool super ) const
+ {
+     const TQMetaObject *mo = this;
+@@ -416,6 +461,8 @@
+ 
+     do {
+ 	const TQMetaData *md = mo->signalDict ? mo->signalDict->find( n ) : 0;
++	if ( !md )				// [KDE1 Revival 补丁 010] 旧类名别名
++	    md = tqt_alias_find( mo->signalDict, n );
+ 	if ( md ) {
+ #if defined(QT_CHECK_RANGE)
+ 	    if ( offset != -1 ) {
+@@ -451,6 +498,8 @@
+ int TQMetaObject::findSlot( const char* n, bool super ) const
+ {
+     const TQMetaData *md = slotDict ? slotDict->find( n ) : 0;
++    if ( !md )					// [KDE1 Revival 补丁 010] 旧类名别名
++	md = tqt_alias_find( slotDict, n );
+     if ( md )
+ 	return slotOffset() + ( md - slotData );
+     if ( !super || !superclass)
+--- a/src/kernel/qobject.cpp	2026-09-19 23:01:41.000000000 +0800
++++ b/src/kernel/qobject.cpp	2026-11-28 00:10:00.000000000 +0800
+@@ -2016,12 +2016,45 @@
+     \endomit
+ */
+ 
++/* [KDE1 Revival 补丁 010] 信号/槽签名里的旧类名别名。
++ * KDE1 源码经 port/ 脚手架的宏把标识符 QFoo 映射成 TQFoo，但 connect() 里的
++ * SIGNAL()/SLOT() 是字符串字面量，不经过宏展开，仍然写着 "QListViewItem *"；
++ * 而 TQt 自身类的元对象里存的是 "TQListViewItem*"。于是凡是「信号或槽属于 TQt 类、
++ * 且参数带 Qt 类类型」的连接，运行期一律找不到/不兼容（No such signal、
++ * Incompatible sender/receiver arguments），且只是往 stderr 报一行——功能静默失效。
++ * KDE1 自己的类经 moc 生成的元数据存的是未展开的旧名 "QListViewItem*"，两端各说各话。
++ * 这里把参数表里的「词首 Q+大写」类名统一规范化为 TQ 前缀（两端都做），使
++ * "QFoo" 与 "TQFoo" 在查找与参数匹配时互为别名。只改名字，不改类型：编译出来的
++ * 实参类型本就一致（都是宏映射后的 TQFoo）。全部模块显式 TQ 化后本别名自然成为空操作。
++ * 注意只处理 '(' 之后的参数表——方法名本身不动。 */
++static TQCString tqt_alias_sig( const char *sig )
++{
++    TQCString s( sig );
++    int lp = s.find( '(' );
++    if ( lp < 0 )
++	return s;
++    TQCString r = s.left( lp + 1 );
++    bool wordStart = true;
++    for ( int i = lp + 1; i < (int)s.length(); i++ ) {
++	char c = s[(int)i];
++	if ( c == 'Q' && wordStart && s[(int)i + 1] >= 'A' && s[(int)i + 1] <= 'Z' )
++	    r += 'T';
++	r += c;
++	wordStart = !( c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')
++		       || (c >= 'A' && c <= 'Z') );
++    }
++    return r;
++}
++
+ bool TQObject::checkConnectArgs( const char    *signal,
+ 				const TQObject *,
+ 				const char    *member )
+ {
+-    const char *s1 = signal;
+-    const char *s2 = member;
++    /* [KDE1 Revival 补丁 010] 两端参数表各自规范化后再比：旧名 "QFoo" 与 "TQFoo" 互为别名 */
++    TQCString a1 = tqt_alias_sig( signal );
++    TQCString a2 = tqt_alias_sig( member );
++    const char *s1 = a1.data();
++    const char *s2 = a2.data();
+     while ( *s1++ != '(' ) { }			// scan to first '('
+     while ( *s2++ != '(' ) { }
+     if ( *s2 == ')' || qstrcmp(s1,s2) == 0 )	// member has no args or
+@@ -2231,6 +2264,13 @@
+ 			|| ( TQUType::isEqual( sm->method->parameters[si-1].type, &static_QUType_varptr )
+ 			     && TQUType::isEqual( rm->method->parameters[ri-1].type, &static_QUType_ptr ) ) )
+ 			continue; // varptr got introduced in 3.1 and is binary compatible with ptr
++		    /* [KDE1 Revival 补丁 010] 一侧是通用指针类型时视为兼容：KDE1 类经 tqmoc 生成的
++		     * 元数据里，未带 T 前缀的 Qt 值类型参数（const QString& / QRect 等）一律记为
++		     * 通用指针，而 TQt 自身类的同类参数记为具名类型。两端参数名已由
++		     * checkConnectArgs 核对一致，实际传递的都是指向同一 C++ 对象的指针。 */
++		    if ( TQUType::isEqual( sm->method->parameters[si-1].type, &static_QUType_ptr )
++			 || TQUType::isEqual( rm->method->parameters[ri-1].type, &static_QUType_ptr ) )
++			continue;
+ 		    tqWarning( "TQObject::connect: Incompatible sender/receiver marshalling"
+ 			      "\n\t%s::%s --> %s::%s",
+ 			      s->className(), signal,

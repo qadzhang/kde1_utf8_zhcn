@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] showMinesLeft 改为 const char*（与调用方一致）
+
 #ifndef STATUS_H
 #define STATUS_H
 
@@ -24,6 +29,7 @@ class KStatus : public QWidget
 	void newGame(uint, uint, uint);
 	void changeCase(uint, uint);
 	void update(bool);
+	void showMinesLeft(const char *);   // [KDE1 Revival 2026] TQt3 的 TQLCDNumber 无 display(const char*) 槽，经本槽转成数字显示
 	void updateSmiley(int);
 	void endGame(int);
 	void getNumbers(uint *, uint *, uint *);

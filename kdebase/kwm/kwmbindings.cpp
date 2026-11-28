@@ -1,6 +1,15 @@
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 新增 Print 键全局快捷键「截图」（拉起 kspectacle）
+
  keys->insertItem(i18n("Task manager"),   "Task manager"  ,"CTRL+Escape");
  keys->insertItem(i18n("Kill window mode"), "Kill window mode"    ,"CTRL+ALT+Escape");
  keys->insertItem(i18n("Execute command"),   "Execute command"  ,"ALT+F2");
+ // [KDE1 Revival 2026] Print 键启动 Spectacle 截图工具（Plasma 的 Print 键同样默认给截图工具；
+ // 键名可经「全局快捷键」设置改动）
+ keys->insertItem(i18n("Screenshot"), "Screenshot"  ,"Print");
  keys->insertItem(i18n("Window operations menu"),  "Pop-up window operations menu"   ,"ALT+F3");
  keys->insertItem(i18n("Pop-up system menu"),  "Pop-up system menu"   ,"ALT+F1");
 

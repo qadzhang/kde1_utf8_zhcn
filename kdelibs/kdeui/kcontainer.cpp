@@ -16,6 +16,13 @@
     the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
     Boston, MA 02111-1307, USA.
 */
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
+
 
 #include "kcontainer.h"
 
@@ -98,7 +105,7 @@ void KContainerLayout::recalcLayout()
 
 void KContainerLayout::sizeToFit()
 {
-    if (parent()!=0L && !parent()->inherits("KContainerLayout") && parent()->inherits("QWidget"))
+    if (parent()!=0L && !parent()->inherits("KContainerLayout") && parent()->inherits("TQWidget"))  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
 	((QWidget*)parent())->resize(_sizeHint);
     resize(_sizeHint);
 }
@@ -373,7 +380,7 @@ void KContainerLayout::calculateSizeHint()
 	_sizeHint = QSize(w,h);
 	_sizeForEach = -1;
     }
-    if (parent()!=0L && !parent()->inherits("KContainerLayout") && parent()->inherits("QWidget"))
+    if (parent()!=0L && !parent()->inherits("KContainerLayout") && parent()->inherits("TQWidget"))
     {
 	tqWarning("setting minimum size for parent widget (%i,%i)",_sizeHint.width(),_sizeHint.height());
 	((QWidget*)parent())->setMinimumSize(_sizeHint);

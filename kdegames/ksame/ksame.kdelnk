@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Name=SameGame
+Name[zh_CN.UTF-8]=KSame 同色消除
+Name[zh_CN]=KSame 同色消除
 Name[ca]=PocJoc
 Name[cs]=Same
 Name[de]=Probiere
@@ -22,6 +24,8 @@ Exec=ksame -caption "%c"
 Type=Application
 DocPath=ksame/index.html
 Comment=A little board game
+Comment[zh_CN.UTF-8]=一个小型棋盘游戏
+Comment[zh_CN]=一个小型棋盘游戏
 Comment[ca]=Petit joc de tauler
 Comment[cs]=Mal� deskov� hra
 Comment[da]=Et lille br�tspil

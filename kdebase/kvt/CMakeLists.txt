@@ -25,6 +25,9 @@ if(NOT XFT_FOUND)
     set(XFT_INCLUDE_DIRS ${XFT_INCLUDE_DIR})
 endif()
 include_directories(${XFT_INCLUDE_DIRS})
+# [KDE1 Revival 2026] Xft 统一字体模型：由 TQt 字体派生粗体变体时直接读字体模式
+# （FcPatternGet*），kvt 自身须链接 fontconfig（Xft 头已带其声明）
+find_library(FONTCONFIG_LIBRARY NAMES fontconfig)
 
 target_link_libraries(kvt
     ${KDE1_KDECORE}
@@ -32,6 +35,7 @@ target_link_libraries(kvt
     ${TQT3_LIBRARIES}
     ${X11_LIBRARIES}
     ${XFT_LIBRARIES}
+    ${FONTCONFIG_LIBRARY}
     ${CURSES_LIBRARIES}
     )
 

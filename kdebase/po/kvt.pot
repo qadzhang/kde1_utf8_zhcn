@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1999-03-04 18:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -139,8 +138,7 @@ msgid "Save &Options"
 msgstr ""
 
 #: main.C:688
-msgid ""
-"\n"
+msgid "\n"
 "\n"
 "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
 "(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
@@ -168,14 +166,12 @@ msgid "Hint"
 msgstr ""
 
 #: main.C:1153
-msgid ""
-"New color settings will be displayed\n"
+msgid "New color settings will be displayed\n"
 "when the keyboard is unsecured."
 msgstr ""
 
 #: main.C:1474
-msgid ""
-"Copyright(C) 1996, 1997 Matthias Ettrich\n"
+msgid "Copyright(C) 1996, 1997 Matthias Ettrich\n"
 "Copyright(C) 1997 M G Berberich\n"
 "Terminal emulation for the KDE Desktop Environment\n"
 "based on Robert Nation's rxvt-2.08\n"
@@ -187,8 +183,7 @@ msgid "Permitted arguments are:\n"
 msgstr ""
 
 #: main.C:1479
-msgid ""
-"-e <command> <arg> ...    execute command with ars - must be last argument\n"
+msgid "-e <command> <arg> ...    execute command with ars - must be last argument\n"
 msgstr ""
 
 #: main.C:1480
@@ -236,8 +231,7 @@ msgid "-no_scrollbar             hide the scrollbar\n"
 msgstr ""
 
 #: main.C:1491
-msgid ""
-"-T <text>                 text in window titlebar \n"
+msgid "-T <text>                 text in window titlebar \n"
 "                          (Obsolete. Use -caption instead)\n"
 msgstr ""
 
@@ -254,22 +248,17 @@ msgid "-n <text>                 name in icon or icon window\n"
 msgstr ""
 
 #: main.C:1496
-msgid ""
-"-7                        run in 7 bit mode\n"
+msgid "-7                        run in 7 bit mode\n"
 "-8                        run in 8 bit mode\n"
 msgstr ""
 
 #: main.C:1498
-msgid ""
-"-ls                       initiate kvt's shell as a login shell\n"
-"-ls-                      initiate kvt's shell as a non-login shell "
-"(default)\n"
+msgid "-ls                       initiate kvt's shell as a login shell\n"
+"-ls-                      initiate kvt's shell as a non-login shell (default)\n"
 msgstr ""
 
 #: main.C:1500
-msgid ""
-"-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or "
-"ignore\n"
+msgid "-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or ignore\n"
 msgstr ""
 
 #: main.C:1501
@@ -277,15 +266,39 @@ msgid "-sl <number>              save number lines in scroll-back buffer\n"
 msgstr ""
 
 #: main.C:1502
-msgid ""
-"-pageup <keysym>          use hot key alt-keysym to scroll up through the "
-"buffer\n"
-"-pagedown <keysym>        use hot key alt-keysym to scroll down through "
-"buffer\n"
+msgid "-pageup <keysym>          use hot key alt-keysym to scroll up through the buffer\n"
+"-pagedown <keysym>        use hot key alt-keysym to scroll down through buffer\n"
 msgstr ""
 
 #: main.C:1506
-msgid ""
-"-grk9\t\tgreek kbd = ELOT 928 (default)\n"
+msgid "-grk9\t\tgreek kbd = ELOT 928 (default)\n"
 "-grk4\t\tgreek kbd = IBM 437\n"
+msgstr ""
+
+msgid "\n"
+"\n"
+"(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
+"(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
+"(C) 1998 Ivan Schreter (schreter@kdk.sk)\n"
+"(C) 1999 Leon Widdershoven (l.widdershoven@fz-juelich.de)\n"
+"\n"
+"Terminal emulation for the KDE Desktop Environment\n"
+"based on Robert Nation's rxvt-2.08\n"
+"\n"
+"Please report bugs at bugs.kde.org\n"
+"\n"
+"NOTE: kvt is obsolete. Use konsole in stead"
+msgstr ""
+
+
+#: main.C
+msgid "&Edit"
+msgstr ""
+
+#: main.C
+msgid "&Copy"
+msgstr ""
+
+#: main.C
+msgid "&Paste"
 msgstr ""

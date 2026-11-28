@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Name=Abalone
+Name[zh_CN.UTF-8]=Abalone å¼¹ç æ£‹
+Name[zh_CN]=Abalone å¼¹ç æ£‹
 Name[is]=Kínaskák
 Name[ja]=¥¢¥Ğ¥í¡¼¥Ë
 Name[no]=Sjøøre
@@ -9,6 +11,8 @@ Type=Application
 Exec=kabalone -caption "%c"
 DocPath=kabalone/index.html
 Comment=Play Abalone against computer
+Comment[zh_CN.UTF-8]=ä¸ç”µè„‘å¯¹å¼ˆ Abalone
+Comment[zh_CN]=ä¸ç”µè„‘å¯¹å¼ˆ Abalone
 Comment[ca]=Jugueu Abalone contra l'ordinador
 Comment[cs]=Hraj Abalone proti poèítaèi
 Comment[da]=Spil abalone mod maskinen

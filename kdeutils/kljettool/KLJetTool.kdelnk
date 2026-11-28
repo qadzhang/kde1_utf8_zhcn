@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Comment=KLJetTool: so you can configure your LaserJet from your desk
+Comment[zh_CN.UTF-8]=KLJetTool：在桌面上配置您的 LaserJet
+Comment[zh_CN]=KLJetTool：在桌面上配置您的 LaserJet
 Comment[ca]=Amb aix� podeu configurar una LaserJet desde l'escriptori
 Comment[cs]=Nastaven� tisk�ren LaserJet
 Comment[da]=LaserJet-indstilling
@@ -24,6 +26,8 @@ Comment[sv]=KLJetTool: f�r att du ska kunna st�lla in din LaserJet fr�n ditt skr
 BinaryPattern=ljettool;
 Protocols=
 Name=HP LaserJet Control Panel
+Name[zh_CN.UTF-8]=HP LaserJet 控制面板
+Name[zh_CN]=HP LaserJet 控制面板
 Name[ca]=Plaf� de control d'HP LaserJet
 Name[cs]=KLaserJet
 Name[da]=HP Laserjet instillingspanel

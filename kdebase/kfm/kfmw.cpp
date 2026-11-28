@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 安装 SIGSEGV 处理：以 128+SIGSEGV 退出，交由 startkde 的守护循环重启（自愈）
+
 #include <qdir.h>
 
 #include "kurl.h"
@@ -390,12 +395,15 @@ void sig_segv_handler( int )
   forgetit = true;
   
   printf("###################### SEGV ###################\n");
-  
-  QString kfm = kapp->kde_bindir().data();
-  kfm += "/kfm &";                           // sven: run in background
-  system ( kfm.data() );                     // sven: tell shell to do it.
+  fflush( stdout );
 
-  exit (0);                                  // exit clean.
+  /* [KDE1 Revival 2026] 不在崩溃进程里拉替身。原实现 system("…/kfm &") 后
+   * exit(0)：替身启动时本进程还没退完、监听套接字仍在，替身连上旧套接字即判
+   * "已有 kfm 在运行"而退出——kfm 崩溃后就此永久死亡，K 菜单全部失灵（真机
+   * 2026-11-26 实测）。现在以"被 SIGSEGV 终止"的约定退出码（128+11）退出：
+   * startkde 的守护循环在本进程完全消失、单实例锁释放后重启 kfm；无守护时
+   * 由客户端库在下次使用 KFM 时自愈拉起。 */
+  _exit( 128 + SIGSEGV );                   // exit clean.
 }
 
 #include "kfmw.moc"

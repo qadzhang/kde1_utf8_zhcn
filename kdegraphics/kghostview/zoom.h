@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] slotZoomText 改为 const QString&
+
 #ifndef ZOOM_H
 #define ZOOM_H
 
@@ -29,6 +34,8 @@ protected slots:
 	//      void slotValueDecreased ();
 	// void slotValueIncreased ();
 	void slotZoom (const char *);
+	// [KDE1 Revival 2026] TQt3 适配：TQComboBox::activated 不再给 const char*，改收 const TQString&
+	void slotZoomText (const TQString &);
 
 private:
       int mag;

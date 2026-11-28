@@ -1,0 +1,18 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: kde1
+Source: KDE 1.1.2 (KDE Team, 1999) with the Qt base replaced by TQt3 r14.1.6
+ (Trinity Desktop project), revived for Debian 12.
+
+Files: *
+Copyright: 1996-1999 the KDE team; see the header of each source file.
+  TQt3: Copyright (C) Trolltech AS / Trinity Desktop team.
+License: GPL-2+ or LGPL-2+
+ KDE 1.1.2 is distributed under the GNU General Public License (applications)
+ and the GNU Library General Public License (libraries); each source file
+ states its license in its header. TQt3 r14.1.6 is licensed under the
+ terms of the GNU General Public License version 2 (see tqt3/LICENSE.GPL2);
+ this project uses that license for TQt3.
+ On Debian systems the full texts of the GNU General Public License version 2
+ and the GNU Library General Public License version 2 or later can be found
+ in /usr/share/common-licenses/GPL-2 and
+ /usr/share/common-licenses/LGPL-2.

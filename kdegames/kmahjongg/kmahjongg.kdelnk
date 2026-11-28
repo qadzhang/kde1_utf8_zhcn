@@ -1,11 +1,15 @@
 # KDE Config File  
 [KDE Desktop Entry]
 Name=Mahjongg
+Name[zh_CN.UTF-8]=KMahjongg 麻将牌
+Name[zh_CN]=KMahjongg 麻将牌
 Name[ja]=�峤
 Exec=kmahjongg1 -caption "%c"
 Type=Application
 DocPath=kmahjongg/index.html
 Comment=Smart mahjongg game
+Comment[zh_CN.UTF-8]=智能麻将游戏
+Comment[zh_CN]=智能麻将游戏
 Comment[ca]=Joc mahjongg murri
 Comment[cs]=Inteligentn� hra - Mahjongg
 Comment[da]=Et mahjongg spil

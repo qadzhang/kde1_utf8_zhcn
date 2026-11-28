@@ -1,6 +1,8 @@
 # KDE Config File 
 [KDE Desktop Entry]
 Name=Minesweeper
+Name[zh_CN.UTF-8]=KMines 扫雷
+Name[zh_CN]=KMines 扫雷
 Name[ca]=Cercamines
 Name[cs]=Minov� pole
 Name[da]=Mines�ger
@@ -26,6 +28,8 @@ Exec=kmines1 -caption "%c" %i %m
 Type=Application
 DocPath=kmines/index.html
 Comment=KDE replacement for xbombs
+Comment[zh_CN.UTF-8]=KDE 的扫雷游戏
+Comment[zh_CN]=KDE 的扫雷游戏
 Comment[ca]=El substitut KDE per xbombs
 Comment[cs]=Hled�n� min v minov�m poli
 Comment[da]=KDE's erstatning for xbomber

@@ -41,6 +41,8 @@ public:
   // public because this need to be set from old rxvt-C-code
     QScrollBar* scrollbar;
   void ResizeToVtWindow();
+  /* [KDE1 Revival 2026] 恢复会话时是否按保存的几何摆好了窗口；为假时 main() 按缺省尺寸重设 */
+  bool restoredGeometry() const { return restored_geometry; }
   void setMenubar(bool);
   void setScrollbar(bool);
   void ResizeToDimen(int width, int height);
@@ -69,6 +71,10 @@ public slots:
 
   void clipboard_changed();
 
+  /* [KDE1 Revival 2026] 编辑菜单 / 右键菜单的复制、粘贴（快捷键在 command.c 的 lookup_key） */
+  void editCopy();
+  void editPaste();
+
 protected:
     void    resizeEvent( QResizeEvent * );
     bool eventFilter( QObject *, QEvent * );
@@ -85,6 +91,8 @@ private:
   KMenuBar *menubar;
   QFrame *frame;
   QPopupMenu *m_file;
+  QPopupMenu *m_edit;		/* [KDE1 Revival 2026] 编辑：复制 / 粘贴 */
+  QPopupMenu *m_context;	/* [KDE1 Revival 2026] 右键菜单：复制 / 粘贴 / 选项 ▸ */
   QPopupMenu *colors;
   QPopupMenu *m_options;
   QPopupMenu *m_scrollbar;
@@ -97,6 +105,7 @@ private:
   bool setting_to_vt_window;
   bool keyboard_secured;
   bool enableHotkeys;
+  bool restored_geometry;		/* [KDE1 Revival 2026] 见 restoredGeometry() */
   
   // options
   

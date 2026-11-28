@@ -27,6 +27,15 @@
 /* define _GNU_SOURCE to get prototypes for getpt() and ptsname() */
 #define _GNU_SOURCE
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] ESC c：应用光标键与鼠标上报随 RIS 复位（终端模糊测试发现）
+//   [2026-11-28] OSC（ESC ] …）以 ST（ESC \\）终止、ESC 取消字符串：原实现只认 BEL，
+//                 ST 结尾的 OSC 会把其后所有输出吞进标题串，连 reset 都救不回（终端模糊测试发现）
+//   [2026-11-28] 对齐现代 xterm：ANSI 亮色与 256 色/真彩色 SGR、SGR 鼠标、备用屏 1047/1048/1049、
+//                 括号粘贴、F1–F4 与 Home/End/Insert/Delete 键序列；CSI 参数饱和计数；pty 置 IUTF8
+
 #include <stdarg.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -41,6 +50,7 @@
 #include <sys/time.h>
 #include <utime.h>
 #include <ctype.h>
+#include <langinfo.h>
 #include "debug.h"
 
 #if defined (_HPUX_SOURCE)
@@ -165,8 +175,6 @@ KeySym AlertKeysym = XK_i;
 extern void clean_exit( int r );
 extern void cleanutent( void );
 extern void makeutent( char *ttyname );
-extern void scr_fore_color( int color );
-extern void scr_back_color( int color );
 
 int comm_fd = -1;/* file descriptor connected to the command */
 static int comm_pid;	/* process id if child */
@@ -174,6 +182,17 @@ static int x_fd;	/* file descriptor of the X server connection */
 static int fd_width;	/* width of file descriptors being used */
 static int app_cur_keys = 0;/* flag to set cursor keys in application mode */
 static int app_kp_keys = 0; /* flag to set application keypad keys */
+/* [KDE1 Revival 2026] 三个由程序经 ESC[?…h/l 切换的终端模式（RIS 一并复位）：
+ *   sgr_mouse       1006：鼠标上报用 SGR 编码（ESC[<b;x;yM/m）。现代 xterm 系 terminfo 的
+ *                   kmous 就是 ESC[<，不上报这种编码的话 ncurses 程序（mc/htop/nano/vim）
+ *                   会把鼠标事件当成一串乱键；
+ *   bracketed_paste 2004：粘贴内容两端加 ESC[200~ … ESC[201~（见 screen.c scr_paste_selection）；
+ *   utf8_tty        本进程 locale 是 UTF-8：pty 行规程置 IUTF8，让行编辑（退格/杀行）按
+ *                   UTF-8 字符而不是字节处理——fork 之前在父进程里判定，子进程里只读结果。 */
+static int sgr_mouse = 0;
+static int bracketed_paste = 0;
+static int utf8_tty = 0;
+static int seq_debug = -1;	/* KVT_SEQ_DEBUG=1：未识别的 CSI 序列报到标准错误（缺省静默） */
 #if __GLIBC__ - 0 == 2 && __GLIBC_MINOR__ >= 1
 char *ttynam;
 #else
@@ -298,6 +317,9 @@ void process_csi_sequence(void);
 void process_xterm_sequence(void);
 void process_terminal_mode(int,int,int,int *);
 void process_sgr_mode(int,int,int,int *);
+static void process_escape_sequence_after(int c);	/* [KDE1 Revival 2026] OSC 被取消后重派发用，见定义处 */
+int kvt_bracketed_paste(void);
+int kvt_sgr_mouse(void);
 struct stat ttyfd_stat;
 int ttyfd;
 
@@ -555,7 +577,11 @@ if (ptyfd < 0)
       ttmode.c_iflag = BRKINT | IGNPAR | ICRNL| IXON;
       ttmode.c_lflag = ISIG|IEXTEN|ICANON|ECHO|ECHOE|ECHOK;
 #else
-      ttmode.c_iflag = BRKINT | IGNPAR | ICRNL| IXON | IMAXBEL;
+      /* [KDE1 Revival 2026] UTF-8 locale 下置 IUTF8：没有它，行规程（canonical 模式：read、su、
+       * passwd、cat、各种 REPL…）的退格只删一个字节——输入「中」再退格，剩下 2 个残字节
+       * 送给程序，是断裂的非法 UTF-8。xterm/VTE/konsole 在 UTF-8 模式下都置这一位。 */
+      ttmode.c_iflag = BRKINT | IGNPAR | ICRNL| IXON | IMAXBEL
+	| (utf8_tty ? IUTF8 : 0);
       ttmode.c_lflag = ISIG|IEXTEN|ICANON|ECHO|ECHOE|ECHOK|ECHOCTL|ECHOKE;
 #endif                                                       
       ttmode.c_oflag = OPOST | ONLCR ;
@@ -569,7 +595,10 @@ if (ptyfd < 0)
 #endif
       ttmode.c_cc[VINTR] = CINTR;
       ttmode.c_cc[VQUIT] = CQUIT;
-      ttmode.c_cc[VERASE] = CERASE;
+      /* [KDE1 Revival 2026] 行编辑的擦除符与 Backspace 键实际发的字节保持一致：用户在选项里选
+       * 「Backspace (^H)」时擦除符也得是 ^H，否则 su / passwd / read 这类逐行输入的程序里
+       * 退格键只会画出一个 ^H 而删不掉字符 */
+      ttmode.c_cc[VERASE] = BackspaceSendsControlH ? CTRL('H') : CERASE;
       ttmode.c_cc[VKILL] = CKILL;
 #if defined(_HPUX_SOURCE) || defined(__Lynx__)
       ttmode.c_cc[VSUSP] = CSWTCH;
@@ -707,6 +736,15 @@ void init_command(unsigned char *command,unsigned char **argv)
   /*  Enable the delete window protocol.
    */
 
+   /* [KDE1 Revival 2026] 子进程的 pty 行规程要不要按 UTF-8 处理（IUTF8），必须在 fork 之前
+   * 判定：fork 之后的子进程里只允许调 async-signal-safe 的函数。 */
+  {
+    const char *codeset = nl_langinfo(CODESET);
+    utf8_tty = (codeset && strcmp(codeset, "UTF-8") == 0);
+  }
+  if (seq_debug < 0)
+    seq_debug = (getenv("KVT_SEQ_DEBUG") != NULL);
+
    wm_del_win = XInternAtom(display,"WM_DELETE_WINDOW",False); 
    XSetWMProtocols(display,main_win,&wm_del_win,1); 
   
@@ -805,6 +843,30 @@ static unsigned char *lookup_key(XEvent *ev,int *pcount, unsigned char qt_c)
       count = 0;
     }
 #endif
+  /* [KDE1 Revival 2026] 现代终端的复制/粘贴快捷键（1999 年的 kvt 只能鼠标中键粘贴）：
+   *   Shift+Insert      粘贴      （xterm 的经典键，各终端通用）
+   *   Ctrl+Shift+V      粘贴      （Konsole / gnome-terminal / xfce4-terminal 的默认键）
+   *   Ctrl+Shift+C      复制选区  （同上；Ctrl+C 仍然是中断信号）
+   * 这几个组合由 kvt 自己消费，不发给子进程。 */
+  else if((keysym == XK_Insert
+#if XlibSpecificationRelease >= 6
+	   || keysym == XK_KP_Insert
+#endif
+	   ) && (ev->xkey.state & ShiftMask) && !(ev->xkey.state & ControlMask))
+    {
+      scr_paste_selection();
+      count = 0;
+    }
+  else if((keysym == XK_V) && (ev->xkey.state & (ControlMask|ShiftMask)) == (ControlMask|ShiftMask))
+    {
+      scr_paste_selection();
+      count = 0;
+    }
+  else if((keysym == XK_C) && (ev->xkey.state & (ControlMask|ShiftMask)) == (ControlMask|ShiftMask))
+    {
+      scr_copy_selection();
+      count = 0;
+    }
   else switch(keysym)
     {
       /* introduced BackSpace and Delete mapping (Matthias) */ 
@@ -936,21 +998,24 @@ static unsigned char *lookup_key(XEvent *ev,int *pcount, unsigned char qt_c)
       strcpy(kbuf, keys[KeySetSend].end);
       count = strlen(kbuf);
       break;
+          /* [KDE1 Revival 2026] F1–F4 改发 ESC O P…S：现代 xterm 的缺省键序列，terminfo 的 xterm /
+           * xterm-256color 项里 kf1–kf4 也是它。原来的 ESC[11~…14~ 是 xterm 的 oldXtxFKeys 旧式写法，
+           * 只对得上早已过时的 xterm-color 那类条目。 */
     case XK_F1 :
-      strcpy(kbuf,"\033[11~");
-      count = 5;
+      strcpy(kbuf,"\033OP");
+      count = 3;
       break;
     case XK_F2 :
-      strcpy(kbuf,"\033[12~");
-      count = 5;
+      strcpy(kbuf,"\033OQ");
+      count = 3;
       break;
     case XK_F3 :
-      strcpy(kbuf,"\033[13~");
-      count = 5;
+      strcpy(kbuf,"\033OR");
+      count = 3;
       break;
     case XK_F4 :
-      strcpy(kbuf,"\033[14~");
-      count = 5;
+      strcpy(kbuf,"\033OS");
+      count = 3;
       break;
     case XK_F5 :
       strcpy(kbuf,"\033[15~");
@@ -1535,6 +1600,7 @@ void get_token()
 	read_string();
       else
 	{
+	  scr_utf8_flush();	/* [KDE1 Revival 2026] 控制字符打断了一个没收全的多字节字符：按 U+FFFD 上屏 */
 	  switch(c)
 	    {
 	    case 0:         /* NUL does nothing */
@@ -1552,6 +1618,7 @@ void get_token()
 	      scr_index(1);
 	      break;
 	    case ESC:
+	      scr_utf8_flush();	/* [KDE1 Revival 2026] 半个多字节字符不可能再完整：按替换符上屏 */
 	      process_escape_sequence();
 	      break;
 	    case '\b' :
@@ -1649,9 +1716,16 @@ void process_print_pipe()
   
 void process_escape_sequence()
 {
-  int c,a;
+  process_escape_sequence_after(get_com_char(0));
+}
 
-  c = get_com_char(0);
+/* [KDE1 Revival 2026] 处理「ESC 之后已读到的那一个字节」。从 OSC 字符串里被取消出来时，
+ * ESC 后面的字节已经被 OSC 的读取循环读走了，不能再走 process_escape_sequence() 重读——
+ * 那样会吞掉序列的第二个字节（ESC c 会变成只读到一个 c 之后的字符）。 */
+static void process_escape_sequence_after(int c)
+{
+  int a;
+
   switch(c)
     {
     case '[':
@@ -1693,6 +1767,15 @@ void process_escape_sequence()
       break;
     case 'c' :                  /* restore power-on values */
       scr_power_on();
+      /* [KDE1 Revival 2026] 应用光标键（ESC[?1h）与鼠标上报（ESC[?1000h）也属「开机默认值」，
+       * 随 RIS 一并复位（两个标志在本文件，scr_power_on 够不着） */
+      app_cur_keys = 0;
+      mouse_rep = 0;
+      adjust_cursor(mouse_rep);
+            /* [KDE1 Revival 2026] 同理：应用小键盘（ESC=）、SGR 鼠标编码、括号粘贴 */
+            app_kp_keys = 0;
+            sgr_mouse = 0;
+            bracketed_paste = 0;
       break;
     case '#':                /* set character size */
       a=get_com_char(0);
@@ -1727,40 +1810,58 @@ void process_csi_sequence()
     }
 
   /*  read any numerical arguments
+   *  [KDE1 Revival 2026] 循环重排：序列中间夹着的 C0 控制字符按终端语义「执行后继续解析本序列」
+   *  （换行/回车/退格/制表照常生效，其余忽略），CAN/SUB 取消序列。原实现把控制字符当成可打印
+   *  字符塞进屏幕并丢弃整个序列。控制字符必须在「记下参数」之前处理：否则 ESC[\n5;5H 会先记下
+   *  换行前那个空参数 0，序列被读成 ESC[0;5;5H（光标落到第 1 行）。参数饱和计数：任意长的数字串
+   *  不再使 int 溢出（有符号溢出是未定义行为，回绕成负数会一路传进光标/滚动计算）。
+   *  伪代码：
+   *    循环 {
+   *      c 是 C0 控制字符（不是 ESC）→ CAN/SUB：取消序列；换行/回车/退格/制表：执行；读下一个字节，继续
+   *      读一串数字 → 记一个参数（缺省 0）
+   *      c 是 ESC            → 另起一个转义序列，本序列作废
+   *      c 是 ';' 或中间字节 → 读下一个字节，继续读下一个参数
+   *      c 是参数后面的控制字符 → 回到循环开头处理
+   *      否则（final 字节，或数据读尽）→ 跳出循环
+   *    }
    */
   i = 0;
-  do 
+  for (;;)
     {
+      if (c != ESC && c < ' ')
+	{
+	  if (c == 0x18 || c == 0x1a)
+	    return;
+	  if (c == '\b')
+	    scr_backspace();
+	  else if (c == '\n' || c == '\r' || c == '\t')
+	    scr_add_lines((unsigned char *)&c,0,1);
+	  c = get_com_char(0);
+	  continue;
+	}
       n = 0;
       while (c >= '0' && c <= '9') 
 	{
-	  n = n * 10 + c - '0';
+	  n = (n > 6553) ? 65535 : n * 10 + c - '0';
 	  c = get_com_char(0);
 	}
       if (i < ARGS_MAX)
 	arg[i++] = n;
-      if (c == ESC)
-	{
-	  process_escape_sequence();
-	  return;
-	}
-      if(c == '\b')
-	scr_backspace();
-      else if (c < ' ')
-	{
-	  scr_add_lines((unsigned char *)&c,0,1);
-	  return;
-	}
       if (c < '@')
-	c = get_com_char(0);
-    } while (c < '@' && c >= ' ');
-  if (c == ESC)
-    {
-      process_escape_sequence();
-      return;
+	{
+	  if (c == ESC)
+	    {
+	      process_escape_sequence();
+	      return;
+	    }
+	  if (c >= ' ')
+	    c = get_com_char(0);
+	  else
+	    continue;
+	}
+      if (!(c < '@'))
+	break;
     }
-  if (c < ' ')
-    return;
   nargs = i;
   switch (c) 
     {
@@ -1822,10 +1923,20 @@ void process_csi_sequence()
       /* cprintf("\033[?6c");*/	/* I am a VT102 */ 
       cprintf("\033[?1;2c");	/* changed to vt100 (Matthias) */
       break;
-    case 's': /* Matthias */ 
+    case 's' :		/* 保存光标位置（ANSI.SYS / SCO / xterm 的 ESC[s） */
+      if (private == 0)
+	{
+	  scr_save_cursor();
+	  break;
+	}
+      /* 带私有前缀的形式（ESC[?s）沿用下面的模式设置路径 */
+      /* FALLTHROUGH */
     case 'h' :
     case 'l' :
       process_terminal_mode(c,private,nargs,arg);
+      break;
+    case 'u' :		/* 恢复光标位置（ESC[u） */
+      scr_restore_cursor();
       break;
     case 'm' :
       process_sgr_mode(c,private,nargs,arg);
@@ -1837,7 +1948,9 @@ void process_csi_sequence()
 	  scr_report_position();
 	  break;
         case 7 :
-          cprintf(display_name);
+          /* [KDE1 Revival 2026] 原代码把 DISPLAY 的值当格式串（cprintf(display_name)）：
+	     值里带 % 就会按格式解析不存在的参数——改成普通字符串参数 */
+          cprintf("%s", display_name);
           break;
 	}
       break;
@@ -1861,36 +1974,93 @@ void process_csi_sequence()
       scr_erase_char(arg[0]);
       break;
     default:
+      /* [KDE1 Revival 2026] 未识别的序列静默忽略（xterm 的做法）。现代程序常发 kvt 不支持的
+       * 模式（焦点上报、窗口操作 ESC[…t、元键模式…），原来每个都往标准错误打一行，
+       * less/vim 一起动就刷屏。排查时设 KVT_SEQ_DEBUG=1 打开。 */
+      if (seq_debug)
       fprintf(stderr, "kvt: unknown CSI-sequence '%c'\n", c);
     }
 }
 
 
 
+/* [KDE1 Revival 2026] 两个模式开关的查询函数（实现在 screen.c 的代码要用，标志在本文件）：
+ * 括号粘贴模式 → scr_paste_selection；SGR 鼠标编码 → mouse_report */
+int kvt_bracketed_paste(void)
+{
+  return bracketed_paste;
+}
+
+int kvt_sgr_mouse(void)
+{
+  return sgr_mouse;
+}
+
+/* [KDE1 Revival 2026] OSC（ESC ] Ps ; Pt <终止符>）：kvt 只处理设置窗口/图标标题的 0/1/2 号，
+ * 其余 OSC（改调色板 OSC 4、设置颜色 OSC 10/11、剪贴板 OSC 52…）读完即丢。
+ * ┌─ What : 读序号与串内容，按序号设置标题/图标名。
+ * │  Why  : 原实现只认 BEL 为终止符。ECMA-48 规定的终止符是 ST（ESC \），xterm 后来才加了
+ * │         BEL 这种简写；tmux 与大量现代 TUI 发的都是 ST 结尾的 OSC。对原实现来说
+ * │         「ESC \」只是串里的两个普通字符，字符串始终没结束——其后的所有输出（包括
+ * │         ESC c、clear、任何文字）全被吞进标题串，直到流里再出现一个 BEL 字节为止。
+ * │         终端模糊测试 24 份语料 14 份命中：reset 命令都救不回，只能关窗口。
+ * │  Who  : get_token() 遇到 ESC ] 时调用。
+ * │  When : 子进程输出里出现 OSC。
+ * │  Where: 字节取自 get_com_char()；序号 0 同时设窗口名与图标名，1 设图标名，2 设窗口名。
+ * │  How  : 伪代码：
+ * │           读序号（十进制数字串，饱和计数）→ 读并丢弃序号后的一个分隔符「;」
+ * │           逐字节读串内容，直到出现下面任一情况：
+ * │             BEL                 → 结束，执行
+ * │             CAN / SUB           → 取消，不执行（ECMA-48：二者取消进行中的控制序列）
+ * │             ESC                 → 再读一字节：
+ * │                                    '\'        → 结束，执行（这就是 ST）
+ * │                                    数据读尽  → 结束，执行
+ * │                                    其它      → 取消本 OSC（不执行），并把这个转义序列
+ * │                                                照常处理（process_escape_sequence_after）——
+ * │                                                这是 DEC 解析器的规则，也是 reset 能救回终端的前提
+ * │             数据读尽（GCC_NULL） → 结束，执行
+ * │             其它 C0 控制字符     → 忽略
+ * │             可打印 / ≥0x80       → 存入串（满 STRING_MAX 后只丢不存，仍继续读到终止符）
+ * └──────────────────────────────────────────────────────────────────────────── */
 void process_xterm_sequence()
 {
-  int c,n,i,arg;
   unsigned char string[STRING_MAX+1];
+  int c,n,i,arg;
 
   c = get_com_char(0);
   n = 0;
-  while (c >= '0' && c <= '9') 
+  while (c >= '0' && c <= '9')
     {
-      n = n * 10 + c - '0';
+      n = (n > 6553) ? 65535 : n * 10 + c - '0';
       c = get_com_char(0);
     }
   arg = n;
-
-  c = get_com_char(0);
+  if (c == ';')			/* 序号后的分隔符 */
+    c = get_com_char(0);
   i = 0;
-  while ( c != 7 && c != GCC_NULL && i < STRING_MAX)
+  for (;;)
     {
+      if (c == 7 || c == GCC_NULL)
+	break;			/* 结束：执行 */
+      if (c == 0x18 || c == 0x1a)
+	return;			/* 取消：不执行 */
+      if (c == ESC)
+	{
+	  c = get_com_char(0);
+	  if (c == '\\' || c == GCC_NULL)
+	    break;		/* ST，或数据读尽：执行 */
+	  process_escape_sequence_after(c);	/* 取消本 OSC，转义序列照常处理 */
+	  return;
+	}
       if (c >= ' ')
-	string[i++] = c;
+	{
+	  if (i < STRING_MAX)
+	    string[i++] = c;
+	}
       c = get_com_char(0);
     }
   string[i] = 0;
-  switch (arg) 
+  switch (arg)
     {
     case 0 :
       change_window_name(string);
@@ -1902,7 +2072,6 @@ void process_xterm_sequence()
     case 2 :
       change_window_name(string);
       break;
-
     }
 }
 
@@ -1910,8 +2079,6 @@ void process_xterm_sequence()
 void process_terminal_mode(int c,int private,int nargs,int *arg)
 {
   int mode;
-  int w = 1 ,h = 1;
-  extern XSizeHints sizehints;
   mode = (c == 'h') ? HIGH : LOW;
   if (private == '?') 
     {
@@ -1920,20 +2087,18 @@ void process_terminal_mode(int c,int private,int nargs,int *arg)
 	case 1 :
 	  app_cur_keys = (mode == HIGH);
 	  break;
-	case 3:                 /* 132 columns mode is N/A */
-	  if(mode == HIGH)
-	    w = 132*MyWinInfo.fwidth + sizehints.base_width;
-	  else
-	    w = 80*MyWinInfo.fwidth + sizehints.base_width;
-	  h = MyWinInfo.cheight*MyWinInfo.fheight + sizehints.base_height;
-	  sizehints.width = w;
-	  sizehints.height = h;
-	  sizehints.flags = PMinSize | PResizeInc | PBaseSize | PWinGravity;
- 	  XSetWMNormalHints(display,main_win,&sizehints); 
- 	  XResizeWindow(display, main_win, w, h); 
-	  XClearWindow(display,vt_win);
-  	  XSync(display,0);
-	  resize_window(w,h);
+	case 3:
+	  /* [KDE1 Revival 2026] DECCOLM（132/80 列模式）：与 xterm 的缺省行为（allowColumnMode 关）一致，
+	   * 不改窗口大小——程序无权替用户改窗口尺寸与字体；只做该模式的其余动作：边距复位到整屏、
+	   * 清屏、光标归位。
+	   * 原实现在这里按列数直接 XResizeWindow(main_win) 并 XSetWMNormalHints：main_win 是 TQt 布局
+	   * 管着的子窗口，绕过 TQt 改它的尺寸，之后 TQt 重新排版时两者打架——实测发一遍
+	   * ESC[?3h、ESC[?3l 再切回来，文字区从 566×488 变成 564×484，行数 24 → 23，
+	   * 而且它算尺寸时没算滚动条与边框线，列数也对不上（终端模糊测试发现）。 */
+	  scr_change_screen(LOW);
+	  scr_erase_screen(ENTIRE);
+	  scr_set_margins(0, MyWinInfo.cheight - 1);
+	  scr_move(0,0,0);
 	  break;
 	case 4:                 /* Smooth scrolling is N/A */
 	                        /* Could switch to single line scroll after */
@@ -1962,6 +2127,55 @@ void process_terminal_mode(int c,int private,int nargs,int *arg)
 	  /* adjust mouse cursor to use */
 	  adjust_cursor(mode);
 	  break;
+	case 1002 :
+	case 1003 :
+	  /* [KDE1 Revival 2026] 1002（按键事件追踪）/1003（全部事件追踪）同样开启鼠标上报——
+	   * kvt 只上报按下与松开，不报拖动，对程序而言只是收不到拖动事件，好过完全收不到。
+	   * 1001（高亮追踪）是早被废弃的编码，不认。 */
+	  mouse_rep = mode;
+	  adjust_cursor(mode);
+	  break;
+	case 1006 :
+	  /* [KDE1 Revival 2026] SGR 鼠标编码（ESC[<b;x;yM/m），见 screen.c mouse_report */
+	  sgr_mouse = (mode == HIGH);
+	  break;
+	case 2004 :
+	  /* [KDE1 Revival 2026] 括号粘贴模式（见 screen.c scr_paste_selection） */
+	  bracketed_paste = (mode == HIGH);
+	  break;
+	case 1047 :
+	case 1048 :
+	case 1049 :
+	  /* [KDE1 Revival 2026] 备用屏的 xterm 写法（terminfo xterm* 的 smcup/rmcup 就是 1049）：
+	   *   1047  切到备用屏；切回时把备用屏清空
+	   *   1048  保存/恢复光标（等同 ESC 7 / ESC 8）
+	   *   1049  = 1048 + 切备用屏 + 清屏；切回时恢复光标
+	   * less / vim / mutt 进出走的就是这组序列。 */
+	  if (mode == HIGH)
+	    {
+	      if (arg[0] != 47)
+		scr_save_cursor();
+	      if (arg[0] != 1048)
+		{
+		  scr_change_screen(HIGH);
+		  scr_erase_screen(ENTIRE);
+		  scr_move(0,0,0);
+		}
+	    }
+	  else
+	    {
+	      if (arg[0] != 1048)
+		scr_change_screen(LOW);
+	      if (arg[0] != 47)
+		scr_restore_cursor();
+	    }
+	  break;
+	case 12 :		/* 光标闪烁 */
+	case 1004 :		/* 焦点事件上报 */
+	case 1034 :		/* 元键送 8 位 */
+	case 7727 :		/* 应用 Esc 键 */
+	  /* 程序常发而 kvt 无需动作的模式：一律忽略（点名只为可读） */
+	  break;
 	}
     }
   else if (private == 0) 
@@ -1972,15 +2186,87 @@ void process_terminal_mode(int c,int private,int nargs,int *arg)
 }
 
 
+/* [KDE1 Revival 2026] SGR（ESC[…m）字符显示属性。
+ * ┌─ What : 逐个参数设置粗体/下划线/反显与前景/背景色。
+ * │  Why  : 原实现只认 0/1/4/7/22/24/27 与 30–47，且每遇到一个不认识的码就往标准输出
+ * │         printf 一行；38/48（扩展颜色）完全不认——ESC[38;2;255;0;0m 里表示绿色分量的 0
+ * │         被当成「SGR 0 全部复位」。现代命令行程序的彩色输出（ls --color 的 256 色主题、
+ * │         vim/htop 配色、亮色提示符）离不开 90–107 与 38/48。
+ * │  Who  : process_csi_sequence() 遇到 final 字节 'm' 时调用。
+ * │  When : 子进程输出里出现 SGR。
+ * │  Where: 颜色经 scr_set_fg/scr_set_bg 写进 rstyle（色号见 screen.c 颜色表）；属性经
+ * │         scr_change_rendition。
+ * │  How  : 伪代码：
+ * │           private 非 0（ESC[>…m 是 modifyOtherKeys 请求）→ 直接返回
+ * │           逐个参数 code：
+ * │             0 全部复位（含颜色）  1 粗体  4 下划线  7 反显
+ * │             22 取消粗体  24 取消下划线  27 取消反显
+ * │             39 默认前景  49 默认背景
+ * │             30–37 / 90–97     前景 = ANSI 基本色 / 亮色
+ * │             40–47 / 100–107   背景同上
+ * │             38 / 48 / 58      扩展颜色，看下一个参数：
+ * │                   5 → 再下一个是调色板号 N → scr_color_index(N)；参数指针前进 2
+ * │                   2 → 其后 3 个是 R;G;B（xterm 的分号写法；带色彩空间号的 4 分量写法只出现在
+ * │                       冒号分隔的 38:2:… 形式里）→ 就近归到调色板色；参数指针前进 4
+ * │                   其它 → 子参数不完整：其后的参数已不可信，整条 SGR 到此为止
+ * │                 58 是下划线颜色：kvt 的下划线不分色，只把它的子参数吃掉
+ * │             5 / 25  闪烁：硬件不支持，忽略
+ * │             其它（斜体 3/23、删除线 9、字体选择 10–19…）忽略——不打印、不改任何状态
+ * └──────────────────────────────────────────────────────────────────────────── */
 void process_sgr_mode(int c,int private,int nargs,int *arg)
 {
-  int i;
+  int i, k, idx;
 
-  if (nargs == 0)
-    scr_change_rendition(1,~RS_NONE);
-  else
-    for (i = 0; i < nargs; i++) 
-      switch (arg[i]) 
+  if (private)
+    return;
+  for (i = 0; i < nargs; i++)
+    {
+      k = arg[i];
+      if (k >= 30 && k <= 37)
+	{
+	  scr_set_fg(2 + k - 30);
+	  continue;
+	}
+      if (k >= 90 && k <= 97)
+	{
+	  scr_set_fg(10 + k - 90);
+	  continue;
+	}
+      if (k >= 40 && k <= 47)
+	{
+	  scr_set_bg(2 + k - 40);
+	  continue;
+	}
+      if (k >= 100 && k <= 107)
+	{
+	  scr_set_bg(10 + k - 100);
+	  continue;
+	}
+      if (k == 38 || k == 48 || k == 58)
+	{
+	  if (i + 1 < nargs && arg[i+1] == 5 && i + 2 < nargs)
+	    {
+	      idx = scr_color_index(arg[i+2]);
+	      if (k == 38)
+		scr_set_fg(idx);
+	      else if (k == 48)
+		scr_set_bg(idx);
+	      i += 2;
+	    }
+	  else if (i + 1 < nargs && arg[i+1] == 2 && i + 4 < nargs)
+	    {
+	      idx = scr_color_index(scr_nearest_color(arg[i+2], arg[i+3], arg[i+4]));
+	      if (k == 38)
+		scr_set_fg(idx);
+	      else if (k == 48)
+		scr_set_bg(idx);
+	      i += 4;
+	    }
+	  else
+	    break;
+	  continue;
+	}
+      switch (k)
 	{
 	case 0 :
 	  scr_change_rendition(1,~RS_NONE);
@@ -1991,9 +2277,6 @@ void process_sgr_mode(int c,int private,int nargs,int *arg)
 	case 4 :
 	  scr_change_rendition(0,RS_ULINE);
 	  break;
-	case 5 :
-/*	  scr_change_rendition(0,RS_BLINK);*/
-	  break;
 	case 7 :
 	  scr_change_rendition(0,RS_RVID);
 	  break;
@@ -2003,43 +2286,20 @@ void process_sgr_mode(int c,int private,int nargs,int *arg)
 	case 24 :
 	  scr_change_rendition(1,RS_ULINE);
 	  break;
-	case 25 :
-/*	  scr_change_rendition(1,RS_BLINK);*/
-	  break;
 	case 27 :
 	  scr_change_rendition(1,RS_RVID);
 	  break;
-	case 30:
-	case 31:
-	case 32:
-	case 33:
-	case 34:
-	case 35:
-	case 36:
-	case 37:
-	  scr_fore_color(arg[i]);
+	case 39 :
+	  scr_set_fg(0);
 	  break;
-	case 39:
-	  scr_fore_color(28); /* Matthias */ 
+	case 49 :
+	  scr_set_bg(1);
 	  break;
-	case 40:
-	case 41:
-	case 42:
-	case 43:
-	case 44:
-	case 45:
-	case 46:
-	case 47:
-	  scr_back_color(arg[i]);
+	default :
 	  break;
-	case 49:
-	  scr_back_color(39); /* Matthias */ 
-	  break;
-	default:
-	  printf("unkown sgr sequence %d\n", arg[i]);
 	}
+    }
 }
-
 
 void process_robs_sequence(void)
 {

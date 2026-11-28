@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] UTF-16 码元下标访问（TQString::data() 是 UTF-16）
+
 #include <iostream>  /* TQt3 迁移:老 C++ 头改标准头 */
 #include <stdlib.h>
 #include <qpainter.h>
@@ -172,22 +177,27 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
   
   cOffset += tickStep;
   if(cOffset >= onechar){      
+    // [KDE1 Revival 2026] 控制码解析按 UTF-16 码元取字符。原来写的是
+    // char *text = display.data() + currentChar —— 字节偏移（UTF-8）去配 UTF-16 下标，
+    // 文本里一出现中文二者就错位，颜色/粗体码会解析到半个字符上，且越界读。
+    // TICKCH(k)：当前位置之后第 k 个码元的 Latin-1 值（非 Latin-1 字符与越界均为 0）。
+    int dlen = (int)display.length();
+#define TICKCH(k) ((currentChar + (k)) < dlen ? display[currentChar + (k)].latin1() : '\0')
     int step = 1; // Used to check if we did anything, and hence
     // catch ~c~c type things. Set to 1 to start loop
     while(((display[currentChar] == '~') || (display[currentChar] == 0x03))
 	  && (step > 0)){
       step = 1; // reset in case it's our second, or more loop.
-      char *text = display.data() + currentChar;
       char buf[3];
       memset(buf, 0, sizeof(char)*3);
       
-      if((text[step] >= '0') && 
-	 (text[step] <= '9')) {
-	buf[0] = text[step];
+      if((TICKCH(step) >= '0') && 
+	 (TICKCH(step) <= '9')) {
+	buf[0] = TICKCH(step);
 	step++;
-	if((text[step] >= '0') && 
-	   (text[step] <= '9')) {
-	  buf[1] = text[step];
+	if((TICKCH(step) >= '0') && 
+	   (TICKCH(step) <= '9')) {
+	  buf[1] = TICKCH(step);
 	  step++;
 	}
 	int col = atoi(buf);
@@ -195,16 +205,16 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
 	  fg = KSPainter::num2colour[col];
 	}
 	bg = defbg;
-	if(text[step] == ','){
+	if(TICKCH(step) == ','){
 	  step++;
 	  memset(buf, 0, sizeof(char)*3);
-	  if((text[step] >= '0') && 
-	     (text[step] <= '9')) {
-	    buf[0] = text[step];
+	  if((TICKCH(step) >= '0') && 
+	     (TICKCH(step) <= '9')) {
+	    buf[0] = TICKCH(step);
 	    step++;
-	    if((text[step] >= '0') && 
-	       (text[step] <= '9')) {
-	      buf[1] = text[step];
+	    if((TICKCH(step) >= '0') && 
+	       (TICKCH(step) <= '9')) {
+	      buf[1] = TICKCH(step);
 	      step++;
 	    }
 	    int col = atoi(buf);
@@ -219,7 +229,7 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
 	}
       }
       else{
-	switch(text[step]){
+	switch(TICKCH(step)){
 	case 'c':
 	  fg = deffg;
 	  bg = defbg;
@@ -282,6 +292,7 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
     currentChar++; // Move ahead to next character.
     cOffset -= onechar; // Set offset back one.
   }
+#undef TICKCH
   p.end();
   bitBlt(this, 0, descent, pic);
 }

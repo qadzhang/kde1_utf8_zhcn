@@ -1,9 +1,15 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 筛选表达式按字节遍历（UTF-8 多字节序列不被切断）
+
 #include "file.h"
 
 #include <sys/stat.h>
 #include <unistd.h>
 #include <time.h>
 #include <sys/types.h>
+#include <string.h>
 
 #include <qregexp.h>
 
@@ -577,48 +583,52 @@ bool KProtocolFILE::OpenKdeHtml( KIOSlaveIPC *_ipc )
 				{		    
 					QString s( token.data() + 7 );
 
+					// [KDE1 Revival 2026] 原 j 既当 UTF-16 下标（s.length()/s[j]/s.find）
+					// 又当 UTF-8 字节偏移（s.data()+j）用；筛选词是纯 ASCII 时二者恰好
+					// 相等，但语义必须统一——全程按字节流遍历。
+					const char *sd = s.data();
+					int slen = sd ? strlen( sd ) : 0;
 					int j = 0;
-					while ( j < (int)s.length() )
+					while ( j < slen )
 					{
-						if ( strncasecmp( s.data() + j, "Dirs", 4 ) == 0 )
+						if ( strncasecmp( sd + j, "Dirs", 4 ) == 0 )
 						{
 							filter |= QDir::Dirs;
 							j += 4;
 						}
-						else if ( strncasecmp( s.data() + j, "Files", 5 ) == 0 )
+						else if ( strncasecmp( sd + j, "Files", 5 ) == 0 )
 						{
 							filter |= QDir::Files;
 							j += 5;
 						}
-						else if ( strncasecmp( s.data() + j, "Drives", 6 ) == 0 )
+						else if ( strncasecmp( sd + j, "Drives", 6 ) == 0 )
 						{
 							filter |= QDir::Drives;
 							j += 6;
 						}
-						else if ( strncasecmp( s.data() + j, "Executable", 10 ) == 0 )
+						else if ( strncasecmp( sd + j, "Executable", 10 ) == 0 )
 						{
 							filter |= QDir::Executable;
 							j += 10;
 						}
-						else if ( strncasecmp( s.data() + j, "Hidden", 6 ) == 0 )
+						else if ( strncasecmp( sd + j, "Hidden", 6 ) == 0 )
 						{
 							filter |= QDir::Hidden;
 							j += 6;
 						}
-						else if ( strncasecmp( s.data() + j, "Rest", 4 ) == 0 )
+						else if ( strncasecmp( sd + j, "Rest", 4 ) == 0 )
 						{
 							// filter stays 0;
 							j += 4;
 						}
 						else
 						{
-							j = s.find( '|', j );
-							if ( j == -1 )
-								j = s.length();
+							const char *bar = (const char*) memchr( sd + j, '|', slen - j );
+							j = bar ? (int)( bar - sd ) : slen;
 						}
 
 						// Skip the separator
-						while ( s[ j ] == '|' ) j++;
+						while ( j < slen && sd[ j ] == '|' ) j++;
 					}
 				}
 			}

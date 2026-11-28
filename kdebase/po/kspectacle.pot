@@ -1,0 +1,260 @@
+# KDE 1 版 Spectacle 的翻译模板
+# Copyright (C) 2026 KDE1 Revival Project
+# This file is distributed under the same license as the kdebase package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kspectacle\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 00:30+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Usage: kspectacle [options]"
+msgstr ""
+
+msgid "No screenshot available."
+msgstr ""
+
+msgid "Screenshot Modes"
+msgstr ""
+
+msgid "Include mouse pointer"
+msgstr ""
+
+msgid "Include window titlebar and borders"
+msgstr ""
+
+msgid "Only capture the current pop up menu"
+msgstr ""
+
+msgid "Capture on click"
+msgstr ""
+
+msgid "Delay:"
+msgstr ""
+
+msgid "sec"
+msgstr ""
+
+msgid "New Screenshot"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save As…"
+msgstr ""
+
+msgid "Copy to Clipboard"
+msgstr ""
+
+msgid "Copy Location"
+msgstr ""
+
+msgid "Edit…"
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "Take a new screenshot with the current mode and options"
+msgstr ""
+
+msgid "After taking a screenshot:"
+msgstr ""
+
+msgid "Do not copy anything"
+msgstr ""
+
+msgid "Save file to default folder"
+msgstr ""
+
+msgid "Copy image to clipboard"
+msgstr ""
+
+msgid "Copy file location to clipboard"
+msgstr ""
+
+msgid "Quit after manual Save or Copy"
+msgstr ""
+
+msgid "Remember selected area:"
+msgstr ""
+
+msgid "Never"
+msgstr ""
+
+msgid "Until Spectacle is closed"
+msgstr ""
+
+msgid "Open Default Screenshots Folder"
+msgstr ""
+
+msgid "About Spectacle…"
+msgstr ""
+
+msgid "Screenshot"
+msgstr ""
+
+msgid "Screenshots"
+msgstr ""
+
+msgid "Cannot save an empty screenshot image."
+msgstr ""
+
+msgid "Cannot save screenshot. The save filename is invalid."
+msgstr ""
+
+msgid "Cannot save screenshot. Error while opening file."
+msgstr ""
+
+msgid "Cannot save screenshot. Error while writing file."
+msgstr ""
+
+msgid "Not saved"
+msgstr ""
+
+msgid "An error occurred while taking a screenshot."
+msgstr ""
+
+msgid "New Screenshot Saved"
+msgstr ""
+
+msgid "A screenshot was saved as '%s' to '%s' and the file path of the screenshot has been saved to your clipboard."
+msgstr ""
+
+msgid "The screenshot was copied to the clipboard and saved as <link url=\"%s\">%s</link>"
+msgstr ""
+
+msgid "The screenshot was saved as <link url=\"%s\">%s</link>"
+msgstr ""
+
+msgid "A screenshot was saved to your clipboard."
+msgstr ""
+
+msgid "The image editor (kpaint) is not installed. Install the kde1-graphics package."
+msgstr ""
+
+msgid "\nKDE Screenshot Utility\n\nKDE 1 port written with GLM-5.4 (Z.ai) for the KDE1 Revival Project."
+msgstr ""
+
+msgid "KDE Screenshot Utility"
+msgstr ""
+
+msgid "Capture the entire desktop (default)"
+msgstr ""
+
+msgid "Capture the current monitor"
+msgstr ""
+
+msgid "Capture the active window"
+msgstr ""
+
+msgid "Capture the window currently under the cursor, including parents of pop-up menus"
+msgstr ""
+
+msgid "Capture the window currently under the cursor, excluding parents of pop-up menus"
+msgstr ""
+
+msgid "Capture a rectangular region of the screen"
+msgstr ""
+
+msgid "Launch Spectacle without taking a screenshot"
+msgstr ""
+
+msgid "Start in GUI mode (default)"
+msgstr ""
+
+msgid "Take a screenshot and exit without showing the GUI"
+msgstr ""
+
+msgid "Start in DBus-Activation mode"
+msgstr ""
+
+msgid "In background mode, do not pop up a notification when the screenshot is taken"
+msgstr ""
+
+msgid "In background mode, save image to specified file"
+msgstr ""
+
+msgid "In background mode, delay before taking the shot (in milliseconds)"
+msgstr ""
+
+msgid "In background mode, copy screenshot image to clipboard, unless -o is also used."
+msgstr ""
+
+msgid "In background mode, copy screenshot file path to clipboard"
+msgstr ""
+
+msgid "Wait for a click before taking screenshot. Invalidates delay"
+msgstr ""
+
+msgid "Starts a new GUI instance of spectacle without registering to DBus"
+msgstr ""
+
+msgid "In background mode, include pointer in the screenshot"
+msgstr ""
+
+msgid "In background mode, exclude decorations in the screenshot"
+msgstr ""
+
+msgid "Open and edit existing screenshot file"
+msgstr ""
+
+msgid "Accept region selection on click-and-release"
+msgstr ""
+
+msgid "When used with -f/--fullscreen, capture all screens scaled to the same size"
+msgstr ""
+
+msgid "Show this help"
+msgstr ""
+
+msgid "Show version information"
+msgstr ""
+
+msgid "Unknown option"
+msgstr ""
+
+msgid "Missing value for option"
+msgstr ""
+
+msgid "Screen recording is not available in the KDE 1 port of Spectacle."
+msgstr ""
+
+msgid "Another instance of Spectacle is already running."
+msgstr ""
+
+msgid "Cannot open the screenshot file."
+msgstr ""
+
+msgid "Click and drag to make a selection.\nDouble click the selection to accept and crop.\nRight click to clear the selection."
+msgstr ""
+
+msgid "Full Screen"
+msgstr ""
+
+msgid "Current Screen"
+msgstr ""
+
+msgid "Active Window"
+msgstr ""
+
+msgid "Window Under Cursor"
+msgstr ""
+
+msgid "Rectangular Region"
+msgstr ""
+

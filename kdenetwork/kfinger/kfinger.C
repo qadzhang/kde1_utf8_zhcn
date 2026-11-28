@@ -11,6 +11,11 @@
 
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 2 处 SIGNAL(activated(int))（TQt3 已无 const char* 版本）
+
 #include "kfinger.h"
 #include "kiconloader.h"
 #include <kstdaccel.h>
@@ -70,11 +75,11 @@ toolBar->setToggle(5,TRUE);
 
 
    QComboBox *combo = new   QComboBox(TRUE,toolBar);
-   connect(combo,SIGNAL(activated(const char *)), this,SLOT(button1Clicked()));  
+   connect(combo,SIGNAL(activated(int)), this,SLOT(button1Clicked()));  /* [KDE1 Revival 2026] TQt3 的 TQComboBox 无 activated(const char*) */
    toolBar->insertWidget(3,120,combo);
 
    QComboBox *combo1 = new   QComboBox(TRUE,toolBar);
-   connect(combo1,SIGNAL(activated(const char *)), this,SLOT(button1Clicked()));  
+   connect(combo1,SIGNAL(activated(int)), this,SLOT(button1Clicked()));  /* [KDE1 Revival 2026] 同上 */
    toolBar->insertWidget(2,120,combo1);
 
 ed2Combo = combo1;

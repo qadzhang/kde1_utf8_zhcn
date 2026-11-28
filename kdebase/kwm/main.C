@@ -5,6 +5,11 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] kwm：快捷键槽 slotScreenshot；注销对话框 grab 重试告警中文化
+
 #include <qpushbt.h>
 #include <qbitmap.h>
 #include <qwindefs.h>
@@ -34,6 +39,8 @@
 #include <stdlib.h>
 #include <signal.h>
 #include <errno.h>
+#include <unistd.h>
+#include <sys/wait.h>
 #include <X11/X.h>
 #include <X11/Xos.h>
 #undef index  /* TQt3 迁移：Xos 的 index 宏炸 TQListBox::index 等方法名 */
@@ -1680,6 +1687,7 @@ void  MyApp::timerEvent( QTimerEvent * ){
   keys->connectItem( "Task manager", this, SLOT( slotTaskManager() ) );
   keys->connectItem( "Kill window mode", this, SLOT( slotKillWindowMode() ) );
   keys->connectItem( "Execute command", this, SLOT( slotExecuteCommand() ) );
+  keys->connectItem( "Screenshot", this, SLOT( slotScreenshot() ) );
   keys->connectItem( "Pop-up window operations menu", this, SLOT( slotWindowOperations() ) );
   keys->connectItem( "Window raise", this, SLOT( slotWindowRaise() ) );
   keys->connectItem( "Window lower", this, SLOT( slotWindowLower() ) );
@@ -1736,6 +1744,27 @@ void MyApp::slotKillWindowMode(){
 
 void MyApp::slotExecuteCommand(){
   showMinicli();
+}
+
+/* ┌─ What : Print 键 → 启动 Spectacle 截图工具
+ * │ Why  : 现代桌面的 Print 键默认交给截图工具（Plasma: Spectacle）；KDE 1 原本没有绑定。
+ * │ How  : 伪代码：两次 fork——子进程再 fork 出孙进程执行 kspectacle 后立即退出，
+ * │        窗口管理器只 wait 子进程；孙进程归 init 收养，窗口管理器里不留僵尸、也不阻塞 */
+void MyApp::slotScreenshot(){
+  pid_t pid = fork();
+  if (pid == 0) {
+    if (fork() == 0) {
+      setsid();
+      execlp("kspectacle", "kspectacle", (char *)0);
+      _exit(127);
+    }
+    _exit(0);
+  }
+  if (pid > 0) {
+    int status;
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+      ;
+  }
 }
 void MyApp::slotWindowOperations(){
   if (manager->current())

@@ -34,7 +34,9 @@
 #   3. 并发度：取 /proc/cpuinfo 中 processor 行数；取不到（容器等）回退 4
 #   4. TQt3 构建（tqt3/ 快照零修改，章程红线）：
 #        a. 若 tqt3-build/ 不存在：拷贝 tqt3/ → tqt3-build/，按文件名序打入
-#           tqt3-patches/*.patch（当前 4 个，清单见 tqt3-patches/README.md）
+#           tqt3-patches/*.patch（数量与清单见 tqt3-patches/README.md）；
+#           若已存在但补丁集指纹变了（补丁有增删改）：把被补丁触及的文件从
+#           快照拷回、重新打入全部补丁、删 built/installed 标记强制增量重编重装
 #        b. 无 configured 标记则 configure（thread/xft/xrender/system 三方库/
 #           -L 多架构库路径；prefix 用最终真实路径使插件路径烧入正确值）
 #        c. 无 built 标记则 make -jN
@@ -100,19 +102,45 @@ fi
 # │ Why  : tqt3/ 是上游 pristine 快照（零修改红线）；一切必要修改以
 # │        tqt3-patches/*.patch 形式存在、构建时打入 tqt3-build/——快照与补丁
 # │        分离，tqt3 升级时重拉新快照即可（git 地址与版本记录于 README.md）
-# │ When : 首次构建或 tqt3-patches/ 变化后（删 tqt3-build/ 强制重来）
+# │ When : 首次构建；以及 tqt3-patches/ 变化后（自动同步进构建树并增量重编，见下方
+# │        「补丁集指纹」；删 tqt3-build/ 则整体重来）
 # └─ 三级标记 configured/built/installed 与 KDE 模块一致，断点续跑
 tqt3dir="$staging$prefix/tqt3"
-if [ ! -d tqt3-build ]; then
-	echo "=== TQt3：从 pristine 快照建立构建树 tqt3-build/"
-	cp -a tqt3 tqt3-build || { echo "错误：拷贝 tqt3/ → tqt3-build/ 失败（磁盘空间？）" >&2; exit 1; }
-	# 按文件名序打入 tqt3-patches/ 下的全部补丁（目录为空则跳过）
+# ┌─ 补丁集指纹（What/Why）：tqt3-build/ 一旦建立便长期存在，而 tqt3-patches/ 会随
+# │  开发增删改。此前"改了补丁却没删 tqt3-build/"时，改动静默进不了库——实测
+# │  踩坑：新增菜单序号补丁后 libtqt 没重编，验证时误以为补丁无效。故把已打入
+# │  补丁集的指纹与触及文件清单记在构建树里，每次构建先比对，不一致即自动同步。
+# │  How  : 指纹 = 全部补丁内容的 sha256；触及文件 = 各补丁 `+++ b/<路径>` 头去重。
+# │        补丁头部的 '#' 说明行不影响 patch 识别（patch 自动跳到首个 diff 头）。
+k1_patch_sum=`cat tqt3-patches/*.patch 2>/dev/null | sha256sum | cut -d' ' -f1`
+k1_patch_files=`grep -h '^+++ ' tqt3-patches/*.patch 2>/dev/null | sed 's#^+++ b/##; s/[[:space:]].*//' | sort -u`
+
+# 把当前 tqt3-patches/ 下的全部补丁按文件名序打入 tqt3-build/（目录为空则跳过）
+k1_apply_patches() {
 	for p in tqt3-patches/*.patch; do
 		[ -e "$p" ] || continue
 		echo "=== TQt3：打入补丁 $p"
 		( cd tqt3-build && patch -p1 --forward < "../$p" ) || { echo "错误：补丁 $p 打入失败，已中止" >&2; exit 1; }
 	done
+}
+
+if [ ! -d tqt3-build ]; then
+	echo "=== TQt3：从 pristine 快照建立构建树 tqt3-build/"
+	cp -a tqt3 tqt3-build || { echo "错误：拷贝 tqt3/ → tqt3-build/ 失败（磁盘空间？）" >&2; exit 1; }
+	k1_apply_patches
+elif [ "`cat tqt3-build/.patches-applied 2>/dev/null`" != "$k1_patch_sum" ]; then
+	# 伪代码：被（现行的或上次记录的）补丁触及的文件先从 pristine 快照拷回 →
+	#        重新打入全部补丁 → 删 built/installed 标记，让下面的 make/拷贝增量重做
+	echo "=== TQt3：补丁集有变化，同步到构建树 tqt3-build/"
+	{ echo "$k1_patch_files"; cat tqt3-build/.patches-files 2>/dev/null; } | sort -u | \
+		while read -r f; do
+			[ -n "$f" ] && [ -e "tqt3/$f" ] && cp -a "tqt3/$f" "tqt3-build/$f"
+		done
+	k1_apply_patches
+	rm -f tqt3-build/built tqt3-build/installed
 fi
+echo "$k1_patch_sum" > tqt3-build/.patches-applied
+echo "$k1_patch_files" > tqt3-build/.patches-files
 cd tqt3-build || { echo "错误：进入 tqt3-build/ 失败" >&2; exit 1; }
 export TQTDIR="$PWD"
 if [ ! -e configured ]; then

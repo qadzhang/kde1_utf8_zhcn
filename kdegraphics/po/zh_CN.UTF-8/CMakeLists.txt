@@ -6,6 +6,5 @@ kfract.po
 kghostview.po
 kiconedit.po
 kpaint.po
-ksnapshot.po
 kview.po
 )

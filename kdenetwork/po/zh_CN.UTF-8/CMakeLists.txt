@@ -5,6 +5,8 @@ knu.po
 kppp.po
 krn.po
 ktalkd.po
+kcmktalkd.po
+kppplogview.po
 karchie.po
 kbiff.po
 korn.po

@@ -1,6 +1,5 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: kcmkpanel\n"
+msgstr "Project-Id-Version: kcmkpanel\n"
 "POT-Creation-Date: 1999-04-23 02:23+0200\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "PO-Revision-Date: 1998-02-21 05:04+0800\n"
@@ -41,8 +40,7 @@ msgid "Copyright"
 msgstr "版权宣告"
 
 #: copyright.cpp:41 kghostview.cpp:629
-msgid ""
-"\n"
+msgid "\n"
 "This program is free software; you can redistribute it and/or modify\n"
 "it under the terms of the GNU General Public License as published by\n"
 "the Free Software Foundation; either version 2 of the License, or\n"
@@ -56,7 +54,20 @@ msgid ""
 "You should have received a copy of the GNU General Public License\n"
 "along with this program; if not, write to the Free Software\n"
 "Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA."
-msgstr ""
+msgstr "\n"
+"\n"
+"本程序是自由软件；您可以按照自由软件基金会发布的\n"
+"GNU 通用公共许可证的条款再分发和/或修改它；\n"
+"许可证应使用第 2 版，或（由您选择）任何更新的版本。\n"
+"\n"
+"本程序的发布是希望它有用，\n"
+"但不提供任何担保；甚至不作适销性或\n"
+"特定用途适用性的默示担保。详见\n"
+"GNU 通用公共许可证。\n"
+"\n"
+"您应该已经随本程序收到一份 GNU 通用公共许可证；\n"
+"如果没有，请致函自由软件基金会：\n"
+"675 Mass Ave, Cambridge, MA 02139, USA."
 
 #: interpreter.cpp:42
 msgid "General"
@@ -194,15 +205,13 @@ msgid "Range error"
 msgstr "范围错误"
 
 #: print.cpp:305
-msgid ""
-"The range of pages entered for printing\n"
+msgid "The range of pages entered for printing\n"
 "can't be understood.\n"
 "\n"
 "The range specified must lie within the page\n"
 "range for this part of the document.\n"
 "Check the status bar for this information.\n"
-msgstr ""
-"输入的打印页码范围不能正确解释.\n"
+msgstr "输入的打印页码范围不能正确解释.\n"
 "\n"
 "指定的范围必须在文章的这个部分之中.检查状态\n"
 "行中的信息.\n"
@@ -267,19 +276,15 @@ msgstr "用法："
 #
 #: main.cpp:27
 #, fuzzy
-msgid ""
-" [filename] [siwtches]\n"
+msgid " [filename] [siwtches]\n"
 "\n"
-msgstr ""
-" [filename] [switches]\n"
+msgstr " [filename] [switches]\n"
 "\n"
 
 #: main.cpp:28
-msgid ""
-"See KDE and Qt documentation for\n"
+msgid "See KDE and Qt documentation for\n"
 "command line options.\n"
-msgstr ""
-"See KDE and Qt documentation for\n"
+msgstr "See KDE and Qt documentation for\n"
 "command line options.\n"
 
 #: main.cpp:30
@@ -479,8 +484,7 @@ msgid "&Pagemarks"
 msgstr "页标记[&P]"
 
 #: kghostview.cpp:619
-msgid ""
-" - the PostScript document viewer for\n"
+msgid " - the PostScript document viewer for\n"
 "the K Desktop Environment.\n"
 "\n"
 "Written by Mark Donohoe <donohoe@kde.org>, based on original\n"
@@ -563,13 +567,11 @@ msgid "Malformed URL."
 msgstr "不正确的 URL"
 
 #: kghostview.cpp:783
-msgid ""
-"Already waiting\n"
+msgid "Already waiting\n"
 "for an internet job to finish.\n"
 "Please wait until has finished.\n"
 "Alternatively stop the running one."
-msgstr ""
-"正在等待一个 internet\n"
+msgstr "正在等待一个 internet\n"
 "任务完成.请等待它完成.也可以停\n"
 "止正在运行的任务."
 
@@ -594,12 +596,10 @@ msgid "About kghostview"
 msgstr "关于 kghostview"
 
 #: kghostview.cpp:1586
-msgid ""
-"Version :\t0.6 alpha\n"
+msgid "Version :\t0.6 alpha\n"
 "Author : Mark Donohoe\n"
 "Mail : donohoe@kde.org"
-msgstr ""
-"版本 :\t0.6 alpha\n"
+msgstr "版本 :\t0.6 alpha\n"
 "作者 : Mark Donohoe\n"
 "Mail : donohoe@kde.org"
 
@@ -608,26 +608,21 @@ msgid "Error printing"
 msgstr "打印错误"
 
 #: kghostview.cpp:1648
-msgid ""
-"You chose to print all pages to a file.\n"
+msgid "You chose to print all pages to a file.\n"
 "This would produce a document identical to\n"
 "that currently loaded into the viewer.\n"
 "There is no need to print all pages into a new file."
-msgstr ""
-"你可以选择打印所有页到文件. 这样会产生和\n"
+msgstr "你可以选择打印所有页到文件. 这样会产生和\n"
 "当前打开的文章完全一致的文章 . 不需要把\n"
 "所有的页打印到新文件里 ."
 
 #: kghostview.cpp:1661
-msgid ""
-"No file name was given so\n"
+msgid "No file name was given so\n"
 "nothing could be printed to a file.\n"
 msgstr "没有文件名 , 不能打印到文件.\n"
 
 #: kghostview.cpp:1702
-msgid ""
-"Set Environment variable (to PRINTER or LPDEST for instance)for Printer name "
-"to be taken into account."
+msgid "Set Environment variable (to PRINTER or LPDEST for instance)for Printer name to be taken into account."
 msgstr "设置环境变量（例如 PRINTER 或 LPDEST），使打印机名称生效。"
 
 #: kghostview.cpp:1723
@@ -636,8 +631,7 @@ msgid "Print failure : %s"
 msgstr "打印失败 : %s"
 
 #: kghostview.cpp:1759
-msgid ""
-"Printing failed because the list of\n"
+msgid "Printing failed because the list of\n"
 "pages to be printed was empty.\n"
 msgstr "打印失败 : 要打印的页列表是空的.\n"
 

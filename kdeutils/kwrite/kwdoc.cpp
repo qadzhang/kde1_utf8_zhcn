@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] UTF-8 字符边界处理修正（负下标防护、空行位置判断）
+
 #include <stdio.h>
 #include <qobject.h>
 #include <qapp.h>
@@ -11,6 +16,7 @@
 #include "kwdoc.h"
 
 //text attribute constants
+
 const int taSelected = 0x40;
 const int taFound = 0x80;
 const int taSelectMask = taSelected | taFound;
@@ -159,7 +165,8 @@ int TextLine::firstChar() {
 }
 
 char TextLine::getChar( int pos ) const {
-  if (pos < len) return text[pos];
+  /* [2026-11-28] 负下标一律按越界处理（原 `pos < len` 对负数恒真，text[-1] 即越界读） */
+  if (pos >= 0 && pos < len && text) return text[pos];
   return ' ';
 }
 
@@ -217,6 +224,11 @@ int KWriteDoc::charLenBefore( TextLine *textLine, int pos ) {
   int len = textLine->length();
   if ( pos <= 0 ) return 1;
   if ( pos > len ) pos = len;
+  /* [2026-11-28 冒烟巡检发现] 截断到行尾后 pos 可能为 0：空行（len=0）上调用方传进来的
+     pos 是"越过行尾的空白步进位置"，上面的判空发生在截断之前，截断后 pos-1 = -1
+     喂给 getChar——空行的 text 指针为 NULL，直接段错误。新建空文档第一帧绘制即走
+     这条路径（kwrite 一启动就崩）。截断后必须重新判空。 */
+  if ( pos <= 0 ) return 1;
   /* [2026-08-31 模糊测试驱动重写] 与 charLen 严格互逆（左移必可右移回原位）：
      前一字节非续字节 → 它自己就是一个字符，回退它的 charLen；
      前一字节是续字节 → 回溯声明它的前导：前导按实际续字节收敛的
@@ -253,7 +265,8 @@ void TextLine::setAttr(int attribute) {
 }
 
 int TextLine::getAttr(int pos) {
-  if (pos < len) return attribs[pos] & taAttrMask;
+  /* [2026-11-28] 负下标一律按越界处理（同 getChar）；attribs 为空时不解引用 */
+  if (pos >= 0 && pos < len && attribs) return attribs[pos] & taAttrMask;
   return attr & taAttrMask;
 }
 
@@ -262,7 +275,8 @@ int TextLine::getAttr() {
 }
 
 int TextLine::getRawAttr(int pos) {
-  if (pos < len) return attribs[pos];
+  /* [2026-11-28] 负下标一律按越界处理（同 getChar）；attribs 为空时不解引用 */
+  if (pos >= 0 && pos < len && attribs) return attribs[pos];
   return (attr & taSelectMask) ? attr : attr | 256;
 }
 
@@ -338,7 +352,7 @@ int TextLine::numSelected() {
 }
 
 bool TextLine::isSelected(int pos) {
-  if (pos < len) return (attribs[pos] & taSelected);
+  if (pos >= 0 && pos < len && attribs) return (attribs[pos] & taSelected);
   return (attr & taSelected);
 }
 
@@ -347,12 +361,12 @@ bool TextLine::isSelected() {
 }
 
 int TextLine::findSelected(int pos) {
-  while (pos < len && attribs[pos] & taSelected) pos++;
+  while (pos >= 0 && pos < len && attribs && attribs[pos] & taSelected) pos++;
   return pos;
 }
 
 int TextLine::findUnSelected(int pos) {
-  while (pos < len && !(attribs[pos] & taSelected)) pos++;
+  while (pos >= 0 && pos < len && attribs && !(attribs[pos] & taSelected)) pos++;
   return pos;
 }
 

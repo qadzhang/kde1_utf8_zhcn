@@ -1,7 +1,6 @@
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: kcmkpanel\n"
+msgstr "Project-Id-Version: kcmkpanel\n"
 "POT-Creation-Date: 1998-11-14 02:05+0100\n"
 "PO-Revision-Date: 1998-02-21 05:04+0800\n"
 "Last-Translator: Wang Jian <lark@linux.ustc.edu.cn>\n"
@@ -161,4 +160,28 @@ msgstr "压缩文件目录不存在."
 #: arkwidget.cc:418
 msgid "Archive Directory"
 msgstr "压缩文件目录"
+
+msgid "Close system monitor"
+msgstr "关闭系统监视器"
+
+msgid "Open system monitor"
+msgstr "打开系统监视器"
+
+msgid "Show CPU load"
+msgstr "显示 CPU 负载"
+
+msgid "Show system load"
+msgstr "显示系统负载"
+
+msgid "This program requires a Linux OS, sorry!"
+msgstr "抱歉，本程序需要 Linux 操作系统！"
+
+msgid "This system lacks /proc filesystem support!\n"
+"This support is needed for proper operation,\n"
+"so you should consider recompiling your kernel\n"
+"with the /proc filesystem option enabled."
+msgstr "本系统缺少 /proc 文件系统支持！\n"
+"程序正常运行需要该支持，\n"
+"请考虑重新编译内核，\n"
+"启用 /proc 文件系统选项。"
 

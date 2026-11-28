@@ -1,10 +1,16 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 #include "plistbox.h"
 
 PObject *createWidget(CreateArgs &ca) /*FOLD00*/
 {
   PListBox *plb = new  PListBox(ca.parent);
   QListBox *lb;
-  if(ca.fetchedObj != 0 && ca.fetchedObj->inherits("QListBox") == TRUE){
+  if(ca.fetchedObj != 0 && ca.fetchedObj->inherits("TQListBox") == TRUE){  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
     lb = (QListBox *) ca.fetchedObj;
     plb->setDeleteAble(FALSE);
   }
@@ -147,7 +153,7 @@ void PListBox::messageHandler(int fd, PukeMessage *pm) /*FOLD00*/
 
 void PListBox::setWidget(QObject *_lb) /*FOLD00*/
 {
-  if(_lb != 0 && _lb->inherits("QListBox") == FALSE)
+  if(_lb != 0 && _lb->inherits("TQListBox") == FALSE)
     throw(errorInvalidSet(_lb, className()));
 
   lb = (QListBox *) _lb;

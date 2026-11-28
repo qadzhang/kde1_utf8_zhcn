@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1999-09-04 21:05+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -20,23 +19,20 @@ msgstr ""
 
 #: theme.cpp:182
 #, c-format
-msgid ""
-"Error during cleanup of work directory: rc=%d\n"
+msgid "Error during cleanup of work directory: rc=%d\n"
 "%s"
 msgstr ""
 
 #: theme.cpp:217
 #, c-format
-msgid ""
-"Failed to copy theme contents\n"
+msgid "Failed to copy theme contents\n"
 "from %s\n"
 "into %s"
 msgstr ""
 
 #: theme.cpp:232
 #, c-format
-msgid ""
-"Failed to unpack %s with\n"
+msgid "Failed to unpack %s with\n"
 "%s"
 msgstr ""
 
@@ -56,15 +52,13 @@ msgstr ""
 
 #: theme.cpp:388 themecreator.cpp:365
 #, c-format
-msgid ""
-"Write error to %s:\n"
+msgid "Write error to %s:\n"
 "%s"
 msgstr ""
 
 #: theme.cpp:467 themecreator.cpp:170
 #, c-format
-msgid ""
-"Internal error in theme mappings\n"
+msgid "Internal error in theme mappings\n"
 "(file theme.mappings) in group %s:\n"
 "\n"
 "Entry `%s' is missing or has no value."
@@ -72,15 +66,13 @@ msgstr ""
 
 #: theme.cpp:601
 #, c-format
-msgid ""
-"Unknown pre-install command `%s' in\n"
+msgid "Unknown pre-install command `%s' in\n"
 "theme.mappings file in group %s."
 msgstr ""
 
 #: theme.cpp:672
 #, c-format
-msgid ""
-"Unknown command `%s' in theme.mappings\n"
+msgid "Unknown command `%s' in theme.mappings\n"
 "file in group %s."
 msgstr ""
 
@@ -105,8 +97,7 @@ msgstr ""
 
 #: theme.cpp:859
 #, c-format
-msgid ""
-"No proper kdelnk file found for %s.\n"
+msgid "No proper kdelnk file found for %s.\n"
 "Installing icon(s) as %s"
 msgstr ""
 
@@ -163,8 +154,7 @@ msgstr ""
 
 #: installer.cpp:349
 #, c-format
-msgid ""
-"Failed to remove theme:\n"
+msgid "Failed to remove theme:\n"
 "%s\n"
 "(%s)"
 msgstr ""
@@ -179,8 +169,7 @@ msgid "The file(s) of this theme could not be found!"
 msgstr ""
 
 #: installer.cpp:391
-msgid ""
-"Theme removed locally.\n"
+msgid "Theme removed locally.\n"
 "Now using global version."
 msgstr ""
 
@@ -197,16 +186,14 @@ msgid "Add Theme"
 msgstr ""
 
 #: installer.cpp:473
-msgid ""
-"Wrong file.\n"
+msgid "Wrong file.\n"
 "The name of a theme file should end\n"
 "either with '.tar.gz' or '.tgz'\n"
 msgstr ""
 
 #: installer.cpp:485
 #, c-format
-msgid ""
-"Failed to copy theme %s\n"
+msgid "Failed to copy theme %s\n"
 "into themes directory %s"
 msgstr ""
 
@@ -340,8 +327,7 @@ msgstr ""
 
 #: about.cpp:69
 #, c-format
-msgid ""
-"Version %s\n"
+msgid "Version %s\n"
 "\n"
 "Copyright (C) 1998 by\n"
 "%s\n"
@@ -404,3 +390,4 @@ msgstr ""
 #: newthemedlg.cpp:96
 msgid "Give a short description of the theme here..."
 msgstr ""
+

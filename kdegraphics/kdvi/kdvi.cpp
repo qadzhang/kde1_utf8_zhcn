@@ -4,6 +4,11 @@
 // Previewer for TeX DVI files.
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 提示组信号连接改为 const QString&（TQt3 签名）
+
 #include <qlayout.h>
 #include <qdir.h>
 #include <qfiledlg.h>
@@ -53,7 +58,7 @@ kdvi::kdvi( char *fname, QWidget *, const char *name )
 	setMinimumSize( 400, 60 );
 	setCaption( kapp->getCaption() );
 	tipgroup = new QToolTipGroup( this, "TipGroup" );
-	connect( tipgroup, SIGNAL(showTip(const char *)), SLOT(showTip(const char *)) );
+	connect( tipgroup, SIGNAL(showTip(const TQString &)), SLOT(showTipText(const TQString &)) );
 	connect( tipgroup, SIGNAL(removeTip()), SLOT(removeTip()) );
 
   // Create KPanner for toolBar2 and dviwindow
@@ -941,6 +946,13 @@ void kdvi::fileChanged()
 
 void kdvi::showTip( const char * tip)
 {
+	message( tip );
+}
+
+void kdvi::showTipText( const TQString & tip)
+{
+	/* [KDE1 Revival 2026] TQt3 的工具提示组只发 const TQString&（原 const char* 连接静默失效，
+	   鼠标停在工具栏按钮上不显示提示） */
 	message( tip );
 }
 

@@ -1,0 +1,12 @@
+# tests/static/known_issues_signals.txt — 信号/槽名静态核对的已甄别清单
+#
+# ┌─ What : qt3_signal_slot_scan.py 报告的「哪里都没声明」的名字里，经人工甄别确认为误报的条目。
+# │ Why  : 扫描是文本匹配，宏参数名与条件编译屏蔽的死代码也会被当成信号/槽名；登记后不再告警。
+# │ How  : 每行「名字<TAB># 理由」。真缺陷不写进这里——直接修掉。
+# │        #if 0 块内的代码扫描器已自动跳过，不必登记；#ifdef XXX 的条件编译块无法静态判定，
+# │        其中确属死代码的才登记在此。
+# └────────────────────────────────────────────────────────────────────────────
+s	# kdvi.cpp 的工具条宏 I(f,o,s,h) 的参数名（宏体里写 SLOT(s())），不是信号/槽名
+slot	# ksirtet/defines.h 的 ADD_BUTTON 宏参数名（宏体里写 SLOT(slot)），不是信号/槽名
+x	# kspell.cpp 的 ADD_BUTTON/OUTPUT 宏参数名（宏体里写 SLOT(x(KProcIO *))），不是信号/槽名
+slotUndoEvent	# kmail/krn 的 kmcomposewin.cpp 里位于 #ifdef BROKEN 内，不参与编译（1999 年上游遗留的半成品撤销功能）

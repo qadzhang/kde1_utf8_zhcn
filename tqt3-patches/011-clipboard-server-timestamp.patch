@@ -1,0 +1,91 @@
+# KDE1 Revival Project 补丁 011
+# 主题：剪贴板所有权重启进程后无法被粘贴——set 时取真实的 X 服务器时间戳
+#
+# ┌─ What : TQClipboard::setData() 在 tqt_x_time 仍为 CurrentTime 时，先向自己的属主窗口
+# │        追加一个零长度属性、读回服务器生成的 PropertyNotify 的时间戳，再用它给所有权盖章。
+# │  Why  : setData() 用 tqt_x_time（本进程最近处理过的带时间戳 X 事件的时间）作所有权时间，
+# │        SelectionRequest 处理里又把「所有权时间 == CurrentTime」当作「已不拥有选区」而
+# │        回绝一切请求。tqt_x_time 初值即 CurrentTime——一个还没处理过任何输入事件的进程
+# │        （后台运行、被脚本/全局快捷键/另一进程拉起、定时器或进程间调用触发复制）set 完
+# │        看似取得了所有权，实际任何程序都粘贴不出来。实测 TQt3 原样复现；本项目首先撞在
+# │        kspectacle 的后台模式 `-b -c`（复制到剪贴板）上：xclip 报 target TARGETS not
+# │        available。GUI 里由鼠标点击触发的复制不受影响（点击事件已带入时间戳）。
+# │  Who  : 全部 TQt 程序；只在 tqt_x_time == CurrentTime 的罕见状态下多一次往返。
+# │  When : 每次 set 数据且本进程尚无任何带时间戳的事件时；等待至多 1 秒，超时回退原行为。
+# │  Where: tqt3/src/kernel/qclipboard_x11.cpp
+# │  How  : 伪代码：
+# │            若 tqt_x_time != CurrentTime → 不动
+# │            取属主窗口 → 临时订阅属性变化 → 追加零长度属性（服务器随即生成带时间戳的
+# │              PropertyNotify）→ 轮询取该事件：等到 → 返回其 time；
+# │              等待期间到达的剪贴板事件照常处理；满 1 秒没等到 → 返回 CurrentTime
+# │            → 恢复事件掩码
+#
+# 操作：build.sh 按文件名序自动把补丁打入 tqt3-build/；补丁集有增删改时自动同步进
+#       构建树并增量重编（见 build.sh「补丁集指纹」；快照 tqt3/ 保持 pristine）。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.4 (Z.ai)
+
+--- a/src/kernel/qclipboard_x11.cpp	2026-09-19 23:01:41.000000000 +0800
++++ b/src/kernel/qclipboard_x11.cpp	2026-11-28 01:45:00.000000000 +0800
+@@ -1506,6 +1506,53 @@
+ }
+ 
+ 
++/*
++  [KDE1 Revival 2026] 取一个真实的 X 服务器时间戳。
++
++  Why : 下面的 setData() 用 tqt_x_time（本进程最近处理过的一个带时间戳的 X 事件的时间）
++        给剪贴板所有权盖章，而 SelectionRequest 的处理里把「d->timestamp == CurrentTime」
++        当作「我们已不拥有选区」并拒绝一切请求。tqt_x_time 初值就是 CurrentTime：一个还没
++        处理过任何输入事件的进程——后台运行、由脚本/快捷键/另一进程拉起、定时器或进程间
++        调用触发复制——set 之后看似取得了所有权，实际上对任何粘贴请求都回绝（xclip 之类
++        报 "target TARGETS not available"）。实测 TQt3 原样复现。
++  How : 向自己的属主窗口追加一个零长度属性 → 服务器因此生成带当前时间戳的 PropertyNotify
++        → 取其 time。等待期间到达的剪贴板事件照常处理；至多等 1 秒，超时则返回 CurrentTime
++        （行为与修改前相同，不会更糟）。
++*/
++static Time tqt_xclb_server_timestamp()
++{
++    Display *dpy = TQPaintDevice::x11AppDisplay();
++    Window win = owner->winId();
++    XWindowAttributes attr;
++    unsigned char nothing = 0;
++    XEvent ev;
++    Time t = CurrentTime;
++    TQTime started = TQTime::currentTime();
++
++    if ( !XGetWindowAttributes(dpy, win, &attr) )
++	return t;
++    XSelectInput(dpy, win, attr.your_event_mask | PropertyChangeMask);
++    XChangeProperty(dpy, win, tqt_clipboard_sentinel, XA_INTEGER, 8, PropModeAppend, &nothing, 0);
++    for (;;) {
++	if ( XCheckTypedWindowEvent(dpy, win, PropertyNotify, &ev) ) {
++	    t = ev.xproperty.time;
++	    break;
++	}
++	XEvent e;
++	if ( XCheckIfEvent(dpy, &e, checkForClipboardEvents, 0) )
++	    tqApp->x11ProcessEvent(&e);
++	if ( started.msecsTo(TQTime::currentTime()) >= 1000 )
++	    break;
++	XFlush(dpy);
++	struct timeval tv;
++	tv.tv_sec = 0;
++	tv.tv_usec = 1000;
++	select(0, 0, 0, 0, &tv);
++    }
++    XSelectInput(dpy, win, attr.your_event_mask);
++    return t;
++}
++
+ void TQClipboard::setData( TQMimeSource* src, Mode mode )
+ {
+     Atom atom, sentinel_atom;
+@@ -1542,6 +1589,8 @@
+ 	newOwner = owner->winId();
+ 
+ 	d->setSource(src);
++	if ( tqt_x_time == CurrentTime )	// [KDE1 Revival 2026] 见 tqt_xclb_server_timestamp()
++	    tqt_x_time = tqt_xclb_server_timestamp();
+ 	d->timestamp = tqt_x_time;
+     }
+ 

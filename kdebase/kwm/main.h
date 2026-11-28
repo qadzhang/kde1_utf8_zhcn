@@ -5,6 +5,11 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 新增槽 slotScreenshot()
+
 #ifndef MAIN_H
 #define MAIN_H
 #include <qapp.h>
@@ -97,6 +102,7 @@ public:
   void slotTaskManager();
   void slotKillWindowMode();
   void slotExecuteCommand();
+  void slotScreenshot();   // [KDE1 Revival 2026] Print 键 → Spectacle 截图工具
   void slotWindowOperations();
   void slotWindowRaise();
   void slotWindowLower();

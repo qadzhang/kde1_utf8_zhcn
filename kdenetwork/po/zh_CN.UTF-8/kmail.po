@@ -3,8 +3,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: kmail 0.4.4\n"
+msgstr "Project-Id-Version: kmail 0.4.4\n"
 "POT-Creation-Date: 1999-04-26 03:29+0200\n"
 "PO-Revision-Date: 1998-06-12 08:40 MET DST\n"
 "Last-Translator: Wang Jian <lark@linux.ustc.edu.cn>\n"
@@ -12,11 +11,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
 #: kmcomposewin.cpp:1516 kmmainwin.cpp:377 kpgp.cpp:546
-msgid ""
-"Sorry, but this feature\n"
+msgid "Sorry, but this feature\n"
 "is still missing"
-msgstr ""
-"抱歉，此功能\n"
+msgstr "抱歉，此功能\n"
 "尚未实现"
 
 #: kmmainwin.cpp:386
@@ -44,20 +41,16 @@ msgid "Moved all messages into trash"
 msgstr "将所有邮件放入废纸篓"
 
 #: kmmainwin.cpp:516
-msgid ""
-"Cannot remove a\n"
+msgid "Cannot remove a\n"
 "system folder."
-msgstr ""
-"不能移动系统\n"
+msgstr "不能移动系统\n"
 "邮件夹"
 
 #: kmmainwin.cpp:520
 #, c-format
-msgid ""
-"Are you sure you want to remove the folder\n"
+msgid "Are you sure you want to remove the folder\n"
 "\"%s\", discarding it's contents ?"
-msgstr ""
-"你确定要删除邮件夹 \"%s\"\n"
+msgstr "你确定要删除邮件夹 \"%s\"\n"
 "丢弃它的内容 ?"
 
 #: kmmainwin.cpp:523
@@ -469,11 +462,9 @@ msgid "Phrases"
 msgstr "字句"
 
 #: kmsettings.cpp:391
-msgid ""
-"The following placeholders are supported in the reply phrases:\n"
+msgid "The following placeholders are supported in the reply phrases:\n"
 "%D=date, %S=subject, %F=sender, %%=percent sign"
-msgstr ""
-"在回信字句中支持下列占位符:\n"
+msgstr "在回信字句中支持下列占位符:\n"
 "%D=日期, %S=标题, %F=发信人, %%=百分号"
 
 #: kmsettings.cpp:399
@@ -936,11 +927,9 @@ msgid "KMail Confirm"
 msgstr "KMail 确认"
 
 #: kmcomposewin.cpp:921
-msgid ""
-"Close and discard\n"
+msgid "Close and discard\n"
 "edited message?"
-msgstr ""
-"关闭并丢弃\n"
+msgstr "关闭并丢弃\n"
 "正在编辑的邮件？"
 
 #: kmcomposewin.cpp:1194
@@ -1108,22 +1097,18 @@ msgstr "无法保存文件"
 
 #: kmacctmgr.cpp:116 kmacctmgr.cpp:223 kmacctmgr.cpp:285
 #, c-format
-msgid ""
-"Account %s has no mailbox defined!\n"
+msgid "Account %s has no mailbox defined!\n"
 "Mail checking aborted\n"
 "Check your account settings!"
-msgstr ""
-"账户 %s 未定义邮箱！\n"
+msgstr "账户 %s 未定义邮箱！\n"
 "邮件检查已中止\n"
 "请检查您的账户设置！"
 
 #: kmacctmgr.cpp:207 kmacctmgr.cpp:264
-msgid ""
-"You need to add an account in the network\n"
+msgid "You need to add an account in the network\n"
 "section of the settings in order to\n"
 "receive mail."
-msgstr ""
-"你需要在设置的网络部分添加一个帐号\n"
+msgstr "你需要在设置的网络部分添加一个帐号\n"
 "以便于接受邮件."
 
 #: main.cpp:121 main.cpp:371
@@ -1139,24 +1124,20 @@ msgid "KMail notification"
 msgstr "KMail 通知"
 
 #: main.cpp:307
-msgid ""
-"$HOME is not set!\n"
+msgid "$HOME is not set!\n"
 "KMail cannot start without it.\n"
-msgstr ""
-"未设置 $HOME！\n"
+msgstr "未设置 $HOME！\n"
 "没有它 KMail 无法启动。\n"
 
 #: main.cpp:373
-msgid ""
-"The directory ~/KMail exists. From now on, KMail uses the\n"
+msgid "The directory ~/KMail exists. From now on, KMail uses the\n"
 "directory ~/Mail for it's messages.\n"
 "KMail can move the contents of the directory ~/KMail into\n"
 "~/Mail, but this will replace existing files with the same\n"
 "name in the directory ~/Mail (e.g. inbox).\n"
 "\n"
 "Shall KMail move the mail folders now ?"
-msgstr ""
-"目录 ~/KMail 存在 . 从现在起 , KMail 要用目录 ~/Mail 处理\n"
+msgstr "目录 ~/KMail 存在 . 从现在起 , KMail 要用目录 ~/Mail 处理\n"
 "它的信件.\n"
 "KMail 可以把目录 ~/KMail 中的内容移到 ~/Mail 中 , 但是这会\n"
 "替换 ~/Mail 中存在的同名文件(例如 inbox).\n"
@@ -1178,12 +1159,10 @@ msgstr "无法打开文件:"
 
 #: kmacctlocal.cpp:113
 #, c-format
-msgid ""
-"Cannot remove mail from\n"
+msgid "Cannot remove mail from\n"
 "mailbox `%s':\n"
 "%s"
-msgstr ""
-"不能从 mailbox `%s'\n"
+msgstr "不能从 mailbox `%s'\n"
 "中删除邮件:\n"
 "%s"
 
@@ -1200,12 +1179,10 @@ msgid "Incorrect Password"
 msgstr "密码不正确"
 
 #: kmacctpop.cpp:185
-msgid ""
-"Please specify Host, Port  and\n"
+msgid "Please specify Host, Port  and\n"
 "destination folder in the settings\n"
 "and try again."
-msgstr ""
-"请在设置中指定主机 , 端口和\n"
+msgstr "请在设置中指定主机 , 端口和\n"
 "目的邮件夹, 然后重试."
 
 #: kmacctpop.cpp:291
@@ -1222,12 +1199,10 @@ msgstr "未知错误"
 
 #: kmacctpop.cpp:317
 #, c-format
-msgid ""
-"Account: %s\n"
+msgid "Account: %s\n"
 "In %s:\n"
 "%s"
-msgstr ""
-"帐号: %s\n"
+msgstr "帐号: %s\n"
 "在 %s:\n"
 "%s"
 
@@ -1237,48 +1212,38 @@ msgstr "登录名:"
 
 #: kmfolderdir.cpp:78
 #, c-format
-msgid ""
-"Error while creating folder `%s':\n"
+msgid "Error while creating folder `%s':\n"
 "%s"
-msgstr ""
-"建立文件夹 `%s' 时发生错误: \n"
+msgstr "建立文件夹 `%s' 时发生错误: \n"
 "%s"
 
 #: kmfoldermgr.cpp:136
 #, c-format
-msgid ""
-"Creating missing folder\n"
+msgid "Creating missing folder\n"
 "`%s'"
-msgstr ""
-"建立找不到的文件夹\n"
+msgstr "建立找不到的文件夹\n"
 "'%s'"
 
 #: kmfoldermgr.cpp:139
 #, c-format
-msgid ""
-"Cannot create folder `%s'\n"
+msgid "Cannot create folder `%s'\n"
 "in %s"
-msgstr ""
-"不能建立文件夹 `%s'\n"
+msgstr "不能建立文件夹 `%s'\n"
 "在 %s"
 
 #: kmsender.cpp:124
-msgid ""
-"Please specify a send\n"
+msgid "Please specify a send\n"
 "method in the settings\n"
 "and try again."
-msgstr ""
-"请在设置中指定\n"
+msgstr "请在设置中指定\n"
 "发送方式\n"
 "后重试。"
 
 #: kmsender.cpp:130
-msgid ""
-"Please set the required fields in the\n"
+msgid "Please set the required fields in the\n"
 "identity settings:\n"
 "user-name and email-address"
-msgstr ""
-"请在身份设置中填写必填项:\n"
+msgstr "请在身份设置中填写必填项:\n"
 "用户名与电子邮件地址"
 
 #: kmsender.cpp:155
@@ -1310,11 +1275,9 @@ msgid "Sending failed:"
 msgstr "发信失败:"
 
 #: kmsender.cpp:525
-msgid ""
-"Please specify a mailer program\n"
+msgid "Please specify a mailer program\n"
 "in the settings."
-msgstr ""
-"请在设置中指定\n"
+msgstr "请在设置中指定\n"
 "邮件发送程序。"
 
 #: kmsender.cpp:574
@@ -1328,12 +1291,10 @@ msgstr "正在连接服务器"
 
 #: kmsender.cpp:667
 #, c-format
-msgid ""
-"Cannot open SMTP connection to\n"
+msgid "Cannot open SMTP connection to\n"
 "host %s for sending:\n"
 "%s"
-msgstr ""
-"无法建立到主机 %s 的 SMTP\n"
+msgstr "无法建立到主机 %s 的 SMTP\n"
 "连接以发送:\n"
 "%s"
 
@@ -1351,13 +1312,11 @@ msgstr "网络错误"
 
 #: kmsender.cpp:787
 #, c-format
-msgid ""
-"a SMTP error occured.\n"
+msgid "a SMTP error occured.\n"
 "Command: %s\n"
 "Response: %s\n"
 "Return code: %d"
-msgstr ""
-"发生 SMTP 错误。\n"
+msgstr "发生 SMTP 错误。\n"
 "命令: %s\n"
 "响应: %s\n"
 "返回码: %d"
@@ -1389,12 +1348,10 @@ msgstr "略过剩下的"
 
 #: kmidentity.cpp:162
 #, c-format
-msgid ""
-"Failed to execute signature script\n"
+msgid "Failed to execute signature script\n"
 "%s\n"
 "%s"
-msgstr ""
-"执行签名脚本失败\n"
+msgstr "执行签名脚本失败\n"
 "%s\n"
 "%s"
 
@@ -1404,12 +1361,10 @@ msgstr "选择文件夹"
 
 #: kmfilter.cpp:197
 #, c-format
-msgid ""
-"Unknown filter action `%s'\n"
+msgid "Unknown filter action `%s'\n"
 "in filter rule `%s'.\n"
 "Ignoring it."
-msgstr ""
-"未知的过滤动作 `%s'\n"
+msgstr "未知的过滤动作 `%s'\n"
 "在过滤规则 `%s' 中.\n"
 "忽略它."
 
@@ -1478,19 +1433,15 @@ msgid "<any header>"
 msgstr "<信头>"
 
 #: kpgp.cpp:151
-msgid ""
-"Couldn't find PGP executable.\n"
+msgid "Couldn't find PGP executable.\n"
 "Please check your PATH is set correctly."
-msgstr ""
-"找不到 PGP 可执行文件。\n"
+msgstr "找不到 PGP 可执行文件。\n"
 "请检查 PATH 设置是否正确。"
 
 #: kpgp.cpp:193
-msgid ""
-"Could not find PGP executable.\n"
+msgid "Could not find PGP executable.\n"
 "Please check your PATH is set correctly."
-msgstr ""
-"找不到 PGP 可执行文件。\n"
+msgstr "找不到 PGP 可执行文件。\n"
 "请检查 PATH 设置是否正确。"
 
 #: kpgp.cpp:207
@@ -1502,12 +1453,10 @@ msgid "PGP Warning"
 msgstr "PGP 警告"
 
 #: kpgp.cpp:287
-msgid ""
-"Could not find the public keys for the\n"
+msgid "Could not find the public keys for the\n"
 "recipients of this mail.\n"
 "Message will not be encrypted."
-msgstr ""
-"找不到此邮件收件人的公钥。\n"
+msgstr "找不到此邮件收件人的公钥。\n"
 "邮件将不加密。"
 
 #: kpgp.cpp:296
@@ -1527,12 +1476,10 @@ msgid "decrypt the message."
 msgstr "解密邮件。"
 
 #: kpgp.cpp:326
-msgid ""
-"You just entered an invalid passphrase.\n"
+msgid "You just entered an invalid passphrase.\n"
 "Do you wan't to try again, continue and\n"
 "leave the message unsigned, or cancel sending the message?"
-msgstr ""
-"您输入的口令无效。\n"
+msgstr "您输入的口令无效。\n"
 "要重试、继续发送但不签名，\n"
 "还是取消发送？"
 
@@ -1541,11 +1488,9 @@ msgid "Retry"
 msgstr "重试"
 
 #: kpgp.cpp:342
-msgid ""
-"Do you wan't to encrypt anyway, leave the\n"
+msgid "Do you wan't to encrypt anyway, leave the\n"
 "message as is, or cancel the message?"
-msgstr ""
-"仍要加密、保持原样，\n"
+msgstr "仍要加密、保持原样，\n"
 "还是取消这封邮件？"
 
 #: kpgp.cpp:346
@@ -1553,19 +1498,15 @@ msgid "Encrypt"
 msgstr "加密"
 
 #: kpgp.cpp:359
-msgid ""
-"Do you wan't to leave the message as is,\n"
+msgid "Do you wan't to leave the message as is,\n"
 "or cancel the message?"
-msgstr ""
-"保持邮件原样，\n"
+msgstr "保持邮件原样，\n"
 "还是取消这封邮件？"
 
 #: kpgp.cpp:717
-msgid ""
-"Please enter your\n"
+msgid "Please enter your\n"
 "PGP passphrase"
-msgstr ""
-"请输入您的\n"
+msgstr "请输入您的\n"
 "PGP 口令"
 
 #: kpgp.cpp:744
@@ -1621,19 +1562,16 @@ msgid "The passphrase you entered is invalid."
 msgstr "您输入的口令无效。"
 
 #: kpgpbase.cpp:618
-msgid ""
-"The key(s) you wan't to encrypt your message\n"
+msgid "The key(s) you wan't to encrypt your message\n"
 "to are not trusted. No encryption done."
 msgstr "用于加密的密钥不受信任。未做加密。"
 
 #: kpgpbase.cpp:621
 #, c-format
-msgid ""
-"The following key(s) are not trusted:\n"
+msgid "The following key(s) are not trusted:\n"
 "%s\n"
 "They will not be able to decrypt the message"
-msgstr ""
-"以下密钥不受信任:\n"
+msgstr "以下密钥不受信任:\n"
 "%s\n"
 "它们将无法解密此邮件"
 
@@ -1643,56 +1581,44 @@ msgstr "文件 I/O 错误"
 
 #: kfileio.cpp:47
 #, c-format
-msgid ""
-"The specified file does not exist:\n"
+msgid "The specified file does not exist:\n"
 "%s"
-msgstr ""
-"指定文件不存在:\n"
+msgstr "指定文件不存在:\n"
 "%s"
 
 #: kfileio.cpp:54
 #, c-format
-msgid ""
-"This is a directory and not a file:\n"
+msgid "This is a directory and not a file:\n"
 "%s"
-msgstr ""
-"这是目录而不是文件:\n"
+msgstr "这是目录而不是文件:\n"
 "%s"
 
 #: kfileio.cpp:61
 #, c-format
-msgid ""
-"You do not have read permissions to the file:\n"
+msgid "You do not have read permissions to the file:\n"
 "%s"
-msgstr ""
-"您没有此文件的读取权限:\n"
+msgstr "您没有此文件的读取权限:\n"
 "%s"
 
 #: kfileio.cpp:72 kmaddrbook.cpp:152
 #, c-format
-msgid ""
-"Could not read file:\n"
+msgid "Could not read file:\n"
 "%s"
-msgstr ""
-"无法读取文件:\n"
+msgstr "无法读取文件:\n"
 "%s"
 
 #: kfileio.cpp:75 kmaddrbook.cpp:155
 #, c-format
-msgid ""
-"Could not open file:\n"
+msgid "Could not open file:\n"
 "%s"
-msgstr ""
-"无法打开文件:\n"
+msgstr "无法打开文件:\n"
 "%s"
 
 #: kfileio.cpp:78
 #, c-format
-msgid ""
-"Error while reading file:\n"
+msgid "Error while reading file:\n"
 "%s"
-msgstr ""
-"读取文件时出错:\n"
+msgstr "读取文件时出错:\n"
 "%s"
 
 #: kfileio.cpp:95
@@ -1702,47 +1628,37 @@ msgstr "不能只读 %u 字节(共 %u 字节)."
 
 #: kfileio.cpp:124
 #, c-format
-msgid ""
-"File %s exists.\n"
+msgid "File %s exists.\n"
 "Do you want to replace it ?"
-msgstr ""
-"文件 %s 已存在。\n"
+msgstr "文件 %s 已存在。\n"
 "要替换它吗？"
 
 #: kfileio.cpp:144
 #, c-format
-msgid ""
-"Failed to make a backup copy of %s.\n"
+msgid "Failed to make a backup copy of %s.\n"
 "Continue anyway ?"
-msgstr ""
-"无法备份 %s。\n"
+msgstr "无法备份 %s。\n"
 "仍要继续吗？"
 
 #: kfileio.cpp:156 kfileio.cpp:175
 #, c-format
-msgid ""
-"Could not write to file:\n"
+msgid "Could not write to file:\n"
 "%s"
-msgstr ""
-"无法写入文件:\n"
+msgstr "无法写入文件:\n"
 "%s"
 
 #: kfileio.cpp:159
 #, c-format
-msgid ""
-"Could not open file for writing:\n"
+msgid "Could not open file for writing:\n"
 "%s"
-msgstr ""
-"无法打开文件进行写入:\n"
+msgstr "无法打开文件进行写入:\n"
 "%s"
 
 #: kfileio.cpp:163 kmaddrbook.cpp:158
 #, c-format
-msgid ""
-"Error while writing file:\n"
+msgid "Error while writing file:\n"
 "%s"
-msgstr ""
-"写入文件时出错:\n"
+msgstr "写入文件时出错:\n"
 "%s"
 
 #: kfileio.cpp:181
@@ -1948,4 +1864,51 @@ msgstr "执行"
 
 msgid "forward to"
 msgstr "转发到"
+
+msgid "Directory:"
+msgstr "目录："
+
+msgid "Enter a name for this server.\n"
+"This name is used to identify\n"
+"this configuration."
+msgstr "输入这台服务器的名称。\n"
+"此名称用来标识\n"
+"这份配置。"
+
+msgid "Enter a port for this server.\n"
+"The port is part of the URL for the server\n"
+"for example, in http://my.server.org:800\n"
+"800 is the port number.\n"
+"The standard port for web servers is 80\n"
+"To use a port number under 1024 you will \n"
+"need the root password."
+msgstr "输入这台服务器的端口。\n"
+"端口是服务器 URL 的一部分，\n"
+"例如在 http://my.server.org:800 中\n"
+"800 就是端口号。\n"
+"Web 服务器的标准端口是 80。\n"
+"要使用 1024 以下的端口号，您\n"
+"需要 root 口令。"
+
+msgid "Enter the name of the directory where\n"
+"the web pages are located.\n"
+msgstr "输入网页所在的\n"
+"目录的名称。\n"
+"\n"
+
+msgid "MyServer"
+msgstr "我的服务器"
+
+msgid "Port Number:"
+msgstr "端口号："
+
+msgid "You have finished configuring\n"
+"the web server.\n"
+"Press OK to save it, Cancel to\n"
+"forget about it.\n"
+msgstr "您已经完成了\n"
+"Web 服务器的配置。\n"
+"按“确定”保存，按“取消”\n"
+"放弃。\n"
+"\n"
 

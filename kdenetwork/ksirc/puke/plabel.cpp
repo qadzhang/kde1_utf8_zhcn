@@ -1,3 +1,9 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 #include <qmovie.h> 
 #include "plabel.h"
 
@@ -5,7 +11,7 @@ PObject *createWidget(CreateArgs &ca)
 {
   PLabel *pw = new  PLabel(ca.parent);
   QLabel *le;
-  if(ca.fetchedObj != 0 && ca.fetchedObj->inherits("QLabel") == TRUE){
+  if(ca.fetchedObj != 0 && ca.fetchedObj->inherits("TQLabel") == TRUE){  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
     le = (QLabel *) ca.fetchedObj;
     pw->setDeleteAble(FALSE);
   }
@@ -92,7 +98,7 @@ void PLabel::messageHandler(int fd, PukeMessage *pm)
 
 void PLabel::setWidget(QObject *_l)
 {
-  if(_l != 0 && _l->inherits("QLabel") == FALSE)
+  if(_l != 0 && _l->inherits("TQLabel") == FALSE)
     throw(errorInvalidSet(_l, className()));
 
   label = (QLabel *) _l;

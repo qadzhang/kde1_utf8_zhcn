@@ -1,6 +1,5 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: kcmdisplay\n"
+msgstr "Project-Id-Version: kcmdisplay\n"
 "POT-Creation-Date: 1999-04-20 01:17+0200\n"
 "PO-Revision-Date: 1999-03-16 05:04+0800\n"
 "Last-Translator: Wang Jian <lark@linux.ustc.edu.cn>\n"
@@ -142,8 +141,7 @@ msgid "Unsupported URL"
 msgstr "不支持的URL"
 
 #: backgnd.cpp:1415 backgnd.cpp:1888
-msgid ""
-"Sorry, this type of URL is currently unsupportedby the KDE Display Module"
+msgid "Sorry, this type of URL is currently unsupportedby the KDE Display Module"
 msgstr "对不起,KDE显示模块现在还不支持这种类型的URL"
 
 #: backgnd.cpp:1447
@@ -327,12 +325,10 @@ msgid "Error removing"
 msgstr "删除错误"
 
 #: colorscm.cpp:305
-msgid ""
-"This color scheme could not be removed.\n"
+msgid "This color scheme could not be removed.\n"
 "Perhaps you do not have permission to alter the file\n"
 "system where the color scheme is stored."
-msgstr ""
-"这个色彩主题不能删除.\n"
+msgstr "这个色彩主题不能删除.\n"
 "也许你不能改变存放色彩主题的文件系统(没有权限)"
 
 #: colorscm.cpp:362
@@ -340,12 +336,10 @@ msgid "Naming error"
 msgstr "命名错误"
 
 #: colorscm.cpp:363
-msgid ""
-"Please choose a unique name for the new color\n"
+msgid "Please choose a unique name for the new color\n"
 "scheme. The one you entered already appears\n"
 "in the color scheme list."
-msgstr ""
-"请给新的色彩主题选择一个唯一的名字 . 你所键入\n"
+msgstr "请给新的色彩主题选择一个唯一的名字 . 你所键入\n"
 "的名字在色彩主题列表里已经有了 ."
 
 #
@@ -354,18 +348,16 @@ msgid "Add a color scheme"
 msgstr "添加一个色彩主题"
 
 #: savescm.cpp:32
-msgid ""
-"&Enter a name for the new color scheme\n"
+msgid "&Enter a name for the new color scheme\n"
 "to be added to your personal list.\n"
 "\n"
 "The colors currently used in the preview will\n"
 "be copied into this scheme to begin with."
-msgstr ""
-"请键入一个名字给即将添加到你的个人列表\n"
-"中的色彩主题.\n"
+msgstr "请输入要添加到个人列表中的\n"
+"新色彩主题的名称(&E)。\n"
 "\n"
-"正在预览的的颜色将被拷贝到这个色彩主题\n"
-"中.(&E)"
+"当前预览中使用的颜色\n"
+"将被复制到这个主题中作为初始内容。"
 
 #: scrnsave.cpp:47
 msgid "Ignore"
@@ -476,12 +468,10 @@ msgid "Sample text"
 msgstr "示例文字"
 
 #: general.cpp:588
-msgid ""
-"THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG\n"
+msgid "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG\n"
 "the quick brown fox jumps over the lazy dog\n"
 "0 1 2 3 4 5 6 7 8 9   ! \" £ $ % ^ & * ( )"
-msgstr ""
-"零一二三四五六七八九十\n"
+msgstr "零一二三四五六七八九十\n"
 "Ling Yi Er San Si Wu Liu Qi Ba Jiu Shi\n"
 "0 1 2 3 4 5 6 7 8 9   ! \" £ $ % ^ & * ( )"
 
@@ -503,10 +493,8 @@ msgstr "风格(&S)"
 
 #
 #: main.cpp:83
-msgid ""
-"usage: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
-msgstr ""
-"用法: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
+msgid "usage: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
+msgstr "用法: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
 
 #: main.cpp:150
 msgid "Display settings"
@@ -640,4 +628,90 @@ msgstr "抱歉，目前不支持这种类型的 URL"
 
 msgid "The icon style change will not all be applied until you restart KDE."
 msgstr "图标样式的更改要在重新启动 KDE 之后才能全部生效。"
+
+msgid "&Color Schemes"
+msgstr "配色方案(&C)"
+
+msgid "&General"
+msgstr "常规(&G)"
+
+msgid "&Sessions"
+msgstr "会话(&S)"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Color Schema Management"
+msgstr "配色方案管理"
+
+msgid "Color Schemas define a palette of colors together with further specifications of the rendering."
+msgstr "配色方案定义一组调色板颜色，以及渲染方式的其他规格。"
+
+msgid "Colourness"
+msgstr "色彩"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "Display Setup"
+msgstr "显示设置"
+
+msgid "General Konsole settings"
+msgstr "Konsole 常规设置"
+
+msgid "KDE Default"
+msgstr "KDE 默认"
+
+msgid "Konsole Settings"
+msgstr "Konsole 设置"
+
+msgid "No desktop color schemes were found.\n"
+"Do you want to install the default color schemes now ?"
+msgstr "没有找到桌面配色方案。\n"
+"现在要安装默认的配色方案吗？"
+
+msgid "Save scheme"
+msgstr "保存方案"
+
+msgid "Selected"
+msgstr "已选中"
+
+msgid "Session Management"
+msgstr "会话管理"
+
+msgid "Sessions are actually commands that can be executed from within konsole."
+msgstr "会话实际上是可以从 konsole 内执行的命令。"
+
+msgid "This is work in progress."
+msgstr "此项功能尚在开发中。"
+
+msgid "You have chosen a name used by a supplied color scheme"
+msgstr "您选用的名称与内置配色方案重名"
+
+msgid "color schema selection"
+msgstr "配色方案选择"
+
+msgid "intensive background color"
+msgstr "加亮背景色"
+
+msgid "intensive foreground color"
+msgstr "加亮前景色"
+
+msgid "intensive rgb color palette"
+msgstr "加亮 RGB 调色板"
+
+msgid "regular background color"
+msgstr "常规背景色"
+
+msgid "regular foreground color"
+msgstr "常规前景色"
+
+msgid "regular rgb color palette"
+msgstr "常规 RGB 调色板"
+
+msgid "usage:"
+msgstr "用法："
+
+msgid "{summary on konsole's general attributes.}"
+msgstr "{konsole 常规属性的摘要。}"
 

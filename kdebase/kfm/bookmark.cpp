@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 图标名/小图标名改用 strrchr 取最后一个斜杠（TQString 下标是 UTF-16 码元，不能当字节偏移用）
+
 #include <qdir.h>
 
 #include <fcntl.h>
@@ -8,6 +13,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <string.h>
 
 #include <ksimpleconfig.h>
 #include <kurl.h>
@@ -19,6 +25,7 @@
 #include "kbind.h"
 
 /**
+
  * Gloabl ID for bookmarks.
  */
 int g_id = 0;
@@ -260,9 +267,13 @@ KBookmark::KBookmark( KBookmarkManager *_bm, KBookmark *_parent, const char *_te
   {
     // tmp = folderType->getPixmapFile( _url );
     tmp = KMimeType::getPixmapFileStatic( _url );
-    int i = tmp.findRev( '/' );
-    ASSERT( i != -1 );
-    icon = tmp.data() + i + 1;
+    // [KDE1 Revival 2026] findRev 给的是 UTF-16 码元下标，data() 是 UTF-8 字节流：
+    // 图标路径里含中文（如放在中文名家目录下）时二者不等，取到的图标名会从半个
+    // 字符处开始。改为在字节流上直接找最后一个 '/'（ASCII 字节在 UTF-8 里不会出现在
+    // 多字节序列内部，这样找是安全的）。
+    const char *iconSlash = strrchr( tmp.data(), '/' );
+    ASSERT( iconSlash != 0 );
+    icon = iconSlash ? iconSlash + 1 : tmp.data();
   }
   else if ( strcmp( u.protocol(), "ftp" ) == 0 )
     icon = "ftp.xpm";
@@ -275,9 +286,10 @@ KBookmark::KBookmark( KBookmarkManager *_bm, KBookmark *_parent, const char *_te
   {
     // tmp2 = folderType->getPixmapFile( _url );
     tmp2 = KMimeType::getPixmapFileStatic( _url, true );
-    int i = tmp2.findRev( '/' );
-    ASSERT( i != -1 );
-    mini = tmp2.data() + i + 1;
+    // [KDE1 Revival 2026] 同上：按字节流找最后一个 '/'
+    const char *miniSlash = strrchr( tmp2.data(), '/' );
+    ASSERT( miniSlash != 0 );
+    mini = miniSlash ? miniSlash + 1 : tmp2.data();
   }
   else if ( strcmp( u.protocol(), "ftp" ) == 0 )
     mini = "ftp.xpm";

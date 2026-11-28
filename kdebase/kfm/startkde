@@ -2,6 +2,11 @@
 #
 #  DEFAULT KDE STARTUP SCRIPT ( KDE-1.1 )
 #
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
+#   [2026-11] kfm / kcompmgr 守护循环（崩溃后自动拉起）与会话合成器的启动
+
 
 # [KDE1 Revival 2026] 现代应用菜单：把 /usr/share/applications 的 XDG
 # desktop 条目转换为 K 菜单「现代应用」子树（~/.kde/share/applnk/Modern/），
@@ -33,7 +38,21 @@ fi
 (sleep 1 && exec kwmsound) &
 
 # Add -ncols 96 after kfm if using a 8-bit display
-(sleep 1 && exec kfm) &
+# [KDE1 Revival 2026] kfm 守护：K 菜单/面板启动的全部程序都经 kfm 的 IPC 转发，
+# kfm 一死桌面即"什么都打不开"。崩溃（SIGSEGV 等，退出码 ≥128；kfm 自身的崩溃
+# 处理以 139 退出）后 1 秒自动重启，至多 50 次；正常退出或被 SIGKILL/SIGTERM
+# 终止（注销清理）不再拉起。kfm 入口的 flock 单实例锁保证重启不会出现双实例。
+(
+    sleep 1
+    n=0
+    while [ $n -lt 50 ]; do
+        kfm
+        rc=$?
+        [ "$rc" -ge 128 ] && [ "$rc" -ne 137 ] && [ "$rc" -ne 143 ] || break
+        n=$((n+1))
+        sleep 1
+    done
+) &
 
 (sleep 1 && exec krootwm) &
 (sleep 1 && exec kpanel) &

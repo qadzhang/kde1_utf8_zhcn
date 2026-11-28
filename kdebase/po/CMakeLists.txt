@@ -62,6 +62,7 @@ install(FILES
     kpager.pot
     kpanel.pot
     krootwm.pot
+    kspectacle.pot
     kstart.pot
     kthememgr.pot
     kvt.pot

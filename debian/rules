@@ -1,20 +1,31 @@
 #!/usr/bin/make -f
-#   Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
-# Debian 构建规则：按依赖序 cmake 各模块并 DESTDIR 收编（与 build.sh 同构）
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
+# ┌─ What : 源码包的 Debian 构建规则——产出与 package.sh 完全相同的二进制包集合
+# │  Why  : 正式交付既有二进制包也有源码包，两者必须来自同一套构建与拆包逻辑，
+# │        否则「apt 安装的 deb」与「用户自己从 sdeb 构建的 deb」内容会悄悄分叉
+# │  Who  : dpkg-buildpackage（.dsc 的 Build-Depeds 齐备时可在干净的 Debian 12 上构建）
+# │  When : dpkg-buildpackage -us -uc -b
+# │  Where: 源码包顶层目录
+# │  How  : 伪代码：
+# │          构建：./build.sh（与开发期同构：TQt3 底座打补丁 → kdelibs → kdebase → 各应用模块，
+# │                DESTDIR 暂存到 ./staging）
+# │          安装：./package.sh --stage-only（把各包内容树放进 debian/<包名>/；
+# │                控制文件取自 debian/control，由 dh_builddeb 打包）
+# │          依赖：Depends 已在 debian/control 里显式声明，跳过 shlibdeps 自动推断
+# │                （程序与私有库都在 /usr/kde1 下，不在其扫描范围内）
 %:
 	dh $@
 
 override_dh_auto_build:
-	for i in kdelibs kdebase kdegames kdeutils kdenetwork kdetoys; do \
-	    mkdir -p $$i/builddh && (cd $$i/builddh && cmake .. \
-	        -DCMAKE_INSTALL_PREFIX=/usr/kde1 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-	        && make -j$$(nproc)) || exit 1; \
-	done
+	./build.sh --prefix=/usr/kde1
 
 override_dh_auto_install:
-	for i in kdelibs kdebase; do \
-	    (cd $$i/builddh && make install DESTDIR=$(CURDIR)/debian/kde1-core) || exit 1; \
-	done
-	for i in kdegames kdeutils kdenetwork kdetoys; do \
-	    (cd $$i/builddh && make install DESTDIR=$(CURDIR)/debian/kde1-apps) || exit 1; \
-	done
+	./package.sh --stage-only
+
+override_dh_shlibdeps:
+	@echo "debian/control 已显式声明依赖，跳过 shlibdeps"
+
+override_dh_auto_test:
+	@echo "GUI 回归电池需要虚拟显示会话，见 tests/README.md；源码构建不运行"

@@ -22,6 +22,11 @@
  * USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 2 处 const QFontMetrics& 绑到按值返回的 fontMetrics()（悬垂引用）改为按值
+
 #include "ktreeview.h"
 #include "ktreeview.moc"
 #include <qapp.h>			/* used for QApplication::closingDown() */
@@ -110,7 +115,9 @@ void KTreeViewItem::appendChild(KTreeViewItem* newChild)
 // and branches) for hit testing
 QRect KTreeViewItem::boundingRect(int indent) const
 {
-    const QFontMetrics& fm = owner->fontMetrics();
+    // [KDE1 Revival 2026] TQt3 的 QWidget::fontMetrics() 按值返回，按引用接住是悬垂
+    // 引用（Qt1 时返回 const QFontMetrics&）；改为按值保存。
+    const QFontMetrics fm = owner->fontMetrics();
     int rectX = indent;
     int rectY = 1;
     int rectW = width(indent, fm) - rectX;
@@ -521,7 +528,9 @@ void KTreeViewItem::synchNumChildren()
  */
 QRect KTreeViewItem::textBoundingRect(int indent) const
 {
-    const QFontMetrics& fm = owner->fontMetrics();
+    // [KDE1 Revival 2026] TQt3 的 QWidget::fontMetrics() 按值返回，按引用接住是悬垂
+    // 引用（Qt1 时返回 const QFontMetrics&）；改为按值保存。
+    const QFontMetrics fm = owner->fontMetrics();
     int cellHeight = height(fm);
     int rectX = indent + pixmap.width() + 3;
     int rectY = (cellHeight - fm.ascent() - fm.leading()) / 2 + 2;

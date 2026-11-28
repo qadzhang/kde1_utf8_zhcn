@@ -1,6 +1,11 @@
 // minicli
 // Copyright (C) 1997 Matthias Ettrich
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] KURLCompletion 的连接改为 TQt3 的签名（const QString&）
+
 #include <qmsgbox.h>
 #include <qframe.h>
 #include <qdir.h>
@@ -254,10 +259,13 @@ Minicli::Minicli( QWidget *parent, const char *name, WFlags f)
     lineedit->installEventFilter( this );
     connect(lineedit, SIGNAL(returnPressed()), SLOT(return_pressed()));
     // Torben
-    connect( &kurlcompletion, SIGNAL (setText (const char *)),
-	     lineedit, SLOT (setText (const char *)));
-    connect ( lineedit, SIGNAL (textChanged(const char *)),
-	      &kurlcompletion, SLOT (edited(const char *)));
+    // [KDE1 Revival 2026] TQt3 适配：TQLineEdit::setText 收 const TQString&、textChanged 发
+    // const TQString&（Qt1 两者都是 const char*）。原写法在 TQt3 下两条连接都失败——
+    // 迷你命令行的路径补全静默失效。KURLCompletion 的两个成员已显式声明为 TQString。
+    connect( &kurlcompletion, SIGNAL (setText (const TQString &)),
+	     lineedit, SLOT (setText (const TQString &)));
+    connect ( lineedit, SIGNAL (textChanged(const TQString &)),
+	      &kurlcompletion, SLOT (edited(const TQString &)) );
     label = new QLabel(klocale->translate("Command:"), this);
     label->adjustSize();
     setGeometry(kwmScreenWidth()/2 - 200,

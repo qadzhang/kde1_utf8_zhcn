@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Comment=Show Internet Dialer Logfiles
+Comment[zh_CN.UTF-8]=显示互联网拨号日志
+Comment[zh_CN]=显示互联网拨号日志
 Comment[ca]=Mostra els registres del marcador Internet
 Comment[cs]=Zobrazuje z�znamy o p�ipojen� na internet
 Comment[da]=Vis internetopringerens logfiler
@@ -25,6 +27,8 @@ Comment[sv]=Visa logfilerna f�r internetuppkopplingen
 BinaryPattern=kppplogview;
 Protocols=
 Name=KPPP - Logview
+Name[zh_CN.UTF-8]=KPPP 日志查看器
+Name[zh_CN]=KPPP 日志查看器
 Name[ca]=Vista del registre KPPP
 Name[cs]=Prohl��e� z�znam� programu Kppp
 Name[da]=KPPP systemoverv�ger

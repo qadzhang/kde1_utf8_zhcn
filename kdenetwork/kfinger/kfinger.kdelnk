@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Comment=User information lookup tool
+Comment[zh_CN.UTF-8]=ç”¨æˆ·ä¿¡æ¯æŸ¥è¯¢å·¥å…·
+Comment[zh_CN]=ç”¨æˆ·ä¿¡æ¯æŸ¥è¯¢å·¥å…·
 Comment[ca]=Eina d'examen d'informació d'usuari
 Comment[cs]=Sí»ová slu¾ba finger
 Comment[da]=Værktøj til at slå op i brugerinformation
@@ -24,6 +26,8 @@ Comment[sv]=Verktyg för att slå upp användarinformation
 BinaryPattern=kfinger;
 Protocols=
 Name=User information
+Name[zh_CN.UTF-8]=KFinger
+Name[zh_CN]=KFinger
 Name[ca]=Informació d'usuari
 Name[cs]=kfinger
 Name[da]=Brugerinformation

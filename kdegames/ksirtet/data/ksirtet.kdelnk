@@ -1,6 +1,8 @@
 # KDE Config File 
 [KDE Desktop Entry]
 Name=Sirtet
+Name[zh_CN.UTF-8]=KSirtet 俄罗斯方块
+Name[zh_CN]=KSirtet 俄罗斯方块
 Name[ja]=�����ƥå�
 Name[pl]=Sirtet (anagram)
 Icon=ksirtet.xpm
@@ -8,6 +10,8 @@ Exec=ksirtet -caption "%c" %i %m
 Type=Application
 DocPath=ksirtet/index.html
 Comment=One more Tetris clone
+Comment[zh_CN.UTF-8]=又一个俄罗斯方块游戏
+Comment[zh_CN]=又一个俄罗斯方块游戏
 Comment[ca]=Un altre cl�nic Tetris
 Comment[cs]=Dal�� hra podobn� tetrisu
 Comment[da]=Endnu en tetrisklon

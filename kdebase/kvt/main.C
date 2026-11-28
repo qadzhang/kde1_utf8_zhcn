@@ -8,6 +8,14 @@
 //
 
 #ifdef HAVE_CONFIG_H
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] kvt：XIM 提交（imEndEvent）把输入法上屏的文本写入 pty；TQt3 迁移（inherits/clipboard/text）
+//   [2026-11-28] kvt：「编辑」菜单与右键菜单的复制/粘贴；Home/End/Insert/Delete 键序缺省对齐 xterm；
+//                 Backspace 缺省发 DEL（与 pty 擦除符一致）；会话恢复拿不到可用几何时按缺省尺寸
+
 #include <config.h>
 #endif
 
@@ -37,6 +45,7 @@
 #define Status int
 #endif
 #include <X11/Xutil.h>
+#include <X11/Xft/Xft.h>	/* [KDE1 Revival 2026] Xft 统一字体模型：须在下方摘除 Bool/Status 宏之前包含 */
 /* X11 头的 #define Bool int / #define Status int 会击穿下方 KDE/TQt3 头链
  * （ntqvariant.h 的 enum Type 含 Bool）。本文件的 Bool 全局声明已在
  * TQt3 迁移中改为 bool，不再依赖宏；在此摘除宏以保护后续 TQt3 头，
@@ -83,6 +92,9 @@ int run_command(unsigned char *,unsigned char **);
 extern struct sbar_info sbar;
 extern WindowInfo MyWinInfo;
 extern XSizeHints sizehints;
+/* [KDE1 Revival 2026] Xft 统一字体模型：六档字号的 Xft 字体（定义在 xsetup.c） */
+extern XftFont *kvt_xft_fonts[NUM_FONTS];
+extern int kvt_xft_is_mono(Display *d, XftFont *f);
 
 extern int font_num;
 extern void LoadNewFont();
@@ -320,6 +332,54 @@ int kvt_get_font_handle(QFont *fnt)
 	return fnt->handle();
 }
 
+/* ┌─ [KDE1 Revival 2026] 由 TQt 字体派生同族的等宽 Xft 字体（Xft 统一字体模型）
+ * What : 把一档字号的 TQt 字体（族、字号、字重、倾斜）翻译成 Xft 字体，并保证是等宽字体
+ * Why  : TQt3 启用 Xft 后 QFont::handle() 对 Xft 字体恒返回 0，终端拿不到可画的
+ *        字体；改由字体属性直接向 fontconfig 要同一个字体。
+ * How  : 伪代码：
+ *          rawMode（fixed 字体搜索路径会用到，族名即 XLFD）→ XftFontOpenXlfd
+ *          否则取 QFontInfo 的实际解析结果 → XftFontOpen(族, 字号, 字重, 倾斜)
+ *          实测得到的字体若不是等宽（量 "M" 与 "i" 的步进不等）
+ *            → 改向 fontconfig 要同字号的 monospace（等宽是硬约束：用户在
+ *              「字体...」里选了比例字体时终端网格才不乱）
+ *        不在模式里写 spacing=mono：实测 fontconfig 对 spacing=mono 一律回
+ *        Noto Sans Mono CJK SC，且 Xft 给这种模式的字体报出 3 倍字宽的错误步进。 */
+static XftFont *kvt_xft_from_qfont(QFont *fnt)
+{
+  XftFont *f;
+  if (fnt->rawMode()) {
+    QString rn = fnt->rawName();
+    return XftFontOpenXlfd(qt_xdisplay(), qt_xscreen(), rn.data());
+  }
+  QFontInfo fi(*fnt);
+  QString fam = fi.family();
+  int weight = FC_WEIGHT_REGULAR;		/* XftCompat.h 未定义 XFT_WEIGHT_REGULAR，直接用 fontconfig 常量 */
+  if (fi.bold())
+    weight = XFT_WEIGHT_BOLD;
+  else if (fi.weight() > QFont::Normal)
+    weight = XFT_WEIGHT_MEDIUM;
+  f = XftFontOpen(qt_xdisplay(), qt_xscreen(),
+		  XFT_FAMILY, XftTypeString, fam.utf8().data(),
+		  XFT_SIZE, XftTypeDouble, (double)fi.pointSize(),
+		  XFT_WEIGHT, XftTypeInteger, weight,
+		  XFT_SLANT, XftTypeInteger,
+		  fi.italic() ? XFT_SLANT_ITALIC : XFT_SLANT_ROMAN,
+		  (void *)0);
+  if (f && !kvt_xft_is_mono(qt_xdisplay(), f)) {
+    /* 比例字体：换成同像素大小的系统等宽字体（像素大小取自实际匹配结果，
+     * 不能拿行高顶替——行高约是像素大小的 1.5 倍，会整体放大一档半） */
+    double px = 0.0;
+    QString pat;
+    FcPatternGetDouble(f->pattern, FC_PIXEL_SIZE, 0, &px);
+    XftFontClose(qt_xdisplay(), f);
+    if (px <= 0.0)
+      px = fi.pointSize() * 96.0 / 72.0;
+    pat.sprintf("monospace:pixelsize=%.2f", px);
+    f = XftFontOpenName(qt_xdisplay(), qt_xscreen(), pat.data());
+  }
+  return f;
+}
+
 void kvt_reinit_fonts(const QFont &base)
 {
   int ptsz[6];
@@ -351,6 +411,20 @@ void kvt_reinit_fonts(const QFont &base)
   reg_font_handles[3] = kvt_get_font_handle(&kvt_fnt4);
   reg_font_handles[4] = kvt_get_font_handle(&kvt_fnt5);
   reg_font_handles[5] = kvt_get_font_handle(&kvt_fnt6);
+
+  // [KDE1 Revival 2026] Xft 统一字体模型：每档字号由对应 TQt 字体派生同族等宽
+  // Xft 字体（上面的核心字体句柄在 Xft 下恒为 0，已拿不到字体）。旧字体先关再开，
+  // 当前正在用的那一档随后由 LoadNewFont() 重新选定。
+  {
+    QFont *sizes[6] = { &kvt_fnt1, &kvt_fnt2, &kvt_fnt3, &kvt_fnt4, &kvt_fnt5, &kvt_fnt6 };
+    for (int i = 0; i < 6; i++) {
+      if (kvt_xft_fonts[i]) {
+	XftFontClose(qt_xdisplay(), kvt_xft_fonts[i]);
+	kvt_xft_fonts[i] = 0;
+      }
+      kvt_xft_fonts[i] = kvt_xft_from_qfont(sizes[i]);
+    }
+  }
 }
 
 class MyApp:public KApplication {
@@ -632,8 +706,28 @@ kVt::kVt( KConfig* sessionconfig,  const QStrList& args,
 
     /* if bacspace=BS then backspace sends a ^H otherwise it will send a ^? */
     entry = sessionconfig->readEntry("backspace");
-    BackspaceSendsControlH = !(entry && entry=="DEL");
-    KeySetSend = sessionconfig->readNumEntry("keyset", 0);
+    /* [KDE1 Revival 2026] 缺省改为「Delete (^?)」：pty 行规程的擦除符、terminfo 的 kbs、Debian 的
+     * stty sane 缺省全是 ^?。原写法在没有配置项时落到「Backspace (^H)」，退格键发的 ^H 不是擦除符，
+     * su / passwd / read 这类逐行输入的程序里退格键因此失灵（只有自己处理 ^H 的 bash 不受影响）。
+     * 只有用户明确选过 BS 才用 BS。 */
+    BackspaceSendsControlH = (entry && entry=="BS");
+    /* [KDE1 Revival 2026] 键序集（Home/End/Insert/Delete 各发什么序列）。缺省取第 4 套
+     * 「Original XTerm II」：ESC O H / ESC O F / ESC[2~ / ESC[3~，正是 terminfo 的 xterm /
+     * xterm-256color 项里的 khome / kend / kich1 / kdch1。1999 年的缺省是第 0 套
+     * （Home = ESC[H、Delete = DEL）：现代 terminfo 不认这样的 Home/End，Delete 键等于退格。
+     * 新配置键 keyset2 存「序号 + 1」，0 留给「还没有这一项」；没有新项时才回看旧键 keyset，
+     * 且旧值若为 0（旧缺省，不是用户的主动选择）也迁到第 4 套——这样第 0 套仍可在选项里主动选。 */
+    {
+      int ks = sessionconfig->readNumEntry("keyset2", -1);
+      if (ks < 0)
+	{
+	  ks = sessionconfig->readNumEntry("keyset", 0);
+	  ks = (ks == 0) ? 4 : ks;
+	}
+      else
+	ks = (ks >= 1 && ks <= 5) ? ks - 1 : 4;
+      KeySetSend = ks;
+    }
 
     m_file = new QPopupMenu;
     CHECK_PTR( m_file );
@@ -641,6 +735,13 @@ kVt::kVt( KConfig* sessionconfig,  const QStrList& args,
     m_file->insertSeparator();
     m_file->insertItem( i18n("E&xit") ,  this, SLOT(quit()) );
     connect(m_file, SIGNAL(activated(int)), SLOT(file_menu_activated(int)));
+
+    // [KDE1 Revival 2026] 「编辑」菜单：复制 / 粘贴。1999 年的 kvt 只有「选中即复制、鼠标中键
+    // 粘贴」一种用法，没有菜单项也没有快捷键，双键鼠标/触控板用户无从粘贴。
+    m_edit = new KVT_QPopupMenu;
+    CHECK_PTR( m_edit );
+    m_edit->insertItem( i18n("&Copy"), this, SLOT(editCopy()) );
+    m_edit->insertItem( i18n("&Paste"), this, SLOT(editPaste()) );
 
     m_scrollbar = new QPopupMenu;
     CHECK_PTR( m_scrollbar );
@@ -706,6 +807,16 @@ kVt::kVt( KConfig* sessionconfig,  const QStrList& args,
     m_options->insertItem( i18n("Save &Options"));
 
     m_options->installEventFilter( this );
+
+    // [KDE1 Revival 2026] 右键菜单：复制 / 粘贴，其余收进「选项」子菜单。菜单本体仍是 m_options
+    // （它的处理函数按位置索引分派，保持原样），只是不再直接弹出。
+    m_context = new KVT_QPopupMenu;
+    CHECK_PTR( m_context );
+    m_context->insertItem( i18n("&Copy"), this, SLOT(editCopy()) );
+    m_context->insertItem( i18n("&Paste"), this, SLOT(editPaste()) );
+    m_context->insertSeparator();
+    m_context->insertItem( i18n("&Options"), m_options );
+    m_context->installEventFilter( this );
 
     connect(m_options, SIGNAL(activated(int)),
 	    SLOT(options_menu_activated(int)));
@@ -775,9 +886,21 @@ kVt::kVt( KConfig* sessionconfig,  const QStrList& args,
     connect(KApplication::getKApplication(), SIGNAL(shutDown()),
 	    SLOT(shutDown()));
 
+    /* [KDE1 Revival 2026] 恢复会话时按保存的几何尺寸摆窗口。保存的值不可用——会话配置里没有这一项，
+       或者尺寸离谱——就不动窗口，main() 随后按终端的缺省尺寸重设（restoredGeometry() 为假）。
+       「窗口管理器的会话清单在、应用的会话配置文件不在」是常见情形：用户没走正常注销
+       （直接重启、切到别的桌面）之后 kwmrc 里留着任务清单，kvtrc.<会话号> 却没存下来。
+       原实现只要是「恢复」就跳过缺省尺寸，于是摆出一个从没被设定过尺寸的窗口——实测
+       160×32767，被窗口管理器钳成一根占满整屏高的细条，每次登录都冒出来。 */
+    restored_geometry = false;
     entry = sessionconfig->readEntry("geometry");
     if (!entry.isEmpty()) {
-      setGeometry(KWM::setProperties(winId(), entry));
+      QRect kvt_rg = KWM::setProperties(winId(), entry);
+      if (kvt_rg.isValid()
+	  && kvt_rg.width() >= 160 && kvt_rg.height() >= 100
+	  && kvt_rg.width() <= 4 * TQApplication::desktop()->width()
+	  && kvt_rg.height() <= 4 * TQApplication::desktop()->height())
+	restored_geometry = true;
     }
 
     if (menubar_visible && menubar->menuBarPos() == KMenuBar::Floating)
@@ -799,6 +922,11 @@ void kVt::toggleHotkeys() {
   if(!enableHotkeys)
     s.replace(r, "");
   menubar->insertItem( s.data(), m_file);
+
+  s = i18n("&Edit");
+  if(!enableHotkeys)
+    s.replace(r, "");
+  menubar->insertItem( s.data(), m_edit);
 
   s = i18n("&Options");
   if(!enableHotkeys)
@@ -877,6 +1005,7 @@ void kVt::saveOptions(KConfig* kvtconfig){
   kvtconfig->writeEntry("backspace", BackspaceSendsControlH ? "BS" : "DEL");
 
   kvtconfig->writeEntry("keyset", KeySetSend);
+  kvtconfig->writeEntry("keyset2", KeySetSend + 1);	/* [KDE1 Revival 2026] 新键：序号 + 1，见读取处 */
 
   kvtconfig->writeEntry("Hotkeys", enableHotkeys);
 
@@ -1041,15 +1170,18 @@ void kVt::options_menu_activated( int item){
   case 9:
     // hotkeys
     {
-      enableHotkeys = !enableHotkeys;
-      m_options->setItemChecked(9, enableHotkeys);
-      toggleHotkeys();
+	enableHotkeys = !enableHotkeys;
+	m_options->setItemChecked(9, enableHotkeys);
+	toggleHotkeys();
+	// [KDE1 Revival 2026] 原代码此处缺 break：切换热键后会直落进下一条分支，
+	// 顺手把选项写盘。属 1999 年原有笔误（Qt1 下即如此），补 break 使两件事各归各。
+	break;
     }
 
   case 11:
     // save options
     {
-      saveOptions(kvtconfig);
+	saveOptions(kvtconfig);
     }
   }
 }
@@ -1184,6 +1316,19 @@ void kVt::color_menu_activated( int item){
 }
 
 
+/* [KDE1 Revival 2026] 「复制」「粘贴」菜单项（编辑菜单、右键菜单；快捷键路径见 command.c lookup_key）。
+ * 伪代码：复制 = 把当前选区再发布一次到剪贴板；粘贴 = 把剪贴板文本送进子进程
+ * （括号粘贴模式开着时两端加标记，见 screen.c scr_paste_selection） */
+void kVt::editCopy()
+{
+  scr_copy_selection();
+}
+
+void kVt::editPaste()
+{
+  scr_paste_selection();
+}
+
 void kVt::file_menu_activated(int item){
   switch (item){
   case 0:
@@ -1199,7 +1344,7 @@ void kVt::file_menu_activated(int item){
 
 bool kVt::eventFilter( QObject *obj, QEvent * ev){
   static QPoint tmp_point(-10,-10);
-  if (obj == m_options){
+  if (obj == m_options || obj == m_context){
     if (ev->type() == Event_MouseButtonRelease){
       if (QCursor::pos() == tmp_point){
 	tmp_point = QPoint(-10,-10);
@@ -1214,7 +1359,7 @@ bool kVt::eventFilter( QObject *obj, QEvent * ev){
 	QMouseEvent *e = (QMouseEvent*) ev;
 	tmp_point = QCursor::pos();
 	if (e->button() == RightButton){
-	  m_options->popup(tmp_point);
+	  m_context->popup(tmp_point);
 	}
       }
       break;
@@ -1455,6 +1600,10 @@ int main(int argc, char **argv)
   cfg->setGroup("kvt");
   QFont fntDef; fntDef.setPointSize(10); fntDef.setStyleHint(QFont::TypeWriter); // [KDE1 Revival 2026] 弃硬编码 "fixed" 改等宽提示
   fntDef = cfg->readFontEntry("defaultFont", &fntDef);
+  // [KDE1 Revival 2026] 配置里存的字体不带样式提示（QFont::toString 不存 styleHint）：
+  // 「保存选项」后重启，等宽提示即丢失，默认族被解析成比例字体。终端必须等宽，
+  // 故读完配置一律重新加上等宽提示（用户显式选的族/字号/字重不受影响）。
+  fntDef.setStyleHint(QFont::TypeWriter);
   kvt_fnt2.setPointSize(cfg->readNumEntry("fontSize2", 7));
   kvt_fnt3.setPointSize(cfg->readNumEntry("fontSize3", 10));
   kvt_fnt4.setPointSize(cfg->readNumEntry("fontSize4", 14));
@@ -1592,7 +1741,8 @@ int main(int argc, char **argv)
   QObject::connect( &sn, SIGNAL(activated(int)),
 		    kvt, SLOT(application_signal()) );
 
-  if (!a.isRestored())
+  /* 没在恢复会话，或者恢复时拿不到可用的几何尺寸 → 按终端缺省尺寸（见 kVt 构造函数里的说明） */
+  if (!a.isRestored() || !kvt->restoredGeometry())
     kvt->ResizeToVtWindow();
 
   a.setMainWidget( kvt );

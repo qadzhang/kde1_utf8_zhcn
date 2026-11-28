@@ -16,6 +16,18 @@
     the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
     Boston, MA 02111-1307, USA.
 */  
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] 内层 TQTabBar 下移 2 像素：TQt3 选中的标签上移绘制，原布局把它的上缘连同页名文字裁掉
+
+/* ┌─ What : 内层 TQTabBar 顶部预留的像素数
+// │  Why  : TQt3 把「选中的标签页」向上多画 PM_TabBarTabShiftVertical（通常 2 像素），
+// │        使它高出未选中的标签。1999 年 Qt1 没有这个位移，KTabBar 把内层 TQTabBar
+// │        紧贴 y=0 且高度恰为其 sizeHint——选中的标签连同页名文字的上缘因此被裁掉
+// │        2 像素（中文字形的顶部横笔画看得最明显，见控制中心各模块的标签栏）。
+// │  How  : 内层标签栏整体下移这么多像素，外层高度相应加高，底边位置保持不变。 */
+#define KSPEC_TAB_TOP_PAD 2
 
 #include "ktabbar.h"
 
@@ -74,7 +86,8 @@ QTabBar *KTabBar::getQTab()
 
 QSize KTabBar::sizeHint()
 {
-  return ptab->qtab->sizeHint();
+  /* [KDE1 Revival 2026] 高度多留 KSPEC_TAB_TOP_PAD 像素，见该常量处的说明 */
+  return ptab->qtab->sizeHint() + QSize(0, KSPEC_TAB_TOP_PAD);
 }
 
 int KTabBar::addTab( QTab *tab )
@@ -151,7 +164,7 @@ void KTabBar::setSizes()
   ptab->t_width = ptab->qtab->sizeHint().width();
   if(ptab->tw_width > ptab->t_width)
     ptab->tw_width = ptab->t_width;
-  ptab->tw_height = ptab->qtab->sizeHint().height();
+  ptab->tw_height = ptab->qtab->sizeHint().height() + KSPEC_TAB_TOP_PAD;
   ptab->tw_start = 0;
   int r = 0;
 
@@ -209,8 +222,8 @@ void KTabBar::resizeEvent(QResizeEvent *)
 
   ptab->tabw->setGeometry( ptab->tw_start, 0,
                            ptab->tw_width, ptab->tw_height);
-  ptab->qtab->setGeometry( ptab->tpos, 0,
-                           ptab->qtab->sizeHint().width(), ptab->tw_height);
+  ptab->qtab->setGeometry( ptab->tpos, KSPEC_TAB_TOP_PAD,
+                           ptab->qtab->sizeHint().width(), ptab->tw_height - KSPEC_TAB_TOP_PAD);
   //tqDebug("KTabBar\ntabw: %dx%d\nqtab: %dx%d", tw_width, tw_height,
   //                          qtab->sizeHint().width(), tw_height);
 

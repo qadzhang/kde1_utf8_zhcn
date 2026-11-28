@@ -31,6 +31,11 @@
 */  
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] 修复迁移残留的未初始化指针（QStrList* list → 局部 QStrList）
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <qobject.h>
@@ -135,7 +140,7 @@ KSoundWidget::KSoundWidget(QWidget *parent, const char *name):
   int delta;
   QString path;
   QDir dir;
-  const QStrList *list;
+  QStrList wavFiles;   // [KDE1 Revival 2026] 见下方「修正」注释
   QLabel *eventlabel, *soundlabel, *statustext;
 
   //
@@ -189,10 +194,13 @@ KSoundWidget::KSoundWidget(QWidget *parent, const char *name):
   dir.setSorting(QDir::Name);
   dir.setFilter(QDir::Readable | QDir::Files);
   // TQt3 迁移：值语义搬运
+  // [KDE1 Revival 2026] 修正：迁移时把原来的局部列表改成了「未初始化的指针 list」，
+  // 再对 (*list) 调 append——打开「系统声音」设置页即段错误（控制中心里这页从来
+  // 打不开）。改回真正的局部列表对象，由它收下 entryList() 的结果再灌进列表框。
   { QStringList k1sl = dir.entryList();
-    for (unsigned k1i=0;k1i<k1sl.count();++k1i) (*list).append(k1sl[k1i]); }
+    for (unsigned k1i=0;k1i<k1sl.count();++k1i) wavFiles.append(k1sl[k1i]); }
 
-  soundlist->insertStrList(list);
+  soundlist->insertStrList(&wavFiles);
   
   audiodrop = new KDNDDropZone(soundlist, DndURL);
 

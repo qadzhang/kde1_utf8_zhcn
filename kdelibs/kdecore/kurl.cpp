@@ -30,6 +30,7 @@
 #include <qregexp.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <string.h>
 
 void KURL::encodeURL( QString& _url ) {
 
@@ -268,7 +269,11 @@ void KURL::parse( const char * _url )
 	return;
     }
 
-    if ( strncmp( url.data() + pos, ":/", 2 ) != 0 )
+    // [KDE1 Revival 2026] pos 是 find 返回的 UTF-16 码元下标，strncmp 走的是 UTF-8 字节流；
+    // 协议名之前出现非 ASCII 字符（畸形 URL）时二者不等。字节偏移另算。
+    const char *urlBytes = url.data();
+    const char *urlColon = urlBytes ? strchr( urlBytes, ':' ) : 0;
+    if ( strncmp( urlColon ? urlColon : urlBytes + pos, ":/", 2 ) != 0 )
     {
 	malformed = true;
 	return;

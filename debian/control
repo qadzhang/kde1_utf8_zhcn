@@ -2,17 +2,19 @@ Source: kde1
 Section: x11
 Priority: optional
 Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
-Build-Depends: build-essential, cmake, git, pkg-config,
- gettext, libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev,
+Build-Depends: debhelper-compat (= 13), build-essential, cmake, git, pkg-config, byacc, flex, gettext,
+ libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev,
  libpng-dev, zlib1g-dev, libtiff-dev, libssl-dev, libglu1-mesa-dev,
- libxft-dev, libfontconfig1-dev, libfreetype-dev, libwebkit2gtk-4.1-dev
+ libxft-dev, libfontconfig1-dev, libfreetype-dev, libxcomposite-dev,
+ libxdamage-dev, libxfixes-dev, libxrandr-dev, libwebkit2gtk-4.1-dev
 Standards-Version: 4.6.2
 
 Package: kde1-core
 Architecture: amd64
-Depends: libx11-6, libxext6, libxmu6, libxpm4, libsm6, libice6,
+Depends: libx11-6, libxext6, libxss1, libxmu6, libxpm4, libsm6, libice6,
  libxrender1, libxinerama1, libxcursor1, libxi6,
  libxft2, libfontconfig1, libfreetype6,
+ libxcomposite1, libxdamage1, libxfixes3, libxrandr2,
  libgl1, libglu1-mesa,
  libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g,
  libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6,
@@ -21,32 +23,354 @@ Depends: libx11-6, libxext6, libxmu6, libxpm4, libsm6, libice6,
 Recommends: fonts-noto-cjk
 Description: KDE 1.2.0 RC1 core desktop (TQt3, kdelibs, kdebase) - restored
  The classic KDE 1.1.2 desktop (1999), restored to run natively on Debian 12
- with full Simplified Chinese (UTF-8) support.
+ with full multibyte (UTF-8) support. Interface translations are shipped
+ separately as kde1-l10n-<lang> packages and can be selected in the KDE
+ Control Center.
 
 Package: kde1-games
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
 Description: KDE 1.2.0 RC1 games (kdegames) - restored
+ Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-graphics
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
 Description: KDE 1.2.0 RC1 graphics applications (kdegraphics) - restored
+ Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-utils
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
 Description: KDE 1.2.0 RC1 utilities (kdeutils) - restored
+ Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-network
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
 Description: KDE 1.2.0 RC1 network applications (kdenetwork) - restored
+ Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-toys
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
 Description: KDE 1.2.0 RC1 toys (kdetoys) - restored
+ Optional application module of the KDE 1.2.0 RC1 desktop.
+
+Package: kde1-l10n-zh-cn
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Simplified Chinese translations
+ Simplified Chinese interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-zh-tw
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Traditional Chinese translations
+ Traditional Chinese interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-br
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Breton translations
+ Breton interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-ca
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Catalan translations
+ Catalan interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-cs
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Czech translations
+ Czech interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-da
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Danish translations
+ Danish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-de
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 German translations
+ German interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-el
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Greek translations
+ Greek interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-en-gb
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 English (United Kingdom) translations
+ English (United Kingdom) interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-eo
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Esperanto translations
+ Esperanto interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-es
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Spanish translations
+ Spanish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-et
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Estonian translations
+ Estonian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-fi
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Finnish translations
+ Finnish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-fr
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 French translations
+ French interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-he
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Hebrew translations
+ Hebrew interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-hr
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Croatian translations
+ Croatian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-hs
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Serbo-Croatian translations
+ Serbo-Croatian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-hu
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Hungarian translations
+ Hungarian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-is
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Icelandic translations
+ Icelandic interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-it
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Italian translations
+ Italian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-ja
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Japanese translations
+ Japanese interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-ko
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Korean translations
+ Korean interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-mk
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Macedonian translations
+ Macedonian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-nl
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Dutch translations
+ Dutch interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-no
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Norwegian translations
+ Norwegian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-pl
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Polish translations
+ Polish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-pt
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Portuguese translations
+ Portuguese interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-pt-br
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Portuguese (Brazil) translations
+ Portuguese (Brazil) interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-ro
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Romanian translations
+ Romanian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-ru
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Russian translations
+ Russian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-sk
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Slovak translations
+ Slovak interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-sl
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Slovenian translations
+ Slovenian interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-sv
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Swedish translations
+ Swedish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-th
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Thai translations
+ Thai interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
+
+Package: kde1-l10n-tr
+Architecture: all
+Depends: kde1-core (= ${binary:Version})
+Description: KDE 1.2.0 RC1 Turkish translations
+ Turkish interface translations (menus, dialogs, messages) for the KDE 1
+ desktop. Once installed, the language can be chosen in the KDE Control
+ Center ("Locale settings"), or is used automatically when it is the
+ language selected at login.
 
 Package: kde1
 Architecture: amd64
@@ -54,9 +378,47 @@ Depends: kde1-core (= ${binary:Version})
 Recommends: kde1-games (= ${binary:Version}), kde1-graphics (= ${binary:Version}),
  kde1-utils (= ${binary:Version}),
  kde1-network (= ${binary:Version}), kde1-toys (= ${binary:Version}),
+ kde1-l10n-zh-cn (= ${binary:Version}),
  cups-bsd, cups
-Suggests: fcitx5 | fcitx, pulseaudio-utils | osspd, xterm
+Suggests: kde1-l10n-zh-tw,
+ kde1-l10n-br,
+ kde1-l10n-ca,
+ kde1-l10n-cs,
+ kde1-l10n-da,
+ kde1-l10n-de,
+ kde1-l10n-el,
+ kde1-l10n-en-gb,
+ kde1-l10n-eo,
+ kde1-l10n-es,
+ kde1-l10n-et,
+ kde1-l10n-fi,
+ kde1-l10n-fr,
+ kde1-l10n-he,
+ kde1-l10n-hr,
+ kde1-l10n-hs,
+ kde1-l10n-hu,
+ kde1-l10n-is,
+ kde1-l10n-it,
+ kde1-l10n-ja,
+ kde1-l10n-ko,
+ kde1-l10n-mk,
+ kde1-l10n-nl,
+ kde1-l10n-no,
+ kde1-l10n-pl,
+ kde1-l10n-pt,
+ kde1-l10n-pt-br,
+ kde1-l10n-ro,
+ kde1-l10n-ru,
+ kde1-l10n-sk,
+ kde1-l10n-sl,
+ kde1-l10n-sv,
+ kde1-l10n-th,
+ kde1-l10n-tr,
+ fcitx5 | fcitx, pulseaudio-utils | osspd, xterm
 Description: KDE 1.2.0 RC1 Revival - session integration metapackage
  Installs the lightdm session entry and startkde-kde1 wrapper; zero manual
- configuration. Application module packages (games/utils/network/toys) are
- recommended but individually optional.
+ configuration. Application module packages (games/graphics/utils/network/
+ toys) are recommended but individually optional. Interface languages are
+ separate packages: the Simplified Chinese one (kde1-l10n-zh-cn) is
+ recommended, every other kde1-l10n-* package is optional and can be added
+ at any time.

@@ -24,6 +24,11 @@
 // CHANGES
 // Torben, added KIconLoaderButton
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] nameChanged 信号改为 const QString&（TQt3 已无 const char* 版本）
+
 #ifndef KICONLOADERDIALOG_H
 #define KICONLOADERDIALOG_H
 
@@ -61,7 +66,7 @@ public:
   void cancelLoad();
 
 signals:
-  void nameChanged( const char * );
+  void nameChanged( const QString & );
   void doubleClicked();
   void interrupted();
 

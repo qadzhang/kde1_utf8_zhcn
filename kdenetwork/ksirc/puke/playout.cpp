@@ -1,3 +1,9 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] inherits/isA/queryList/child 所用的类名字符串补上 TQ 前缀：TQt3 的元对象
+//   类名已全部改为 TQ 前缀，不带前缀的 "Q…" 永远匹配不上——这段按类名找对象/判类型的
+//   代码自迁移以来一直静默失效（实测 TQt3 的 inherits("QLineEdit") 返回 0）
 #include <stdio.h>
 
 #include "playout.h"
@@ -87,7 +93,7 @@ void PLayout::messageHandler(int fd, PukeMessage *pm)
     }
     PObject *pld = controller()->id2pobject(fd, pm->iWinId);
     PObject *pls = controller()->id2pobject(fd, pm->iArg);
-    if( (pld->widget()->inherits("QBoxLayout") == FALSE) || (pls->widget()->inherits("QBoxLayout") == FALSE))
+    if( (pld->widget()->inherits("TQBoxLayout") == FALSE) || (pls->widget()->inherits("TQBoxLayout") == FALSE))  /* TQt3 迁移：按类名查找对象/判断类型的字符串必须带 TQ 前缀，见文件头 */
       throw(errorCommandFailed(PUKE_LAYOUT_ADDLAYOUT_ACK, 1));
     PLayout *plbd = (PLayout *) pld;
     PLayout *plbs = (PLayout *) pls;
@@ -135,7 +141,7 @@ void PLayout::messageHandler(int fd, PukeMessage *pm)
 void PLayout::setWidget(QObject *_layout)
 {
   //  tqDebug("PObject setwidget called");
-  if(_layout != 0 && _layout->inherits("QBoxLayout") == FALSE)
+  if(_layout != 0 && _layout->inherits("TQBoxLayout") == FALSE)
       throw(errorInvalidSet(_layout, className()));
 
   layout = (QBoxLayout *) _layout;

@@ -10,7 +10,7 @@ msgstr ""
 
 #: main.cpp:52
 msgid "&Locale"
-msgstr "地区(&L)"
+msgstr "区域设置(&L)"
 
 #: main.cpp:58
 msgid "usage: kcmlocale [-init | language]\n"
@@ -25,22 +25,19 @@ msgid "Language"
 msgstr "语言"
 
 #: locale.cpp:55
-msgid "First"
-msgstr "第一选择"
-
 #: locale.cpp:65
-msgid "Second"
-msgstr "第二选择"
-
 #: locale.cpp:75
-msgid "Third"
-msgstr "第三选择"
-
 #: locale.cpp:115
-msgid "without name!"
-msgstr "没有名称!"
-
 #: locale.cpp:181
+msgid "Interface &language:"
+msgstr "界面语言(&L)："
+
+msgid "Default language"
+msgstr "默认语言"
+
+msgid "Default follows the language chosen at login.\nOnly languages with installed translations are listed."
+msgstr "“默认语言”跟随登录时选择的语言。\n这里只列出已安装译文的语言。"
+
 msgid "Applying language settings"
 msgstr "应用此语言设置"
 
@@ -49,6 +46,6 @@ msgid ""
 "Changed language settings apply only to newly started applications.\n"
 "To change the language of all programs, you will have to logout first."
 msgstr ""
-"改变语言设置只会影响到新打开的应用程序.\n"
-"要改变所有程序的语言设置 , 必须先退出 KDE ."
+"更改后的语言设置只对新启动的应用程序生效。\n"
+"要更改所有程序的语言，您必须先注销。"
 

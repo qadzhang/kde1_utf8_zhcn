@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Comment=Internet dial-up tool
+Comment[zh_CN.UTF-8]=互联网拨号工具
+Comment[zh_CN]=互联网拨号工具
 Comment[ca]=Connexi� telef�nica a Internet
 Comment[cs]=Program na p�ipojen� p�es dial-up
 Comment[da]=Program der kobler p� internettet via modem
@@ -25,6 +27,8 @@ Comment[sv]=Program f�r att koppla upp till Internet via modem
 BinaryPattern=kppp;
 Protocols=
 Name=Kppp
+Name[zh_CN.UTF-8]=KPPP 拨号工具
+Name[zh_CN]=KPPP 拨号工具
 Name[ca]=Connexi� a Internet
 Name[es]=Conexi�n a Internet
 Name[fr]=Num�roteur

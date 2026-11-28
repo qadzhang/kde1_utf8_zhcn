@@ -1,4 +1,10 @@
 /* [KDE1 Revival 2026] include guard added (moc include re-reads header) */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] showTipText 槽改为 const QString&
+
 #ifndef KVDI_KDVI_H
 #define KVDI_KDVI_H
 //
@@ -88,6 +94,7 @@ private slots:
 	void		dropEvent( KDNDDropZone * dropZone );
 	void		updateMarklist();
 	void		showTip( const char *);
+	void		showTipText( const TQString &);   // [KDE1 Revival 2026] TQt3 的 TQToolTipGroup::showTip 收 const TQString&
 	void		removeTip( );
 	void		showPoint( QPoint );
 

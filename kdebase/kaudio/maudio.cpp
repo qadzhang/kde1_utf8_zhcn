@@ -11,6 +11,12 @@ extern "C" {
 #include <mediatool.h>
 }
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-28] 空闲退避：停止播放时主循环休眠由固定 100 微秒改为逐次翻倍至 20 毫秒
+//   （空闲约占 6% CPU → 接近 0；见 USLEEP_IDLE_MAX 处说明）
+
 #include "maudio.h"
 #include "io_oss.h"
 #include "sample.h"
@@ -18,6 +24,16 @@ extern "C" {
 
 
 #define USLEEP_DELAY	1000
+/* [KDE1 Revival 2026] 空闲退避：停止播放、没有待播文件时，主循环的休眠从 USLEEP_DELAY/10
+ * （100 微秒）逐次翻倍到这个上限（20 毫秒）。
+ * Why  : mediatool 的进程间通信是共享内存里的事件计数器，没有中断机制，maudio 只能轮询。
+ *        1999 年固定每 100 微秒醒一次（实测空闲时约占 6% CPU——桌面上什么都没放也在转）。
+ *        空闲时唯一可能发生的事是别的程序放进一个要播放的文件名，20 毫秒后才看到它，
+ *        人耳听不出（audioserver 探测 maudio 是否存活时每次等 50 毫秒，绰绰有余）。
+ * How  : 见主循环 STOPPED 分支：每空转一次休眠时长翻倍；一旦取到文件名或收到任何控制
+ *        事件，立刻恢复最短休眠，保证播放期间的响应不变。 */
+#define USLEEP_IDLE_MAX	20000
+static unsigned long idle_us = USLEEP_DELAY / 10;
 
 
 uint32		*StatStatPtr=NULL;
@@ -106,11 +122,13 @@ int main(int argc, char **argv)
       ASample->seek(cur,0);
     }
     if ( EventCounterRead(&(KeysChunk->stop), 0) ) {
+      idle_us = USLEEP_DELAY/10;            // 有控制事件：恢复最短休眠
       // Terminate playing, when Stop pressed
       PlayerStatus = STOP_MEDIA;
       SoftStop = 0;
     }
     if ( EventCounterRead(&(KeysChunk->play), 0) ) {
+      idle_us = USLEEP_DELAY/10;            // 有控制事件：恢复最短休眠
       // Start, when Start pressed
       if (PlayerStatus==STOPPED)
 	// If we were stopped, make a full (re-)start
@@ -144,10 +162,19 @@ int main(int argc, char **argv)
 	    ADev->release();
 	  }
 	}
-	usleep(USLEEP_DELAY/10);
+	/* [KDE1 Revival 2026] 空闲退避（见文件头 USLEEP_IDLE_MAX 处说明）：
+	 * 休眠逐次翻倍，最长 USLEEP_IDLE_MAX 微秒 */
+	usleep(idle_us);
+	if (idle_us < USLEEP_IDLE_MAX) {
+	  idle_us *= 2;
+	  if (idle_us > USLEEP_IDLE_MAX)
+	    idle_us = USLEEP_IDLE_MAX;
+	}
       }
-      else
+      else {
 	PlayerStatus=START_MEDIA;
+	idle_us = USLEEP_DELAY/10;      // 有活干了：恢复最短休眠
+      }
       break;
 	  
 

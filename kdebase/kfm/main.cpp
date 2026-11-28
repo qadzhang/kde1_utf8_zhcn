@@ -1,3 +1,8 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] flock 单实例锁 + 中文路径模板复制修正
+
 #include <qdir.h>
 
 #include "kbind.h"
@@ -36,6 +41,9 @@
 #include <sys/signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <sys/file.h>
 
 #ifdef HAVE_PATHS_H
 #include <paths.h>
@@ -100,15 +108,72 @@ void testDir( const char *_name, bool showMsg = FALSE )
 void copyDirectoryFile(const char *filename, const QString& dir)
 {
     if (!QFile::exists(dir + "/.directory")) {
-	// [KDE1 Revival 2026] 路径加单引号防空格/中文目录断词（对齐 kfmpaths
-	// 同款修复；sprintf 的 %s 参数走 fromUtf8，中文路径本身不乱码）
-	QString cmd;
-	cmd.sprintf( "cp '%s/kfm/%s' '%s/.directory'", kapp->kde_datadir().data(), 
-		     filename, dir.data() );
-	system( cmd.data() );
+        // [KDE1 Revival 2026] 路径加单引号防空格/中文目录断词（对齐 kfmpaths
+        // 同款修复；sprintf 的 %s 参数走 fromUtf8，中文路径本身不乱码）
+        // 目标目录可能尚不存在（回收站对齐 freedesktop 标准后位于
+        // ~/.local/share/Trash/files，全新用户首次登录时还没有）→ 先 mkdir -p
+        QString cmd;
+        cmd.sprintf( "mkdir -p '%s' && cp '%s/kfm/%s' '%s/.directory'", dir.data(),
+                     kapp->kde_datadir().data(), filename, dir.data() );
+        system( cmd.data() );
     }
 }
 
+
+// ┌─ [KDE1 Revival 2026] kfm 单实例锁（与 kdelibs/kfmlib/kfm.cpp 同一文件、同一算法）
+// │  What : 启动第一件事就以 flock 独占 $HOME/.kde/share/apps/kfm/lock.<displayName>；
+// │        拿不到即"已有 kfm 在运行"，立即退出（拉起方带 -d 时静默）
+// │  Why  : ① 1999 年的"是否已在运行"检测要等完整初始化 KApplication 之后才能做，
+// │           客户端自愈/登录竞态拉起的每个多余 kfm 都白付一遍启动开销；放在最前，
+// │           多余实例在毫秒级退出。② 原检测靠"pid 文件 + 连旧套接字"：刚崩溃的
+// │           kfm 尚未退完时监听套接字仍在，替身会连上而误判"已有人"，随即退出——
+// │           kfm 崩溃后就此永久死亡（真机 2026-11-26 实测：K 菜单全部失灵）。
+// │           flock 由内核随进程退出自动释放，等待最多 3 秒即等旧实例完全退场。
+// │  Who  : kfm 进程自身；锁句柄常驻不关（生命周期=进程）
+// │  When : main() 入口，KApplication 构造之前
+// │  Where: kdebase/kfm/main.cpp
+// │  How  : 伪代码：逐级 mkdir -p $HOME/.kde/share/apps/kfm →
+// │          open(O_RDWR|O_CREAT,0600) → 每 50ms 试一次 flock(LOCK_EX|LOCK_NB)，
+// │          至多 3 秒：成功 → 保留句柄返回 1；超时 → 关句柄返回 0；
+// │          open 失败（家目录只读等）→ 无法加锁，返回 1 放行
+static int kfmLockFd = -1;
+
+static QString kfmInstanceLockPath()
+{
+    const char *home = getenv( "HOME" );
+    QString d = QString( home ? home : "" );
+    d += "/.kde/share/apps/kfm/lock.";
+    d += displayName();
+    return d;
+}
+
+static int kfmAcquireInstanceLock( int waitMS )
+{
+    QString p = kfmInstanceLockPath();
+    // 逐级建目录（KApplication 尚未构造，不能用它的新建目录工具）
+    {
+	QString prefix;
+	int pos = 0;
+	while ( ( pos = p.find( '/', pos + 1 ) ) != -1 ) {
+	    prefix = p.left( pos );
+	    ::mkdir( prefix.data(), 0700 );
+	}
+    }
+    int fd = open( p.data(), O_RDWR | O_CREAT, 0600 );
+    if ( fd < 0 )
+	return 1;
+    for ( int t = 0 ; ; t += 50 ) {
+	if ( flock( fd, LOCK_EX | LOCK_NB ) == 0 ) {
+	    kfmLockFd = fd;
+	    return 1;
+	}
+	if ( t >= waitMS ) {
+	    close( fd );
+	    return 0;
+	}
+	usleep( 50 * 1000 );
+    }
+}
 
 void InitStaticMembers()
 {
@@ -128,6 +193,13 @@ void InitStaticMembers()
 
 int main( int argc, char ** argv )
 {
+    /* [KDE1 Revival 2026] 单实例锁——必须在 KApplication 之前（见上） */
+    if ( kfmAcquireInstanceLock( 3000 ) != 1 ) {
+	if ( !( argc > 1 && strchr( argv[1], 'd' ) != 0 ) )
+	    tqWarning("KFM is already running");
+	return 0;
+    }
+
 
     /* [KDE1 Revival 2026] 全局双击间隔 800ms（默认 500）：容纳 VNC/
      * 远程转发链路的点击间隔抖动；桌面图标与文件视图双击同享 */
@@ -171,13 +243,10 @@ int main( int argc, char ** argv )
 	fclose( f2 );
     
     // Check if kfm is already running
+    // [KDE1 Revival 2026] 中文更正：1999 年的"是否已在运行"检测（KFM 对象连旧 IPC 套接字）
+    // 已由入口处的 flock 单实例锁取代：旧法对"刚崩溃尚未退完"的前身会误判为
+    // 已在运行，见 kfmAcquireInstanceLock 注释。
     KFM::setSilent(true);
-    KFM * other_kfm = new KFM();
-    if (other_kfm->isOK() && other_kfm->isKFMRunning()) {
-      tqWarning("KFM is already running");
-      exit(1);
-    }
-    delete other_kfm;
     
     KFMPaths::initPaths();
 

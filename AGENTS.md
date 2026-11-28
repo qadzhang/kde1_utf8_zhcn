@@ -12,7 +12,8 @@
 2. **现代输入法稳定接入**：中文输入按现代输入法框架运行——**fcitx5 与 fcitx 两代框架都必须稳定、完美运行**（经 XIM 通道接入，缺一不可）。
 3. **浏览器内核跟进**：KDE 1 自带浏览器（kfm）的 HTML 内核过于古老，以 **WebKit2GTK 为新内核**（Debian 12 官方包，完整现代 CSS / JIT JS / HTTPS），与 1999 年原始渲染器构成**新旧双内核可切换**（新内核看现代网页，旧内核保持历史原貌）；CEF（Chromium）为备选路线；Firefox/Gecko 无维护中的嵌入接口，已排除。
 4. **全面中文化与英文对齐**：菜单、帮助、提示等**所有**界面内容全面中文化，覆盖率与英文原文对齐——不是"部分翻译"，而是与英文功能完全对等。**kvt 终端内的中文内容（文件名、命令输出等）显示正常；与系统现代应用（浏览器、现代 Qt/GTK 程序）之间可双向复制粘贴中文文本**。**翻译质量硬性要求**：禁止闭门自造译法——每条新增/修订翻译必须 ① 上网检索通行、准确的中文译法；② **对齐当今 KDE 6（Plasma 6 / KDE Gear）的 zh_CN 官方翻译术语**，保证用词与现代 KDE 一致（用户从 KDE 6 切换到本项目不应感到术语跳变）；③ 1999 年自带的 GB2312 旧翻译仅作参考底稿，其术语与现代 KDE 冲突时以现代术语为准。
-5. **Debian 软件包交付（唯一正式安装方式）**：正式安装**只经 deb 包**（dpkg / apt）——源码包（sdeb：.dsc + .orig.tar.* + .debian.tar.*）与二进制 .deb 包都要产出，且**分目录存放**（`dist/src/` 与 `dist/deb/`，不得混放）。**.deb 须开箱即用、零手工配置**，包内容至少含：① `/usr/kde1` 全树（各模块经 DESTDIR 暂存收编）；② `/usr/share/xsessions/kde1.desktop` 会话入口；③ **startkde 包装启动脚本**（内部完成 PATH / LD_LIBRARY_PATH / KDEDIR 环境设置后 exec 真正的 startkde——用户不需要写 `.xinitrc`、不需要 export 任何变量）；④ TQt3 运行库与工具（libtqt-mt、tqmoc 等）；⑤ 运行时依赖声明（libxft / fontconfig / libwebkit2gtk、中文字体等）。安装后 lightdm 会话菜单即出现 KDE 1。**安装/卸载走 dpkg 标准生命周期**：`apt install` 安装、`apt remove` 干净移除、不留任何游离于包管理之外的文件；按模块拆分：`kde1-core`（tqt3+kdelibs+kdebase，桌面必需）、`kde1-games`/`kde1-graphics`/`kde1-utils`/`kde1-network`/`kde1-toys` 五个可选应用包、`kde1` 元包（会话入口 + startkde 包装，Recommends 各可选包但可单独不装）。`build.sh` 仅负责开发期构建与 `./staging` 暂存运行验证，**不得 sudo 直接安装到系统**。
+   **界面语言是独立、可选的资源（不写死在程序里）**：全部界面文字经翻译目录（gettext）交付，中文译文独立成语言包 `kde1-l10n-zh-cn`；语言可在登录时决定（缺省跟随登录语言），也可事后在控制中心「区域设置」里改选任何已安装的语言（英文为源语言、始终可选）；没装或没选中文就是英文。覆盖率以 `tests/static/i18n_coverage.py` 为门禁（源码里每条送交翻译的字符串都必须有 zh_CN 译文或登记豁免）。
+5. **Debian 软件包交付（唯一正式安装方式）**：正式安装**只经 deb 包**（dpkg / apt）——源码包（sdeb：.dsc + .orig.tar.* + .debian.tar.*）与二进制 .deb 包都要产出，且**分目录存放**（`dist/src/` 与 `dist/deb/`，不得混放）。**.deb 须开箱即用、零手工配置**，包内容至少含：① `/usr/kde1` 全树（各模块经 DESTDIR 暂存收编）；② `/usr/share/xsessions/kde1.desktop` 会话入口；③ **startkde 包装启动脚本**（内部完成 PATH / LD_LIBRARY_PATH / KDEDIR 环境设置后 exec 真正的 startkde——用户不需要写 `.xinitrc`、不需要 export 任何变量）；④ TQt3 运行库与工具（libtqt-mt、tqmoc 等）；⑤ 运行时依赖声明（libxft / fontconfig / libwebkit2gtk、中文字体等）。安装后 lightdm 会话菜单即出现 KDE 1。**安装/卸载走 dpkg 标准生命周期**：`apt install` 安装、`apt remove` 干净移除、不留任何游离于包管理之外的文件；按模块拆分：`kde1-core`（tqt3+kdelibs+kdebase，桌面必需，**不含任何译文**）、`kde1-games`/`kde1-graphics`/`kde1-utils`/`kde1-network`/`kde1-toys` 五个可选应用包、各语言包 `kde1-l10n-<语言>`（译文独立成包、`Architecture: all`，简体中文为 `kde1-l10n-zh-cn`，每种语言可单独装卸）、`kde1` 元包（会话入口 + startkde 包装，Recommends 各可选包与简体中文语言包、Suggests 其余语言包，均可单独不装）。源码包的构建规则（`debian/rules`）与 `package.sh` 共用同一套拆包逻辑（`package.sh --stage-only`）。`build.sh` 仅负责开发期构建与 `./staging` 暂存运行验证，**不得 sudo 直接安装到系统**。
 6. **现代系统集成**：图形登录由**系统显示管理器管理**（本机为 lightdm，方式与 XFCE 等现代桌面一致）——KDE 1 会话出现在 lightdm 会话菜单、选择后直接进入桌面，**不依赖手工 `startx`**；桌面事件音效**接入现代音频栈**（PipeWire/PulseAudio），1999 年的 `/dev/dsp`（OSS）失效路径必须解决（padsp/osspd 兼容层或原生补丁），提示音正常发声；**XDG 用户目录兼容**——桌面/模板等用户目录与宿主现代桌面共用同一套（经 `~/.config/user-dirs.dirs`，中文系统即 `~/桌面`、`~/模板`），回收站对齐 freedesktop 标准（`~/.local/share/Trash`），不得另建 1999 年的 `~/Desktop` 体系。
 7. **打印接入 CUPS**：KDE1 的打印（Qt1 QPrinter 经 `lpr` 命令提交）必须正常接入现代 CUPS 打印体系——经 `cups-bsd` 兼容层（提供 `/usr/bin/lpr`）零代码打通，deb 依赖声明完整；实测打印任务能进入 CUPS 队列并产出。
 8. **全面 UTF-8 融合**：多字节感知**不止于编辑部件，而是所有模块全面的接入、融合**——Qt 内核与各 KDE 模块中一切按字节处理文本的路径（光标移动、退格/删除、选区、字符串截断/省略、字符计数与长度限制、宽度测量与对齐、表格/列表列宽、文件名与标题显示、查找替换等），在中文文本上**一律按 UTF-8 字符边界精确操作**：不切断字符、不产生错位、计数与宽度准确。验收口径：KDE 1 作为整体**完美运行于 UTF-8 系统**，用户在任何模块、任何文本交互处都感知不到"这是单字节时代的程序"（该目标 1999 年 CLE 补丁未达成，本项目必须达成）。
@@ -30,17 +31,19 @@
 | 目录 | 内容 |
 |---|---|
 | `tqt3/` | TQt3 r14.1.6 pristine 快照（Trinity 的 Qt3 分支，GPLv2；**绝不直接修改**，修改一律走 `tqt3-patches/`） |
-| `tqt3-patches/` | 对 tqt3 的补丁（构建时打入 `tqt3-build/`；当前 6 个：qstring 的 TQString==const char* 遵循 codecForCStrings 语义修复 UTF-8 中文比较、启用内建 GIF 编解码、弹窗去除 save-under、Qt1 兼容插入重载遵循 codec、弹窗关闭后强制补发暴露、全部窗口显式 backing_store=NotUseful；数量与清单以 `tqt3-patches/README.md` 为准） |
+| `tqt3-patches/` | 对 tqt3 的补丁（构建时打入 `tqt3-build/`，补丁集有增删改时自动同步进构建树并增量重编；当前 9 个：qstring 的 TQString==const char* 遵循 codecForCStrings 语义修复 UTF-8 中文比较、启用内建 GIF 编解码、弹窗去除 save-under、Qt1 兼容插入重载遵循 codec、弹窗关闭后强制补发暴露、全部窗口显式 backing_store=NotUseful、菜单项缺省标识恢复 Qt1 语义（= 条目序号）、信号/槽连接的类名别名（QFoo ≡ TQFoo）与编组兼容、剪贴板所有权的真实时间戳；数量与清单以 `tqt3-patches/README.md` 为准） |
 | `port/` | KDE1→TQt3 迁移脚手架（strangler fig 模式）：`q1compat.h`（Q→TQ 映射 + tq 函数族）、331 个转发头、两个生成器脚本；全部模块显式 TQ 化后整体拆除 |
 | `kdelibs/` | KDE 1.1.2 基础库（kdecore、kdeui 等） |
-| `kdebase/` | KDE 1.1.2 基础应用（kwm、kcompmgr 会话合成器、kpanel、kfm、kvt、kdm 等） |
-| `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：ksnapshot/kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview） |
+| `kdebase/` | KDE 1.1.2 基础应用（kwm、kcompmgr 会话合成器、kpanel、kfm、kvt、kdm 等）+ 本项目新增的 kspectacle 截图工具（KDE Spectacle 6.8.3 的 KDE 1 移植，取代 1999 年的 ksnapshot） |
+| `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview；ksnapshot 已由 kdebase 的 kspectacle 取代） |
 | `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序） |
+| `package.sh` | 打包脚本：从构建树组装各包内容树并产出 `dist/deb/` 的二进制包与 `dist/src/` 的源码包；`--stage-only` 只组装内容树放进 `debian/<包名>/`（供 `dpkg-buildpackage`，两条产出路径共用同一套拆包逻辑） |
+| `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
 | `clean.sh` | 清理脚本（删除各模块 `build/` 目录与 `staging/` 暂存区；模块清单必须与 `build.sh` 保持同步） |
 | `sandbox.sh` | 开发期后台桌面沙箱（Xvfb `:99` + fcitx5 私有总线 + x11vnc 仅 127.0.0.1:5901），Remmina 连入即可体验 staging 版桌面，不扰宿主会话与 lightdm |
 | `staging/` | 开发期安装暂存区（`build.sh` 以 DESTDIR 重定向 `make install` 所得，布局对应最终 `/usr/kde1`；由 `clean.sh` 清理） |
 | `dist/src/` | 打包产物：Debian 源码包 sdeb（`.dsc` / `.orig.tar.*` / `.debian.tar.*`，由打包脚本生成，分目录存放见 §1 目标 5） |
-| `dist/deb/` | 打包产物：二进制 `.deb` 包（由打包脚本生成） |
+| `dist/deb/` | 打包产物：二进制 `.deb` 包（由 `package.sh` 生成；含核心包、五个应用包、各语言包与元包） |
 | `README.md` | 项目说明（来历、版权、构建、中文支持方案） |
 | `CHANGELOG.md` | **全项目唯一的修改历史记录处** |
 
@@ -178,15 +181,17 @@ int qt_mb_text_width( const char *s, int len )
    ```
    //   Modified for the KDE1 Revival Project, 2026
    //   Maintainer: <维护者姓名> <邮箱>
-   //   Modifications written with GLM-5.3 (Z.ai)
+   //   Modifications written with GLM-5.4 (Z.ai)
    ```
 
-4. **新增文件的作者归属**：由 GLM-5.3 编写的新增文件，在文件头注明 `Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project`。
+   型号填**实际编写该处修改的模型版本**（当前为 GLM-5.4）；早期修改已标注的 GLM-5.3 保持原样，不追溯改写。
+
+4. **新增文件的作者归属**：由 GLM 编写的新增文件，在文件头注明 `Written with <型号> (Z.ai) for the KDE1 Revival Project`（型号同上，按实际编写版本填写）。
 5. **语言与编码**：文档用简体中文；代码的编码与注释规范详见 §5（新增代码用中文注释，历史代码注释保持原样）。
 6. **路线图推进**：完成一项即在 §7"路线图"把 `[ ]` 改为 `[x]`，并在 CHANGELOG.md 记一条，不在其他任何地方留痕。
 7. **KDE1 主动适配现代软件生态（强制）**：现代软件（fcitx5、Electron 应用、GTK/Qt 现代程序等）**不做任何修改或降级配置**来迁就 KDE1——KDE1 一侧实现现代软件依赖的通行协议与标准。已实现：XEmbed 系统托盘（`_NET_SYSTEM_TRAY`/XEMBED，kpanel 指示栏）；实施中：StatusNotifierItem（SNI，DBus 协议，fcitx5 5.x 默认托盘路径）host 角色。凡是"改现代软件配置以适配 KDE1"的做法一律视为错误方向并回退。
 8. **外部库一律用现代现行版本与现行 API（强制）**：凡项目代码依赖系统第三方库之处（图像编解码 libpng/libjpeg/libtiff/giflib、音频、X11 扩展等），一律使用 Debian 12 所载现代版本的**现行 API** 直接实现，**禁止**为 1999 年老接口写兼容 shim/宏桥/内嵌库副本。历史代码因旧库产生的缺陷（如 1999 年 PNG 读取不含 gamma/ICC 处理导致色彩错误）一律以现代库能力重写修正——应用二十余年积累的编解码成果，而非迁就 1999 年的调用方式。随源码携带的旧版库副本（如 kfax/libtiffax）同规则逐步淘汰为系统库。
-7. **内容同步更新**：同一事实在多处出现时（模块清单、构建顺序、安装前缀、版本号、约定口径、代码与其注释/文档的对应关系等），修改任何一处必须**同步更新其余各处**——代码与文档不一致、章程与实际做法脱节，均视为本次修改未完成。发现存量不一致时，随当前工作一并修正并记入 CHANGELOG.md。
+9. **内容同步更新**：同一事实在多处出现时（模块清单、构建顺序、安装前缀、版本号、约定口径、代码与其注释/文档的对应关系等），修改任何一处必须**同步更新其余各处**——代码与文档不一致、章程与实际做法脱节，均视为本次修改未完成。发现存量不一致时，随当前工作一并修正并记入 CHANGELOG.md。
 
 ## 7. 路线图（当前状态）
 
@@ -201,10 +206,15 @@ int qt_mb_text_width( const char *s, int len )
 - [x] XIM 输入通道验证
 - [x] fcitx5 / fcitx 输入法稳定运行验证（经 XIM 通道接入，两代框架均须通过，见 §1 目标 2）
 - [x] kvt 终端中文化：kvt 不经 Qt 渲染路径（基于 xvt 自绘），须单独实现 UTF-8 终端渲染；kfm/kdehelp 中的自绘文本路径一并确认被渲染补丁覆盖
+- [x] **终端 kvt 对齐现代 xterm**：解析器按 ECMA-48/DEC 语义处理 OSC（ST/BEL 终止、ESC 取消——此前 ST 结尾的 OSC 会把其后所有输出吞进标题串，连 reset 都救不回）；reset 完整复位；256 色调色板与 ANSI 亮色（真彩色就近归并）；SGR 鼠标、备用屏 1047/1048/1049、括号粘贴；键序列对齐 terminfo 的 `xterm-256color`（TERM 由 kvt 自己声明）；UTF-8 locale 下 pty 置 IUTF8；复制/粘贴有菜单项与快捷键（见 §1 目标 4、8）
+- [x] **终端 kvt 屏幕缓冲改为「一字符一格」**：汉字、全角标点、表情占 2 列（原实现一字节一格，汉字被记成 3 列，80 列的终端一行只放得下 26 个汉字），与 wcwidth 和全屏程序的列算法一致；零宽字符附着在前一个字符上，选区复制出原样 UTF-8；输入经流式 UTF-8 解码，畸形字节按替换符计（见 §1 目标 8）
 - [x] 图形登录接入：注册 `/usr/share/xsessions/kde1.desktop` 会话入口并适配 startkde 在显示管理器环境下运行，lightdm 会话菜单可直接进入 KDE 1，不依赖手工 startx（见 §1 目标 6）
 - [x] 事件音效接入现代音频栈：解决 `/dev/dsp`（OSS）在 Debian 12 上失效的问题（padsp/osspd 兼容层或原生补丁），提示音经 PipeWire/PulseAudio 正常发声（见 §1 目标 6）
 - [x] kfm 浏览器内核升级：以 WebKit2GTK 为新内核——kfm 窗口内实现 XEmbed 容器（kfm 侧手写，约一两百行 C）挂载 WebKit 视图（GtkPlug 一侧现成），与 1999 原始渲染器构成新旧双内核可切换；CEF（Chromium）备选，Firefox/Gecko 已排除；实施时先做最小嵌入原型验证，再动 kfm 本体（见 §1 目标 3）
-- [ ] 界面全面中文化：补齐菜单/帮助/提示翻译，覆盖率与英文对齐；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致（见 §1 目标 4）
+- [x] **界面语言独立化**：中文不写死在程序里，译文从核心包拆出为各语言包（35 个 `kde1-l10n-*`）；控制中心「区域设置」只列出已安装的语言、缺省跟随登录语言、英文显式可选；登录语言为英文时整桌面英文（见 §1 目标 4）
+- [x] 截图工具：以 KDE Spectacle 6.8.3 的 KDE 1 移植 kspectacle 取代 ksnapshot（模式/命令行/DBus 接口/命名规则/术语全部对齐；Print 键全局快捷键）
+- [x] 测试体系 tests/：虚拟屏沙箱上的回归电池、冒烟巡检（含随机交互）、合成器开/关差分、延迟门禁、终端模糊，以及三道静态门禁（语义扫描、信号/槽名核对、翻译覆盖率）
+- [ ] 界面全面中文化：界面字符串（菜单/对话框/提示/消息，5718 条 msgid）与菜单项名称的 zh_CN 覆盖率已达 100%（由翻译覆盖率门禁保证）；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致。**尚未完成**：帮助浏览器里的 HTML 帮助正文（约 420 页英文）仍为英文（见 §1 目标 4）
 - [x] **会话合成器 kcompmgr**（2026-11）：KDE1 会话自带 X11 合成管理器——窗口画面由服务器存于离屏像素图、屏幕统一由合成器绘制，不再依赖 X 服务器经典的暴露重填路径（用户真机 VirtualBox VMSVGA 上该路径不可靠：菜单关后背景不刷新、拖窗留影；XFCE 靠 xfwm4 合成器绕开）。startkde 拉起并守护，服务器无 COMPOSITE 扩展时自动回退经典重绘（tqt3-patches 004/006/007 为该回退模式的确定性保障）（见 §1 目标 1）
 - [x] 打印接入 CUPS：经 cups-bsd 兼容层打通 Qt1 的 lpr 打印路径，deb 依赖声明，实测打印任务进入 CUPS 队列（见 §1 目标 7）
 - [x] XDG 用户目录兼容：KFMPaths 默认值改为经 ~/.config/user-dirs.dirs 解析（桌面=~/桌面、模板=~/模板），Autostart 挪至 ~/.kde/share/autostart，回收站对齐 ~/.local/share/Trash/files；实测 KDE1 桌面与 XFCE 共用 ~/桌面 且不再创建 ~/Desktop（见 §1 目标 6）
@@ -217,4 +227,4 @@ int qt_mb_text_width( const char *s, int len )
 ## 8. 维护者
 
 - <维护者姓名> <邮箱>（待填）
-- 新增修改由 GLM-5.3（Z.ai）编写，维护者审核入库。
+- 新增修改由 GLM（Z.ai）编写，维护者审核入库；具体型号（GLM-5.3 / GLM-5.4）见各文件头标注。

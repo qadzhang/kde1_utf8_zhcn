@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Name=Snake Race
+Name[zh_CN.UTF-8]=KSnake 贪吃蛇
+Name[zh_CN]=KSnake 贪吃蛇
 Name[ca]=Cursa de serps
 Name[cs]=Z�vod had�
 Name[da]=Slangel�b
@@ -26,6 +28,8 @@ Icon=ksnake.xpm
 Exec=ksnake -caption "%c"
 DocPath=ksnake/index.html
 Comment=Eat all items before the computer
+Comment[zh_CN.UTF-8]=抢在电脑之前吃光所有物品
+Comment[zh_CN]=抢在电脑之前吃光所有物品
 Comment[ca]=Menja-t'ho tot abans que l'ordinador
 Comment[cs]=Sn�z v�echny p�edm�ty d��v ne� po��ta�
 Comment[da]=Spis det hele f�r maskinen

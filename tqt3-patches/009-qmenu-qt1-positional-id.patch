@@ -1,0 +1,52 @@
+# KDE1 Revival Project 补丁 009
+# 主题：菜单项缺省标识恢复 Qt1 语义（= 条目在菜单中的实际序号）
+#
+# ┌─ What : TQMenuData::insertAny()（全部 insertItem*/insertSeparator 的公共入口）
+# │        在调用方未指定标识（id == -1）时，把标识设为该条目插入后的实际序号
+# │        （分隔符也占序号）；显式传入的其他负数（-2、-3…）仍按 Qt3 原样生成
+# │        全局唯一的负标识。
+# │  Why  : Qt 1.42 文档明文：「id == -1（缺省）时，标识等于菜单项的实际序号」。
+# │        Qt2 起改成了全局递减的负数。KDE 1.1.2 是按 Qt1 写的——1999 年的
+# │        惯用写法是 insertItem(text) 不给 id，再在 activated(int) 槽里按
+# │        0/1/2… 的条目序号 switch 分发。底座换成 TQt3 后这些槽收到的全是负数，
+# │        一个 case 都对不上：菜单项点了没反应，或错位触发别的条目。
+# │        实锤：kvt「选项」菜单——「Terminal...」点了没反应，「Font...」弹出的是
+# │        终端选项对话框，「热键」开关一点却弹字体对话框，「保存选项」一点却
+# │        只切换热键（用户报「kvt 设置改颜色啥的都不正常或者没反应点不开」）。
+# │        同类写法遍布各模块；此前只在 krootwm/kfm 两处用 indexOf(id) 就地打过
+# │        补丁，属治标。在底座恢复 Qt1 语义可一次修好全部调用点，且那两处就地
+# │        修复继续成立（indexOf(id) 对序号标识恒等于 id）。
+# │  Who  : 全部经 port/ 脚手架迁移的 KDE1 程序。TQt3 自身代码不依赖缺省标识的
+# │        取值（只用返回值或显式 id）；其内部动态菜单均先 clear() 再重建。
+# │  When : 每次向 TQPopupMenu/TQMenuBar 插入条目时。
+# │  Where: tqt3/src/widgets/qmenudata.cpp
+# │  How  : 伪代码：
+# │          若 id == -1 → id = index（index 已在上面折算为插入位置：缺省追加时
+# │                            即已有条目数）
+# │          否则若 id < 0 → id = get_seq_id()（Qt3 原逻辑，保持不变）
+# │        注意：序号标识在条目被删除后可能与后续新插入的条目重号——这是 Qt1
+# │        固有行为，KDE1 代码本就按此书写（动态菜单一律 clear() 后重建，或用
+# │        显式 id）。
+#
+# 操作：build.sh 按文件名序自动把补丁打入 tqt3-build/；补丁集有增删改时自动同步进
+#       构建树并增量重编（见 build.sh「补丁集指纹」；快照 tqt3/ 保持 pristine）。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.4 (Z.ai)
+
+--- a/src/widgets/qmenudata.cpp	2026-09-19 23:01:41.000000000 +0800
++++ b/src/widgets/qmenudata.cpp	2026-11-26 12:00:00.000000000 +0800
+@@ -257,7 +257,14 @@
+     } else if ( index > (int) mitems->count() ) { // append
+ 	index = mitems->count();
+     }
+-    if ( id < 0 )				// -2, -3 etc.
++    /* [KDE1 Revival 补丁 009] Qt1 语义：未指定标识（id == -1）时，标识取本条目
++     * 在菜单中的实际序号（含分隔符）。Qt2/Qt3 把它改成了全局递减的负数，而
++     * KDE 1.1.2 是按 Qt1 文档写的——大量 activated(int) 槽直接以 0 起的条目
++     * 序号分发（例：kvt「选项」菜单的 case 7/8/9/11），负数 id 让这些菜单项
++     * 全部失灵。显式传入的其他负数仍生成全局唯一的负标识（与 Qt1 文档一致）。 */
++    if ( id == -1 )
++	id = index;
++    else if ( id < 0 )			// -2, -3 etc.
+ 	id = get_seq_id();
+ 
+     TQMenuItem *mi = new TQMenuItem;

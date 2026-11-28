@@ -1,0 +1,135 @@
+msgid ""
+msgstr "Project-Id-Version: kcmktalkd\n"
+"POT-Creation-Date: 2026-11-28 07:00+0800\n"
+"PO-Revision-Date: 2026-11-28 07:00+0800\n"
+"Last-Translator: KDE1 Revival Project\n"
+"Language-Team: zh_CN <kde-i18n-doc@kde.org>\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "&Announcement"
+msgstr "公告(&A)"
+
+msgid "Ans&wering machine"
+msgstr "自动应答机(&W)"
+
+msgid "&Forward"
+msgstr "转发(&F)"
+
+msgid "usage: kcmktalkd [-init | soundpage | answmachpage | forwmachpage ]\n"
+msgstr "用法：kcmktalkd [-init | soundpage | answmachpage | forwmachpage ]\n"
+"\n"
+
+msgid "KTalkd Configuration"
+msgstr "KTalkd 配置"
+
+msgid "&Announcement program"
+msgstr "公告程序(&A)"
+
+msgid "&Talk client"
+msgstr "Talk 客户端(&T)"
+
+msgid "&Play sound"
+msgstr "播放声音(&P)"
+
+msgid "&Sound File"
+msgstr "声音文件(&S)"
+
+msgid "Additional WAV files can be dropped onto the sound list."
+msgstr "可以把更多的 WAV 文件拖放到声音列表上。"
+
+msgid "&Test"
+msgstr "测试(&T)"
+
+msgid "Unsupported URL"
+msgstr "不支持的 URL"
+
+msgid "Sorry, this type of URL is currently unsupportedby the KDE System Sound Module"
+msgstr "抱歉，KDE 系统声音模块目前不支持这种 URL"
+
+msgid "Sorry, but \n"
+"%s\n"
+"does not seem to be a WAV--file."
+msgstr "抱歉，\n"
+"%s\n"
+"似乎不是 WAV 文件。"
+
+msgid "Improper File Extension"
+msgstr "文件扩展名不当"
+
+msgid "The file\n"
+"%s\n"
+"is already in the list"
+msgstr "文件\n"
+"%s\n"
+"已在列表中"
+
+msgid "File Already in List"
+msgstr "文件已在列表中"
+
+msgid "&Activate answering machine"
+msgstr "激活自动应答机(&A)"
+
+msgid "&Mail address"
+msgstr "邮件地址(&M)"
+
+msgid "Mail sub&ject"
+msgstr "邮件主题(&J)"
+
+msgid "Use %s for the caller name"
+msgstr "用 %s 表示呼叫者姓名"
+
+msgid "Mail &first line"
+msgstr "邮件首行(&F)"
+
+msgid "Use first %s for caller name, and second %s for caller hostname"
+msgstr "第一个 %s 表示呼叫者姓名，第二个 %s 表示呼叫者主机名"
+
+msgid "&Receive a mail even if no message left"
+msgstr "即使没有留言也接收一封邮件(&R)"
+
+msgid "&Banner displayed on answering machine startup :"
+msgstr "自动应答机启动时显示的横幅(&B)："
+
+msgid "The person you're asking to talk with is not answering.\n"
+"Please leave a message to be delivered via E-Mail.\n"
+"Just start typing and when you're done, exit normally."
+msgstr "您呼叫的人没有应答。\n"
+"请留言，留言将通过电子邮件送达。\n"
+"直接开始输入，完成后正常退出即可。"
+
+msgid "Message from %s"
+msgstr "来自 %s 的消息"
+
+msgid "Message left in the answering machine, by %s@%s"
+msgstr "自动应答机中留有来自 %s@%s 的消息"
+
+msgid "Activate &forward"
+msgstr "激活转发(&F)"
+
+msgid "&Destination (user or user@host)"
+msgstr "目标(&D)（用户或 用户@主机）"
+
+msgid "Forward &method"
+msgstr "转发方式(&M)"
+
+msgid "FWA : Forward announcement only. Direct connection. Not recommended.\n"
+"FWR : Forward all requests, changing info when necessary. Direct connection.\n"
+"FWT : Forward all requests and take the talk. No direct connection.\n"
+"\n"
+"Recommended use : FWT it you want to use it behind a firewall (and if ktalkd\n"
+"can access both networks), and FWR otherwise.\n"
+"\n"
+"See Help for further explanations.\n"
+msgstr "FWA：只转发公告。直接连接。不推荐。\n"
+"FWR：转发全部请求，必要时改写信息。直接连接。\n"
+"FWT：转发全部请求并接受 talk。非直接连接。\n"
+"\n"
+"推荐用法：在防火墙后面使用时选 FWT（且 ktalkd\n"
+"能同时访问两个网络），其余情况选 FWR。\n"
+"\n"
+"更多说明见“帮助”。\n"
+"\n"
+

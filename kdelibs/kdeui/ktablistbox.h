@@ -20,6 +20,12 @@
  *            Alessandro Russo <axela@bigfoot.com>
  * A multi column listbox. Requires the Qt widget set.
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11] tableFont() 改为按值返回（TQt3 的 QWidget::font() 按值返回，返回引用会悬垂）
+
 #ifndef KTabListBox_h
 #define KTabListBox_h
 
@@ -315,7 +321,12 @@ public:
 
   /** Get/set font of the table. font() and setFont() apply to the
     caption only. */
-  const QFont& tableFont(void) const { return lbox.font(); }
+  /* [KDE1 Revival 2026] 按值返回。Qt1 的 QWidget::font() 返回 const QFont&，TQt3 的
+     TQWidget::font() 按值返回 TQString 式临时对象——原先 `const QFont& tableFont() const
+     { return lbox.font(); }` 把临时的引用交出去，调用方（如 kcminfo 的
+     QFontMetrics fm(lBox->tableFont())）拿到的是已销毁对象，实测 kcminfo 一打开即
+     段错误（内核日志 libtqt-mt 内 NULL 解引用，2026-11-26）。 */
+  QFont tableFont(void) const { return lbox.font(); }
   void setTableFont(const QFont& fnt) { lbox.setFont(fnt); }
   
 signals:

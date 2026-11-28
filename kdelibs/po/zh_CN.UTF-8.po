@@ -1,6 +1,5 @@
 msgid ""
-msgstr ""
-"Project-Id-Version: kdelib\n"
+msgstr "Project-Id-Version: kdelib\n"
 "POT-Creation-Date: 1999-03-30 01:01+0200\n"
 "PO-Revision-Date: 1999-04-01 19:30+0800\n"
 "Last-Translator: Wang Jian <lark@linux.ustc.edu.cn>\n"
@@ -73,32 +72,26 @@ msgid "The author did not publish an email address."
 msgstr "作者没有公布email地址"
 
 #: kab/DialogBase.cpp:36
-msgid ""
-"If you press the OK button, all changes\n"
+msgid "If you press the OK button, all changes\n"
 "you made will be used to proceed."
-msgstr ""
-"如果你按下[确定]按钮,你所做的所有\n"
+msgstr "如果你按下[确定]按钮,你所做的所有\n"
 "修改将会生效."
 
 #: kab/DialogBase.cpp:39
-msgid ""
-"When clicking apply, the settings will be\n"
+msgid "When clicking apply, the settings will be\n"
 "handed over to the program, but the dialog\n"
 "will not be closed.Use this to try different settings."
-msgstr ""
-"当点击[应用]后,设置会被程序\n"
+msgstr "当点击[应用]后,设置会被程序\n"
 "使用,但是对话框不会关闭.\n"
 "可以使用[应用]来试验不同设置."
 
 #: kab/DialogBase.cpp:44
-msgid ""
-"If you press the Cancel button, all changes\n"
+msgid "If you press the Cancel button, all changes\n"
 "you made will be abandoned and the dialog\n"
 "will be closed.\n"
 "The program will be in the state before\n"
 "opening the dialog."
-msgstr ""
-"如果你按下[取消]按钮,你所做\n"
+msgstr "如果你按下[取消]按钮,你所做\n"
 "的修改会被放弃,对话框也会\n"
 "关闭.\n"
 "程序会保持在使用对话框以前的\n"
@@ -278,11 +271,11 @@ msgstr "退出"
 
 #: kdecore/kaccel.cpp:247 po/texts.cpp:69
 msgid "Cut"
-msgstr "剪下"
+msgstr "剪切"
 
 #: kdecore/kaccel.cpp:251 po/texts.cpp:56
 msgid "Copy"
-msgstr "拷贝"
+msgstr "复制"
 
 #: kdecore/kaccel.cpp:255 po/texts.cpp:58
 msgid "Paste"
@@ -290,7 +283,7 @@ msgstr "粘贴"
 
 #: kdecore/kaccel.cpp:259 po/texts.cpp:93
 msgid "Undo"
-msgstr "还原"
+msgstr "撤销"
 
 #: kdecore/kaccel.cpp:263 kdeui/keditcl2.cpp:103 kdeui/keditcl2.cpp:120
 #: kdeui/keditcl2.cpp:360 kdeui/keditcl2.cpp:377 kdeui/keditcl2.cpp:676
@@ -359,8 +352,7 @@ msgid "About KDE"
 msgstr "关于KDE"
 
 #: kdecore/kapp.cpp:644
-msgid ""
-"\n"
+msgid "\n"
 "The KDE Desktop Environment was written by the KDE Team,\n"
 "a world-wide network of software engineers committed to\n"
 "free software development.\n"
@@ -369,8 +361,7 @@ msgid ""
 "Project. Please consider joining and supporting KDE.\n"
 "\n"
 "Please report bugs at http://bugs.kde.org.\n"
-msgstr ""
-"\n"
+msgstr "\n"
 "KDE桌面环境由KDE小组开发. KDE小组是由\n"
 "世界范围内的进行免费软件开发的软件工程师\n"
 "组成的.\n"
@@ -559,19 +550,15 @@ msgid "Warning:"
 msgstr "警告:"
 
 #: kdeui/keditcl1.cpp:410 kdeui/keditcl1.cpp:492
-msgid ""
-"The current Document has been modified.\n"
+msgid "The current Document has been modified.\n"
 "Would you like to save it?"
-msgstr ""
-"当前的文件已经被修改.\n"
+msgstr "当前的文件已经被修改.\n"
 "要保存吗?"
 
 #: kdeui/keditcl1.cpp:431
-msgid ""
-"Could not save the document.\n"
+msgid "Could not save the document.\n"
 "Open a new document anyways?"
-msgstr ""
-"不能保存这份文件.\n"
+msgstr "不能保存这份文件.\n"
 "直接打开一个新文件吗?"
 
 #: kdeui/keditcl1.cpp:462
@@ -579,11 +566,9 @@ msgid "Select Document to Open"
 msgstr "选择要打开的文件"
 
 #: kdeui/keditcl1.cpp:512
-msgid ""
-"Could not save the document.\n"
+msgid "Could not save the document.\n"
 "Create a new document anyways?"
-msgstr ""
-"不能保存这份文件.\n"
+msgstr "不能保存这份文件.\n"
 "直接建立一份新文件吗?"
 
 #: kdeui/keditcl1.cpp:547 kdeui/keditcl1.cpp:1700 kdeui/kpopmenu.cpp:10
@@ -600,11 +585,9 @@ msgid "Save Document As"
 msgstr "文档另存为"
 
 #: kdeui/keditcl1.cpp:1659
-msgid ""
-"A Document with this Name exists already\n"
+msgid "A Document with this Name exists already\n"
 "Do you want to overwrite it ?"
-msgstr ""
-"存在相同名字的文件\n"
+msgstr "存在相同名字的文件\n"
 "要覆盖吗 ?"
 
 #: kdeui/keditcl1.cpp:1716
@@ -612,20 +595,16 @@ msgid "You do not have write permission to this file.\n"
 msgstr "没有权限写入这个文件\n"
 
 #: kdeui/keditcl2.cpp:104 kdeui/keditcl2.cpp:361 kdeui/keditcl2.cpp:454
-msgid ""
-"End of document reached.\n"
+msgid "End of document reached.\n"
 "Continue from the beginning?"
-msgstr ""
-"已到文件结尾.\n"
+msgstr "已到文件结尾.\n"
 "由开头继续?"
 
 #: kdeui/keditcl2.cpp:121 kdeui/keditcl2.cpp:378 kdeui/keditcl2.cpp:424
 #: kdeui/keditcl2.cpp:471
-msgid ""
-"Beginning of document reached.\n"
+msgid "Beginning of document reached.\n"
 "Continue from the end?"
-msgstr ""
-"已到文档开头.\n"
+msgstr "已到文档开头.\n"
 "由结尾继续?"
 
 #: kdeui/keditcl2.cpp:682 kdeui/keditcl2.cpp:780
@@ -822,13 +801,11 @@ msgstr "不正确的键"
 
 #: kdeui/kkeydialog.cpp:1035
 #, c-format
-msgid ""
-"The %s key combination has already been allocated\n"
+msgid "The %s key combination has already been allocated\n"
 "to the global %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr ""
-"复合键%s已经被用作全局的\n"
+msgstr "复合键%s已经被用作全局的\n"
 "%s动作.\n"
 "\n"
 "请选择一个唯一的复合键."
@@ -839,13 +816,11 @@ msgstr "全局键定义冲突"
 
 #: kdeui/kkeydialog.cpp:1062
 #, c-format
-msgid ""
-"The %s key combination has already been allocated\n"
+msgid "The %s key combination has already been allocated\n"
 "to the standard %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr ""
-"复合键%s已经被用作标准的\n"
+msgstr "复合键%s已经被用作标准的\n"
 "%s动作.\n"
 "\n"
 "请选择一个唯一的复合键."
@@ -856,13 +831,11 @@ msgstr "标准键定义冲突"
 
 #: kdeui/kkeydialog.cpp:1086
 #, c-format
-msgid ""
-"The %s key combination has already been allocated\n"
+msgid "The %s key combination has already been allocated\n"
 "to the %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr ""
-"复合键%s已经被用作\n"
+msgstr "复合键%s已经被用作\n"
 "%s动作.\n"
 "\n"
 "请选择一个唯一的复合键."
@@ -1008,11 +981,9 @@ msgid "Error: Not local file"
 msgstr "错误: 不是本地文件"
 
 #: kfile/kfiledialog.cpp:505
-msgid ""
-"The specified directory is not a local directory\n"
+msgid "The specified directory is not a local directory\n"
 "But the application accepts just local files."
-msgstr ""
-"指定的目录不是一个本地目录,\n"
+msgstr "指定的目录不是一个本地目录,\n"
 "而这个应用程序只能使用本地文件."
 
 #: kfile/kfiledialog.cpp:519 kfile/kfiledialog.cpp:624
@@ -1020,8 +991,7 @@ msgid "Error: Cannot Open Directory"
 msgstr "错误: 不能打开目录"
 
 #: kfile/kfiledialog.cpp:520
-msgid ""
-"The specified directory does not exist\n"
+msgid "The specified directory does not exist\n"
 "or was not readable."
 msgstr "指定的目录不存在或不可读"
 
@@ -1093,8 +1063,7 @@ msgid "Look and Feel"
 msgstr "外观"
 
 #: kfile/kfiledialogconf.cpp:44
-msgid ""
-"KDE File Selector by:\n"
+msgid "KDE File Selector by:\n"
 "\n"
 "Richard Moore <rich@kde.org>\n"
 "Stephan Kulow <coolo@kde.org>\n"
@@ -1104,8 +1073,7 @@ msgid ""
 "\n"
 "Mario Weilguni <mweilguni@sime.com>\n"
 "and Martin Jones <mjones@kde.org>"
-msgstr ""
-"KDE 文件选择器由\n"
+msgstr "KDE 文件选择器由\n"
 "\n"
 "Richard Moore <rich@kde.org>\n"
 "Stephan Kulow <coolo@kde.org>\n"
@@ -1251,11 +1219,9 @@ msgstr "文件夹"
 # , c-format
 #: kfmlib/kfm.cpp:197
 #, c-format
-msgid ""
-"You dont have the file %s\n"
+msgid "You dont have the file %s\n"
 "Could not do Authorization"
-msgstr ""
-"你没有文件 %s\n"
+msgstr "你没有文件 %s\n"
 "无法进行授权"
 
 #
@@ -1266,11 +1232,9 @@ msgstr "KFM错误"
 # , c-format
 #: kfmlib/kfm.cpp:208
 #, c-format
-msgid ""
-"The file %s is corrupted\n"
+msgid "The file %s is corrupted\n"
 "Could not do Authorization"
-msgstr ""
-"文件 %s 损坏了\n"
+msgstr "文件 %s 损坏了\n"
 "不能进行授权"
 
 #: kspell/ksconfig.cpp:66
@@ -1681,13 +1645,11 @@ msgid "&About..."
 msgstr "关于(&A)..."
 
 #: kab/addressbook.cc:90
-msgid ""
-"The directory where user specific data for the\n"
+msgid "The directory where user specific data for the\n"
 "addressbook application is stored does not exist.\n"
 "The program will try to create\n"
 "         "
-msgstr ""
-"保存地址簿程序的特定用户数据的\n"
+msgstr "保存地址簿程序的特定用户数据的\n"
 "目录不存在.\n"
 "程序会尝试建立\n"
 "         "
@@ -1697,14 +1659,12 @@ msgid "and store all local files in this directory."
 msgstr "并在这个目录中保存所有的本地文件."
 
 #: kab/addressbook.cc:98
-msgid ""
-"The directory could not be created.\n"
+msgid "The directory could not be created.\n"
 "Probably you do not have used KDE before, so\n"
 "you do not have a local \".kde\" directory\n"
 "in your home directory. Run the KDE filemanager\n"
 "kfm once to automatically create it."
-msgstr ""
-"不能建立目录.\n"
+msgstr "不能建立目录.\n"
 "也许你以前没有用过KDE,所以\n"
 "在你的主目录下没有一个\n"
 "\".kde\"目录.运行KDE文件\n"
@@ -1759,10 +1719,8 @@ msgid "entry without name"
 msgstr "没有名称的项"
 
 #: kab/addressbook.cc:1007
-msgid ""
-"Unable to create new database file (probably permission denied), exiting."
-msgstr ""
-"不能建立新的数据库文件(可能是没有权限),退出."
+msgid "Unable to create new database file (probably permission denied), exiting."
+msgstr "不能建立新的数据库文件(可能是没有权限),退出."
 
 #: kab/addressbook.cc:1013
 msgid "Cannot create configuration section, exiting."
@@ -2023,23 +1981,19 @@ msgid "Conversion problem"
 msgstr "转化问题"
 
 #: kab/widget.cc:145
-msgid ""
-"Kab could not convert your database to the\n"
+msgid "Kab could not convert your database to the\n"
 "current file format.\n"
 "You can use it, but not all features will be\n"
 "supported."
-msgstr ""
-"Kab不能把你的数据库转化为\n"
+msgstr "Kab不能把你的数据库转化为\n"
 "现在采用的文件格式.\n"
 "你可用继续使用它,但是不是\n"
 "所有的特性都支持."
 
 #: kab/widget.cc:163
-msgid ""
-"The application saved the last current entry,\n"
+msgid "The application saved the last current entry,\n"
 "but this entry does not exist anymore."
-msgstr ""
-"程序保存了当前最后的项,\n"
+msgstr "程序保存了当前最后的项,\n"
 "但是它现在不存在了."
 
 #: kab/widget.cc:229
@@ -2047,15 +2001,13 @@ msgid "kab: Removed bug warning"
 msgstr "kab: 消除bug警告"
 
 #: kab/widget.cc:230
-msgid ""
-"The version of kab you used before had an\n"
+msgid "The version of kab you used before had an\n"
 "error regarding the upgrading of the database\n"
 "for new versions. This error has been removed\n"
 "now and will not affect you anymore.\n"
 "All configuration values have been reset to\n"
 "its default settings."
-msgstr ""
-"你以前所使用的版本的kab在升级\n"
+msgstr "你以前所使用的版本的kab在升级\n"
 "到新版本的数据库时有一个错误.\n"
 "这个错误已经被消除了,不会有\n"
 "遗留的影响.\n"
@@ -2075,12 +2027,10 @@ msgid "Email storage conversion"
 msgstr "Email储存格式转换"
 
 #: kab/widget.cc:258
-msgid ""
-"Kab will move all your email addresses to\n"
+msgid "Kab will move all your email addresses to\n"
 "the new style supporting unlimited numbers\n"
 "of email addresses per entry."
-msgstr ""
-"Kab将把你的所有Email地址转到新\n"
+msgstr "Kab将把你的所有Email地址转到新\n"
 "的格式,它可以在一个项目里支持\n"
 "无限制个数的Email地址."
 
@@ -2089,8 +2039,7 @@ msgid "kab database update"
 msgstr "kab数据库更新"
 
 #: kab/widget.cc:292
-msgid ""
-"Please note that kab now supports some new\n"
+msgid "Please note that kab now supports some new\n"
 "fields in its addresses. These new fields\n"
 "are:\n"
 "° the state field,\n"
@@ -2098,8 +2047,7 @@ msgid ""
 "° the postal code field.\n"
 "You will probably need to edit some of your\n"
 "entries to make use of it."
-msgstr ""
-"请注意,现在kab在地址中支持\n"
+msgstr "请注意,现在kab在地址中支持\n"
 "一些新的域,这写新添加的域\n"
 "是:\n"
 "  州(省),\n"
@@ -2199,12 +2147,10 @@ msgid "The filemanager is busy, please try again."
 msgstr "文件管理器正忙,请重试."
 
 #: kab/widget.cc:853
-msgid ""
-"The addressbook file is currently\n"
+msgid "The addressbook file is currently\n"
 "locked by another application.\n"
 "kab cannot save it."
-msgstr ""
-"地址簿文件正被另外\n"
+msgstr "地址簿文件正被另外\n"
 "一个程序锁住.\n"
 "kab不能保存它."
 
@@ -2286,11 +2232,9 @@ msgid "The talk command parameters are wrong."
 msgstr "Talk命令的参数是错误的."
 
 #: kab/widget.cc:1234
-msgid ""
-"Talk command failed.\n"
+msgid "Talk command failed.\n"
 "Make sure you did setup your talk command and parameter!"
-msgstr ""
-"Talk命令失败了.\n"
+msgstr "Talk命令失败了.\n"
 "确定你已经配置好talk命令和参数!"
 
 #: kab/widget.cc:1237
@@ -2306,11 +2250,9 @@ msgid "Page size problem"
 msgstr "页大小问题"
 
 #: kab/widget.cc:1388 kab/widget.cc:1430
-msgid ""
-"The fields you requested to print do\n"
+msgid "The fields you requested to print do\n"
 "not fit into the page width."
-msgstr ""
-"你要打印的域不能\n"
+msgstr "你要打印的域不能\n"
 "匹配页的宽度."
 
 #: kab/widget.cc:1624 kab/widget.cc:2066
@@ -2422,18 +2364,821 @@ msgid "The email command parameters are wrong."
 msgstr "Email命令的参数是错误的."
 
 #: kab/widget.cc:2206
-msgid ""
-"Email command failed.\n"
+msgid "Email command failed.\n"
 "Make sure you did setup your email command and parameter!"
-msgstr ""
-"Email命令失败.\n"
+msgstr "Email命令失败.\n"
 "确定你已经配置好email命令和参数!"
 
 #: kab/widget.cc:2210
 msgid "Mail program started."
 msgstr "Mail程序起动了."
 
-
 # [KDE1 Revival 2026-08-31] kab 断言弹窗改单条格式串
 msgid "You have found a bug in %s."
 msgstr "程序 %s 存在一个缺陷。"
+
+msgid "\n"
+"please don't use -test together with -lock.\n"
+"use klock instead.\n"
+"\n"
+msgstr "\n"
+"请不要同时使用 -test 和 -lock。\n"
+"请改用 klock。\n"
+"\n"
+"\n"
+"\n"
+
+msgid "  -corners xxxx     Placing cursor in corner performs action:\n"
+"                     x = i  no action (ignore)\n"
+"                     x = s  save screen\n"
+"                     x = l  lock screen\n"
+"                    order: top-left, top-right, bottom-left, bottom-right\n"
+"  -delay num        Amount of idle time before screen saver\n"
+"                     starts  (default 10min)\n"
+"  -desc             Print the screen saver's description to stdout\n"
+"  -install          Install screen saver\n"
+"  -lock             Require password to stop screen saver\n"
+"  -allow-root       Accept root password to unlock\n"
+"  -nice num         Run with specified nice value\n"
+"\n"
+"  -preview wid      Run in the specified XWindow\n"
+"  -inroot           Run in the root window\n"
+"  -setup            Setup screen saver\n"
+"  -test             Invoke the screen saver immediately\n"
+msgstr "    -corners xxxx     把光标放到角落时执行的动作：\n"
+"                     x = i  不动作（忽略）\n"
+"                     x = s  保存屏幕\n"
+"                     x = l  锁定屏幕\n"
+"                    顺序：左上、右上、左下、右下\n"
+"  -delay num        屏幕保护程序启动前的\n"
+"                     空闲时间（默认 10 分钟）\n"
+"  -desc             把屏幕保护程序的描述打印到标准输出\n"
+"  -install          安装屏幕保护程序\n"
+"  -lock             停止屏幕保护程序需要口令\n"
+"  -allow-root       接受 root 口令解锁\n"
+"  -nice num         以指定的 nice 值运行\n"
+"\n"
+"  -preview wid      在指定的 X 窗口中运行\n"
+"\n"
+
+msgid "3D mode"
+msgstr "3D 模式"
+
+msgid "About Attraction"
+msgstr "关于引力"
+
+msgid "About Banner"
+msgstr "关于横幅"
+
+msgid "About Bat"
+msgstr "关于蝙蝠"
+
+msgid "About Blob"
+msgstr "关于团块"
+
+msgid "About Bouboule"
+msgstr "关于旋转球团"
+
+msgid "About Flame"
+msgstr "关于火焰"
+
+msgid "About Forest"
+msgstr "关于森林"
+
+msgid "About Hop"
+msgstr "关于跳跃"
+
+msgid "About KPipes"
+msgstr "关于 KPipes"
+
+msgid "About KSpace"
+msgstr "关于 KSpace"
+
+msgid "About Laser"
+msgstr "关于激光"
+
+msgid "About Lines"
+msgstr "关于线条"
+
+msgid "About Lissie"
+msgstr "关于李萨如曲线"
+
+msgid "About Morph3D"
+msgstr "关于变形 3D"
+
+msgid "About Polygon"
+msgstr "关于多边形"
+
+msgid "About Pyro"
+msgstr "关于烟火"
+
+msgid "About Rock"
+msgstr "关于岩石"
+
+msgid "About Science"
+msgstr "关于科学"
+
+msgid "About Slip"
+msgstr "关于滑移"
+
+msgid "About Swarm"
+msgstr "关于蜂群"
+
+msgid "About The Matrix"
+msgstr "关于矩阵"
+
+msgid "Algorithm"
+msgstr "算法"
+
+msgid "Attraction"
+msgstr "引力"
+
+msgid "Attraction Version 1.0\n"
+"\n"
+"Copyright (c) 1992-1997 by Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"Ported to kscreensaver by:\n"
+"\n"
+"Tom Vijlbrief <tom.vijlbrief@knoware.nl> oct 1998"
+msgstr "引力 1.0 版\n"
+"\n"
+"版权所有 (c) 1992-1997 Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"由以下人员移植到 kscreensaver：\n"
+"\n"
+"Tom Vijlbrief <tom.vijlbrief@knoware.nl> 1998 年 10 月"
+
+msgid "Banner"
+msgstr "横幅"
+
+msgid "Banner Version 0.1\n"
+"\n"
+"written by Martin R. Jones 1996\n"
+"mjones@kde.org"
+msgstr "横幅 0.1 版\n"
+"\n"
+"作者：Martin R. Jones 1996\n"
+"mjones@kde.org"
+
+msgid "Bat"
+msgstr "蝙蝠"
+
+msgid "Bat\n"
+"\n"
+"Copyright (c) 1986 by Sun Microsystems\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "蝙蝠\n"
+"\n"
+"版权所有 (c) 1986 Sun Microsystems\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Batchcount:"
+msgstr "批次数："
+
+msgid "Beginning:"
+msgstr "起点："
+
+msgid "Black Screen of Death"
+msgstr "黑屏死机"
+
+msgid "Blank Screen"
+msgstr "空白屏幕"
+
+msgid "Blobs"
+msgstr "团块"
+
+msgid "Blobsaver Version 0.1\n"
+"\n"
+"written by Tiaan Wessels 1997\n"
+"tiaan@netsys.co.za"
+msgstr "团块屏保 0.1 版\n"
+"\n"
+"作者：Tiaan Wessels 1997\n"
+"tiaan@netsys.co.za"
+
+msgid "Bouboule"
+msgstr "旋转球团"
+
+msgid "Bouboule v0.1 -- a glob of spheres twisting and changing size\n"
+"\n"
+"Copyright (c) 1996 by Jeremie PETIT\n"
+"\n"
+"Ported to kscreensave by Cedric Tefft"
+msgstr "旋转球团 v0.1——一团扭转并改变大小的球\n"
+"\n"
+"版权所有 (c) 1996 Jeremie PETIT\n"
+"\n"
+"由 Cedric Tefft 移植到 kscreensaver。"
+
+msgid "Circular Bounce"
+msgstr "环形弹跳"
+
+msgid "Cloud"
+msgstr "云"
+
+msgid "Color-change frequency:"
+msgstr "变色频率："
+
+msgid "Color:"
+msgstr "颜色："
+
+msgid "Contraction"
+msgstr "收缩"
+
+msgid "Curvature"
+msgstr "曲率"
+
+msgid "Cycles:"
+msgstr "循环次数："
+
+msgid "End:"
+msgstr "终点："
+
+msgid "Enter Password"
+msgstr "输入密码"
+
+msgid "Exponential"
+msgstr "指数"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Failed contacting audio server\n"
+msgstr "无法联系音频服务器\n"
+"\n"
+
+msgid "Flame"
+msgstr "火焰"
+
+msgid "Flame Version 3.3\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr "火焰 3.3 版\n"
+"\n"
+"版权所有 (c) 1991 Patrick J. Naughton\n"
+"\n"
+"由 Martin Jones 移植到 kscreensaver。"
+
+msgid "Forest"
+msgstr "森林"
+
+msgid "Forest\n"
+"\n"
+"Copyright (c) 1995 by Pascal Pensa\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "森林\n"
+"\n"
+"版权所有 (c) 1995 Pascal Pensa\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Frame Show sec."
+msgstr "每帧显示秒数"
+
+msgid "GL can not render with root visual\n"
+msgstr "GL 无法使用根视觉渲染\n"
+"\n"
+
+msgid "Glow"
+msgstr "发光"
+
+msgid "Gravity"
+msgstr "重力"
+
+msgid "Hide Background"
+msgstr "隐藏背景"
+
+msgid "Hop"
+msgstr "跳跃"
+
+msgid "Hop Version 3.3\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "跳跃 3.3 版\n"
+"\n"
+"版权所有 (c) 1991 Patrick J. Naughton\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Horizonal Sine"
+msgstr "水平正弦"
+
+msgid "Intensity:"
+msgstr "强度："
+
+msgid "Inverse"
+msgstr "反转"
+
+msgid "KDE Applications Index"
+msgstr "KDE 应用程序索引"
+
+msgid "KDE is great"
+msgstr "KDE 真棒"
+
+msgid "KPipes\n"
+"Copyright (c) 1998\n"
+"Lars Doelle <lars.doelle@on-line.de>"
+msgstr "KPipes\n"
+"版权所有 (c) 1998\n"
+"Lars Doelle <lars.doelle@on-line.de>"
+
+msgid "KSpace\n"
+"Copyright (c) 1998\n"
+"Bernd Johannes Wuebben <wuebben@kde.org>"
+msgstr "KSpace\n"
+"版权所有 (c) 1998\n"
+"Bernd Johannes Wuebben <wuebben@kde.org>"
+
+msgid "Laser"
+msgstr "激光"
+
+msgid "Laser Version 3.3\n"
+"\n"
+"Copyright (c) 1995 by Pascal Pensa\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr "激光 3.3 版\n"
+"\n"
+"版权所有 (c) 1995 Pascal Pensa\n"
+"\n"
+"由 Martin Jones 移植到 kscreensaver。"
+
+msgid "Length:"
+msgstr "长度："
+
+msgid "Lines"
+msgstr "线条"
+
+msgid "Lines Version 0.1.1\n"
+"\n"
+"written by Dirk Staneker 1997\n"
+"dirk.stanerker@student.uni-tuebingen.de"
+msgstr "线条 0.1.1 版\n"
+"\n"
+"作者：Dirk Staneker 1997\n"
+"dirk.stanerker@student.uni-tuebingen.de"
+
+msgid "Lissie"
+msgstr "李萨如曲线"
+
+msgid "Lissie\n"
+"\n"
+"Copyright (c) 1996 by Alexander Jolk\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "李萨如曲线\n"
+"\n"
+"版权所有 (c) 1996 Alexander Jolk\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Matrix"
+msgstr "矩阵"
+
+msgid "Max Levels:"
+msgstr "最大层数："
+
+msgid "Message:"
+msgstr "消息："
+
+msgid "Middle:"
+msgstr "中点："
+
+msgid "Mode:"
+msgstr "模式："
+
+msgid "Morph3D\n"
+"\n"
+"Copyright (c) 1997 by Marcelo F. Vianna\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "变形 3D\n"
+"\n"
+"版权所有 (c) 1997 Marcelo F. Vianna\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Morph3D (GL)"
+msgstr "变形 3D (GL)"
+
+msgid "Motion:"
+msgstr "运动："
+
+msgid "Move"
+msgstr "移动"
+
+msgid "No one can be told what the Matrix is...\n"
+"Matrix Version 3.3\n"
+"\n"
+"Copyright (c) 1999 by Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"Ported to kscreensaver by Eric Plante."
+msgstr "没人能告诉你矩阵是什么……\n"
+"矩阵 3.3 版\n"
+"\n"
+"版权所有 (c) 1999 Jamie Zawinski <jwz@jwz.org>\n"
+"\n"
+"由 Eric Plante 移植到 kscreensaver。"
+
+msgid "Num Points:"
+msgstr "点数："
+
+msgid "Num of Lissies:"
+msgstr "李萨如曲线数："
+
+msgid "Num of Trees:"
+msgstr "树的数量："
+
+msgid "Number of Bees:"
+msgstr "蜜蜂数量："
+
+msgid "Number of Pipes"
+msgstr "管道数量"
+
+msgid "Number of bats:"
+msgstr "蝙蝠数量："
+
+msgid "Number of points:"
+msgstr "点数："
+
+msgid "Number:"
+msgstr "数量："
+
+msgid "Object Type:"
+msgstr "对象类型："
+
+msgid "Option %s is not support on this plattform!"
+msgstr "此平台不支持选项 %s！"
+
+msgid "Pipes (GL)"
+msgstr "管道 (GL)"
+
+msgid "Point size:"
+msgstr "点的大小："
+
+msgid "Polar Coordinates"
+msgstr "极坐标"
+
+msgid "Polygon Version 0.1\n"
+"\n"
+"written by Martin R. Jones 1996\n"
+"mjones@kde.org"
+msgstr "多边形 0.1 版\n"
+"\n"
+"作者：Martin R. Jones 1996\n"
+"mjones@kde.org"
+
+msgid "Polygons"
+msgstr "多边形"
+
+msgid "Pyro"
+msgstr "烟火"
+
+msgid "Pyro Version 3.4\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr "烟火 3.4 版\n"
+"\n"
+"版权所有 (c) 1991 Patrick J. Naughton\n"
+"\n"
+"由 Martin Jones 移植到 kscreensaver。"
+
+msgid "Random"
+msgstr "随机"
+
+msgid "Random Linear"
+msgstr "随机线性"
+
+msgid "Rock"
+msgstr "岩石"
+
+msgid "Rock Version 3.3\n"
+"\n"
+"Copyright (c) 1992 by Jamie Zawinski\n"
+"\n"
+"Ported to kscreensave by Martin Jones."
+msgstr "岩石 3.3 版\n"
+"\n"
+"版权所有 (c) 1992 Jamie Zawinski\n"
+"\n"
+"由 Martin Jones 移植到 kscreensaver。"
+
+msgid "Rotate"
+msgstr "旋转"
+
+msgid "Samecolor Pixels:"
+msgstr "同色像素："
+
+msgid "Science"
+msgstr "科学"
+
+msgid "Science Version"
+msgstr "科学版本"
+
+msgid "Setup Blob Saver"
+msgstr "设置团块屏保"
+
+msgid "Setup KAttraction"
+msgstr "设置 K引力"
+
+msgid "Setup KBat"
+msgstr "设置 K蝙蝠"
+
+msgid "Setup KBouboule"
+msgstr "设置 K旋转球团"
+
+msgid "Setup KFlame"
+msgstr "设置 K火焰"
+
+msgid "Setup KForest"
+msgstr "设置 K森林"
+
+msgid "Setup KHop"
+msgstr "设置 K跳跃"
+
+msgid "Setup KLaser"
+msgstr "设置 K激光"
+
+msgid "Setup KLissie"
+msgstr "设置 K李萨如"
+
+msgid "Setup KMatrix"
+msgstr "设置 K矩阵"
+
+msgid "Setup KMorph3d"
+msgstr "设置 K变形 3D"
+
+msgid "Setup KPipes"
+msgstr "设置 K管道"
+
+msgid "Setup KPyro"
+msgstr "设置 K烟火"
+
+msgid "Setup KSlip"
+msgstr "设置 K滑移"
+
+msgid "Setup KSpace"
+msgstr "设置 KSpace"
+
+msgid "Setup KSwarm"
+msgstr "设置 K蜂群"
+
+msgid "Setup Science"
+msgstr "设置科学"
+
+msgid "Setup kbanner"
+msgstr "设置横幅"
+
+msgid "Setup kblankscrn"
+msgstr "设置黑屏"
+
+msgid "Setup klines"
+msgstr "设置线条"
+
+msgid "Setup kpolygon"
+msgstr "设置多边形"
+
+msgid "Setup krock"
+msgstr "设置岩石"
+
+msgid "Shadow Passwords"
+msgstr "影子口令"
+
+msgid "Slip"
+msgstr "滑移"
+
+msgid "Slip\n"
+"\n"
+"Copyright (c) 1991 by Scott Draves\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "滑移\n"
+"\n"
+"版权所有 (c) 1991 Scott Draves\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "Sorry. This screensaver needs a color display"
+msgstr "抱歉，这个屏幕保护程序需要彩色显示器"
+
+msgid "Space (GL)"
+msgstr "太空 (GL)"
+
+msgid "Speed:"
+msgstr "速度："
+
+msgid "Sphere"
+msgstr "球体"
+
+msgid "Swarm"
+msgstr "蜂群"
+
+msgid "Swarm\n"
+"\n"
+"Copyright (c) 1991 by Patrick J. Naughton\n"
+"\n"
+"Ported to kscreensave by Emanuel Pirker."
+msgstr "蜂群\n"
+"\n"
+"版权所有 (c) 1991 Patrick J. Naughton\n"
+"\n"
+"由 Emanuel Pirker 移植到 kscreensaver。"
+
+msgid "The media \"%s\" can now be manually ejected"
+msgstr "现在可以手动弹出介质“%s”了"
+
+msgid "Usage"
+msgstr "用法"
+
+msgid "Usage: %s -install|-setup|-test|-desc|-preview wid|-inroot\n"
+"       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"
+msgstr "用法：%s -install|-setup|-test|-desc|-preview wid|-inroot\n"
+"       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"
+"\n"
+
+msgid "Vertices:"
+msgstr "顶点数："
+
+msgid "Volume Management"
+msgstr "卷管理"
+
+msgid "Warning: You won't be able to lock the screen!\n"
+"\n"
+"Your system uses shadow passwords.\n"
+"Please contact your system administrator.\n"
+"Tell him that you need suid for the kcheckpass1 program!"
+msgstr "警告：您将无法锁定屏幕！\n"
+"\n"
+"您的系统使用影子口令。\n"
+"请联系系统管理员，\n"
+"告知 kcheckpass1 程序需要 suid 权限！"
+
+msgid "Warp Interval:"
+msgstr "跳跃间隔："
+
+msgid "Wave"
+msgstr "波浪"
+
+msgid "Whirl"
+msgstr "旋涡"
+
+msgid "filename"
+msgstr " 文件名"
+
+msgid "grabbing screen..."
+msgstr "正在抓取屏幕……"
+
+msgid "rendering lens..."
+msgstr "正在渲染透镜……"
+
+msgid "written by"
+msgstr "作者："
+
+msgid "Oops"
+msgstr "糟糕"
+
+msgid "About KFax"
+msgstr "关于 KFax"
+
+msgid "DIN A3 20.7x42 cm"
+msgstr "DIN A3 20.7x42 厘米"
+
+msgid "DIN A4 21x29.7 cm"
+msgstr "DIN A4 21x29.7 厘米"
+
+msgid "DIN A5 15.1x21 cm"
+msgstr "DIN A5 15.1x21 厘米"
+
+msgid "DIN A6 10.7x14.8 cm"
+msgstr "DIN A6 10.7x14.8 厘米"
+
+msgid "DIN B4 25.5x36.4 cm"
+msgstr "DIN B4 25.5x36.4 厘米"
+
+msgid "Japanese Legal 25.7x36.4 cm"
+msgstr "日式 Legal 25.7x36.4 厘米"
+
+msgid "Japanese Letter 18.2x25.7 cm"
+msgstr "日式信纸 18.2x25.7 厘米"
+
+msgid "US Executive 7.25x10.5 in"
+msgstr "美式 Executive 7.25x10.5 英寸"
+
+msgid "US Ledger 11x17 in"
+msgstr "美式 Ledger 11x17 英寸"
+
+msgid "US Legal 8.5x14 in"
+msgstr "美式 Legal 8.5x14 英寸"
+
+msgid "US Letter 8.5x11 in"
+msgstr "美式信纸 8.5x11 英寸"
+
+msgid "Version "
+msgstr "版本  "
+
+msgid "(Re)Start Server"
+msgstr "（重新）启动服务器"
+
+msgid "Add Server"
+msgstr "添加服务器"
+
+msgid "Delete Server"
+msgstr "删除服务器"
+
+msgid "KRN-Decoder"
+msgstr "KRN 解码器"
+
+msgid "Log Window"
+msgstr "日志窗口"
+
+msgid "Save Configuration"
+msgstr "保存配置"
+
+msgid "New Document"
+msgstr "新建文档"
+
+msgid "Open Document"
+msgstr "打开文档"
+
+msgid "About kfontmanager"
+msgstr "关于 kfontmanager"
+
+msgid "Available X11 Fonts"
+msgstr "可用的 X11 字体"
+
+msgid "Can not create:\n"
+" ~/.kde/share/config/kdefonts\n"
+msgstr "无法创建：\n"
+
+msgid "Font Explorer"
+msgstr "字体浏览器"
+
+msgid "Fonts made available to KDE"
+msgstr "已提供给 KDE 的字体"
+
+msgid "KDE Font Manager"
+msgstr "KDE 字体管理器"
+
+msgid "KDE Fonts"
+msgstr "KDE 字体"
+
+msgid "Length     \tMethod\tSize         \tRatio\tDate     \tTime\tCRC-32\tName\t"
+msgstr "长度     \t方法\t大小         \t压缩比\t日期     \t时间\tCRC-32\t名称\t\t"
+
+msgid "Permissions\tOwner/Group\tPacked      \tSize       \tRatio\tCRC   \tTimeStamp     \tName\t"
+msgstr "权限\t所有者/组\t压缩后大小      \t大小       \t压缩比\tCRC   \t时间戳     \t名称\t\t"
+
+msgid "Permissions\tOwner/Group\tSize      \tTimeStamp         \tName\t"
+msgstr "权限\t所有者/组\t大小      \t时间戳         \t名称\t\t"
+
+msgid "Permissions\tOwner/Group\tSize        \tTimeStamp\tName\t"
+msgstr "权限\t所有者/组\t大小        \t时间戳\t名称\t\t"
+
+msgid "Raw X11 Font List"
+msgstr "原始 X11 字体列表"
+
+msgid "The Quick Brown Fox Jumps Over The Lazy Dog\n"
+"AaBbCc123"
+msgstr "敏捷的棕色狐狸跳过了懒狗"
+
+msgid "The environment variable HOME\n"
+"is not set\n"
+msgstr "环境变量 HOME\n"
+"未设置\n"
+
+msgid "kfontmanager Version 0.1\n"
+"Copyright 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+msgstr "kfontmanager 0.1 版\n"
+"版权所有 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+"\n"
+
+msgid "kfontmanager Version 0.2\n"
+"Copyright 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+msgstr "kfontmanager 0.2 版\n"
+"版权所有 1997\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@math.cornell.edu\n"
+"\n"
+
+msgid "~/.kde/share/config/kdefonts exists but\n"
+"is not writeable\n"
+"Can't save KDE Fontlist."
+msgstr "~/.kde/share/config/kdefonts 已存在，\n"
+"但不可写。\n"
+"无法保存 KDE 字体列表。"
+

@@ -4,8 +4,7 @@
 #
 #, fuzzy
 msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+msgstr "Project-Id-Version: PACKAGE VERSION\n"
 "POT-Creation-Date: 1999-04-23 02:23+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -47,8 +46,7 @@ msgid "Copyright"
 msgstr ""
 
 #: copyright.cpp:41 kghostview.cpp:629
-msgid ""
-"\n"
+msgid "\n"
 "This program is free software; you can redistribute it and/or modify\n"
 "it under the terms of the GNU General Public License as published by\n"
 "the Free Software Foundation; either version 2 of the License, or\n"
@@ -197,8 +195,7 @@ msgid "Range error"
 msgstr ""
 
 #: print.cpp:305
-msgid ""
-"The range of pages entered for printing\n"
+msgid "The range of pages entered for printing\n"
 "can't be understood.\n"
 "\n"
 "The range specified must lie within the page\n"
@@ -257,14 +254,12 @@ msgid "Usage: "
 msgstr ""
 
 #: main.cpp:27
-msgid ""
-" [filename] [siwtches]\n"
+msgid " [filename] [siwtches]\n"
 "\n"
 msgstr ""
 
 #: main.cpp:28
-msgid ""
-"See KDE and Qt documentation for\n"
+msgid "See KDE and Qt documentation for\n"
 "command line options.\n"
 msgstr ""
 
@@ -461,8 +456,7 @@ msgid "&Pagemarks"
 msgstr ""
 
 #: kghostview.cpp:619
-msgid ""
-" - the PostScript document viewer for\n"
+msgid " - the PostScript document viewer for\n"
 "the K Desktop Environment.\n"
 "\n"
 "Written by Mark Donohoe <donohoe@kde.org>, based on original\n"
@@ -540,8 +534,7 @@ msgid "Malformed URL."
 msgstr ""
 
 #: kghostview.cpp:783
-msgid ""
-"Already waiting\n"
+msgid "Already waiting\n"
 "for an internet job to finish.\n"
 "Please wait until has finished.\n"
 "Alternatively stop the running one."
@@ -568,8 +561,7 @@ msgid "About kghostview"
 msgstr ""
 
 #: kghostview.cpp:1586
-msgid ""
-"Version :\t0.6 alpha\n"
+msgid "Version :\t0.6 alpha\n"
 "Author : Mark Donohoe\n"
 "Mail : donohoe@kde.org"
 msgstr ""
@@ -579,23 +571,19 @@ msgid "Error printing"
 msgstr ""
 
 #: kghostview.cpp:1648
-msgid ""
-"You chose to print all pages to a file.\n"
+msgid "You chose to print all pages to a file.\n"
 "This would produce a document identical to\n"
 "that currently loaded into the viewer.\n"
 "There is no need to print all pages into a new file."
 msgstr ""
 
 #: kghostview.cpp:1661
-msgid ""
-"No file name was given so\n"
+msgid "No file name was given so\n"
 "nothing could be printed to a file.\n"
 msgstr ""
 
 #: kghostview.cpp:1702
-msgid ""
-"Set Environment variable (to PRINTER or LPDEST for instance)for Printer name "
-"to be taken into account."
+msgid "Set Environment variable (to PRINTER or LPDEST for instance)for Printer name to be taken into account."
 msgstr ""
 
 #: kghostview.cpp:1723
@@ -604,8 +592,7 @@ msgid "Print failure : %s"
 msgstr ""
 
 #: kghostview.cpp:1759
-msgid ""
-"Printing failed because the list of\n"
+msgid "Printing failed because the list of\n"
 "pages to be printed was empty.\n"
 msgstr ""
 
@@ -646,3 +633,4 @@ msgstr ""
 #: zoom.cpp:63
 msgid "&Zoom factor"
 msgstr ""
+

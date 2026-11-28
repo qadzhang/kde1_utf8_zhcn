@@ -1,7 +1,6 @@
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: kcmkpanel\n"
+msgstr "Project-Id-Version: kcmkpanel\n"
 "POT-Creation-Date: 1999-03-19 01:51+0100\n"
 "PO-Revision-Date: 1998-02-21 05:04+0800\n"
 "Last-Translator: Wang Jian <lark@linux.ustc.edu.cn>\n"
@@ -43,8 +42,7 @@ msgstr "交换空间：已用 %d kB，空闲 %d kB"
 
 #: MainMenu.cpp:51
 #, c-format
-msgid ""
-"KDE Task Manager (KTop) Version %s\n"
+msgid "KDE Task Manager (KTop) Version %s\n"
 "\n"
 "Copyright:\n"
 "1996 : A. Sanda <alex@darkstar.ping.at>\n"
@@ -52,8 +50,7 @@ msgid ""
 "1997-98 : Bernd Johannes Wuebben <wuebben@kde.org>\n"
 "1998 : Nicolas Leclercq <nicknet@planete.net>\n"
 "1999 : Chris Schlaeger <cs@kde.org>\n"
-msgstr ""
-"KDE 任务管理器 (KTop) 版本 %s\n"
+msgstr "KDE 任务管理器 (KTop) 版本 %s\n"
 "\n"
 "版权:\n"
 "1996 : A. Sanda <alex@darkstar.ping.at>\n"
@@ -157,11 +154,9 @@ msgstr "未知信号"
 
 #: ProcessMenu.cpp:122
 #, c-format
-msgid ""
-"Send signal %s to process %d?\n"
+msgid "Send signal %s to process %d?\n"
 "(Process name: %s  Owner: %s)\n"
-msgstr ""
-"发送信号 %s 给进程 %d？\n"
+msgstr "发送信号 %s 给进程 %d？\n"
 "(进程名: %s  属主: %s)\n"
 
 #: ProcessMenu.cpp:126
@@ -169,12 +164,10 @@ msgid "Abort"
 msgstr "中止"
 
 #: ProcessMenu.cpp:159 ProcessMenu.cpp:177
-msgid ""
-"Renice error...\n"
+msgid "Renice error...\n"
 "Specified process does not exist\n"
 "or permission denied."
-msgstr ""
-"调整 Nice 值出错...\n"
+msgstr "调整 Nice 值出错...\n"
 "指定进程不存在\n"
 "或权限不足。"
 
@@ -275,12 +268,10 @@ msgid "Command line"
 msgstr "命令行"
 
 #: OSProcessList.cpp:76 OSProcessList.cpp:104
-msgid ""
-"Cannot open directory '/proc'!\n"
+msgid "Cannot open directory '/proc'!\n"
 "The kernel needs to be compiled with support\n"
 "for /proc filesystem enabled!"
-msgstr ""
-"无法打开目录 /proc！\n"
+msgstr "无法打开目录 /proc！\n"
 "内核编译时必须启用\n"
 "/proc 文件系统支持！"
 
@@ -377,22 +368,18 @@ msgid "CPU%d Load History"
 msgstr "CPU%d 负载历史"
 
 #: OSStatus.cpp:98
-msgid ""
-"Cannot open file '/proc/stat'!\n"
+msgid "Cannot open file '/proc/stat'!\n"
 "The kernel needs to be compiled with support\n"
 "for /proc filesystem enabled!"
-msgstr ""
-"无法打开文件 /proc/stat！\n"
+msgstr "无法打开文件 /proc/stat！\n"
 "内核编译时必须启用\n"
 "/proc 文件系统支持！"
 
 #: OSStatus.cpp:120 OSStatus.cpp:303 OSStatus.cpp:378
-msgid ""
-"Cannot open file '/proc/meminfo'!\n"
+msgid "Cannot open file '/proc/meminfo'!\n"
 "The kernel needs to be compiled with support\n"
 "for /proc filesystem enabled!"
-msgstr ""
-"无法打开文件 /proc/meminfo！\n"
+msgstr "无法打开文件 /proc/meminfo！\n"
 "内核编译时必须启用\n"
 "/proc 文件系统支持！"
 
@@ -402,12 +389,10 @@ msgstr "无法读取内存信息文件 '/proc/meminfo'！\n"
 
 #: OSStatus.cpp:354
 #, c-format
-msgid ""
-"Cannot read info for %s from file '/proc/stat'!\n"
+msgid "Cannot read info for %s from file '/proc/stat'!\n"
 "The kernel needs to be compiled with support\n"
 "for /proc filesystem enabled!"
-msgstr ""
-"无法从文件 /proc/stat 读取 %s 的信息！\n"
+msgstr "无法从文件 /proc/stat 读取 %s 的信息！\n"
 "内核编译时必须启用\n"
 "/proc 文件系统支持！"
 
@@ -416,11 +401,9 @@ msgid "Cannot read swap info from '/proc/meminfo'!\n"
 msgstr "无法从 '/proc/meminfo' 读取交换空间信息！\n"
 
 #: OSStatus.cpp:575 OSStatus.cpp:588 OSStatus.cpp:615 OSStatus.cpp:624
-msgid ""
-"Your system is not currently supported.\n"
+msgid "Your system is not currently supported.\n"
 "Sorry"
-msgstr ""
-"暂不支持您的系统。\n"
+msgstr "暂不支持您的系统。\n"
 "抱歉"
 
 #: ReniceDlg.cpp:32
@@ -429,15 +412,13 @@ msgstr "调整进程 Nice 值"
 
 #: ReniceDlg.cpp:39
 #, c-format
-msgid ""
-"You are about the change the scheduling priority of\n"
+msgid "You are about the change the scheduling priority of\n"
 "process %d. Be aware that only the Superuser (root)\n"
 "can decrease the nice level of a process. The smaller\n"
 "the number is the higher is the priority.\n"
 "\n"
 "Please enter the desired nice level:"
-msgstr ""
-"您将调整进程 %d 的调度优先级。注意只有超级用户\n"
+msgstr "您将调整进程 %d 的调度优先级。注意只有超级用户\n"
 "(root) 才能调低进程的 Nice 值。数值越小优先级越高。\n"
 "\n"
 "请输入目标 Nice 值: "
@@ -563,4 +544,15 @@ msgstr "程序 (MB)"
 
 msgid "Swap (MB)"
 msgstr "交换 (MB)"
+
+msgid "Cannot open file '/proc/swaps'!\n"
+"The kernel needs to be compiled with support\n"
+"for /proc filesystem enabled!"
+msgstr "无法打开文件“/proc/swaps”！\n"
+"编译内核时需要启用\n"
+"对 /proc 文件系统的支持！"
+
+msgid "Cannot read swap info from '/proc/swaps'!\n"
+msgstr "无法从“/proc/swaps”读取交换空间信息！\n"
+"\n"
 

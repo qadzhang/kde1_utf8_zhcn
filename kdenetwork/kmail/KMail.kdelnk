@@ -1,6 +1,8 @@
 # KDE Config File
 [KDE Desktop Entry]
 Name=Mail client
+Name[zh_CN.UTF-8]=KMail 邮件客户端
+Name[zh_CN]=KMail 邮件客户端
 Name[ca]=Correu electr�nic
 Name[cs]=Po�tovn� klient
 Name[da]=E-post program
@@ -27,6 +29,8 @@ Exec=kmail1 -caption "%c" %i %m
 Icon=kmail.xpm
 DocPath=kmail/index.html
 Comment=Mail Client
+Comment[zh_CN.UTF-8]=邮件客户端
+Comment[zh_CN]=邮件客户端
 Comment[ca]=Programari de correu electr�nic
 Comment[cs]=Klient pro �ten� elektronick� po�ty
 Comment[da]=Program til at l�se og sende e-post

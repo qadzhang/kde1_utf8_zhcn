@@ -35,7 +35,6 @@ if (CMAKE_COMPILER_IS_GNUCXX)
 endif()
 
 # 1999 年图形应用全家：截图/看图/画图/图标编辑/分形/DVI/传真/PS 查看
-add_subdirectory(ksnapshot)
 add_subdirectory(kview)
 add_subdirectory(kpaint)
 add_subdirectory(kiconedit)
