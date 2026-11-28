@@ -1795,19 +1795,13 @@ void KRootIcon::resizeEvent( QResizeEvent * )
     // [KDE1 Revival 2026] 空掩码防护：构造早期（init() 之前）若先收到
     // resize，mask 尚为 0x0——以空位图 ShapeSet 会把形状清成全透
     // （图标整体消失）。仅在掩码有效时设置形状。
-    if ( !mask.isNull() ) {
+    if ( !mask.isNull() )
 	XShapeCombineMask( x11Display(), winId(), ShapeBounding, 0, 0, mask.handle(), ShapeSet );
-	/* [KDE1 Revival 2026] 命中区与视觉形状分离：XShape 的 Bounding
-	 * 形状=图标位图∪文字字形——字形间隙与图标/文字间的空隙都不在
-	 * 形状内，点击直接穿到根窗（用户实测"鼠标不太容易点中图标"）。
-	 * ShapeInput 独立于 ShapeBounding：设为全矩形，视觉仍是异形
-	 * 透明窗，命中区则是整个图标窗（现代桌面标准做法）。 */
-	XRectangle k1hit;
-	k1hit.x = 0; k1hit.y = 0;
-	k1hit.width = width; k1hit.height = height;
-	XShapeCombineRectangles( x11Display(), winId(), ShapeInput,
-				 0, 0, &k1hit, 1, ShapeSet, Unsorted );
-    }
+    /* [2026-09-08] ShapeInput 全矩形方案已撤销：实测 Xorg/Xvfb 上对
+     * 异形窗显式设 Input 形状反而使整个窗口点击穿透（点击全落到根
+     * 窗变框选，图标双击/拖动全废——真机与复刻环境一致复现，kwm
+     * 点击探针证实事件从未到达图标窗）。命中区回到 Bounding 形状
+     *（图标位图∪文字字形），图标主体可点。 */
 }
 
 void KRootIcon::paintEvent( QPaintEvent * )

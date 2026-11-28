@@ -1846,9 +1846,11 @@ bool MyApp::eventFilter( QObject *obj, QEvent * ev){
 
 bool MyApp::buttonPressEventFilter( XEvent * ev)
 {
+    fprintf(stderr,"[K] press win=%lx btn=%d\n", (unsigned long)ev->xbutton.window, (int)ev->xbutton.button); /* T */
 
     top_client_before_button_press = manager->topClientOnDesktop();
     Client *c = manager->getClient(ev->xbutton.window);
+    fprintf(stderr,"[K] client=%p\n", (void*)c); /* T */
     if (c) {
 	c->stopAutoraise( (ev->xbutton.state & Mod1Mask) != Mod1Mask);
 
@@ -1909,6 +1911,7 @@ bool MyApp::buttonPressEventFilter( XEvent * ev)
 	  XAllowEvents(qt_xdisplay(), SyncPointer, CurrentTime);
 	}
 	else {
+	  fprintf(stderr,"[K] replay\n"); /* T */
 	  XAllowEvents(qt_xdisplay(), ReplayPointer, CurrentTime);
 	  XUngrabPointer(qt_xdisplay(), CurrentTime);
 	  XSync(qt_xdisplay(), false);
