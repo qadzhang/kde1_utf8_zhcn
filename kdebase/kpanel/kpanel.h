@@ -247,6 +247,9 @@ public slots:
   void windowlistActivated(int);
 
   void taskbarClicked(int);
+  /* [KDE1 Revival 2026] 按下阶段已处理的任务栏按钮 id（clicked
+   * 重复触发抑制，成因见 kpanel.C taskbarPressed） */
+  int k1_taskpress_handled;
   void taskbarPressed(int);
 
   void button_clicked();

@@ -28,7 +28,7 @@ set -e
 
 ROOT="$PWD"
 VERSION="1.2.0~rc1"
-REL="2"
+REL="3"
 STAGING="$ROOT/staging"
 DIST="$ROOT/dist"
 OUTDEB="$DIST/deb"
@@ -67,7 +67,18 @@ mkdir -p "$PKGTMP/core/usr/kde1/tqt3/bin" "$PKGTMP/core/usr/kde1/tqt3/lib" \
 cp tqt3-build/bin/tqmoc tqt3-build/bin/tqmake tqt3-build/bin/tqtfindtr tqt3-build/bin/tqtrename140 \
    "$PKGTMP/core/usr/kde1/tqt3/bin/" 2>/dev/null || true
 find tqt3-build/include -maxdepth 1 -type l ! -xtype f -delete 2>/dev/null || true
-cp -P tqt3-build/lib/libtqt-mt.so* tqt3-build/lib/*.prl "$PKGTMP/core/usr/kde1/tqt3/lib/" 2>/dev/null || true
+# [KDE1 Revival 2026] 从 staging 取库而非 tqt3-build：build.sh 对 staging 副本做了
+# qt_plgpath 焔入修正（改写为 /usr/kde1/tqt3/plugins），而 tqt3-build
+# 目录下的库仍指向开发树（/root/仓库内 tqt3-build/plugins）——
+# 误打包会让安装后的会话从开发树加载插件，与系统
+# Trinity 目录叠加致输入法等插件重复注册（实测 TQt3
+# 六条搜索路径均被扫描，日志刷“Feature xim already defined”）。
+cp -P "$STAGING/usr/kde1/tqt3/lib/libtqt-mt.so"* "$STAGING/usr/kde1/tqt3/lib/"*.prl "$PKGTMP/core/usr/kde1/tqt3/lib/" 2>/dev/null || true
+# 同步打包后校验：不得含开发树路径
+if strings "$PKGTMP/core/usr/kde1/tqt3/lib/libtqt-mt.so.3.5.0" 2>/dev/null | grep -q "tqt3-build/plugins"; then
+    echo "错误：打包后的 libtqt-mt 仍指向开发树插件路径" >&2
+    exit 1
+fi
 cp -rL tqt3-build/include/* "$PKGTMP/core/usr/kde1/tqt3/include/"
 cp -r tqt3-build/plugins/imageformats "$PKGTMP/core/usr/kde1/tqt3/plugins/" 2>/dev/null || true
 # inputmethods 插件（libqxim.so）必装：XIM 输入法通道依赖（同 build.sh 注释）

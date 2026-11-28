@@ -2469,6 +2469,25 @@ void Client::adjustSize(){
  * 回退 1999 原生语义：未激活窗恒抓（执行 CommandWindow* 绑定后回放），
  * 激活窗只留 Alt 组合——纯点击直达应用，拖放事件流不再经 kwm 中转。 */
 void Client::doButtonGrab(){
+  /* ┌─ [KDE1 Revival 2026] 桌面图标窗不装抓取
+   * │  What : 对带 desktopIcon 装饰的窗（kfm 桌面图标）不安装 AnyButton
+   * │         同步被动抓取。
+   * │  Why  : 原实现对每个受管客户装 XGrabButton(AnyButton,
+   * │         GrabModeSync) 拦截点击再 XAllowEvents(ReplayPointer) 回放；
+   * │         回放链路在现代环境下脆弱（抓取激活引发 NotifyGrab
+   * │         LeaveNotify、激活动作可能重装抓取使冻结事件被撤）。
+   * │         图标窗不需要 WM 的点击处理（无标题栏/移动/缩放），
+   * │         跳过抓取后点击/拖动直达 kfm 图标窗事件路径。
+   * │  Who  : Client::doButtonGrab（manage/激活/装饰变更各路径）。
+   * │  When : 每次 doButtonGrab。
+   * │  Where: kdebase/kwm/client.C。
+   * │  How  : 按装饰位判定→ XUngrabButton 清旧抓取后直接返回。
+   * └───────────────────────────────────────────────────────── */
+  if ((getDecoration() & KWM::desktopIcon)) {   /* [回退] 面板跳过导致 K/启动器点击失灵，仅保留图标跳过 */
+    XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, window);
+    return;
+  }
+
   if (isActive()){
     XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, window);
     grabButton(AnyButton, window, Mod1Mask);
@@ -2480,6 +2499,7 @@ void Client::doButtonGrab(){
   }
   if (!options.Button3Grab)
     XUngrabButton(qt_xdisplay(), Button3, AnyModifier, window);
+
 }
 
 

@@ -54,6 +54,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     for(i=1; i<=8; i++)
       doGeometry_called[i]=false;
 
+    k1_taskpress_handled = 0;	/* [KDE1 Revival 2026] 按下阶段处理徽标初始化 */
     initing = true;
 
     kwmmapp = kwmapp_arg;
@@ -1094,6 +1095,13 @@ void kPanel::taskbarClicked(int item){
   if (!b)
     return;
 
+  /* [KDE1 Revival 2026] 按下阶段已处理的左键：抑制重复触发
+   * （成因见 taskbarPressed 内注释） */
+  if (k1_taskpress_handled == item){
+      k1_taskpress_handled = 0;
+      return;
+  }
+
   switch (b->last_button){
   case MidButton:
     KWM::setIconify(b->win, !KWM::isIconified(b->win));
@@ -1114,6 +1122,31 @@ void kPanel::taskbarPressed(int item){
   myTaskButton* b = (myTaskButton*) taskbar->find(item);
   if (!b)
     return;
+
+  /* ┌─ [KDE1 Revival 2026] 左键在「按下」阶段完成恢复/图标化
+   * │  What : 任务栏按钮的左键动作提前到 pressed 信号处理
+   * │  Why  : release→clicked 链路在 TQt3 + kwm 抓取回放环境下不可靠
+   * │         ——实测任务栏按钮只收到按下却收不到成对释放，
+   * │         clicked 永不发出，最小化窗口无法从任务栏恢复（用户
+   * │         实测“程序最小化有问题”）。而 pressed 链路可靠（右键
+   * │         菜单弹出反复实测正常）。语义与 taskbarClicked 默认
+   * │         分支一致；随后若 clicked 仍然到达，由 k1_taskpress_handled
+   * │         徽标抑制，避免重复动作。
+   * │  Who  : taskbar 的 pressed(int) 信号（myTaskButton 按下时发出）。
+   * │  When : 每次按下；右键行为不变（仍走下方菜单）。
+   * │  Where: kdebase/kpanel/kpanel.C。
+   * │  How  : LeftButton → 本地完成动作并记录徽标后 return；
+   * │         其余按钮走原有右键菜单路径。
+   * └─────────────────────────────────────────────────── */
+  if (b->last_button == LeftButton){
+      k1_taskpress_handled = item;
+      if (b->isActive() && KWM::desktop(b->win) == KWM::currentDesktop())
+          KWM::setIconify(b->win, TRUE );
+      else
+          KWM::activate(b->win);
+      return;
+  }
+
   if (b->last_button != RightButton)
     return;
 

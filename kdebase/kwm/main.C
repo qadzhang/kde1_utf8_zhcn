@@ -1922,6 +1922,14 @@ bool MyApp::buttonPressEventFilter( XEvent * ev)
 	    c->simple_resize();
 	    return true;
 	}
+	/* [KDE1 Revival 2026] 兜底解冻：点击落在受管客户窗的子窗（工具栏
+	 * 按钮、面板子部件等）且本函数不消费该事件时，被动抓取已激活
+	 * 并冻结了按键——原实现此处直接 return false 不解冻，
+	 * 事件永远送不到目标窗（实测任务栏按钮点击全部丢失的另一
+	 * 条路径）。补上 ReplayPointer：解冻并把事件原样投递给目标窗。 */
+	XAllowEvents(qt_xdisplay(), ReplayPointer, CurrentTime);
+	XUngrabPointer(qt_xdisplay(), CurrentTime);
+	XSync(qt_xdisplay(), false);
     }
     return false;
 }
