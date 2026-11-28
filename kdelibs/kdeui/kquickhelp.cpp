@@ -546,7 +546,9 @@ void KQuickHelpWindow::paint(QPainter *p, int &w, int &h) {
 	idx = t.find(QRegExp("#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]"));
 	if(idx != -1) {
 	  int cval, r, g, b;
-	  sscanf(t.data() + idx + 1, "%x", &cval);
+	  /* [KDE1 Revival 2026] idx 是字符下标，不能当字节偏移切 t.data()（前面有中文时取错） */
+	  QString k1hex = t.mid( idx + 1 );
+	  sscanf(k1hex.data(), "%x", &cval);
 	  r = cval >> 16;
 	  g = (cval >> 8) & 0xff;
 	  b = cval & 0xff;

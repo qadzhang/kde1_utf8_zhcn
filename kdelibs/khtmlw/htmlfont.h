@@ -17,6 +17,11 @@
     the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
     Boston, MA 02111-1307, USA.
 */
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-25] HTMLFont::family() 改返回成员字族缓冲（见 private 段注释）
+
 //-----------------------------------------------------------------------------
 //
 // KDE HTML Widget
@@ -49,10 +54,13 @@ public:
 	void setTextColor( const QColor &col )
 		{	textCol = col; }
 	void setCharset( KCharset ch )
-		{	 chset=ch; chset.setQFont(font);}
+		{	 chset=ch; chset.setQFont(font);
+			 /* [KDE1 Revival 2026] setQFont 可能改写 font 的字族，缓存随之刷新 */
+			 fam = font.family(); }
 
 	const char *family() const
-		{	return font.family(); }
+		{	/* [KDE1 Revival 2026] NULL 串的 C 串为 NULL（TQt3 语义），此处必须判空 */
+			return fam.isNull() ? "" : (const char*)fam; }
 	const int  weight() const
 		{	return font.weight(); }
 	const bool italic() const
@@ -77,6 +85,12 @@ public:
 
 private:
 	QFont  font;
+	/* [KDE1 Revival 2026] 字族的稳定存储。1999 年 QFont::family() 返回 const char*
+	 * （Qt1 内部字符缓冲）；TQt3 的 family() 按值返回 TQString——原先的
+	 * `return font.family();` 是把临时的字符缓冲当指针交出去，出了语句即悬垂，
+	 * operator== 里的 strcmp 逢源必崩（kdehelp 一打开帮助即段错误，kfm 走同一
+	 * 库全凭运气）。现把字族存为本对象成员，family() 返回成员缓冲。 */
+	QString fam;
 	QColor textCol;
 	KCharset chset;
 	int    fsize;
@@ -85,6 +99,7 @@ private:
 
 inline HTMLFont::HTMLFont( const HTMLFont &f ) : font( f.font )
 {
+	fam = f.fam;
 	textCol = f.textCol;
 	fsize = f.fsize;
 	chset = f.chset;
@@ -94,6 +109,7 @@ inline HTMLFont::HTMLFont( const HTMLFont &f ) : font( f.font )
 inline const HTMLFont &HTMLFont::operator=( const HTMLFont &f )
 {
 	font = f.font;
+	fam = f.fam;
 	textCol = f.textCol;
 	fsize = f.fsize;
 	chset = f.chset;
@@ -104,7 +120,8 @@ inline const HTMLFont &HTMLFont::operator=( const HTMLFont &f )
 
 inline bool HTMLFont::operator==( const HTMLFont &f )
 {
-	return ( !strcmp( font.family(), f.font.family() ) &&
+	return ( !strcmp( fam.isNull() ? "" : (const char*)fam,
+			   f.fam.isNull() ? "" : (const char*)f.fam ) &&	/* [KDE1 Revival 2026] 成员缓冲且判空 */
 		font.weight() == f.font.weight() &&
 		font.italic() == f.font.italic() &&
 		font.underline() == f.font.underline() &&

@@ -18,6 +18,11 @@
     Boston, MA 02111-1307, USA.
 */
 // KURL
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-25] filename()/childURL()：TQString 字符下标不再当字节偏移去切
+//   data()（中文路径下文件名取错，连带 kfm 隐藏文件判断失效）
 // Reference: RFC 1738 Uniform Resource Locators
 
 #include <qdir.h>
@@ -645,8 +650,19 @@ const char* KURL::filename()
 	path_part_decoded = path_part.copy();
 	KURL::decodeURL(path_part_decoded);
     }
+    /* [KDE1 Revival 2026] 伪代码：
+     *   pos ← 解码路径里最后一个 '/' 的字符下标
+     *   文件名缓冲 ← 解码路径.mid(pos + 1)      （按字符切，天然落在字符边界）
+     *   返回该缓冲的 C 字符串
+     * 原实现 return path_part_decoded.data() + pos + 1 把"字符下标"当"字节偏移"
+     * 用：TQt3 的 data() 是 UTF-8 字节流，路径里只要有中文目录（~/桌面、~/下载
+     * 等 XDG 中文目录全是），取到的就是半个字符开头的残串——实测
+     * "/home/user/桌面/.directory" 被取成 "面/.directory"，于是 kfm 的隐藏文件
+     * 判断（left(1) != "."）失效，.directory 被当桌面图标显示；一切依赖文件名
+     * 的逻辑（类型识别、打开方式、隐藏文件）在中文路径下连带出错。 */
     int pos = path_part_decoded.findRev( "/" );
-    return path_part_decoded.data() + pos + 1;
+    filename_part_decoded = path_part_decoded.mid( pos + 1 );
+    return filename_part_decoded;
 }
     
 bool KURL::cd( const char* _dir, bool zapRef)
@@ -723,6 +739,7 @@ KURL& KURL::operator=( const KURL &u)
   ref_part = u.ref_part;
   bNoPath = u.bNoPath;
   path_part_decoded = u.path_part_decoded;
+  filename_part_decoded = u.filename_part_decoded;
   dir_part = u.dir_part;
   user_part = u.user_part;
   passwd_part = u.passwd_part;
@@ -762,7 +779,9 @@ QString KURL::childURL()
     while( ( i = str.findRev( "#", i) ) != -1 )
     {
 	if ( exp.match( str.data(), i + 1 ) != -1 )
-	    return QString( str.data() + i + 1 );
+	    /* [KDE1 Revival 2026] 同 filename()：i 是字符下标，不能当字节偏移去切
+	     * str.data()；按字符取后缀。 */
+	    return str.mid( i + 1 );
 	i--;
     }
 

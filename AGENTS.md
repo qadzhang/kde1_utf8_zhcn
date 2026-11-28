@@ -30,10 +30,10 @@
 | 目录 | 内容 |
 |---|---|
 | `tqt3/` | TQt3 r14.1.6 pristine 快照（Trinity 的 Qt3 分支，GPLv2；**绝不直接修改**，修改一律走 `tqt3-patches/`） |
-| `tqt3-patches/` | 对 tqt3 的补丁（构建时打入 `tqt3-build/`；当前 4 个：qstring 的 TQString==const char* 遵循 codecForCStrings 语义修复 UTF-8 中文比较、启用内建 GIF 编解码、弹窗去除 save-under、Qt1 兼容插入重载遵循 codec；数量与清单以 `tqt3-patches/README.md` 为准） |
+| `tqt3-patches/` | 对 tqt3 的补丁（构建时打入 `tqt3-build/`；当前 6 个：qstring 的 TQString==const char* 遵循 codecForCStrings 语义修复 UTF-8 中文比较、启用内建 GIF 编解码、弹窗去除 save-under、Qt1 兼容插入重载遵循 codec、弹窗关闭后强制补发暴露、全部窗口显式 backing_store=NotUseful；数量与清单以 `tqt3-patches/README.md` 为准） |
 | `port/` | KDE1→TQt3 迁移脚手架（strangler fig 模式）：`q1compat.h`（Q→TQ 映射 + tq 函数族）、331 个转发头、两个生成器脚本；全部模块显式 TQ 化后整体拆除 |
 | `kdelibs/` | KDE 1.1.2 基础库（kdecore、kdeui 等） |
-| `kdebase/` | KDE 1.1.2 基础应用（kwm、kpanel、kfm、kvt、kdm 等） |
+| `kdebase/` | KDE 1.1.2 基础应用（kwm、kcompmgr 会话合成器、kpanel、kfm、kvt、kdm 等） |
 | `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：ksnapshot/kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview） |
 | `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序） |
 | `clean.sh` | 清理脚本（删除各模块 `build/` 目录与 `staging/` 暂存区；模块清单必须与 `build.sh` 保持同步） |
@@ -50,11 +50,12 @@
 # 依赖——构建必需（libglu 为 tqt3 OpenGL 扩展；
 # libssl 为 kdebase 所需；pkg-config 为各模块 CMake 探测所需；
 # libxft/libfontconfig/libfreetype 为路线乙 fontconfig+Xft 字体栈；
+# libxcomposite/libxdamage/libxfixes/libxrandr 为会话合成器 kcompmgr；
 # libwebkit2gtk 为 kfm 新内核）
 sudo apt install build-essential cmake git pkg-config \
      libx11-dev libxext-dev libxmu-dev libxpm-dev libjpeg-dev libpng-dev \
      zlib1g-dev libtiff-dev libssl-dev libglu1-mesa-dev \
-     libxft-dev libfontconfig1-dev libfreetype-dev libwebkit2gtk-4.1-dev
+     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev
 
 # 依赖——运行与测试推荐（中文字体/输入法、padsp 音效转发、无头验证工具）
 sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
@@ -204,6 +205,7 @@ int qt_mb_text_width( const char *s, int len )
 - [x] 事件音效接入现代音频栈：解决 `/dev/dsp`（OSS）在 Debian 12 上失效的问题（padsp/osspd 兼容层或原生补丁），提示音经 PipeWire/PulseAudio 正常发声（见 §1 目标 6）
 - [x] kfm 浏览器内核升级：以 WebKit2GTK 为新内核——kfm 窗口内实现 XEmbed 容器（kfm 侧手写，约一两百行 C）挂载 WebKit 视图（GtkPlug 一侧现成），与 1999 原始渲染器构成新旧双内核可切换；CEF（Chromium）备选，Firefox/Gecko 已排除；实施时先做最小嵌入原型验证，再动 kfm 本体（见 §1 目标 3）
 - [ ] 界面全面中文化：补齐菜单/帮助/提示翻译，覆盖率与英文对齐；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致（见 §1 目标 4）
+- [x] **会话合成器 kcompmgr**（2026-11）：KDE1 会话自带 X11 合成管理器——窗口画面由服务器存于离屏像素图、屏幕统一由合成器绘制，不再依赖 X 服务器经典的暴露重填路径（用户真机 VirtualBox VMSVGA 上该路径不可靠：菜单关后背景不刷新、拖窗留影；XFCE 靠 xfwm4 合成器绕开）。startkde 拉起并守护，服务器无 COMPOSITE 扩展时自动回退经典重绘（tqt3-patches 004/006/007 为该回退模式的确定性保障）（见 §1 目标 1）
 - [x] 打印接入 CUPS：经 cups-bsd 兼容层打通 Qt1 的 lpr 打印路径，deb 依赖声明，实测打印任务进入 CUPS 队列（见 §1 目标 7）
 - [x] XDG 用户目录兼容：KFMPaths 默认值改为经 ~/.config/user-dirs.dirs 解析（桌面=~/桌面、模板=~/模板），Autostart 挪至 ~/.kde/share/autostart，回收站对齐 ~/.local/share/Trash/files；实测 KDE1 桌面与 XFCE 共用 ~/桌面 且不再创建 ~/Desktop（见 §1 目标 6）
 - [x] Debian 打包：按模块拆分核心包与可选包，产出源码包与二进制 .deb 包并分目录存放（dist/src/ 与 dist/deb/）；.deb 开箱即用——含 xsessions 会话入口、startkde 环境包装脚本（PATH/LD_LIBRARY_PATH/KDEDIR 自动设置）、TQt3 运行库、运行时依赖声明；apt install 即装、lightdm 即现、apt remove 干净移除（见 §1 目标 5）

@@ -55,6 +55,8 @@ extern "C" {
 /* 图标主题查找（实现见下方）：messageFilter 的 IconName 应答分支先于
    定义使用，故前向声明 */
 static QString sniFindIconFile(const char *name);
+static bool sniNameIsSymbolic(const char *name);            /* [KDE1 Revival 2026] symbolic 单色图标判定 */
+static void sniRecolorSymbolic(QImage &img, const TQColor &fg); /* [KDE1 Revival 2026] 按前景色重着色 */
 
 SNITray::SNITray(QWidget *da, QObject *parent)
   : QObject(parent), dockArea(da), conn(0), notifier(0),
@@ -331,8 +333,12 @@ DBusHandlerResult SNITray::messageFilter(DBusConnection *c, DBusMessage *m,
                 QString file = sniFindIconFile(name);
                 if (!file.isEmpty()) {
                     QImage img(file);
-                    if (!img.isNull())
+                    if (!img.isNull()) {
+                        /* [KDE1 Revival 2026] symbolic 单色图标按面板前景色重着色 */
+                        if (sniNameIsSymbolic(name))
+                            sniRecolorSymbolic(img, self->dockArea->palette().active().text());
                         self->renderQImage(target, img);
+                    }
                 }
             }
             return DBUS_HANDLER_RESULT_HANDLED;
@@ -515,6 +521,45 @@ void SNITray::renderIcon(SNIClient *c, const unsigned char *argb,
     renderQImage(c, img);
 }
 
+/* ┌─ What : symbolic（单色）图标判定与按前景色重着色
+// │  Why  : 现代应用的状态项大量使用 *-symbolic 单色图标（fcitx5 的
+// │        IconName 即 input-keyboard-symbolic），其设计前提是"宿主把它染成
+// │        与面板前景同色"——只带 alpha 形状、本身没有配色。此前查找只认
+// │        <name>.png/.xpm，Adwaita 等主题的 <name>.symbolic.png 永远找不到，
+// │        退回彩色 input-keyboard——浅灰键盘压在浅灰面板上，看上去是一团发灰
+// │        的模糊小图（复刻环境实测）。现按规范补全：<name>.symbolic.png 纳入
+// │        查找，命中后用 alpha 作蒙版、全部染成面板前景色，得到与现代托盘
+// │        一致的清晰单色图标。
+// │  Who  : IconName 应答分支（托盘项图标）与 DBusMenu 菜单项图标
+// │  When : 按图标名加载出 QImage 之后、交给 renderQImage 之前
+// │  Where: kdebase/kpanel/snitray.cpp
+// │  How  : 伪代码：
+// │          名字以 -symbolic 结尾（或文件名含 .symbolic.）→ 是 symbolic
+// │          重着色：非 32 位先转 32 位 → 逐像素保留 alpha、RGB 换成前景色 */
+static bool sniNameIsSymbolic(const char *name)
+{
+    if (!name)
+        return false;
+    QString n = QString::fromUtf8(name);
+    return n.endsWith("-symbolic") || n.find(".symbolic.") >= 0;
+}
+
+static void sniRecolorSymbolic(QImage &img, const TQColor &fg)
+{
+    if (img.depth() != 32)
+        img = img.convertDepth(32);
+    unsigned int fr = fg.red(), fgc = fg.green(), fb = fg.blue();
+    for (int y = 0; y < img.height(); y++) {
+        unsigned int *px = (unsigned int *) img.scanLine(y);
+        for (int x = 0; x < img.width(); x++) {
+            unsigned int a = (px[x] >> 24) & 0xff;
+            if (!a)
+                continue;
+            px[x] = (a << 24) | (fr << 16) | (fgc << 8) | fb;
+        }
+    }
+}
+
 /* [KDE1 Revival 2026] 通用渲染出口：QImage（0xAARRGGBB 值语义，来源不限）
    → smoothScale 24x24 → XPutImage 画到后备位图 → 设为窗口背景位图。
    [2026-09-01] 透明像素合成面板底色：symbolic 图标（fcitx5 的键盘即此类）
@@ -624,7 +669,7 @@ static QString sniFindIconInTheme(const QString &themedir, const char *name)
 {
     static const char *groups[] = { "apps", "status", "places",
                                     "devices", "actions", 0 };
-    static const char *exts[] = { ".png", ".xpm", 0 };
+    static const char *exts[] = { ".png", ".xpm", ".symbolic.png", 0 };
     QDir td(themedir);
     if (!td.exists())
         return QString::null;
@@ -1043,6 +1088,8 @@ int SNITray::menuFill(TQPopupMenu *pop, const char *service,
             if (!file.isNull()) {
                 QImage img(file);
                 if (!img.isNull()) {
+                    if (sniNameIsSymbolic(iconname))   /* [KDE1 Revival 2026] 单色图标按菜单前景色重着色 */
+                        sniRecolorSymbolic(img, pop->palette().active().text());
                     TQPixmap pm;
                     pm.convertFromImage(img.smoothScale(16, 16));
                     iid = pop->insertItem(pm, text, id);

@@ -19,6 +19,12 @@
 */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-25] 透明拖拽轮廓的根窗 XOR 画线接入会话合成器协作接口 KComposite
+//   （收笔后请合成器重画扫过的区域，见 kcomposite.h）
+
 #include <qcursor.h>
 #include <qobject.h>
 #include <qapplication.h>
@@ -29,6 +35,7 @@
 
 #include "ktoolboxmgr.h"
 #include <kwm.h>
+#include "kcomposite.h" /* [KDE1 Revival 2026] 根窗 XOR 画线与合成器协作（见 kcomposite.h） */
 
  // $Id: ktoolboxmgr.cpp,v 1.15 1999/01/18 10:57:12 kulow Exp $
  // $Log: ktoolboxmgr.cpp,v $
@@ -420,6 +427,8 @@ void KToolBoxManager::stop ()
     deleteLastRectangle();
 
   XFlush(qt_xdisplay());
+  /* [KDE1 Revival 2026] XOR 拖拽收笔：请合成器重画扫过的区域（经典模式空操作） */
+  KComposite::repairNotedRoot();
 
   if (dontmoveres) // do not move or resize caller'll do it himself
   {
@@ -501,6 +510,10 @@ void KToolBoxManager::drawRectangle(int _x, int _y, int _w, int _h)
   if (_h > 2)
     _h -= 2;
   XDrawRectangle(qt_xdisplay(), root, rootgc, _x+2, _y+2, _w, _h);
+  /* [KDE1 Revival 2026] 记下这轮 XOR 画线扫过的屏幕范围：合成模式下若此区域
+   * 中途被合成器重绘，随后的 XOR 擦除会留反色条；stop() 收笔时据此请合成器
+   * 整块重画。经典模式下为纯内存记账、零开销。 */
+  KComposite::noteRootDraw(_x, _y, _w, _h);
   
   noLast = false;
 }

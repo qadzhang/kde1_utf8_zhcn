@@ -554,7 +554,7 @@ bool KProtocolFILE::OpenKdeHtml( KIOSlaveIPC *_ipc )
 				else
 				{
 					token = str.left( i ).data();
-					str = str.data() + i + 1;
+					str = str.mid( i + 1 );	/* [KDE1 Revival 2026] i 是字符下标，按字符取后缀 */
 				}
 
 				if ( strncasecmp( token, "name=", 5 ) == 0)

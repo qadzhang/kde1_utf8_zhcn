@@ -25,6 +25,12 @@
 # │        窗口（override-the-old-window 路径）由 kwm manage() 侧同款
 # │        处理，不在此补丁范围。
 #
+#[更正 2026-11-25] 下文 Why 所述「本项目真机即 backing-store=WhenMapped」经只读探针
+#   实测不成立（真机根窗 backing_store=NotUseful、save-under 未启用）；用户真机残影的
+#   真正根因是 KDE1 会话没有合成管理器（已由 kdebase/kcompmgr 解决）。本补丁保留为
+#   无合成器的经典重绘模式下的确定性保障（显式声明不依赖服务器默认值），
+#   原始记述仅作历史留档。
+#
 # 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
 #       修改本补丁后须删除 tqt3-build/ 强制重建（快照 tqt3/ 保持 pristine）。
 # 维护：KDE1 Revival Project, 2026 · Written with GLM-5.3 (Z.ai)

@@ -20,6 +20,11 @@
 #ifndef KURL_H
 #define KURL_H
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-25] 新增 filename_part_decoded：filename() 的返回缓冲（见成员处注释）
+
 // -*-C++-*-
 // KURL header
 //
@@ -394,6 +399,12 @@ protected:
     QString host_part;
     QString path_part;
     QString path_part_decoded;
+    /* [KDE1 Revival 2026] filename() 的返回缓冲。文件名是"解码路径"的字符下标
+     * 后缀；TQt3 的 TQString 内部是 UTF-16，data() 给出的却是 UTF-8 字节——
+     * 字符下标≠字节偏移（路径含中文等非 ASCII 目录名时两者不等），不能再像
+     * 1999 年那样 data()+下标 直接切出指针。每次 filename() 调用重算并存放于此，
+     * 返回的指针有效到该 KURL 下一次 filename() 或被析构。 */
+    QString filename_part_decoded;
     QString search_part;
     QString ref_part;
     // This variable is only valid after calling 'directory'.

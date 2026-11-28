@@ -13,9 +13,12 @@
 //   [2026-08-29] select_rectangle() 去除 XGrabServer：修复现代输入注入
 //   （VNC/XTEST/xdotool）下 ButtonRelease 请求被 server grab 冻结、
 //   与 XMaskEvent 死等 Release 形成双向死锁的问题（详见函数内注释）
+//   [2026-11-25] Modifications written with GLM-5.4 (Z.ai)：橡皮筋框选的根窗
+//   XOR 画线接入会话合成器协作接口 KComposite（收笔后请合成器重画扫过的区域）
 
 #include <qdir.h>
 #include <qtimer.h>		// [KDE1 Revival 2026] 新建对话框 singleShot 延迟
+#include <kcomposite.h>		// [KDE1 Revival 2026] 根窗 XOR 画线与合成器协作
 
 #include "../kfm/xdgdirs.h"	// [KDE1 Revival 2026] XDG 用户目录解析（与 kfm 共用）
 #include "krootwm.moc"
@@ -683,6 +686,10 @@ void KRootWm::draw_selection_rectangle(int x, int y, int dx, int dy){
    if (dx>2) dx-=2;
    if (dy>2) dy-=2;
    XDrawRectangle(qt_xdisplay(), qt_xrootwin(), gc, x+1, y+1, dx, dy);
+   /* [KDE1 Revival 2026] 记下 XOR 画线扫过的屏幕范围（纯内存记账）：合成
+    * 模式下若框选途中该区域被合成器重绘，线条被按壁纸重铺、随后的 XOR 擦除
+    * 反留反色条；select_rectangle 收笔时据此请合成器整块重画（见 kcomposite.h） */
+   KComposite::noteRootDraw(x, y, dx, dy);
 }
 
 
@@ -769,6 +776,9 @@ bool KRootWm::select_rectangle(int &x, int &y, int &dx, int &dy){
   // 修复同步：上方已不再 XGrabServer，此处 XUngrabServer 一并移除
   XAllowEvents(qt_xdisplay(), AsyncPointer, CurrentTime);
   XSync(qt_xdisplay(), False);
+  /* [KDE1 Revival 2026] 框选收笔：请合成器重画扫过的区域，清除可能的反色
+   * 残余（无合成器时为空操作，经典模式根窗 XOR 本自洽） */
+  KComposite::repairNotedRoot();
 
   // --------- Sven's changes for macmode begin
   if (dx < 5 && dy < 5)

@@ -39,6 +39,31 @@ fi
 (sleep 1 && exec kpanel) &
 (sleep 3 && exec kbgndwm) &
 
+# [KDE1 Revival 2026] 会话合成器 kcompmgr：与 XFCE 的 xfwm4 合成器同位——把
+# 各窗口画面保存在离屏像素图、屏幕统一由它绘制，KDE1 不再依赖 X 服务器经典的
+# 「窗口移走后重铺根背景」路径（用户真机 VirtualBox VMSVGA 上该路径不可靠：
+# 菜单关后背景不刷新、拖窗留影；Xvfb 上正常故沙箱不复现，详见 kcompmgr.c）。
+# 伪代码：
+#   1. 拉起 kcompmgr——它自己等 kwm 的在位标记 KWM_RUNNING 出现后才开始合成，
+#      所以这里不必与末尾 exec kwm 抢时序
+#   2. 看退出码：
+#        0                  = 无需合成或正常收场（服务器无扩展 / 已有别的合成器 /
+#                             kwm 退出即注销 / 被 SIGTERM 终止）→ 不再拉起
+#        SIGSEGV/SIGABRT/…  = 崩溃 → 间隔重试，至多 5 次
+#        被 SIGKILL(137)     = 会话被强制清理 → 不再拉起（否则本守护子壳会在
+#                             旧会话被杀后领养下一个会话，留下两份合成器争位）
+#   3. 合成器不在场时 KDE1 自动回到经典重绘模式，会话功能不受影响
+(
+    n=0
+    while [ $n -lt 5 ]; do
+        kcompmgr
+        rc=$?
+        [ "$rc" -ge 128 ] && [ "$rc" -ne 137 ] && [ "$rc" -ne 143 ] || break
+        n=$((n+1))
+        sleep 3
+    done
+) &
+
 # finally, give the session control to the window manager
 
 sleep 2 ; exec kwm

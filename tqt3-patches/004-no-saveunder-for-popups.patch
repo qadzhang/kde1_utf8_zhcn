@@ -17,6 +17,11 @@
 # │  How  : WStyle_Tool 分支删除 wsa.save_under/CWSaveUnder 两行；
 # │        popup 分支的 XChangeWindowAttributes 掩码去掉 CWSaveUnder
 #
+#[更正 2026-11-25] 只读探针实测：真机（VirtualBox VMSVGA + Xorg vmware 驱动）根窗
+#   backing_store=NotUseful、save-under 未启用；真机残影的根因是 KDE1 会话没有合成
+#   管理器（已由 kdebase/kcompmgr 解决）。本补丁保留为无合成器的经典重绘模式下的
+#   确定性保障，下文关于成因的原始记述仅作历史留档。
+#
 # 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
 #       已有构建树可 (cd tqt3-build && patch -p1 --forward < 本文件) 增量重编。
 

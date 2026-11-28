@@ -74,11 +74,12 @@
 # 依赖——构建必需（libglu 为 tqt3 OpenGL 扩展；
 # libssl 为 kdebase 所需；pkg-config 为各模块 CMake 探测所需；
 # libxft/libfontconfig/libfreetype 为 TQt3 fontconfig+Xft 字体栈；
+# libxcomposite/libxdamage/libxfixes/libxrandr 为会话合成器 kcompmgr；
 # libwebkit2gtk 为 kfm 新内核）
 sudo apt install build-essential cmake git pkg-config \
      libx11-dev libxext-dev libxmu-dev libxpm-dev libjpeg-dev libpng-dev \
      zlib1g-dev libtiff-dev libssl-dev libglu1-mesa-dev \
-     libxft-dev libfontconfig1-dev libfreetype-dev libwebkit2gtk-4.1-dev
+     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev
 
 # 依赖——运行与测试推荐（中文字体/输入法、padsp 音效转发、无头验证工具）
 sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \

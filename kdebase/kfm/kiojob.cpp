@@ -187,7 +187,7 @@ void KIOJob::link( QStrList & _src_url_list, const char *_dest_dir_url )
 	KURL::encodeURL( s );
 
 	QString d = _dest_dir_url;
-	if ( d.length() > 0 && d.data()[ d.length() - 1 ] != '/' )
+	if ( d.length() > 0 && d.at( d.length() - 1 ) != '/' /* [KDE1 Revival 2026] 末字符判断按字符取：length()-1 是字符下标，data() 是 UTF-8 字节 */ )
 	    d += "/";
 	d += s.data();
 
@@ -602,13 +602,13 @@ void KIOJob::copy()
 			KURL::encodeURL (fname);
 
 			QString s = p;
-			if ( s.length() > 0 && s.data()[ s.length() - 1 ] != '/' )
+			if ( s.length() > 0 && s.at( s.length() - 1 ) != '/' /* [KDE1 Revival 2026] 同上 */ )
 			    s += "/";
 			s += fname;
 
 			
 			QString d = p2;
-			if ( d.length() > 0 && d.data()[ d.length() - 1 ] != '/' )
+			if ( d.length() > 0 && d.at( d.length() - 1 ) != '/' /* [KDE1 Revival 2026] 末字符判断按字符取：length()-1 是字符下标，data() 是 UTF-8 字节 */ )
 			    d += "/";
 			d += fname;
 			
@@ -1160,7 +1160,7 @@ void KIOJob::del()
 		        KURL::encodeURL (fname);
 
 			QString s = p;
-			if ( s.length() > 0 && s.data()[ s.length() - 1 ] != '/' )
+			if ( s.length() > 0 && s.at( s.length() - 1 ) != '/' /* [KDE1 Revival 2026] 同上 */ )
 			    s += "/";
 			s += fname;
 

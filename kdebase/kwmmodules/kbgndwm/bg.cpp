@@ -9,6 +9,12 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
+//   [2026-11-25] 壁纸落地统一发布（_XROOTPMAP_ID + _KDE1_WALLPAPER_SERIAL）供
+//   会话合成器取壁纸；纯色背景改走像素图路径
+
 //----------------------------------------------------------------------------
 
 #include <stdlib.h>
@@ -362,11 +368,46 @@ static TQPixmap *kbg_root_pm()
   return pm;
 }
 
+/* ┌─ What : 把"当前根窗背景像素图"对外发布——写 _XROOTPMAP_ID / ESETROOT_PMAP_ID，
+ * │        并把 _KDE1_WALLPAPER_SERIAL 加 1
+ * │ Why  : 会话合成器 kcompmgr 不再依赖服务器重铺根背景，而是按 _XROOTPMAP_ID
+ * │        引用的像素图自己画壁纸（见 kcompmgr.c 头注释）；壁纸每落地一次都
+ * │        必须让它知道——像素图号可能复用、仅靠属性值变化判断不可靠，故另有
+ * │        单调递增的序号属性兜底。现代工具（picom 等）同样读 _XROOTPMAP_ID。
+ * │ Who  : kbg_apply_wallpaper（全部壁纸落地路径的唯一出口）与
+ * │        KBackground::setPixmapProperty（1999 原有调用点，转调本函数）
+ * │ When : 每次壁纸/纯色/图案应用到根窗之后
+ * │ Where: kdebase/kwmmodules/kbgndwm/bg.cpp
+ * │ How  : 伪代码：像素图句柄 ← 持久 pixmap → 写两个属性 → 序号 +1 写属性 → 刷新 */
+static void kbg_publish_root_pixmap()
+{
+  Display *Xdisplay = qt_xdisplay();
+  Window Xroot = qt_xrootwin();
+  Pixmap p = kbg_root_pm()->handle();
+  Atom prop_root = XInternAtom(Xdisplay, "_XROOTPMAP_ID", False);
+  Atom prop_esetroot = XInternAtom(Xdisplay, "ESETROOT_PMAP_ID", False);
+  Atom prop_serial = XInternAtom(Xdisplay, "_KDE1_WALLPAPER_SERIAL", False);
+  static unsigned long kbg_serial = 0;
+
+  if(prop_root == None || prop_esetroot == None) return;
+
+  XChangeProperty(Xdisplay, Xroot, prop_root, XA_PIXMAP, 32, PropModeReplace,
+                  (unsigned char *) &p, 1);
+  XChangeProperty(Xdisplay, Xroot, prop_esetroot, XA_PIXMAP, 32,
+                  PropModeReplace, (unsigned char *) &p, 1);
+  if ( prop_serial != None ) {
+    kbg_serial++;
+    XChangeProperty(Xdisplay, Xroot, prop_serial, XA_CARDINAL, 32,
+                    PropModeReplace, (unsigned char *) &kbg_serial, 1);
+  }
+  XFlush( Xdisplay );
+}
+
 static void kbg_apply_wallpaper( const TQPixmap &pm )
 {
   /* 深拷贝：与缓存/临时 pixmap 的 X 句柄彻底解耦（TQt3 的 copy/detach
    * 均为内部接口；convertFromImage(convertToImage()) 是公开的等值深
-   * 拷贝路径——QImage 是纯客户端数据，往返必然生成全新 X 像素图，
+   * 拷贝路径——QImage 是纯客户数据，往返必然生成全新 X 像素图，
    * 仅壁纸应用时执行一次，开销可忽略） */
   kbg_root_pm()->convertFromImage( pm.convertToImage() );
   Display *dpy = qt_xdisplay();
@@ -374,16 +415,21 @@ static void kbg_apply_wallpaper( const TQPixmap &pm )
   /* 0 宽高=整窗；exposures=False——纯服务端填充，无需向根窗选择者发暴露 */
   XClearArea( dpy, qt_xrootwin(), 0, 0, 0, 0, False );
   qApp->desktop()->setBackgroundPixmap( *kbg_root_pm() );
+  /* [KDE1 Revival 2026] 壁纸落地即对外发布（合成器与现代工具据此取壁纸） */
+  kbg_publish_root_pixmap();
   XFlush( dpy );
 }
 
 static void kbg_apply_wallpaper_color( const TQColor &c )
 {
-  /* 像素值是服务端调色板常量，不存在悬垂问题，直接设背景像素 */
-  XSetWindowBackground( qt_xdisplay(), qt_xrootwin(), c.pixel() );
-  XClearArea( qt_xdisplay(), qt_xrootwin(), 0, 0, 0, 0, False );
-  qApp->desktop()->setBackgroundColor( c );
-  XFlush( qt_xdisplay() );
+  /* [KDE1 Revival 2026] 纯色同样走像素图路径：原先只设背景像素、不产生
+   * _XROOTPMAP_ID，会话合成器便无从得知纯色背景该画什么（只会沿用上一张
+   * 壁纸）。改为用该颜色填充一块 8×8 瓦片设为根窗背景——经典模式下服务器
+   * 平铺结果与纯色像素逐点相同；合成模式下合成器按属性取到这块瓦片。
+   * 像素值是服务端调色板常量、不存在悬垂问题，这一点仍然成立。 */
+  TQPixmap tile( 8, 8 );
+  tile.fill( c );
+  kbg_apply_wallpaper( tile );
 }
 
 static void kbg_root_size( int *w, int *h )
@@ -851,18 +897,9 @@ void KBackground::setPixmapProperty( QPixmap * )
      * 即指向已释放的 X 像素图（kfm 透明等消费方读到悬垂句柄）。
      * 调用时 kbg_apply_wallpaper 已先行执行，kbg_root_pm 即当前根窗
      * 背景真身；参数保留仅维持 1999 年签名兼容。 */
-    Display *Xdisplay = kapp->getDisplay();
-    Window Xroot = kapp->desktop()->handle();
-    Pixmap p = kbg_root_pm()->handle();
-    Atom prop_root = XInternAtom(Xdisplay, "_XROOTPMAP_ID", False);
-    Atom prop_esetroot = XInternAtom(Xdisplay, "ESETROOT_PMAP_ID", False);
-
-    if(prop_root == None || prop_esetroot == None) return;
-
-    XChangeProperty(Xdisplay, Xroot, prop_root, XA_PIXMAP, 32, PropModeReplace,
-                    (unsigned char *) &p, 1);
-    XChangeProperty(Xdisplay, Xroot, prop_esetroot, XA_PIXMAP, 32,
-                    PropModeReplace, (unsigned char *) &p, 1);
+    /* [KDE1 Revival 2026] 实现并入 kbg_publish_root_pixmap（壁纸落地的统一
+     * 发布口，含合成器序号属性）；本函数仅保留 1999 年的调用签名。 */
+    kbg_publish_root_pixmap();
 }
 
 

@@ -39,6 +39,11 @@
 # │          成本：XQueryTree 一次 + 每子窗一次 GetAttributes 往返
 # │          （桌面顶层窗数十个，合计毫秒级，仅菜单关闭时发生）。
 #
+#[更正 2026-11-25] 下文「真机 backing-store WHEN MAPPED」的成因记述经只读探针复核
+#   不成立（真机根窗 backing_store=NotUseful）；残影的真正根因是会话没有合成管理器，
+#   已由 kdebase/kcompmgr 解决。本补丁保留为无合成器的经典重绘模式下的第二道防线，
+#   原始记述仅作历史留档。
+#
 # 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
 #       已有构建树可 (cd tqt3-build && patch -p1 --forward < 本文件) 增量重编。
 # Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project

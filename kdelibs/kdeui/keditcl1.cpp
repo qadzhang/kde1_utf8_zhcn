@@ -937,7 +937,7 @@ bool KEdit::format(QStrList& par){
 
   for( k = 0, l = 0; k < (int) mstring.length() && l <= fill_column_value; k++){
 
-    if(mstring.data()[k] == '\t')
+    if(mstring.at(k) == '\t')
       l +=8 - l%8;
     else
       l ++;
@@ -971,13 +971,13 @@ bool KEdit::format(QStrList& par){
     space_pos = -1; //Matthias
     for( k = 0, l = 0; k < (int) pstring.length() /* && l <= fill_column_value */; k++){//Matthias: commented out
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
 
       if ((!space_pos||l<=fill_column_value) &&
-	  (pstring.data()[k]==' '||pstring.data()[k]=='\t')) //Matthias
+	  (pstring.at(k)==' '||pstring.at(k)=='\t')) //Matthias
 	space_pos = k;
 
       if( l <= fill_column_value )
@@ -1115,7 +1115,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
   for( k = 0, l = 0; k < (int) prefix.length(); k++){
 
-    if(prefix.data()[k] == '\t')
+    if(prefix.at(k) == '\t')
       l +=8 - l%8;
     else
       l ++;
@@ -1151,13 +1151,13 @@ bool KEdit::format2(QStrList& par, int& upperbound){
     space_pos = -1; //Matthias
     for( k = 0, l = 0; k < (int) pstring.length() /* && l <= fill_column_value */; k++){ //Matthias: commented out
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
 
       if ((!space_pos||l<=fill_column_value) &&
-	  (pstring.data()[k]==' '||pstring.data()[k]=='\t')) //Matthias
+	  (pstring.at(k)==' '||pstring.at(k)=='\t')) //Matthias
 	space_pos = k;
 
       if( l <= fill_column_value )
@@ -1263,7 +1263,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
     for( k = 0, l = 0; k < (int) pstring.length() && l <= fill_column_value; k++){
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
@@ -1282,7 +1282,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
     for( k = 0, l = 0; k < (int) mstring.length() && l <= fill_column_value; k++){
 
-      if(mstring.data()[k] == '\t')
+      if(mstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;

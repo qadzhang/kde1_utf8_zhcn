@@ -257,7 +257,8 @@ int main( int argc, char ** argv ){
   // 读取并优先尊重客户声明）：面板/任务栏不再被加框，配合 kwm 侧的
   // "贴边窗口豁免钳制"，面板稳定贴底不再被智能摆位推离屏幕边缘。
   // winId() 强制先创建 X 窗口，确保属性先于任何映射/扫描存在。
-  KWM::setDecoration( the_panel->winId(), KWM::noDecoration );
+  KWM::setDecoration( the_panel->winId(), KWM::noDecoration | KWM::noFocus ); /* [KDE1 Revival 2026] 加 noFocus：面板/任务栏/提示窗是桌面固定件，不参与焦点——
+       焦点跟随鼠标下鼠标移到面板不再夺走应用焦点，任务栏按钮对活动窗口首击即最小化 */
   the_panel->launchSwallowedApplications();
   the_panel->show();
   the_panel->raise();

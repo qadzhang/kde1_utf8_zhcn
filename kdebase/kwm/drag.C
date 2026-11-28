@@ -11,6 +11,8 @@
 //   [2026-08-29] sweepdrag()/killSelect() 移除 XGrabServer：修复 VNC/XTEST
 //   注入输入被 server grab 冻结、与 XMaskEvent 死等事件形成双向死锁的问题
 //   （详见函数内注释）
+//   [2026-11-25] Modifications written with GLM-5.4 (Z.ai)：透明拖动轮廓的根窗
+//   XOR 画线接入会话合成器协作接口 KComposite（收笔后请合成器重画扫过的区域）
 
 #include <stdio.h>
 
@@ -30,6 +32,7 @@
 
 #include "manager.h"
 #include <kwm.h>
+#include <kcomposite.h> /* [KDE1 Revival 2026] 根窗 XOR 画线与合成器协作 */
 
 #define ButtonMask  (ButtonPressMask|ButtonReleaseMask)
 
@@ -156,6 +159,10 @@ void draw_animation_rectangle(int x, int y, int dx, int dy, bool decorated, int 
    rects[2].width = dx-4;
    rects[2].height = dy-4;
    XDrawRectangles(qt_xdisplay(),root,rootgc,rects,3);
+   /* [KDE1 Revival 2026] 记下轮廓扫过的屏幕范围（纯内存记账）：合成模式下若
+    * 拖动途中该区域被合成器重绘，轮廓被按壁纸重铺、随后的 XOR 擦除反留反色条；
+    * sweepdrag 收笔时据此请合成器整块重画（见 kcomposite.h） */
+   KComposite::noteRootDraw(x, y, dx, dy);
    if (decorated){
      if (dy > TITLEBAR_HEIGHT + 3 + BORDER){
        XDrawLine(qt_xdisplay(), root, rootgc, x+3, y+BORDER+TITLEBAR_HEIGHT,
@@ -369,6 +376,9 @@ bool sweepdrag(Client* c,void (*recalc)( Client *, int, int) ){
       drawbound(c, only_moving);
       manager->sendConfig(c);
       // [KDE1 Revival 2026] 配对的 XUngrabServer 已随上方 XGrabServer 一并移除
+      /* [KDE1 Revival 2026] XOR 拖动收笔：请合成器重画扫过的区域，清除可能的
+       * 反色残余（无合成器时为空操作） */
+      KComposite::repairNotedRoot();
     }
 
     if (c->isMaximized()){

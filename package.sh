@@ -28,7 +28,7 @@ set -e
 
 ROOT="$PWD"
 VERSION="1.2.0~rc1"
-REL="6"
+REL="7"
 STAGING="$ROOT/staging"
 DIST="$ROOT/dist"
 OUTDEB="$DIST/deb"
@@ -120,7 +120,7 @@ EOF
 # ── 3. kde1-core
 echo "=== 打包 kde1-core"
 mkctrl core kde1-core \
-    "libx11-6, libxext6, libxmu6, libxpm4, libsm6, libice6, libxrender1, libxinerama1, libxcursor1, libxi6, libxft2, libfontconfig1, libfreetype6, libgl1, libglu1-mesa, libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g, libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6, libstdc++6, libgcc-s1, libwebkit2gtk-4.1-0" \
+    "libx11-6, libxext6, libxmu6, libxpm4, libsm6, libice6, libxrender1, libxinerama1, libxcursor1, libxi6, libxft2, libfontconfig1, libfreetype6, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgl1, libglu1-mesa, libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g, libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6, libstdc++6, libgcc-s1, libwebkit2gtk-4.1-0" \
     "fonts-noto-cjk" \
     "KDE 1.2.0 RC1 core desktop (TQt3, kdelibs, kdebase) - restored"
 dpkg-deb --root-owner-group -b "$PKGTMP/core" "$OUTDEB/kde1-core_${VERSION}-${REL}_amd64.deb"
@@ -207,7 +207,7 @@ Version: ${VERSION}-${REL}
 Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
 Architecture: amd64
 Standards-Version: 4.6.2
-Build-Depends: build-essential, cmake, git, pkg-config, byacc, flex, gettext, libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev, libpng-dev, zlib1g-dev, libtiff-dev, libssl-dev, libglu1-mesa-dev, libxft-dev, libfontconfig1-dev, libfreetype-dev, libwebkit2gtk-4.1-dev
+Build-Depends: build-essential, cmake, git, pkg-config, byacc, flex, gettext, libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev, libpng-dev, zlib1g-dev, libtiff-dev, libssl-dev, libglu1-mesa-dev, libxft-dev, libfontconfig1-dev, libfreetype-dev, libxcomposite-dev, libxdamage-dev, libxfixes-dev, libxrandr-dev, libwebkit2gtk-4.1-dev
 Files:
 EOF
 for f in "$OUTSRC/kde1_${VERSION}.orig.tar.xz" "$OUTSRC/kde1_${VERSION}-${REL}.debian.tar.xz"; do

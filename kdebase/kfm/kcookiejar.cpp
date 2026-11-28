@@ -1157,7 +1157,8 @@ void KCookieJar::loadConfig(KConfig *_config)
         if (sepPos <= 0)
              continue;
         QString domain(strVal.left(sepPos));
-        KCookieAdvice advice = strToAdvice(strVal.data()+sepPos + 1);
+        QString k1adv = strVal.mid(sepPos + 1); /* [KDE1 Revival 2026] sepPos 是字符下标，按字符取后缀 */
+        KCookieAdvice advice = strToAdvice(k1adv);
         setDomainAdvice( domain, advice);
     }
 }

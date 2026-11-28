@@ -30,6 +30,7 @@ set(KDECORE_SRCS
         krect.cpp
         ksize.cpp
         kpoint.cpp
+        kcomposite.cpp
     )
 
 set(KDECORE_MOC
@@ -65,5 +66,5 @@ install(FILES
     kprocess.h kprocctrl.h klocale.h kiconloader.h kdebug.h
     kstdaccel.h kwm.h krootprop.h kstring.h kpixmap.h dither.h
     kaccel.h kglobalaccel.h kckey.h kclipboard.h krect.h ksize.h
-    kpoint.h
+    kpoint.h kcomposite.h
 	DESTINATION ${KDE1_INCLUDES})

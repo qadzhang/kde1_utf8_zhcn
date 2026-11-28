@@ -3171,13 +3171,30 @@ void Manager::getWindowProtocols(Client *c){
 }
 
 // basic Motif support
-struct PropMotifWmHints
-{
-  int      flags;
-  int      functions;
-  int      decorations;
-  int      inputMode;
-};
+// ┌─ [KDE1 Revival 2026] Motif 提示按 64 位正确的布局解读
+// │  What : 删除原有的 int 字段结构体 PropMotifWmHints，改为按 long 数组
+// │         逐项取值，并只在 flags 含 MWM_HINTS_DECORATIONS 时解读装饰位
+// │  Why  : XGetWindowProperty 对 32 位格式属性返回的数据，每个值占一个 C long
+// │         ——1999 年的 32 位平台 long=4 字节，int 结构体恰好对齐；x86_64 上
+// │         long=8 字节，int 结构体整体错位：TQt3 写入的 {flags=6, functions=0,
+// │         decorations=0x1e, input=3} 被读成 flags=6 / functions=0 /
+// │         decorations=0，条件"decorations==0 且为瞬态窗"恒成立，所有带
+// │         Motif 提示的对话框（QMessageBox、QDialog、GTK 文件选择器……）一律
+// │         被判为无装饰——没有标题栏、无法拖动（复刻环境实测，2026-11-25）
+// │  Who  : Manager::manage() 经 getMwmHints 调用；作用于一切带 _MOTIF_WM_HINTS
+// │         且未自行声明 KWM_WIN_DECORATION 的客户窗
+// │  When : 窗口被纳管时一次
+// │  Where: kdebase/kwm/manager.C
+// │  How  : 伪代码：
+// │          读属性（最多 20 个 long）→ 至少 3 项且格式 32 →
+// │            flags=第 0 项，decorations=第 2 项 →
+// │            flags 含 DECORATIONS 位才解读：decorations 非 0 或非瞬态窗 →
+// │              标准装饰；否则（瞬态窗显式要求无装饰，如浮动工具条）→ 无装饰
+// └────────────────────────────────────────────────────────────────────────
+#define MWM_HINTS_FUNCTIONS   (1L << 0)
+#define MWM_HINTS_DECORATIONS (1L << 1)
+#define MWM_HINTS_INPUT_MODE  (1L << 2)
+#define MWM_HINTS_STATUS      (1L << 3)
 
 #define MWM_DECOR_ALL                 (1L << 0)
 #define MWM_DECOR_BORDER              (1L << 1)
@@ -3189,10 +3206,10 @@ struct PropMotifWmHints
 
 // this is for MWM hints (Motif window manager).
 void Manager::getMwmHints(Client  *c){
-  int actual_format;
   Atom actual_type;
+  int actual_format;
   unsigned long nitems, bytesafter;
-  PropMotifWmHints *mwm_hints;
+  long *mwm_hints = 0;
 
   // ┌─ [KDE1 Revival 2026] KDE 原生装饰提示优先于 Motif 提示
   // │  What : 客户程序映射前自行声明了 KWM_WIN_DECORATION 属性时，
@@ -3210,20 +3227,25 @@ void Manager::getMwmHints(Client  *c){
   // │        （manage 已改裸读不写回；若按"属性存在"判断会把 kwm 自己
   // │        写回的默认值误当客户声明——实测导致 kpanel 被画上标题栏）
   // └──────────────────────────────────────────────────────────────────
+
   if (c->kwm_decoration_client_set)
     return;
 
   if(XGetWindowProperty (qt_xdisplay(), c->window, _motif_wm_hints, 0L, 20L,
 			 False,_motif_wm_hints, &actual_type,
 			 &actual_format, &nitems,
-			 &bytesafter,(unsigned char **)&mwm_hints)==Success)
+			 &bytesafter,(unsigned char **)&mwm_hints)==Success
+      && mwm_hints)
     {
-      if(nitems >= 4)
+      if(nitems >= 3 && actual_format == 32)
 	{
+	  long flags = mwm_hints[0];
+	  long decorations = mwm_hints[2];
+
 	  // Motif defines a lot of more or less useful properties. We
-	  // are only interested in suppressing decorations. This is
-	  // important for StarOffice-3.1�s floating toolbars which
-	  // would be shown within a strange floatwinshell otherwise.
+		  // are only interested in suppressing decorations. This is
+		  // important for StarOffice-3.1�s floating toolbars which
+		  // would be shown within a strange floatwinshell otherwise.
 	  /* [KDE1 Revival 2026] CSD 时代修正：decorations==0 仅对瞬态窗
 	   *（WM_TRANSIENT_FOR，工具条/对话框类）继续尊重；普通顶级窗
 	   * 一律标准装饰。1999 年不存在"顶级窗自绘标题"（CSD）的场景，
@@ -3231,11 +3253,13 @@ void Manager::getMwmHints(Client  *c){
 	   * CSD 应用对主窗请求 decorations=0，若照办则最大/最小/关闭
 	   * 按钮尽失（用户实测，XFCE 对照组有标准标题栏）。manage() 中
 	   * getWindowTrans 先于本函数执行，c->trans 就绪。 */
-	  if (mwm_hints->decorations || c->trans == None)
-	    c->decoration = KWM::normalDecoration;
-	  else
-	    c->decoration = 0;
-	  KWM::setDecoration(c->window, c->getDecoration());
+	  if (flags & MWM_HINTS_DECORATIONS) {
+	    if (decorations || c->trans == None)
+	      c->decoration = KWM::normalDecoration;
+	    else
+	      c->decoration = KWM::noDecoration;
+	    KWM::setDecoration(c->window, c->getDecoration());
+	  }
 	}
       XFree((char *)mwm_hints);
     }

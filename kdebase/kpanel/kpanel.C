@@ -427,7 +427,8 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     // 报障"任务栏没有修复"的实锤形态之一；实测偶发，沙箱两次启动
     // 一次复现）。winId() 强制先行创建 X 窗口，保证任何扫描/映射前
     // 属性已在窗口上。
-    KWM::setDecoration( taskbar_frame->winId(), KWM::noDecoration );
+    KWM::setDecoration( taskbar_frame->winId(), KWM::noDecoration | KWM::noFocus ); /* [KDE1 Revival 2026] 加 noFocus：面板/任务栏/提示窗是桌面固定件，不参与焦点——
+       焦点跟随鼠标下鼠标移到面板不再夺走应用焦点，任务栏按钮对活动窗口首击即最小化 */
 
     connect(taskbar_frame, SIGNAL(showMe()), SLOT(showTaskbar()));
     connect(taskbar_frame, SIGNAL(hideMe()), SLOT(hideTaskbar()));
@@ -435,7 +436,8 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     info_label = new QLabel(0, 0, WStyle_Customize | WStyle_NoBorder | WStyle_Tool);
     info_label->setMouseTracking(true);
     /* [KDE1 Revival 2026] 同 taskbar_frame：向 kwm 声明无装饰，防被加框摆位 */
-    KWM::setDecoration( info_label->winId(), KWM::noDecoration );
+    KWM::setDecoration( info_label->winId(), KWM::noDecoration | KWM::noFocus ); /* [KDE1 Revival 2026] 加 noFocus：面板/任务栏/提示窗是桌面固定件，不参与焦点——
+       焦点跟随鼠标下鼠标移到面板不再夺走应用焦点，任务栏按钮对活动窗口首击即最小化 */
     info_label_is_sleeping = False;
     {
       QColorGroup g( black, QColor(255,255,220),
@@ -533,6 +535,10 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     connect( panel_button_standalone, SIGNAL(clicked()),
 	     SLOT(standalonePanelButtonClicked()) );
 
+    /* [KDE1 Revival 2026] 面板隐藏后留在屏幕边缘的"显示面板"手柄同样声明无装饰、
+     * 不参与焦点：它们原先未声明，映射时会被 kwm 当普通窗口加标题栏并摆位 */
+    KWM::setDecoration( panel_button_frame_standalone->winId(), KWM::noDecoration | KWM::noFocus );
+
     panel_button_frame_standalone2  = new QFrame(0, 0, WStyle_Customize | WStyle_NoBorder | WStyle_Tool );
     panel_button_frame_standalone2->setMouseTracking(true);
     panel_button_frame_standalone2->installEventFilter( this );
@@ -544,6 +550,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 
     connect( panel_button_standalone2, SIGNAL(clicked()),
 	     SLOT(standalonePanelButton2Clicked()) );
+    KWM::setDecoration( panel_button_frame_standalone2->winId(), KWM::noDecoration | KWM::noFocus );
 
     if (orientation == horizontal){
 

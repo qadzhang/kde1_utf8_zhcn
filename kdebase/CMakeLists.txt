@@ -105,6 +105,7 @@ if(CURSES_FOUND)
 add_subdirectory(kvt)
 endif()
 add_subdirectory(kwm)
+add_subdirectory(kcompmgr)   # [KDE1 Revival 2026] 会话合成器（kwm 之后启动）
 add_subdirectory(kpanel)
 add_subdirectory(kwmcom)
 add_subdirectory(kwmmodules)
