@@ -27,6 +27,7 @@
 #include <gtk/gtkx.h>
 #include <webkit2/webkit2.h>
 #include <glib.h>
+#include <X11/Xlib.h>		/* [KDE1 Revival 2026] XInitThreads/XID */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -59,6 +60,14 @@ int main(int argc, char **argv)
         fprintf(stderr, "用法: kde1-webview <socket-XID> [URL]\n");
         return 1;
     }
+    /* [KDE1 Revival 2026] XCB 线程序列断言根治：本进程由 kfm(TQt3-mt)
+     * fork+exec 而来，WebKit2GTK 的 UI 进程内存在多线程并发触碰 X 连接
+     * （实测切换即 xcb_xlib_threads_sequence_lost 断言中止、WebKit 视图
+     * 从未上屏）。gtk_init 之前显式 XInitThreads 让 libX11 进入线程安全
+     * 模式（GTK 自身不代劳），并锁定 GDK 后端为 x11（避免 wayland 探测
+     * 路径参与）；同时保持禁用合成模式。 */
+    XInitThreads();
+    g_setenv("GDK_BACKEND", "x11", TRUE);
     /* 无 DISPLAY 下的 XEMBED 子进程不抢主总线 */
     g_setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1", FALSE);
     gtk_init(&argc, &argv);

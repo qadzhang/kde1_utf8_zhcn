@@ -555,6 +555,17 @@ kVt::kVt( KConfig* sessionconfig,  const QStrList& args,
 
     kvtarguments = args;
 
+    /* [KDE1 Revival 2026] XIM 激活（fcitx5/fcitx 终端输入根治）：
+     * TQt3 里部件必须显式 setInputMethodEnabled(true) 才会成为输入
+     * 上下文宿主——否则 x11ProcessEvent 键路径里 getInputContext()
+     * 恒空，按键不经 XIM 过滤直落 ASCII（实测同屏 xterm 正常、kvt
+     * 敲拼音原样上屏）。setMicroFocusHint(text=true) 触发 IC 惰性
+     * 创建（qwidget_x11.cpp 该路径内部调用 createInputContext）；
+     * root 预编辑风格已在 main() 注入 -inputstyle root，提交文本经
+     * 下方 imEndEvent 写入 pty。 */
+    setInputMethodEnabled( true );
+    setMicroFocusHint( 0, 0, 1, 20, true );
+
     // set the default options
     menubar_visible = TRUE;
     scrollbar_visible = TRUE;

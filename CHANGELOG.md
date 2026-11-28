@@ -2,6 +2,18 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-19（第十九批：glm53f 视觉验收驱动的四大缺陷根治——新建崩溃/模态输入死锁/拖放路由/XIM 终端接入）
+
+- **方法论**：glm53f 子代理（配思考档位）在 :99 虚拟桌面执行 14 场景视觉验收——每步操作后截图并亲读图像判定（窗口标题/菜单项/上屏文字），10 PASS / 3 FAIL / 2 功能缺口；主代理对每个 FAIL 复现、gdb/strace/xev 取证、修复、回归。
+- **桌面右键"新建→文件夹"确定性静默崩溃 krootwm（T07，2/2 复现）**：根因是又一处 Qt1→Qt3 语义差异——**TQt3 的 QPopupMenu 自动分配 id 为负数**（Qt1 为 0 起正数），activated(int) 传回的 id 被 1999 代码当 templatesList 索引，at(负数) 返回 NULL 指针喂给 strcmp。修复：indexOf 把菜单 id 映射回项序号（krootwm slotNewFile 与 kfm KNewMenu 两处同修）。
+- **菜单内弹模态对话框输入死锁（T07 深层/T13 同源）**：修完崩溃后对话框能弹出但 OK/回车全部无效——xev 对话框窗零事件、gdb 栈停在 QDialog::exec。根因：TQt3 弹出菜单的指针/键盘 grab 在 activated 信号返回后才释放，信号内嵌套 exec 模态对话框 = grab 悬挂在已隐藏菜单上、对话框全程收不到输入。修复：singleShot(0) 把对话框推迟到信号返回之后（krootwm slotNewFileDialog/kfm KNewMenu::slotNewFileDialog 两处，Qt 标准规避模式）。回归：新建"最终成功目录"真实落盘、图标上屏。
+- **图标间拖放无文件操作语义（T08，中）**：拖 ss 到主文件夹图标只重排不移动。根因：findRootWindow 的壳进程排除（WM_CLASS 含 kwm）跑在 WM_STATE 客户端甄别/框架下钻**之前**——而所有被管理窗（含桌面图标、kfm 文件窗）都 reparent 进 WM_CLASS="kwm" 的 kwm 框架窗，几何命中必中框架、被当壳丢弃、退回根窗广播变成图标重定位（拖文件进任何窗口同病）。修复：先"有 WM_STATE 即客户端/无则下钻一层找客户端"，壳排除只施于最终候选窗（kpanel 隐形工作窗仍被正确排除）。
+- **kvt 无法经 fcitx5 输入中文（T11，严重）**：同屏 xterm 探针正常、kvt 按键原样 ASCII 上屏——kvt 已有 imEndEvent 提交钩子与 -inputstyle root 注入，但 TQt3 里部件必须显式 setInputMethodEnabled(true) 才会成为输入上下文宿主，否则 x11ProcessEvent 键路径的 getInputContext() 恒空、按键不经 XIM 过滤。修复：kVt 构造 setInputMethodEnabled(true) + setMicroFocusHint 触发 IC 惰性创建。回归：kvt 内拼音预编辑→候选窗（1.中文 2.周文…）→选字"中文"上屏全链路通。
+- **kfm WebKit 内核切换崩溃链（T10，部分根治）**：三层修复——① webview 子进程 XInitThreads+GDK_BACKEND=x11（原 XCB 线程序列断言中止）；② fork 子进程关闭全部继承 fd（含 kfm 的 X 套接字，防连接状态纠缠）；③ slotWebEngine 弃同步 view->repaint() 改 XClearArea 异步 Expose（gdb 栈实证 repaint 在 Paint 分发路径 SEGV）。回归：连续 5 次切换 kfm 全程存活、SEGV/XCB 断言零发生。**遗留**：webview 子进程仍以 BadWindow 早退、WebKit 视图未真正上屏；且首次切换偶发 kfmlib 自愈拉起第二个 kfm 进程——双内核渲染链路需下批专项（XEmbed socket 语义与子进程存活时序）。
+- **回收站右键无"清空回收站"（T09，中）**：Trash.kdelnk 图标是 Type=Application 条目（Exec 含 trash:/），isTrash 只认指向回收站目录的 file: URL 故判否。修复：openPopupMenu 读条目 Exec 含 trash:/ 即按回收站图标处理；空置检查改 opendir(KFMPaths::TrashPath())（原对 .kdelnk 路径 opendir 必败、"清空"永可用）。
+- **其余**：ksirc/puke 7 文件同型丢失 else 修复（带父构造被无父构造覆盖=泄漏+父子关系断）。
+- **回归汇总**：新建文件夹全链路（对话框/落盘/图标）、kvt fcitx5 输入、刷新桌面/K 菜单/双击/拖动/排列（第一轮已验）保持通过；会话日志 0 SEGV/0 X 错误。
+
 ## 2026-09-19（第十八批：全库"丢失 else"系统性根治 + 双击主文件夹/XIM 通道/登录图标错位三大功能修复 + 构建系统增量失效修复）
 
 - **方法论**：glm53f 代理类型因思考档位配置无法启动，功能测试改由通用后台代理在 :99 虚拟桌面执行 13 场景手册（截图/像素对比/窗几何取证），源码审查由 Explore 代理对照 1999 基线（6f2ba0cd）逐 diff 核对修改段；两路发现交叉定位。

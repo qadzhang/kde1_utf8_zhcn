@@ -15,8 +15,9 @@ PObject *createWidget(CreateArgs &ca)
     ptd->setDeleteAble(FALSE);
   }
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
-    qtd = new  QTabDialog((QWidget *) ca.parent->widget());
-    qtd = new  QTabDialog();
+    qtd = new QTabDialog((QWidget *) ca.parent->widget());
+    else
+    qtd = new QTabDialog();
   ptd->setWidget(qtd);
   ptd->setWidgetId(ca.pwI);
   ptd->setPukeController(ca.pc);

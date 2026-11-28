@@ -271,12 +271,34 @@ void KRootWidget::openPopupMenu( QStrList &_urls, const QPoint &_point )
     bool isdir = (KIOServer::isDir( _urls ) == 1);
     bool istrash = KIOServer::isTrash( _urls );
 
+    /* [KDE1 Revival 2026] Trash.kdelnk 图标特判：回收站桌面图标是
+     * Type=Application 的 .kdelnk（Exec=kfmclient1 folder %u trash:/），
+     * 而 isTrash 只认指向回收站目录的 file: URL——对 .kdelnk 判否，
+     * 右键落进普通文件菜单（"清空回收站"永不出现，实测 T09）。
+     * 读条目 Exec 含 trash:/ 即视为回收站图标（该文件由 kfmpaths
+     * 铺设为默认图标，内容可控）。 */
+    if ( !istrash && _urls.count() == 1 ) {
+	KURL tu( _urls.first() );
+	if ( strcmp( tu.protocol(), "file" ) == 0 && !tu.hasSubProtocol() ) {
+	    QString tp = tu.path();
+	    if ( tp.right(7) == ".kdelnk" || tp.right(8) == ".desktop" ) {
+		KSimpleConfig cfg( tp, true );
+		cfg.setGroup( "KDE Desktop Entry" );
+		if ( QString( cfg.readEntry( "Exec" ) ).contains( "trash:/" ) )
+		    istrash = true;
+	    }
+	}
+    }
+
     if ( istrash )
     {
 	bool isempty = true;
         DIR *dp;
         struct dirent *ep;
-        dp = opendir( _urls.first() + 5 );
+	/* [KDE1 Revival 2026] 空置检查改用回收站真实路径：原实现 opendir
+	 * (_urls.first()+5) 只在 URL 直指回收站目录时成立，.kdelnk 图标
+	 * 路径是文件、opendir 必败（isempty 恒 true，"清空"永可用） */
+        dp = opendir( KFMPaths::TrashPath() );
 	if ( dp )
 	{
 	    ep=readdir( dp );

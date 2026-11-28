@@ -15,6 +15,7 @@
 //   与 XMaskEvent 死等 Release 形成双向死锁的问题（详见函数内注释）
 
 #include <qdir.h>
+#include <qtimer.h>		// [KDE1 Revival 2026] 新建对话框 singleShot 延迟
 
 #include "../kfm/xdgdirs.h"	// [KDE1 Revival 2026] XDG 用户目录解析（与 kfm 共用）
 #include "krootwm.moc"
@@ -836,7 +837,38 @@ void KRootWm::slotNewFile( int _id )
     if ( menuNew->text( _id ) == 0 )
 	return;
 
-    QString p = templatesList.at( _id );
+    /* [KDE1 Revival 2026] TQt3 自动菜单 id 是负数（Qt1 为 0 起正数递增），
+     * activated(int) 传回的 _id 不能再当 templatesList 的索引用——
+     * QStrList::at( 负数 ) 返回 NULL 指针，随后 strcmp(tmp.data(),"Folder")
+     * 确定性 SIGSEGV（实测右键桌面→新建→文件夹 2/2 静默崩溃 krootwm，
+     * 右键菜单随之整体失效）。indexOf 把菜单 id 映射回项序号，
+     * 恢复 Qt1 时代"id 即索引"的等价语义。 */
+    int idx = menuNew->indexOf( _id );
+    if ( idx < 0 )
+	return;
+    QString p = templatesList.at( idx );
+
+    /* [KDE1 Revival 2026] 对话框延迟（输入死锁根治）：
+     * TQt3 弹出菜单的指针/键盘 grab 在 activated 信号返回后才释放；
+     * 在信号内直接 exec 模态对话框会让 grab 悬挂在已隐藏的菜单窗上，
+     * 对话框全程收不到任何输入（xev 对话框窗零事件实证：点 OK、按
+     * Return 全部无效，用户只能杀进程）。Qt 的标准规避即
+     * singleShot(0) 把对话框推迟到信号返回、grab 释放之后执行。
+     * 模板名经成员变量转交。 */
+    k1_pendingNewTemplate = p;
+    QTimer::singleShot( 0, this, SLOT(slotNewFileDialog()) );
+}
+
+/* ┌─ [KDE1 Revival 2026] 新建对话框实体（由 slotNewFile 延迟唤起）
+   │  What : 弹出命名对话框并按模板创建（文件夹=mkdir，模板=cp+属性窗）
+   │  Why/When/How 见 slotNewFile 内注释与原 1999 逻辑
+   └─────────────────────────────────────────────────────────────── */
+void KRootWm::slotNewFileDialog()
+{
+    QString p = k1_pendingNewTemplate;
+    if ( p.isEmpty() )
+	return;
+    k1_pendingNewTemplate = QString();
     QString tmp = p;
 
     if ( strcmp( tmp.data(), "Folder" ) != 0 ) {
@@ -868,7 +900,7 @@ void KRootWm::slotNewFile( int _id )
 	QString name = l.getText();
 	if ( name.length() == 0 )
 	    return;
-	
+
 	if ( strcmp( p.data(), "Folder" ) == 0 )
 	{
 	    QString u = desktopPath.data();
@@ -881,7 +913,7 @@ void KRootWm::slotNewFile( int _id )
 		tmp.sprintf( "%s\n%s", klocale->translate("Could not create folder"), u.data() );
 		QMessageBox::warning( 0L, "Error", tmp );
 		return;
-	    }	
+	    }
 	    else
 	    {
 		KFM* kfm = new KFM;
@@ -904,7 +936,7 @@ void KRootWm::slotNewFile( int _id )
 	    execute( cmd );
 
             sleep( 1 );
-            
+
             cmd = "kfmclient1 openProperties \"" ;
 	    cmd += desktopPath.data();
 	    if ( cmd.right( 1 ) != "/" )

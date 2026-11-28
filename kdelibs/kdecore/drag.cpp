@@ -366,19 +366,16 @@ Window KDNDWidget::findRootWindow( QPoint & p )
 	 * └────────────────────────────────────────────────────────────── */
 	static const char *k1_shell_procs[] = { "kpanel", "kwm", "krootwm",
 	    "kbgndwm", "kaudioserver", "kwmsound", "kcminit", 0 };
-	XClassHint k1ch;
-	if ( XGetClassHint( kapp->getDisplay(), win, &k1ch ) ) {
-	    bool k1_is_shell = false;
-	    for ( int i = 0; k1_shell_procs[i]; i++ )
-		if ( k1ch.res_name
-		     && strcmp( k1ch.res_name, k1_shell_procs[i] ) == 0 )
-		    k1_is_shell = true;
-	    if ( k1ch.res_name ) XFree( k1ch.res_name );
-	    if ( k1ch.res_class ) XFree( k1ch.res_class );
-	    if ( k1_is_shell )
-		return None;
-	}
-
+	/* [KDE1 Revival 2026] 壳排除移至客户端甄别之后：kwm 框架窗的
+	 * WM_CLASS 也是 "kwm"（所有被管理窗都 reparent 进框架）——
+	 * 原先在 WM_STATE 判定/下钻之前就按类名排除，拖放到任何
+	 * 已装框窗口（桌面图标、kfm 文件窗等）都会命中框架被当壳
+	 * 丢弃、退回根窗广播，图标间拖放/拖文件进窗口全部退化为
+	 * 桌面重定位（实测 T08：拖 ss 到主文件夹图标只重排不移动）。
+	 * 现在先完成"有 WM_STATE 即客户端 / 否则下钻一层找客户端"，
+	 * 壳排除只施于最终候选窗（kpanel 的隐形工作窗是带 WM_STATE
+	 * 的真实客户端，仍会被正确排除；框架下钻出的应用客户端窗
+	 * 类名非壳表成员，不受影响）。 */
 	static Atom wm_state_atom = None;
 	if ( wm_state_atom == None )
 	    wm_state_atom = XInternAtom( kapp->getDisplay(), "WM_STATE", False );
@@ -390,40 +387,61 @@ Window KDNDWidget::findRootWindow( QPoint & p )
 				 &rtype, &rfmt, &rn, &rleft, &rdata ) == Success ) {
 	    if ( rdata ) { XFree( rdata ); is_client = ( rn > 0 ); }
 	}
-	if ( is_client )
-	    return win;
 
-	/* 框架窗：下钻一层取映射的客户端子窗（XQueryTree 子列表自底向
-	 * 上堆叠，倒序遍历即自顶向下） */
-	Window rret, pret, *kids = 0;
-	unsigned int nkids = 0;
-	if ( XQueryTree( kapp->getDisplay(), win, &rret, &pret,
-			 &kids, &nkids ) && kids ) {
-	    for ( int i = (int)nkids - 1; i >= 0; i-- ) {
-		XWindowAttributes cwa;
-		if ( !XGetWindowAttributes( kapp->getDisplay(), kids[i], &cwa ) )
-		    continue;
-		if ( cwa.map_state == IsUnmapped || cwa.c_class != InputOutput )
-		    continue;
-		unsigned char *cdata = 0;
-		if ( XGetWindowProperty( kapp->getDisplay(), kids[i],
-					 wm_state_atom, 0, 2, False,
-					 AnyPropertyType, &rtype, &rfmt,
-					 &rn, &rleft, &cdata ) == Success ) {
-		    if ( cdata ) {
-			XFree( cdata );
-			if ( rn > 0 ) {
-			    Window found = kids[i];
-			    XFree( (void *) kids );
-			    return found;
+	Window k1_candidate = None;
+	if ( is_client )
+	    k1_candidate = win;
+	else {
+	    /* 框架窗：下钻一层取映射的客户端子窗（XQueryTree 子列表自底向
+	     * 上堆叠，倒序遍历即自顶向下） */
+	    Window rret, pret, *kids = 0;
+	    unsigned int nkids = 0;
+	    if ( XQueryTree( kapp->getDisplay(), win, &rret, &pret,
+			     &kids, &nkids ) && kids ) {
+		for ( int i = (int)nkids - 1; i >= 0; i-- ) {
+		    XWindowAttributes cwa;
+		    if ( !XGetWindowAttributes( kapp->getDisplay(), kids[i], &cwa ) )
+			continue;
+		    if ( cwa.map_state == IsUnmapped || cwa.c_class != InputOutput )
+			continue;
+		    unsigned char *cdata = 0;
+		    if ( XGetWindowProperty( kapp->getDisplay(), kids[i],
+					     wm_state_atom, 0, 2, False,
+					     AnyPropertyType, &rtype, &rfmt,
+					     &rn, &rleft, &cdata ) == Success ) {
+			if ( cdata ) {
+			    XFree( cdata );
+			    if ( rn > 0 ) {
+				k1_candidate = kids[i];
+				break;
+			    }
 			}
 		    }
 		}
+		XFree( (void *) kids );
 	    }
-	    XFree( (void *) kids );
 	}
-	return None; /* 空框架/WM 内部窗：无客户端，视同命中裸桌面 */
-    }
+
+	if ( k1_candidate == None )
+	    return None;
+
+	/* 壳进程排除（对最终候选窗判定） */
+	XClassHint k1ch;
+	if ( XGetClassHint( kapp->getDisplay(), k1_candidate, &k1ch ) ) {
+	    bool k1_is_shell = false;
+	    for ( int i = 0; k1_shell_procs[i]; i++ )
+		if ( k1ch.res_name
+		     && strcmp( k1ch.res_name, k1_shell_procs[i] ) == 0 )
+		    k1_is_shell = true;
+	    if ( k1ch.res_name ) XFree( k1ch.res_name );
+	    if ( k1ch.res_class ) XFree( k1ch.res_class );
+	    if ( k1_is_shell )
+		return None;
+	}
+
+	return k1_candidate;
+}
+
     return win;
 }
 

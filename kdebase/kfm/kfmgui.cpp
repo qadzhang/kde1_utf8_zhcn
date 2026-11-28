@@ -3,6 +3,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/types.h>
+#include <sys/resource.h>		// [KDE1 Revival 2026] webview 子进程 fd 卫生
 #include <pwd.h>
 #include <stddef.h>
 #include <sys/wait.h>				// [KDE1 Revival 2026] 双内核子进程回收
@@ -696,6 +697,21 @@ void KfmGui::slotWebEngine()
         if ( webEnginePid == 0 ) {
             close( fds[1] );
             dup2( fds[0], STDIN_FILENO );
+            /* [KDE1 Revival 2026] 关闭全部继承 fd（含 kfm 的 X 连接套接字
+             * 与 TQt3-mt 的内部管道）：子进程持有父进程 X 套接字会让
+             * libX11 的连接状态在两进程间纠缠（实测切换后偶发 kfm 自身
+             * XCB 线程序列断言、整机桌面图标层随 kfm 陪葬）——与
+             * KMimeBind::runCmd 的 fork 子进程同款卫生术。stdin(0) 已由
+             * dup2 指向管道，不受影响。 */
+            {
+                struct rlimit rlp;
+                getrlimit( RLIMIT_NOFILE, &rlp );
+                int cfd = (int)rlp.rlim_cur;
+                while ( cfd > 3 ) {
+                    close( cfd );
+                    cfd--;
+                }
+            }
             char xidbuf[32], *args[4];
             snprintf( xidbuf, sizeof(xidbuf), "%lu", webEngineSocket );
             args[0] = (char*)"kde1-webview";
@@ -720,7 +736,13 @@ void KfmGui::slotWebEngine()
         close( fds[0] );
         webEngineIn = fds[1];
         webEngineOn = true;
-        view->repaint();
+        /* [KDE1 Revival 2026] 弃 view->repaint()：同步 repaint 在
+         * slotWebEngine（accel/菜单信号内）实测 SEGV 于
+         * QApplication::internalNotify 的 Paint 分发（gdb 栈实证）；
+         * 且开启分支的 socket 本就整幅遮盖 view，无需主动重绘。
+         * 改 XClearArea(exposures=True)——服务器异步发 Expose，
+         * view 经事件循环正常重画，无同步分发路径。 */
+        XClearArea( qt_xdisplay(), view->winId(), 0, 0, 0, 0, True );
     } else {
         /* 关闭：管道 EOF 令子进程自行退出。退出后的收尸交由全局 SIGCHLD
          * 处理器（main.cpp sig_handler 的 waitpid(-1, WNOHANG) 循环）——
@@ -733,7 +755,9 @@ void KfmGui::slotWebEngine()
             webEngineSocket = 0;
         }
         webEngineOn = false;
-        view->repaint();
+        /* [KDE1 Revival 2026] 同开启分支：弃同步 repaint()（SEGV 栈同源），
+         * socket 销毁 + XClearArea 令服务器发 Expose、view 事件循环重画 */
+        XClearArea( qt_xdisplay(), view->winId(), 0, 0, 0, 0, True );
     }
     // 同步菜单勾选态
     mview->setItemChecked( mview->idAt( mview->count() - 1 ), webEngineOn );

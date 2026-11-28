@@ -34,6 +34,10 @@ protected slots:
      * Called when New->* is clicked
      */
     void slotNewFile( int _id );
+
+    /* [KDE1 Revival 2026] 新建对话框延迟槽（成因详见 popup.cpp
+     * slotNewFile 内注释：菜单 grab 期间嵌套模态对话框输入死锁） */
+    void slotNewFileDialog();
  
     /**
      * Called before showing the New menu
@@ -57,6 +61,9 @@ private:
      * the same order as the 'New' menu.
      */
     static QStrList * templatesList;
+    /* [KDE1 Revival 2026] 延迟对话框的待用模板名（slotNewFile→
+     * slotNewFileDialog 经 singleShot(0) 转交） */
+    QString k1_pendingTemplate;
 
     /**
      * Is increased when templatesList has been updated and

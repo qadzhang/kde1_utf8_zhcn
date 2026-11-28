@@ -9,8 +9,9 @@ PObject *createWidget(CreateArgs &ca) /*FOLD00*/
     plb->setDeleteAble(FALSE);
   }
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
-    lb = new  aListBox((QWidget *) ca.parent->widget());
-    lb = new  aListBox();
+    lb = new aListBox((QWidget *) ca.parent->widget());
+    else
+    lb = new aListBox();
   plb->setWidget(lb);
   plb->setWidgetId(ca.pwI);
   return plb;

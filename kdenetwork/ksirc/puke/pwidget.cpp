@@ -59,8 +59,9 @@ PObject *PWidget::createWidget(CreateArgs &ca)
     pw->setDeleteAble(FALSE);
   }
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
-      tw = new  QWidget((QWidget *) ca.parent->widget());
-    tw = new  QWidget();
+      tw = new QWidget((QWidget *) ca.parent->widget());
+    else
+    tw = new QWidget();
   pw->setWidget(tw);
   pw->setWidgetId(ca.pwI);
   pw->setPukeController(ca.pc);

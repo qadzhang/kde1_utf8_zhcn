@@ -10,8 +10,9 @@ PObject *createWidget(CreateArgs &ca)
     pw->setDeleteAble(FALSE);
   }
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
-    le = new  QLabel((QWidget *) ca.parent->widget());
-    le = new  QLabel();
+    le = new QLabel((QWidget *) ca.parent->widget());
+    else
+    le = new QLabel();
   pw->setWidget(le);
   pw->setWidgetId(ca.pwI);
   return pw;

@@ -96,6 +96,9 @@ private:
   QStrList templatesList;
   QString desktopPath;
   QString templatePath;
+  /* [KDE1 Revival 2026] 延迟新建对话框的待用模板名（slotNewFile →
+   * slotNewFileDialog 经 singleShot(0) 转交，成因见 slotNewFileDialog 注释） */
+  QString k1_pendingNewTemplate;
 
   bool kpanel_menu_on_left_button;
 
@@ -122,6 +125,12 @@ private:
 
 private slots:
   void slotNewFile( int _id );
+  /* [KDE1 Revival 2026] 新建对话框延迟槽：TQt3 弹出菜单的指针/键盘
+   * grab 要等 activated 信号返回后才释放——在信号内嵌套 exec 模态
+   * 对话框会让 grab 悬挂在已隐藏的菜单上，对话框全程收不到任何输入
+   *（xev 实证零事件：OK/Return 全部无效）。经 singleShot(0) 把
+   * 对话框推迟到信号返回、grab 释放之后。 */
+  void slotNewFileDialog();
   void slotBookmarkSelected( int _id );
 
   void rmb_menu_activated(int);

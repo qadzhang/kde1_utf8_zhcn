@@ -9,8 +9,9 @@ PObject *createWidget(CreateArgs &ca)
     pm->setDeleteAble(FALSE);
   }
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
-    qpm = new  QPopupMenu((QWidget *) ca.parent->widget());
-    qpm = new  QPopupMenu();
+    qpm = new QPopupMenu((QWidget *) ca.parent->widget());
+    else
+    qpm = new QPopupMenu();
   pm->setWidget(qpm);
   pm->setWidgetId(ca.pwI);
   return pm;

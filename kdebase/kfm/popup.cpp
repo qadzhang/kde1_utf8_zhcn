@@ -2,6 +2,7 @@
 // (c) David Faure, 1998
 
 #include <qdir.h>
+#include <qtimer.h>		// [KDE1 Revival 2026] 新建对话框 singleShot 延迟
 #include <qmsgbox.h>
 
 #include <kapp.h>
@@ -99,17 +100,38 @@ void KNewMenu::slotNewFile( int _id )
     if ( this->text( _id ) == 0)
 	return;
 
+    /* [KDE1 Revival 2026] TQt3 自动菜单 id 为负数（Qt1 为 0 起正数递增），
+     * 不能当 templatesList 索引——at(负数)=NULL → strcmp 必崩。indexOf
+     * 把菜单 id 映射回项序号，恢复 Qt1 的等价语义。 */
+    int idx = this->indexOf( _id );
+    if ( idx < 0 )
+	return;
+
+    /* [KDE1 Revival 2026] 对话框延迟（输入死锁根治，同 krootwm.C）：
+     * TQt3 弹出菜单的指针/键盘 grab 在 activated 信号返回后才释放，
+     * 在信号内 exec 模态对话框 = 对话框全程收不到输入。singleShot(0)
+     * 把对话框推迟到 grab 释放之后；模板名经成员转交。 */
+    k1_pendingTemplate = templatesList->at( idx );
+    QTimer::singleShot( 0, this, SLOT(slotNewFileDialog()) );
+}
+
+void KNewMenu::slotNewFileDialog()
+{
+    if ( k1_pendingTemplate.isEmpty() )
+	return;
+    QString p = k1_pendingTemplate;
+    k1_pendingTemplate = QString();
+
     m_sDest.clear();
     m_sDest.setAutoDelete(true);
 
-    QString p = templatesList->at( _id );
     QString tmp = p;
 
     if ( strcmp( tmp.data(), "Folder" ) != 0 ) {
       QString x = KFMPaths::TemplatesPath() + p.data();
       if (!QFile::exists(x.data())) {
           QMessageBox::critical( 0L, i18n( "KFM Error" ), i18n(
-              "Source file doesn't exist anymore ! \n"  
+              "Source file doesn't exist anymore ! \n"
               "Use \"Rescan Bindings\" in View menu to update the menu"));
           return;
       }
@@ -119,7 +141,7 @@ void KNewMenu::slotNewFile( int _id )
 	tmp.truncate( tmp.length() - 7 );
       tmp = config.readEntry("Name", tmp);
     }
-    
+
     QString text = klocale->translate("New ");
     text += tmp.data();
     text += ":";
@@ -131,14 +153,14 @@ void KNewMenu::slotNewFile( int _id )
 	text += klocale->translate("Folder");
 	text += ":";
     }
-    
+
     DlgLineEntry l( text.data(), value, 0L /*view->getGUI()*/ );
     if ( l.exec() )
     {
 	QString name = l.getText();
 	if ( name.length() == 0 )
 	    return;
-	
+
         QStrList urls = popupFiles;
         char *s;
         int jobId = 0;
@@ -151,13 +173,7 @@ void KNewMenu::slotNewFile( int _id )
 	      if ( u.right( 1 ) != "/" )
 		u += "/";
 	      u += name.data();
-	      // --- Sven's check if this is global apps/mime start ---
-	      // This is a bug fix for bug report from A. Pour from
-	      // Mietierra (sp?)
-	      // User wants to create dir in global mime/apps dir;
-
-	      Kfm::setUpDest(&u); // this checks & repairs destination
-	      // --- Sven's check if global apps/mime end ---
+	      Kfm::setUpDest(&u);
 	      job->mkdir( u.data() );
             }
 	}
@@ -171,18 +187,11 @@ void KNewMenu::slotNewFile( int _id )
                 if ( dest.right( 1 ) != "/" )
                     dest += "/";
                 dest += name.data();
-		// debugT("Command copy '%s' '%s'\n",src.data(),dest.data());
-
-		// --- Sven's check if this is global apps/mime start ---
-		// This is a bug fix for bug report from A. Pour from
-		// Mietierra (sp?)
-		// User wants to create new entry in global mime/apps dir;
 		Kfm::setUpDest(&dest);
-		// --- Sven's check if global apps/mime end ---
-                
                 if ( dest.right(7) ==".kdelnk" )
                 {
                   m_sDest.insert( jobId, new QString( dest ) );
+
                   connect(job, SIGNAL( finished( int ) ), this, SLOT( slotCopyFinished( int ) ) );
                 }
                 
