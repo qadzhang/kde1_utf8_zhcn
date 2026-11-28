@@ -1650,7 +1650,13 @@ void Manager::deskUnclutter() {
     if((!cl->isOnDesktop(currentDesktop())) ||
        (cl->isIconified())                  ||
        (cl->isSticky())	||
-       (cl->isMenuBar()) )
+       (cl->isMenuBar()) ||
+       // [KDE1 Revival 2026] noDecoration 客户（kpanel 主面板/任务栏/info_label、
+       // kfm 桌面图标——图标装饰位 desktopIcon 经 dec&255 掩码后同为 0）是
+       // 桌面固定件，不属于「整理窗口」语义的对象；真机实测 2026-09-20：
+       // 未排除时面板被 smartPlacement 挪到顶部 y=28 与任务栏互相叠压——
+       // 用户报障「下方任务条跑到上面、上方任务条消失」的直接根因。
+       (cl->getDecoration() == KWM::noDecoration) )
       continue;
     smartPlacement(cl);
     sendConfig(cl, false); //ask Matthias if this is the best way
@@ -1665,20 +1671,26 @@ void Manager::deskUnclutter() {
 //   to organize them in cascade
 void Manager::deskCascade() {
 
+  // [KDE1 Revival 2026] 重写遍历：1999 原版对 clients.first() 无条件
+  // cascadePlacement——首个客户极可能是 kpanel 主面板（会话早期映射），
+  // 层叠放置会把它拽离底边；且跳过条件不含 noDecoration，任务栏/桌面
+  // 图标同样会被卷入层叠。真机实测 2026-09-20 用户报障「点整理后上下
+  // 任务条叠到顶部」即此路径。现在统一谓词：仅当前桌面、非图标化、
+  // 非粘滞、非菜单栏、且带普通/tiny 装饰的用户窗口参与层叠；第一个
+  // 可重排客户以 re_init=True 重启 cascade 原点，语义与原版首个窗口
+  // 一致。
   Client *cl;
-  cl = clients.first();
-  if (!cl)
-    return; //save our souls
-  cascadePlacement(cl,True);
-  sendConfig(cl, false);
-  for(cl = clients.next(); cl; cl = clients.next()) {
+  bool first_arrangeable = true;
+  for(cl = clients.first(); cl; cl = clients.next()) {
     if((!cl->isOnDesktop(currentDesktop())) ||
        (cl->isIconified())                  ||
        (cl->isSticky())	||
-       (cl->isMenuBar()))
+       (cl->isMenuBar()) ||
+       (cl->getDecoration() == KWM::noDecoration) )
       continue;
-    cascadePlacement(cl,False);
+    cascadePlacement(cl, first_arrangeable);
     sendConfig(cl, false);
+    first_arrangeable = false;
   }
 }
 

@@ -2,6 +2,13 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-20（第二十二批：真机报障「点整理桌面后下方任务条跳顶/顶部任务栏消失」根因根治 + 面板时钟乱码根治）
+
+- **根因定位（用户真机截图 + 1080p 虚拟屏复刻）**：用户所述「整理桌面」实为桌面右键菜单「整理窗口」（Unclutter windows）。kwm 的 deskUnclutter/deskCascade 遍历全体客户窗重排（smartPlacement/cascadePlacement），跳过条件仅 iconified/sticky/menubar 三种——kpanel 主面板、任务栏、info_label（均 noDecoration）与 kfm 桌面图标（desktopIcon 位经 dec&255 掩码后同为 0）被当普通窗口卷入：实测直发 KWM 命令 deskUnclutter，底部面板 1920x45 从 +0+1035 跳到 +0+28、任务栏被同位置面板叠压盖没、图标被 smartPlacement 乱扔——与用户描述逐字吻合（1999 原版对 1920 宽全屏面板的 smartPlacement 同样如此，属原版缺陷而非迁移回归；deskCascade 更对 clients.first() 无条件重排）。
+- **kwm 修复（manager.C，deskUnclutter/deskCascade 两处）**：跳过谓词追加 getDecoration()==noDecoration（覆盖面板/任务栏/info_label/桌面图标全部"桌面固定件"）；deskCascade 重写遍历——不再对 clients.first() 无条件层叠，统一谓词过滤后首个可重排客户以 re_init=True 起 cascade 原点，普通窗口语义不变。
+- **面板时钟乱码根治（kpanel）**：用户真机"时间显示一开始乱码/颜色不对"=时钟 label 多行文本切换缺陷 + 乱码字体族叠加。① set_label_date 弃用按 label 高度切 1/2/3 行文本的 1999 逻辑（setText 后 QLabel 几何不随文本长，首分钟后切多行时日期行被固定高度裁切成一条黑线）——现固定单行时间，星期+日期保留在悬停提示完整展示；② kpanelrc 的 DateFont/DesktopButtonFont 默认值原为 XLFD 串（"*-times-medium-i-normal--12-*"），TQt3 readFontEntry 按 QFont::toString 逗号格式解析成乱码字体族（实测固化 "`@,10,5,unknown,50,0"）——默认值不再写 XLFD，读入后经 QFontDatabase 校验字体族真实存在才采纳；③ 构造期字号收缩循环加 4pt 下限护栏（乱码配置下 pointSize 可能为 -1 致无限自减）。
+- **验证**：rc1-6 重编译打包安装；1080p 虚拟屏直发 deskUnclutter/deskCascade 与真实菜单点击三路径实测——面板恒贴底 +0+1035、任务栏独占顶部 +0+0、图标零移动，普通窗口正常重排（unclutter 就位保持、cascade 阶梯排开）；时钟跨分钟 07:17→07:18→07:24 均为干净单行；glm53f 视觉回归 6/6 PASS（整理/层叠/时钟/图标拖动/K菜单残影/最小化恢复）。
+
 ## 2026-09-20（第二十一批：残留/任务栏/图标拖动三族报障的架构级根治——backing-store 强制 NotUseful + 面板隐藏态不持久化 + 插件路径唯一化 + 输入形状全矩形）
 
 - **方法论**：按用户指令做架构级修复（拒绝小修小补）。网络检索证实 X11 残留机制（Xlib 手册 Expose 一节、X.Org 2009 立场：backing-store/save-under 从来不是保证，应用必须正确响应 Expose）；在 1920x976 +bs 虚拟屏以已安装二进制复刻真机全链路取证（xev 逐窗事件、被动抓取探针、gdb/strace、会话日志快照）。

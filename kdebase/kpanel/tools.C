@@ -702,12 +702,23 @@ void kPanel::set_label_date(){
 
   date_tip->setText(QString(dayline)+QString(timeline)+QString(dateline));
 
-  if (label_date->fontMetrics().lineSpacing() * 3 <= label_date->height())
-    label_date->setText(QString(dayline)+QString(timeline)+QString(dateline));
-  else if (label_date->fontMetrics().lineSpacing() * 2 <= label_date->height())
-    label_date->setText(QString(timeline)+QString(dateline));
-  else
-    label_date->setText(timeline);
+  // ┌─ [KDE1 Revival 2026] 时钟固定单行显示（根治日期行挤压/乱码）
+  // │  What : 面板时钟 label_date 只显示时间一行；星期+日期保留在悬停
+  // │        提示（date_tip）中完整展示
+  // │  Why  : 1999 年原版按 label 高度在 1/2/3 行文本间切换（星期\时间\
+  // │        日期），但 setText 后 QLabel 几何不随文本增长——首分钟后
+  // │        切到多行文本时第二/三行被固定高度裁切，中文日期被压成一
+  // │        条黑线，叠加乱码字体族（DateFont 固化 "`@"）即用户真机
+  // │        报障"时间显示一开始乱码"（2026-09-20）。多行显示的正确性
+  // │        依赖 label 高度、字体度量、面板高度三者联动，在 TQt3+
+  // │        fontconfig 栈上永不可靠；单行+悬停是信息等价且确定性的收敛
+  // │  Who  : kpanel 时钟（label_date），悬停提示 myToolTip（date_tip）
+  // │  When : 每次 set_label_date（构造期 + 每分钟/每 Beat 跳变）
+  // │  Where: tools.C 本函数；提示文本构造保持原样不变
+  // │  How  : ① strftime 三段照旧生成星期/时间/日期 → ② date_tip 仍是
+  // │        三行全文 → ③ label_date 只 setText(timeline) 单行
+  // │        → ④ 背景纹理逻辑保持不变
+  label_date->setText(timeline);
 
   if ( !mBackTexture.isNull() )
     label_date->setBackgroundPixmap( mBackTexture );

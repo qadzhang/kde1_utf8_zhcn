@@ -12,6 +12,7 @@
 #include "kpanel.h"
 #include <qapp.h>
 #include <qmsgbox.h>
+#include <qfontdatabase.h> /* [KDE1 Revival 2026] 配置字体族合法性校验 */
 #include <stdio.h>
 #include <unistd.h>
 #include <time.h>
@@ -119,9 +120,13 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
       config->writeEntry("Margin",0);
       config->writeEntry("TaskbarButtonHorizontalSize",4);
       config->writeEntry("TaskbarButtonMinimumHorizontalSize",3);
-      config->writeEntry("DesktopButtonFont","*-helvetica-medium-r-normal--12-*");
       config->writeEntry("DesktopButtonRows",2);
-      config->writeEntry("DateFont","*-times-medium-i-normal--12-*");
+      // [KDE1 Revival 2026] 删除 DateFont/DesktopButtonFont 的 1999 XLFD
+      // 默认值写入（"*-times-medium-i-normal--12-*"）：TQt3 的
+      // readFontEntry 按 QFont::toString 逗号格式解析，把 XLFD 串拆成
+      // 乱码字体族（实测固化为 "`@,10,5,unknown,50,0"），时钟/桌面按钮
+      // 因此拿不到合法字体。缺省=不写键，load_and_set_some_fonts 的
+      // hasKey 分支自然跳过，沿用应用字体（fontconfig 现代回退）。
     }
 
     QString a = config->readEntry("Position");
@@ -848,10 +853,15 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     set_label_date();
 
     // fix label_date size (PGB)
+    // [KDE1 Revival 2026] 加下限护栏：pointSize 可能因乱码字体配置为 -1
+    // （像素定义），原 while 会无限自减到负值；现以 4pt 为下限，配不出
+    // 就维持当前字号（doGeometry 的标签宽度另有限定）。
     QFont tmpfont = label_date->font();
     QString teststr = (clockAmPm ? "00:00AM" : "00:00");
     while(label_date->fontMetrics().width(teststr) >
 	  label_date->width()) {
+      if (tmpfont.pointSize() <= 4)
+	break;
       tmpfont.setPointSize(tmpfont.pointSize()-1);
       label_date->setFont(tmpfont);
     }
@@ -2054,6 +2064,32 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 
 
 
+// ┌─ [KDE1 Revival 2026] 配置字体族合法性校验（供 load_and_set_some_fonts 用）
+// │  What : 判断 QFont 的字体族在当前 fontconfig 环境中真实可用
+// │  Why  : 1999 年 kpanelrc 以 XLFD 串存字体，TQt3 readFontEntry 按
+// │        QFont::toString 逗号格式解析后得到乱码族（如 "`@"）；直接
+// │        setFont 会走 fontconfig 不可控行的回退，文字度量异常
+// │  Who  : load_and_set_some_fonts（DateFont/DesktopButtonFont 两分支）
+// │  When : 每次读取配置字体之后、setFont 之前
+// │  Where: kpanel.C 本文件
+// │  How  : QFontDatabase::families() 枚举全族，精确或忽略大小写匹配；
+// │        命中→可用；未命中→调用方保持现有字体不动
+static bool k1_font_family_usable(const QFont &f)
+{
+    QFontDatabase db;
+    QStringList fams = db.families();
+    QString fam = f.family();
+    if (fam.isEmpty())
+      return false;
+    if (fams.contains(fam))
+      return true;
+    QString low = fam.lower();
+    for (QStringList::Iterator it = fams.begin(); it != fams.end(); ++it)
+      if ((*it).lower() == low)
+	return true;
+    return false;
+}
+
 void kPanel::load_and_set_some_fonts(){
   int i;
   QButton* tmp_button;
@@ -2074,8 +2110,20 @@ void kPanel::load_and_set_some_fonts(){
     //tmpfont.setRawMode(true);
     //tmpfont.setFamily(config->readEntry("DateFont"));
     QFont tmpfont = config->readFontEntry( "DateFont" );
-    label_date->setFont(tmpfont);
-    label_date->adjustSize();
+    // ┌─ [KDE1 Revival 2026] 配置字体族合法性校验
+    // │  What : DateFont/DesktopButtonFont 读入后先验证字体族真实存在，
+    // │         不存在则弃用配置字体、沿用当前字体
+    // │  Why  : 历史 kpanelrc 里固着 1999 年 XLFD 串被 readFontEntry 拆出的
+    // │        乱码族（实测 "`@"），fontconfig 回退行为不可控——时钟文字
+    // │        度量异常、日期行挤压成一条黑线（用户真机报障 2026-09-20）
+    // │  Who  : kpanel 时钟 label_date / desktopbar 桌面按钮
+    // │  When : load_and_set_some_fonts 每次调用（构造期一次）
+    // │  Where: 本函数下方 DesktopButtonFont 分支同规则
+    // │  How  : QFontDatabase 枚举系统字体族，精确/忽略大小写命中才采纳
+    if (k1_font_family_usable(tmpfont)) {
+      label_date->setFont(tmpfont);
+      label_date->adjustSize();
+    }
   }
 
   if (config->hasKey("DesktopButtonFont")){
@@ -2083,8 +2131,10 @@ void kPanel::load_and_set_some_fonts(){
     //tmpfont.setRawMode(true);
     //tmpfont.setFamily(config->readEntry("DesktopButtonFont"));
 	QFont tmpfont = config->readFontEntry( "DesktopButtonFont" );
-    for (i=0; (tmp_button = desktopbar->find(i)); i++){
-      tmp_button->setFont(tmpfont);
+    if (k1_font_family_usable(tmpfont)) {
+      for (i=0; (tmp_button = desktopbar->find(i)); i++){
+        tmp_button->setFont(tmpfont);
+      }
     }
   }
 
