@@ -273,6 +273,7 @@ int KProtocolFILE::OpenDir( KURL *url )
 	    uxbit = 'S';
 	else if ( (buff.st_mode & (S_IXUSR|S_ISUID)) == S_IXUSR )
 	    uxbit = 'x';
+	else
 	    uxbit = '-';
 	
 	if ( (buff.st_mode & (S_IXGRP|S_ISGID)) == (S_IXGRP|S_ISGID) )
@@ -281,6 +282,7 @@ int KProtocolFILE::OpenDir( KURL *url )
 	    gxbit = 'S';
 	else if ( (buff.st_mode & (S_IXGRP|S_ISGID)) == S_IXGRP )
 	    gxbit = 'x';
+	else
 	    gxbit = '-';
 	
 	if ( (buff.st_mode & (S_IXOTH|S_ISVTX)) == (S_IXOTH|S_ISVTX) )
@@ -289,6 +291,7 @@ int KProtocolFILE::OpenDir( KURL *url )
 	    oxbit = 'T';
 	else if ( (buff.st_mode & (S_IXOTH|S_ISVTX)) == S_IXOTH )
 	    oxbit = 'x';
+	else
 	    oxbit = '-';
     
 	buffer[1] = ((( buff.st_mode & S_IRUSR ) == S_IRUSR ) ? 'r' : '-' );

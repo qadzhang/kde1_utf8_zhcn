@@ -246,6 +246,7 @@ void ConWindow::timeclick() {
       s.sprintf("%d Byte", totalbytes);
     else if(totalbytes < 1024*1024)
       s.sprintf("%0.1f KB", ((float)totalbytes)/1024);
+    else
       s.sprintf("%0.1f MB", ((float)totalbytes)/(1024*1024));
 
     volinfo->setText(s.data());

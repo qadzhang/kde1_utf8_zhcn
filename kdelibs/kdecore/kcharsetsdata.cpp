@@ -469,6 +469,7 @@ const char * KCharsetConverterData::convert(const char * str
 	else result.cText+="?";
       }  
       else result.cText+="?";
+    else
       if (outBits==16){
         result.cText+=(char)(chr>>8);
 	result.cText+=(char)(chr&255);

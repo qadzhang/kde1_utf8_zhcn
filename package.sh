@@ -70,6 +70,8 @@ find tqt3-build/include -maxdepth 1 -type l ! -xtype f -delete 2>/dev/null || tr
 cp -P tqt3-build/lib/libtqt-mt.so* tqt3-build/lib/*.prl "$PKGTMP/core/usr/kde1/tqt3/lib/" 2>/dev/null || true
 cp -rL tqt3-build/include/* "$PKGTMP/core/usr/kde1/tqt3/include/"
 cp -r tqt3-build/plugins/imageformats "$PKGTMP/core/usr/kde1/tqt3/plugins/" 2>/dev/null || true
+# inputmethods 插件（libqxim.so）必装：XIM 输入法通道依赖（同 build.sh 注释）
+cp -r tqt3-build/plugins/inputmethods "$PKGTMP/core/usr/kde1/tqt3/plugins/" 2>/dev/null || true
 cp -r tqt3-build/mkspecs/* "$PKGTMP/core/usr/kde1/tqt3/mkspecs/" 2>/dev/null || true
 for i in kdelibs kdebase; do
     ( cd "$i/build" && LD_LIBRARY_PATH="$STAGING/usr/kde1/lib:$STAGING/usr/kde1/tqt3/lib" make install DESTDIR="$PKGTMP/core" > /dev/null 2>&1 )

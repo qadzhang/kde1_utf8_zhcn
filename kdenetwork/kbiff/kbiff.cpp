@@ -374,6 +374,7 @@ TRACEINIT("KBiff::displayPixmap()");
 		pixmap_name = oldMailIcon;
 	else if (has_noconn)
 		pixmap_name = noConnIcon;
+	else
 		pixmap_name = noMailIcon;
 
 	mini_pixmap_name = "mini-" + pixmap_name;

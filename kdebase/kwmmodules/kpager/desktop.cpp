@@ -375,6 +375,7 @@ void Desktop::paintWindow(QPainter *painter,WindowProperties *wp, QRect &tmp)
     if (wp->id==hilitwin) painter->fillRect(tmp,QColor(255,255,255));
     else
         if ((wp->active)&&(desktopActived)) painter->fillRect(tmp,QColor(255,255,0));
+        else
             painter->fillRect(tmp,QColor(200,200,200));
     
     // The next line causes oclock to behave very strange, I better don't call KWM::getDecoration

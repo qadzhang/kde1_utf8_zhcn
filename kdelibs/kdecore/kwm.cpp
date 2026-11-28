@@ -174,7 +174,9 @@ static bool getWMTitleProperty(Window w, QString &str){
                            AnyPropertyType, &real, &fmt, &n, &extra, &p) == Success
         && p && n > 0
         && (real == XA_STRING || real == XInternAtom(qt_xdisplay(), "UTF8_STRING", False))){
-      str = (char*) p;                  // 8 位串原样字节，UTF-8 解码
+      /* [KDE1 Revival 2026] 按属性实际长度 n 构串：X 属性不保证 NUL 终止，
+       * (char*)p 裸指针隐式转 QString 按 NUL 截断、越界读隐患 */
+      str = TQString::fromUtf8( (const char*) p, n );
       XFree((char *) p);
       kwm_error = FALSE;
       return TRUE;

@@ -586,12 +586,15 @@ void kPanel::embedTrayClient(Window client){
       unsigned long n, extra;
       unsigned char *prop = 0;
       if (XGetWindowProperty(qt_xdisplay(), client, xembed_info, 0, 2, False,
-                             XA_CARDINAL, &rtype, &rfmt, &n, &extra, &prop) == Success
+                             AnyPropertyType, &rtype, &rfmt, &n, &extra, &prop) == Success
           && prop && n >= 2){
           unsigned long info[2];
           info[0] = ((unsigned long *) prop)[0]; /* version */
           info[1] = ((unsigned long *) prop)[1] | 1; /* flags |= XEMBED_MAPPED */
-          XChangeProperty(qt_xdisplay(), client, xembed_info, XA_CARDINAL, 32,
+          /* [KDE1 Revival 2026] 读请求改 AnyPropertyType（GTK/Electron 把
+           * 属性类型写成 _XEMBED_INFO 原子而非 XA_CARDINAL，按 CARDINAL
+           * 请求恒读空）；写回沿用原子类型，与规范一致 */
+          XChangeProperty(qt_xdisplay(), client, xembed_info, xembed_info, 32,
                           PropModeReplace, (unsigned char *) info, 2);
           XFree(prop);
       } else if (prop)

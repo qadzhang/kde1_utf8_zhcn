@@ -14,7 +14,8 @@
 # │         开发期直接从暂存区运行验证——零提权、零系统侵入
 # │  Who  : 由维护者在仓库根目录执行；与 clean.sh 逆向配合（清理 tqt3-build/、
 # │         各模块 build/ 与 staging/）
-# │  When : 源码就位后执行；任一步失败可重复执行——已成功的步骤凭标记文件跳过
+# │  When : 源码就位后执行；任一步失败可重复执行——TQt3 段凭标记文件断点续跑，
+# │         KDE 模块段每次都跑 make（按时间戳增量）与 make install（只拷变化文件）
 # │  Where: 仓库根目录；TQt3 构建于 tqt3-build/（tqt3/ 快照保持 pristine 永不落笔），
 # │         KDE 模块编译产物在各模块 build/ 子目录，安装暂存于 ./staging/<prefix>
 # │  How  : 见下方伪代码
@@ -42,10 +43,10 @@
 #           因 TQt3 的 qmake 会把 prefix 相对化、与 INSTALL_ROOT 拼接出坏路径）
 #   5. 对 6 个 KDE 模块依序（模块清单与 clean.sh 必须保持同步，见 AGENTS.md §6 第 7 条）：
 #        mkdir build/ → 无 configured 标记则 cmake 配置并落标记 →
-#        无 built 标记则 make -jN 并落标记 →
-#        无 installed 标记则 make install DESTDIR=<仓库>/staging 并落标记；
+#        每次 make -jN（增量）→ 每次 make install DESTDIR=<仓库>/staging；
 #        任一步失败：向 stderr 输出含位置与原因的中文错误并立即退出非零
-#      （标记文件即断点续跑机制：成功一步才落标记，重跑只补做缺失的步骤）
+#      （configured 标记缓存昂贵的 cmake 配置；make/install 天然增量无需标记——
+#        历史上 built/installed 标记曾把首次构建后的源码修改全部无声跳过，已废弃）
 #   6. 全部完成后输出从暂存区运行桌面的环境变量提示（含 TQTDIR 与
 #      QT_PLUGIN_PATH——后者保证开发期从暂存区加载图片格式插件）
 
@@ -180,6 +181,10 @@ K1PATCH
 	cp -rL include/* "$tqt3dir/include/" \
 	  || { echo "错误：拷贝 TQt3 include/ 失败" >&2; exit 1; }
 	cp -r plugins/imageformats "$tqt3dir/plugins/" 2>/dev/null || true
+	# inputmethods 插件（libqxim.so）必装：TQt3 的 XIM 输入法以插件形式
+	# 提供，缺失则全部 KDE1 程序无 XIM 通道——fcitx5/fcitx 经 XIM 接入
+	# 完全失效（kedit 按键直落、无候选窗；实测 2026-09-19 沙箱复现）
+	cp -r plugins/inputmethods "$tqt3dir/plugins/" 2>/dev/null || true
 	cp -r mkspecs/* "$tqt3dir/mkspecs/" 2>/dev/null || true
 	touch installed
 fi
@@ -196,14 +201,16 @@ for i in kdelibs kdebase kdegames kdegraphics kdeutils kdenetwork kdetoys; do
 		cmake .. $args || { echo "错误：模块 $i 的 cmake 配置失败，已中止（目录：仓库根/$i/build）" >&2; exit 1; }
 		touch configured
 	fi
-	if [ ! -e "built" ]; then
-		make -j$count || { echo "错误：模块 $i 的编译失败，已中止（目录：仓库根/$i/build，并发度 $count）" >&2; exit 1; }
-		touch built
-	fi
-	if [ ! -e "installed" ]; then
-		make install DESTDIR="$staging" || { echo "错误：模块 $i 安装到暂存区失败，已中止（DESTDIR：$staging）" >&2; exit 1; }
-		touch installed
-	fi
+	# [KDE1 Revival 2026] built/installed 不再作跳过门：make 自身按时间戳
+	# 增量编译、make install 只拷变化文件——曾经的"标记存在即跳过"让首次
+	# 构建之后的任何源码修改都被无声忽略（实测 2026-09-19：改 55 个源文件
+	# 后重跑 build.sh，staging 产物纹丝不动）。configured 仍缓存（cmake
+	# 配置昂贵且少变）。
+	rm -f built installed
+	make -j$count || { echo "错误：模块 $i 的编译失败，已中止（目录：仓库根/$i/build，并发度 $count）" >&2; exit 1; }
+	touch built
+	make install DESTDIR="$staging" || { echo "错误：模块 $i 安装到暂存区失败，已中止（DESTDIR：$staging）" >&2; exit 1; }
+	touch installed
 	cd ../..
 done
 

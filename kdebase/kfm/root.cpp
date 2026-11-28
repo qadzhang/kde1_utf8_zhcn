@@ -10,6 +10,7 @@
 
 
 #include <qdir.h>
+#include <qtimer.h>
 #include <qtooltip.h>
 #include <qrect.h>
 #include <qmsgbox.h>
@@ -90,6 +91,24 @@ KRootWidget::KRootWidget( QWidget *parent, const char *name ) : QWidget( parent,
     layoutList.setAutoDelete( true );
 
     update();
+
+    /* ┌─ [KDE1 Revival 2026] 登录期图标错位的确定性自愈
+     * │  What : 启动 4 秒后再跑一次 update()，按布局文件重申全部图标位置
+     * │  Why  : 会话启动是三方竞态（startkde 拉起 kfm/kpanel/kwm 相差
+     * │        仅 1-2 秒）——实测同一布局文件在部分登录中图标被挪到
+     * │        错误网格（主文件夹漂到第 2 列等，且此后不再自愈，用户
+     * │        每次登录都可能看到乱序桌面，手动"刷新桌面"才能复位）。
+     * │        竞态窗口内谁动了图标（kwm 对 icon 窗的 manage/装饰处理
+     * │        与 kfm 的 Phase2 落位交错）难以根治于单点，改为在
+     * │        kwm/kpanel 稳定后统一重申布局——update() 幂等（Phase2
+     * │        按 URL 匹配重放布局文件），重复执行无副作用。
+     * │  Who  : KRootWidget 构造（即 kfm 桌面初始化）尾部的单次定时器。
+     * │  When : kfm 启动后 4 秒，一次性；此后的刷新桌面路径不变。
+     * │  Where: kdebase/kfm/root.cpp；实测 2026-09-19（r0/r1 对照）。
+     * │  How  : QTimer::singleShot → update()；届时图标窗均已就位，
+     * │        Phase1 全部 findIcon 命中、Phase2 逐条按文件复位。
+     * └─────────────────────────────────────────────────────────────── */
+    QTimer::singleShot( 4000, this, SLOT(update()) );
 }
 
 void KRootWidget::setRootGridParameters(int _gridwidth ,int _gridheight)
@@ -419,10 +438,9 @@ void KRootWidget::moveIcons( QStrList &_urls, QPoint &p )
 
     int anchor_x = -1, anchor_y = -1;
     {
+	/* [KDE1 Revival 2026] 删除一段遗留的空循环（遍历图标表但循环体为
+	 * 空，重写落点逻辑时残留的废代码） */
 	KRootIcon *a;
-	for ( a = icon_list.first(); a != 0L; a = icon_list.next() ) {
-	    if ( _urls.findRef( (const char *)0 ) ) {}
-	}
 	/* 取第一个被拖图标的原网格作锚（保形基准） */
 	char *u0 = _urls.first();
 	for ( a = icon_list.first(); a != 0L; a = icon_list.next() ) {
@@ -1253,7 +1271,10 @@ void KRootWidget::slotPopupOpenWith()
     for ( s = popupFiles.first(); s != 0L; s = popupFiles.next() )
     {
 	cmd += "\"";
-	KURL file = popupFiles.first();
+	/* [KDE1 Revival 2026] 修复 1999 原生 bug：循环变量 s 从未使用，
+	 * "打开方式"对多选文件的每一个都引用 popupFiles.first()——第一个
+	 * 文件被引用 N 次、其余文件全部丢失 */
+	KURL file = s;
 	if ( strcmp( file.protocol(), "file" ) == 0L )
 	{
 	    tmp = KIOServer::shellQuote( file.path() );
@@ -1482,9 +1503,6 @@ KRootIcon::KRootIcon( const char *_url, int _x, int _y ) :
     grid_y = -1;
 
     beingmoved = false;
-    k1_press_msec = k1_last_msec = 0;
-    k1_press_x = k1_press_y = 0;
-    k1_last_x = k1_last_y = 0;
     bSelected = FALSE;
 
     popupMenu = new QPopupMenu();
@@ -1890,16 +1908,12 @@ void KRootIcon::mousePressEvent( QMouseEvent *_mouse )
 	press_y = _mouse->pos().y();
 	root->dndStartPos = mapToGlobal( QPoint( press_x, press_y ) );
 
-	/* [KDE1 Revival 2026] 双击打开判定基准：记录本次按下时刻与位置，
-	 * 供 dndMouseReleaseEvent 判定是否构成双击（500ms 内两次按下）。
+	/* [KDE1 Revival 2026] 双击打开判定基准（k1_press_* 时间戳字段）已随
+	 * 手搓时序判定弃用而移除——双击现由 mouseDoubleClickEvent 承接
+	 * （QApplication::setDoubleClickInterval(800) 全局放宽），单击仅选中。
 	 * 1999 年为单击即开（openURL 一击触发）；现代桌面约定为单击选中、
 	 * 双击打开——且单击即开与拖动操作互相干扰（轻拖被当点击打开窗口、
 	 * 遮挡桌面后拖动全废，用户实测"拖两次才能动"）。 */
-	k1_press_msec = TQTime::currentTime().msec()
-	    + 1000 * ( TQTime::currentTime().second()
-		       + 60 * TQTime::currentTime().minute() );
-	k1_press_x = press_x;
-	k1_press_y = press_y;
 
 	select(true);
 
@@ -1990,33 +2004,8 @@ void KRootIcon::dndMouseReleaseEvent( QMouseEvent *_mouse )
      * 判定（时间窗+位移窗）在 VNC 转发链路下仍时灵时不灵，弃用。 */
     pressed = false;
     repaint();
-    return;
-
-    root->unselectAllIcons();
-
-    // Use the destination of the link. This looks better
-    // and is what the user expects
-    if ( bIsLink )
-    {
-      KURL u( url );
-      char buffer[ 1024 ];
-      int n;
-      if ( ( n = readlink( u.path(), buffer, 1023 ) ) > 0 )
-      {
-	QString u2 = "file:";
-	buffer[n] = 0;
-	u2 += buffer;
-	root->openURL( u2 );
-	pressed = false;
-	repaint();
-	return;
-      }
-    }
-
-    root->openURL( url );
-    pressed = false;
-    repaint();
-
+    /* [KDE1 Revival 2026] 其后的旧单击打开逻辑（readlink 解析 + openURL）
+     * 已不可达（上方 return），随双击机制化整段移除 */
 }
 
 
@@ -2072,9 +2061,12 @@ void KRootIcon::dndMouseMoveEvent( QMouseEvent *_mouse )
 
 	if ( !pixmap2.isNull() ) {
 	    // Multiple URLs slected.
-	    startDrag( new KDNDIcon( pixmap2, p.x() + dx, p.y() + dy ), data.data(), data.length(), DndURL, dx, dy );
+	    /* [KDE1 Revival 2026] 字节长度用 strlen：TQt3 QString::length() 是
+	     * UTF-16 字符数，中文 URL 按"字符数"当字节数传会让任何按 _size
+	     * 拷贝的接收路径在多字节序列中间截断 */
+	    startDrag( new KDNDIcon( pixmap2, p.x() + dx, p.y() + dy ), data.data(), strlen( data.data() ), DndURL, dx, dy );
 	} else
-	    startDrag( new KDNDIcon( *pixmap, p.x() + dx, p.y() + dy ), data.data(), data.length(), DndURL, dx, dy );
+	    startDrag( new KDNDIcon( *pixmap, p.x() + dx, p.y() + dy ), data.data(), strlen( data.data() ), DndURL, dx, dy );
     }
 }
 

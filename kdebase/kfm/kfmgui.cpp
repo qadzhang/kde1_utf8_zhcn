@@ -1944,27 +1944,34 @@ void KfmGui::readProperties( KConfig* config )
       viewModeLocal = TEXT_VIEW;
     else if (entry == "ShortView")
       viewModeLocal = SHORT_VIEW;
+    /* [KDE1 Revival 2026] 恢复 1999 原有的 else——底座迁移提交曾整批丢失
+     * else 关键字，导致这四组"每目录视图配置"读出后立即被全局默认值
+     * 无条件覆盖（长/短视图、隐藏文件、HTML 视图等局部设置完全失效） */
+    else
       viewModeLocal = viewMode;
-    
+
     entry = config->readEntry("ShowDotFiles","unset");
     if (entry == "yes")
       showDotLocal = true;
     else if (entry == "no")
       showDotLocal = false;
+    else
       showDotLocal = showDot;
-    
+
     entry = config->readEntry("VisualSchnauzer", "unset");
     if (entry == "Off")
       visualSchnauzerLocal = false;
     else if (entry == "On")
       visualSchnauzerLocal = true;
+    else
       visualSchnauzerLocal = visualSchnauzer;
-    
+
     entry = config->readEntry("HTMLView", "unset");
     if (entry == "yes")
       bViewHTMLLocal = true;
     else  if (entry == "no")
       bViewHTMLLocal = false;
+    else
       bViewHTMLLocal = bViewHTML;
     
     // Now set the changes!!

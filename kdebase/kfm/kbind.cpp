@@ -1214,6 +1214,12 @@ static bool kfm_ico_decode_bmp( QPixmap *pm, const uchar *data,
 	for ( unsigned x2 = 0; x2 < w; x2++ )
 	    mask.setPixel( x2, y2, ( bpp == 32 && src[x2*4+3] < 128 ) ? 0 : 1 );
     }
+    /* [KDE1 Revival 2026] 掩码与最终像素同尺寸：img 已被 smoothScale 到
+     * 32 时，掩码若仍按原始 w×h（48/64）构建，setMask 因尺寸不等被
+     * TQt3 直接拒绝并告警返回——带透明的 ICO 图标透明度全丢
+     * （qpixmap.cpp QPixmap::setMask 尺寸校验实证）。掩码同步缩放。 */
+    if ( img.width() != mask.width() || img.height() != mask.height() )
+	mask = mask.smoothScale( img.width(), img.height() );
     img.setAlphaBuffer( TRUE );
     pm->convertFromImage( img );
     TQBitmap k1bm;
@@ -1625,10 +1631,36 @@ void KMimeBind::runCmd( const char *_exec, QStrList &_args, const char *_workdir
 void KMimeBind::runCmd( const char *_cmd, const char *_workdir )
 {
   // printf("CMD='%s'\n",_cmd );
-    
+
     char *cmd = new char[ strlen( _cmd ) + 1 ];
     strcpy( cmd, _cmd );
-    
+
+    /* ┌─ [KDE1 Revival 2026] Exec 的 $HOME 展开（1999 原生缺陷）
+     * │  What : 分词前把命令串里的 "$HOME" 字面量替换为 getenv("HOME")
+     * │  Why  : Exec 由 fork+execvp 直发、全程无 shell，KDE 1.1.2 自带
+     * │        条目（applnk/Home.kdelnk 的 "file:$HOME"）依赖的变量展开
+     * │        从未有人做——execvp 收到字面 "$HOME" 路径，stat 必败：
+     * │        双击"主文件夹"无任何反应（folder 子命令 argc==3 时
+     * │        openURL 落空）；拖文件到图标时 %u 已替换、argc>3 误入
+     * │        moveClient 分支把文件移进不存在的 "$HOME" 目录。
+     * │        现代 .desktop 规范的 Exec 不含 shell 语法，仅展开 $HOME
+     * │        一种，无兼容冲突。
+     * │  Who  : 所有 kdelnk 执行路径（菜单启动/双击/拖放）经此分词器。
+     * │  When : runCmd 字符串版入口处、分词循环之前，一次性替换。
+     * │  Where: kdebase/kfm/kbind.cpp；Home.kdelnk 双击打开的主根因。
+     * │  How  : strstr 探测含 "$HOME" 才重建缓冲，避免热路径无谓分配。
+     * └─────────────────────────────────────────────────────────────── */
+    {
+	const char *hm = getenv( "HOME" );
+	if ( hm && *hm && strstr( cmd, "$HOME" ) != 0 ) {
+	    QString expanded = QString( cmd );
+	    expanded.replace( "$HOME", hm );
+	    delete [] cmd;
+	    cmd = new char[ strlen( expanded.data() ) + 1 ];
+	    strcpy( cmd, expanded.data() );
+	}
+    }
+
     QStrList args;
     
     char *p2 = 0L;

@@ -283,6 +283,7 @@ void KDMSessionsWidget::loadSettings()
     sdMode = Non;
   else if(str == "RootOnly")
     sdMode = RootOnly;
+  else
     sdMode = ConsoleOnly;
 
   str = c->readEntry( "SessionTypes");

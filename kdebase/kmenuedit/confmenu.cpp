@@ -554,6 +554,7 @@ void MenuButton::dndMouseReleaseEvent( QMouseEvent *e)
 	emit released(id); }
       else if( e->button() == MidButton )
 	emit Mreleased(id);
+      else
 	emit Rreleased(id);
     }
 }
@@ -606,7 +607,8 @@ void MenuButton::dndMouseMoveEvent( QMouseEvent *e )
 	  int dx = - pix.width() / 2;
 	  int dy = - pix.height() / 2;
 	  startDrag( new KDNDIcon( pix, p.x() + dx, p.y() + dy ),
-	  	   data.data(), data.length(), DndText, dx, dy );
+	  	   /* [KDE1 Revival 2026] strlen 字节数，同 kfm root.cpp 注释 */
+	  	   data.data(), strlen( data.data() ), DndText, dx, dy );
 	}
       return;
     }
@@ -621,6 +623,7 @@ void MenuButton::dndMouseMoveEvent( QMouseEvent *e )
 	    emit pressed(id);
 	  else if( e->button() == MidButton )
 	    emit Mpressed(id);
+	  else
 	    emit Rpressed(id);
 	}
     }
@@ -635,6 +638,7 @@ void MenuButton::dndMouseMoveEvent( QMouseEvent *e )
 	    emit released(id);
 	  else if( e->button() == MidButton )
 	    emit Mreleased(id);
+	  else
 	    emit Rreleased(id);
 	}
 	*/

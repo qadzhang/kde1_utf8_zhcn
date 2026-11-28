@@ -1445,6 +1445,10 @@ bool KfmView::mouseMoveHook( QMouseEvent *_mouse )
 	    getKHTMLWidget()->autoScrollY( AUTOSCROLL_DELAY, AUTOSCROLL_STEP );
 	else if ( _mouse->pos().y() < 0 )
 	    getKHTMLWidget()->autoScrollY( AUTOSCROLL_DELAY, -AUTOSCROLL_STEP );
+	/* [KDE1 Revival 2026] 恢复 1999 原有的 else——迁移丢失后 stopAutoScrollY
+	 * 无条件执行，把上面刚启动的自动滚动立刻停掉（框选拖到窗口上下边缘
+	 * 时列表不再自动滚动） */
+	else
 	    getKHTMLWidget()->stopAutoScrollY();
 
 	if ( !getKHTMLWidget()->isAutoScrollingY() )
@@ -1611,8 +1615,9 @@ bool KfmView::dndHook( const char *_url, QPoint &_p )
     int dx = - pixmap.width() / 2;
     int dy = - pixmap.height() / 2;
     
-    view->startDrag( new KDNDIcon( pixmap, _p.x() + dx, _p.y() + dy ), 
-		     data.data(), data.length(), DndURL, dx, dy );
+    view->startDrag( new KDNDIcon( pixmap, _p.x() + dx, _p.y() + dy ),
+		     /* [KDE1 Revival 2026] strlen 字节数，同 root.cpp 注释 */
+		     data.data(), strlen( data.data() ), DndURL, dx, dy );
     
     return true;
 }

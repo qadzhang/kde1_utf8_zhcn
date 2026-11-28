@@ -146,9 +146,15 @@ void KBackground::readSettings( int num, bool one, int onedesk )
       bUseWallpaper = true;
 
       wallpaper = d.absPath() + "/" + list->at( randomDesk );
-      name.sprintf( "%s_%d_%d_%d#%02x%02x%02x#%02x%02x%02x#", wallpaper.data(),
-                    wpMode, gfMode, orMode, color1.red(), color1.green(),
-		    color1.blue(), color2.red(), color2.green(), color2.blue());
+      /* [KDE1 Revival 2026] 缓存键弃 sprintf：TQt3 的 QString::sprintf 的
+       * %s 不遵循 codecForCStrings，中文壁纸名的 UTF-8 字节被按 latin-1
+       * 拼装成乱码键——虽映射单提不碰撞、但极难调试；改 QString 拼接
+       * （number/setNum 走 UTF-16，data() 输出一致 UTF-8） */
+      name = wallpaper + "_" + TQString::number( wpMode ) + "_"
+	   + TQString::number( gfMode ) + "_" + TQString::number( orMode )
+	   + "#" + TQString().sprintf( "%02x%02x%02x", color1.red(), color1.green(), color1.blue() )
+	   + "#" + TQString().sprintf( "%02x%02x%02x", color2.red(), color2.green(), color2.blue() )
+	   + "#";
 
       hasPm = true;
 
@@ -243,9 +249,13 @@ void KBackground::readSettings( int num, bool one, int onedesk )
   if ( bUseWallpaper )
     wallpaper = config.readEntry( "Wallpaper", DEFAULT_WALLPAPER );
 
-  name.sprintf( "%s_%d_%d_%d#%02x%02x%02x#%02x%02x%02x#", wallpaper.data(),
-		wpMode, gfMode, orMode, color1.red(), color1.green(),
-		color1.blue(), color2.red(), color2.green(), color2.blue());
+  /* [KDE1 Revival 2026] 同上：缓存键 sprintf→QString 拼接（中文壁纸名
+   * UTF-8 安全） */
+  name = wallpaper + "_" + TQString::number( wpMode ) + "_"
+       + TQString::number( gfMode ) + "_" + TQString::number( orMode )
+       + "#" + TQString().sprintf( "%02x%02x%02x", color1.red(), color1.green(), color1.blue() )
+       + "#" + TQString().sprintf( "%02x%02x%02x", color2.red(), color2.green(), color2.blue() )
+       + "#";
 
   QString tmp;
   for (int i = 0; i < 8; i++) {

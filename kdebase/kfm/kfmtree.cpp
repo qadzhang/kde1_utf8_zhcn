@@ -623,6 +623,7 @@ KFMDirTreeItem::KFMDirTreeItem( KFMDirTree *_finder, const char *_url, bool _isf
 	name = klocale->translate( "Desktop" );    
     else if ( strcmp( u.path(), "/" ) == 0 )
 	name = klocale->translate( "Root" );
+    else
 	name = u.filename();
 
     // Find the correct icon

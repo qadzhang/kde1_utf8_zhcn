@@ -1945,6 +1945,7 @@ void TopLevel::writeSettings(){
 		string.sprintf("Right");
 	else if ( toolbar->barPos() == KToolBar::Bottom )
 		string.sprintf("Bottom");
+	else
 		string.sprintf("Top");
 
 	config->writeEntry( "Toolbar position", string );

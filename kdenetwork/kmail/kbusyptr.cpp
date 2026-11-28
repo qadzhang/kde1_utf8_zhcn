@@ -48,6 +48,7 @@ void KBusyPtr :: busy (void)
       if (animated) app->setOverrideCursor(waitCursor);
       else app->setOverrideCursor(KCursor::waitCursor());
     }
+    else
     {
       app->setOverrideCursor(cursorList[currentCursor]);
       if (animated) start(frameDelay);

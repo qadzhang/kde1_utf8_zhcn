@@ -1320,6 +1320,9 @@ void Manager::doPlacement(Client* c){
     smartPlacement(c);
   else if(options.Placement == CASCADE_PLACEMENT)
     cascadePlacement(c, False);
+  /* [KDE1 Revival 2026] 恢复 1999 原有的 else——迁移丢失后 randomPlacement
+   * 无条件执行，Smart/Cascade 放置策略算出的位置必被随机级联位覆盖 */
+  else
     randomPlacement(c);
 }
 
@@ -1793,8 +1796,12 @@ void Manager::manage(Window w, bool mapped){
     {
       Atom xembed_info = XInternAtom(qt_xdisplay(), "_XEMBED_INFO", False);
       Atom rt; int rf; unsigned long n = 0, extra = 0; unsigned char *p = 0;
+      /* [KDE1 Revival 2026] req_type 用 AnyPropertyType：XEmbed 规范与
+       * GTK/Electron 客户端把 _XEMBED_INFO 的类型写成该原子自身而非
+       * XA_CARDINAL——按 XA_CARDINAL 请求时类型不符、协议返回空，
+       * 精准放行对外部托盘客户恒不生效 */
       int has_xembed = (XGetWindowProperty(qt_xdisplay(), w, xembed_info, 0, 2,
-              False, XA_CARDINAL, &rt, &rf, &n, &extra, &p) == Success && p != 0);
+              False, AnyPropertyType, &rt, &rf, &n, &extra, &p) == Success && p != 0);
       if (p) XFree(p);
       if (has_xembed)
         XMapWindow(qt_xdisplay(), w);

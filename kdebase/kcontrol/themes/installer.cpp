@@ -124,6 +124,7 @@ static bool pathToThemeName(QString &name)
         name = name.left(name.length()-7);
     else if (name.right(4) == ".tgz")
         name = name.left(name.length()-4);
+    else
         return false;
     return true;
 }

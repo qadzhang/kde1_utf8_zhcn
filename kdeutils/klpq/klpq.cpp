@@ -253,6 +253,7 @@ Klpq::Klpq(const char* name=0)
     spooler = new SpoolerPpr;
   else if ( temp == "LPRNG" )
     spooler = new SpoolerLprng;
+  else
     {
       spooler_dialog.exec();
       temp = spooler_dialog.getSpooler();
@@ -261,6 +262,7 @@ Klpq::Klpq(const char* name=0)
 	spooler = new SpoolerPpr;
       else if ( temp == "LPRNG" )
 	spooler = new SpoolerLprng;
+      else
 	spooler = new SpoolerBsd;
     }
   lpc = new KProcess;

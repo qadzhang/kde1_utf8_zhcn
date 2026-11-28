@@ -655,6 +655,7 @@ void QtCalculator::EnterSquare()
 	} 
 	else if (DISPLAY_AMOUNT < 0)
 	display_error = 1;
+	else
 		DISPLAY_AMOUNT = SQRT(DISPLAY_AMOUNT);	
 	refresh_display = 1;
 	inverse = FALSE;

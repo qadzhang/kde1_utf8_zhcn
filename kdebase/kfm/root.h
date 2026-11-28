@@ -182,10 +182,9 @@ protected:
      */
     bool beingmoved;
 
-    /* [KDE1 Revival 2026] 双击打开判定状态（root.cpp mousePressEvent/
-     * dndMouseReleaseEvent，详见彼处 5W1H） */
-    int k1_press_msec, k1_press_x, k1_press_y;
-    int k1_last_msec, k1_last_x, k1_last_y;
+    /* [KDE1 Revival 2026] 手搓双击判定状态（k1_press_ 与 k1_last_ 六字段）
+     * 已移除：双击改由 Qt 的 mouseDoubleClickEvent 承接（QApplication::
+     * setDoubleClickInterval(800) 全局放宽容纳 VNC 链路抖动） */
 
     /**
      * Tells, wether this icons represents a link in the UNIX sense of

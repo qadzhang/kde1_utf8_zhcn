@@ -224,6 +224,7 @@ short PMenuItem::parse( QString &s, PMenu *menu)
     { entry_type = swallow_com; }
   else if ( command == "Net_Com" )
     { entry_type = net_com; }
+  else
     { 
       entry_type = empty;
       return -1; 

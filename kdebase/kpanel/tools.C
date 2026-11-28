@@ -695,6 +695,7 @@ void kPanel::set_label_date(){
   }
   else if( clockAmPm )
     strftime(timeline,256,"%I:%M%p",loctime);
+  else
     strftime(timeline,256,"%H:%M",loctime);
 
   strftime(dateline,256,i18n("\n%b %d"),loctime);
@@ -705,6 +706,7 @@ void kPanel::set_label_date(){
     label_date->setText(QString(dayline)+QString(timeline)+QString(dateline));
   else if (label_date->fontMetrics().lineSpacing() * 2 <= label_date->height())
     label_date->setText(QString(timeline)+QString(dateline));
+  else
     label_date->setText(timeline);
 
   if ( !mBackTexture.isNull() )

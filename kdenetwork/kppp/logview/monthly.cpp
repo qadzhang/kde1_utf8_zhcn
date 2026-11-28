@@ -25,6 +25,9 @@ static void formatBytes(int bytes, QString &result) {
     result.setNum(bytes);
   else if(bytes < 1024*1024)
     result = kde_sprintf(i18n("%0.1f KB"), (float)bytes / 1024.0);
+  /* [KDE1 Revival 2026] 恢复丢失的 else——sprintf→kde_sprintf 改写时
+   * else 关键字被砍，≥1MB 的流量恒显示为空串 */
+  else
     result = kde_sprintf(i18n("%0.1f MB"), (float)bytes / 1024.0 / 1024.0);
 }
 
@@ -33,6 +36,7 @@ static void formatDuration(int seconds, QString &result) {
     result = kde_sprintf(i18n("%d s"), seconds);
   else if(seconds < 3600)
     result = kde_sprintf(i18n("%dm %ds"), seconds/60, seconds%60);
+  else
     result = kde_sprintf(i18n("%dh %dm %ds"), seconds/3600, (seconds % 3600)/60, seconds%60);
 }
 

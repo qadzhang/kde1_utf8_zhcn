@@ -463,6 +463,7 @@ QString Modem::parseModemSpeed(const QString &s) {
     result.sprintf("%d", rx);
   else if(rx == -1) // should not happen
     result.sprintf("%d", tx);
+  else
     result.sprintf("%d/%d", rx, tx);
 
   Debug("The parsed result is: %s\n", result.data());

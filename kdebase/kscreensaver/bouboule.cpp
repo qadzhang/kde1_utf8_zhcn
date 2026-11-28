@@ -295,6 +295,7 @@ initbouboule(Window win)
 		sp->max_star_size = NRAND(-size - MINSIZE + 1) + MINSIZE;
 	else if (size < MINSIZE)
 		sp->max_star_size = MINSIZE;
+	else
 		sp->max_star_size = size;
 
 	sp->NbStars = batchcount;

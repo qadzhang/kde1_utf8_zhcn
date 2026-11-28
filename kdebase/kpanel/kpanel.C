@@ -1800,6 +1800,7 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 		     sx = 0;
 		 else if (taskbar_position == bottom)
 			  ;
+		 else
 		     sx = 0;
 	     }
 	     else { // position == bottom_right
@@ -1807,6 +1808,7 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 		     ;
 		 else if (taskbar_position == bottom)
 		     sx = 0;
+		 else
 		     sx = 0;
 	     }
 	 }
@@ -1816,6 +1818,7 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 		     sx = 0;
 		 else if (taskbar_position == bottom)
 			  ;
+		 else
 		     sx = 0;
 	     }
 	     else { // position == bottom_right
@@ -1823,6 +1826,7 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 		     { sw = 0; sx = 0; }
 		 else if (taskbar_position == bottom)
 		     ;
+		 else
 		     sx = 0;
 	     }
 	 }

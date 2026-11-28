@@ -340,6 +340,7 @@ void KHelpMain::readConfig()
 		toolbar->setBarPos(KToolBar::Right);
 	else if ("Floating" == o)
 		toolbar->setBarPos(KToolBar::Floating);
+	else
 		toolbar->setBarPos(KToolBar::Top);
 
 	o = config->readEntry( "ShowStatusBar" );
@@ -367,6 +368,7 @@ void KHelpMain::readConfig()
 		location->setBarPos(KToolBar::Right);
 	else if ("Floating" == o)
 		location->setBarPos(KToolBar::Floating);
+	else
 		location->setBarPos(KToolBar::Top);
 }
 

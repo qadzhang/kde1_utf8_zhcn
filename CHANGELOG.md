@@ -2,6 +2,18 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-19（第十八批：全库"丢失 else"系统性根治 + 双击主文件夹/XIM 通道/登录图标错位三大功能修复 + 构建系统增量失效修复）
+
+- **方法论**：glm53f 代理类型因思考档位配置无法启动，功能测试改由通用后台代理在 :99 虚拟桌面执行 13 场景手册（截图/像素对比/窗几何取证），源码审查由 Explore 代理对照 1999 基线（6f2ba0cd）逐 diff 核对修改段；两路发现交叉定位。
+- **底座迁移成批丢失 `else`（全库系统性缺陷，70+ 处）**：TQt3 底座迁移提交曾整批删除纯 `else` 行——凡其后为副作用语句的全部成为实锤功能缺陷。脚本对照基线自动恢复 71 处（51 文件）+ 手工修复 4 处，高危三连：① kfmgui readProperties 四组"每目录视图配置"读出即被全局默认覆盖（长/短视图、隐藏文件、HTML 视图局部设置全失效）；② kfmview 橡皮筋框选的 stopAutoScrollY 无条件执行（框选拖到窗口上下边缘自动滚动失效）；③ kwm doPlacement 的 randomPlacement 无条件执行（Smart/Cascade 窗口放置策略全失效）。其余：kpanel 时钟恒 24 小时制且日期行恒丢、文件属性串执行位恒 '-'、书签图标全变 www.xpm、kcharsetsdata 显式字符集转换每字符重复追加、kfilesimpleview 方向键行号复位、kppp 月度统计 ≥1MB 恒空串、kcontrol/kdm/kdehelp/kmenuedit/kdenetwork/kdeutils 各处共 60+。
+- **双击主文件夹无反应根治（1999 原生缺陷）**：applnk/Home.kdelnk 的 `Exec=kfmclient1 folder %u file:$HOME`——kfm 的 Exec 由 fork+execvp 直发全程无 shell，`$HOME` 从未有人展开（1999 年同样如此），execvp 收到字面 "$HOME" 路径 stat 必败。kbind.cpp runCmd 分词前展开 $HOME：双击打开与拖文件进主文件夹（folder 子命令多参数→moveClient 的正确语义）一并恢复。沙箱实测：单击仅选中、双击开窗（带标准标题栏、中文文件名正常）、双击回收站开 XDG trash 窗。
+- **XIM 通道整体缺失根治（fcitx5/fcitx 全失效的直接根因）**：TQt3 的 XIM 输入法是插件（inputmethods/libqxim.so），而 build.sh 与 package.sh 都只拷 imageformats 插件——所有 KDE1 程序无 XIM，kedit 按键直落、无候选窗。两处补拷 inputmethods 后实测：kedit 中 Ctrl+Space 激活 fcitx5 → 拼音预编辑 → 候选窗（你好/尼豪/…）→ 选字上屏，全链路通。
+- **登录图标错位确定性自愈**：会话启动三方竞态（kfm/kpanel/kwm 相差 1-2 秒）下图标偶发被挪到错误网格且此后不自愈（实测同一布局文件一次登录整齐、一次主文件夹漂到第 2 列，需手动刷新才复位）。KRootWidget 构造尾部加 4 秒一次性 QTimer 重申布局（update() 幂等），竞态窗口内无论谁动过图标统一按布局文件复位。
+- **构建系统增量失效修复**：build.sh 的 built/installed 标记一次性生效后永不再跑 make——首次构建后的任何源码修改被无声跳过（实测改 55 个源文件重跑，staging 产物纹丝不动）。改为每次都跑 make（时间戳增量）与 make install，仅缓存 configured；头部注释同步。
+- **其余修复**：① kbind kfm_ico_decode_bmp 掩码尺寸失配——img smoothScale 到 32 后掩码仍按原始 48/64 构建，setMask 被 TQt3 尺寸校验拒绝、带透明 ICO 图标透明度全丢（掩码同步缩放）；② kwm/kpanel 的 _XEMBED_INFO 按 XA_CARDINAL 请求恒读空（GTK/Electron 把类型写成该原子自身）→ 改 AnyPropertyType、写回沿原子类型；③ kwm main.C 三条点击探针 fprintf 清理（每击鼠标刷 2-3 行 stderr）；④ startDrag 四处调用方改传 strlen 字节数（UTF-16 字符数当字节传的残留）；⑤ kfmpaths 默认图标补齐弃 system("cp '…'")（注入面+sprintf 编码坑）改 QFile 读写拷贝；⑥ kapp.cpp DND 属性缓冲 1999 原生泄漏（XFree 补齐）；⑦ kwm.cpp 标题属性按长度构串（NUL 不保证的越界读）；⑧ root.cpp 1999 原生"打开方式"多选 bug（循环变量 s 从未使用）+ 三段死代码清理；⑨ bg.cpp 壁纸缓存键 sprintf→QString 拼接（中文壁纸名 UTF-8 安全）。
+- **史实澄清**：历批 CHANGELOG 所称"kwm 内置 kfm 看门狗"实为 kdelibs/kfmlib 的 KFM 客户端自愈（IPC 发现服务端死亡即 system("kfm -d &") 拉起），kwm 本身无看门狗；手动杀 kfm 后若无任何 kfmclient 调用者，桌面图标不会自动恢复。
+- **回归**（:99 虚拟桌面全电池）：刷新桌面×3 像素级稳定（AE 仅登录自愈一次归位差）、K 菜单开合×3 零残影、单击选中/双击开窗、图标拖动组保形语义正确、排列图标（含确认框交互）、fcitx5 选字上屏、六核心进程+fcitx5 全存活、会话日志 0 个 X 错误。
+
 ## 2026-09-07（第十七批：双击平台机制化 + kfm 滚轮支持 + ICO 图标 32px 标准）
 
 - **双击可靠性**：弃手搓时序判定，改接 Qt 的 MouseButtonDblClick（mouseDoubleClickEvent 承接 openURL，单击仅选中），kfm 启动时 QApplication::setDoubleClickInterval(800) 全局放宽（默认 500，容纳 VNC 转发链路抖动）。复刻环境连测 3 组双击全开。

@@ -770,6 +770,7 @@ static int decode_qp(const char* aIn, size_t aInLen, char* aOut,
                         c1 = c1 - 'A' + 10;
                     else if ('a' <= c1 && c1 <= 'f')
                         c1 = c1 - 'a' + 10;
+                    else
                         isError = 1;
                     c2 = aIn[inPos++] & 0x7F;
                     if ('0' <= c2 && c2 <= '9')
@@ -778,6 +779,7 @@ static int decode_qp(const char* aIn, size_t aInLen, char* aOut,
                         c2 = c2 - 'A' + 10;
                     else if ('a' <= c2 && c2 <= 'f')
                         c2 = c2 - 'a' + 10;
+                    else
                         isError = 1;
                     aOut[outPos++] = (char) ((c1 << 4) + c2);
                 }

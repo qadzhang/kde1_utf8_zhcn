@@ -1057,12 +1057,15 @@ bool KApplication::x11EventFilter( XEvent *_event )
 	
 	  Window root = DefaultRootWindow(display);
 	
-	  unsigned char *Data;
+	  unsigned char *Data = 0;
 	  unsigned long Size;
 	  Atom    ActualType;
 	  int     ActualFormat;
 	  unsigned long RemainingBytes;
 
+	  /* [KDE1 Revival 2026] 1999 原生泄漏修复：XGetWindowProperty 返回的
+	   * 属性缓冲从未 XFree——每次 root drop/enter 事件泄漏一次（热路径
+	   * 反复拖放会持续累积）。下方统一在事件处理完后释放。 */
 	  XGetWindowProperty(display,root,DndSelection,
 						 0L,1000000L,
 						 FALSE,AnyPropertyType,
@@ -1081,6 +1084,8 @@ bool KApplication::x11EventFilter( XEvent *_event )
 
 		  if ( rootDropZone != 0L )
 			rootDropZone->drop( (char*)Data, Size, (int)cme->data.l[0], p.x(), p.y() );
+		  if ( Data )
+			XFree( Data );
 		  return TRUE;
 		}
 	
@@ -1144,6 +1149,8 @@ bool KApplication::x11EventFilter( XEvent *_event )
 		  lastEnteredDropZone = 0L;
 		}
 
+	  if ( Data )
+		XFree( Data );
 	  return TRUE;
     }
 

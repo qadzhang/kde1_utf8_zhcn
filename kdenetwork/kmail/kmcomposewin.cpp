@@ -1405,6 +1405,7 @@ void KMComposeWin::slotMenuViewActivated(int id)
     if (id > 0) mShowHeaders = mShowHeaders & ~id;
     else mShowHeaders = abs(mShowHeaders);
   }
+  else
   {
     // show header
     if (id > 0) mShowHeaders |= id;

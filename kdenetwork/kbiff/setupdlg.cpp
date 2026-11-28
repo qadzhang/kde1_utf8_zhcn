@@ -1353,6 +1353,7 @@ TRACEINIT("KBiffMailboxTab::setMailbox()");
 		protocolSelected(6);
 	else if (prot == "nntp")
 		protocolSelected(7);
+	else
 		return;
 
 	if (editMailbox->isEnabled())

@@ -3,9 +3,11 @@
    Maintainer: <维护者姓名> <邮箱>， Modifications written with GLM-5.3 (Z.ai) */
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <kconfig.h>
 #include "xdgdirs.h"	/* [KDE1 Revival 2026] XDG 解析公共头（krootwm 共用）*/
 #include <qdir.h>
+#include <qfile.h>
 #include <qfileinfo.h>
 #include <kapp.h>
 
@@ -105,14 +107,24 @@ void KFMPaths::initPaths()
       for ( int di = 0; def_icons[di]; di++ ) {
           QString dst = *desktopPath + def_icons[di];
           if ( access( dst, F_OK ) != 0 ) {
-              /* [KDE1 Revival 2026] 原 cmd.sprintf("%s%s%s") 弃用：
-               * TQt3 的 QString::sprintf 不遵循 codecForCStrings——
-               * desktopPath 为中文 XDG 目录（~/桌面）时 UTF-8 字节被按
-               * latin-1 拼装，cp 拿到乱码路径静默失败、桌面图标缺失。
-               * 改 QString 拼接（全程 UTF-16，data() 输出 UTF-8）。 */
-              QString cmd = QString( "cp '" ) + iconsrc + def_icons[di]
-                          + QString( "' '" ) + dst + QString( "'" );
-              system( cmd.data() );
+              /* [KDE1 Revival 2026] 原 system("cp '...' '...'") 弃用：
+               * ① shell 命令注入面——XDG 路径含单引号即断词；
+               * ② TQt3 的 QString::sprintf 不遵循 codecForCStrings，
+               * 中文 XDG 目录（~/桌面）的 UTF-8 字节被按 latin-1 拼装、
+               * cp 拿到乱码路径静默失败（桌面图标缺失）。
+               * 改纯 QFile 读写拷贝：全程 QString/UTF-16、data() 输出
+               * UTF-8，无 shell 参与、路径特殊字符安全（TQt3 的 QFile
+               * 无静态 copy，此处手工实现并保留权限位）。 */
+              QFile srcf( iconsrc + def_icons[di] ), dstf( dst );
+              if ( srcf.open( IO_ReadOnly ) && dstf.open( IO_WriteOnly ) ) {
+                  QByteArray ba = srcf.readAll();
+                  dstf.writeBlock( ba );
+                  dstf.close();
+                  srcf.close();
+                  struct stat st;
+                  if ( stat( (iconsrc + def_icons[di]).data(), &st ) == 0 )
+                      chmod( dst.data(), st.st_mode & 0777 );
+              }
           }
       }
       QString tpl = *desktopPath + "Templates.kdelnk";

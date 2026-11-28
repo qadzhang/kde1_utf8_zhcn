@@ -372,6 +372,7 @@ void KIOJob::link()
 			config.writeEntry( "Icon", "info.xpm" );
 		    else if ( strcmp( su.protocol(), "mailto" ) == 0 ) // sven:
 			config.writeEntry( "Icon", "kmail.xpm" );      // added mailto: support
+		    else
 			config.writeEntry( "Icon", KMimeType::getDefaultPixmap() );
 		    config.sync();
 		    if ( globalNotify )

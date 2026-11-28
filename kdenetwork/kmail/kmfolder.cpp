@@ -152,6 +152,7 @@ int KMFolder::open(void)
     if (!mIndexStream) rc = createIndexFromContents();
     else readIndex();
   }
+  else
   {
     //tqDebug("No path specified for folder `" + name() +
     //      "' -- Turning autoCreateIndex off");

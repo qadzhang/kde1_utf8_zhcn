@@ -244,6 +244,7 @@ KpgpBase2::encsign(const QStrList *_recipients, const char *passphrase,
     cmd = "pgp +batchmode -eat";
   else if(passphrase != 0 )
     cmd = "pgp +batchmode -sat ";
+  else
   {
     tqDebug("kpgpbase: Neither recipients nor passphrase specified.");
     return OK;

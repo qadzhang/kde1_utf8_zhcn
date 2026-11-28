@@ -315,6 +315,7 @@ void KFileSimpleView::keyPressEvent( QKeyEvent* e )
           if ( newCol == numCols()-1 && curRow > lastItem )
 	      newRow = lastItem;
 	  else if ( curCol == newCol ) newRow = lastItem;
+          else
 	      newRow = curRow;
         }
         break;

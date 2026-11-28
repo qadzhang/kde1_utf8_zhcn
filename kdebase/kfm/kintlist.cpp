@@ -8,6 +8,7 @@ int KIntList::compareItems( TQPtrCollection::Item item1, TQPtrCollection::Item i
     return 0;
   else if( *item1x < *item2x )
          return(-1);  
+       else
          return(1);
 }
 

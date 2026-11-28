@@ -670,6 +670,7 @@ void KDMBackgroundWidget::loadSettings()
     colorMode = Horizontal;
   else if(strmode == "Vertical")
     colorMode = Vertical;
+  else
     colorMode = Plain;
 
 
@@ -692,6 +693,7 @@ void KDMBackgroundWidget::loadSettings()
     wpMode = BottomRight;
   else if(strmode == "Fancy")
     wpMode = Fancy;
+  else
     wpMode = Tile;
 
   delete c;

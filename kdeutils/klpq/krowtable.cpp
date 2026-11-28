@@ -261,6 +261,7 @@ void KRowTable::mousePressEvent( QMouseEvent *e )
     setCurrentRow( findRow( e->pos().y() ), findCol( e->pos().x() ) );
   else if( m_flags & SelectFixed )
     setCurrentRow( findRow( e->pos().y() ), current_col );
+  else
     setCurrentRow( findRow( e->pos().y() ), -1 );
   if( e->button() == RightButton )
     emit rightButtonClicked();

@@ -728,6 +728,7 @@ bool KTabListBox::recursiveSort(int level,int n,
     if(pc[level+1] && recursiveSort(level+1,n,pc,iCol))
        return true;
     else return false;
+  else
     if(  (result<0 && pc[level]->orderMode()==Ascending) ||
          (result>0 && pc[level]->orderMode()==Descending) )
       return true;
