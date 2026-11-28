@@ -1127,6 +1127,10 @@ static bool kfm_load_ico( QPixmap *pm, const char *path )
 		ok = pm->loadFromData( data, fit_size, "PNG" );
 	    else
 		ok = kfm_ico_decode_bmp( pm, data, fit_size );
+	    if ( ok && pm->width() > 32 ) {
+		TQImage k1s = pm->convertToImage();
+		pm->convertFromImage( k1s.smoothScale( 32, 32 ) );
+	    }
 	}
 	delete [] data;
     }
@@ -1192,6 +1196,12 @@ static bool kfm_ico_decode_bmp( QPixmap *pm, const uchar *data,
 	    }
 	    img.setPixel( x, y, tqRgb( r, g, b ) );
 	}
+    }
+    /* [KDE1 Revival 2026] 桌面图标标准尺寸 32px（kfm 自带 xpm 图标
+     * 均 32）：ICO 大于 32 的子图（48/64）smoothScale 到 32，与
+     * Home/回收站等原生图标视觉一致（用户实测钉钉 64px 显得过大） */
+    if ( w > 32 || h > 32 ) {
+	img = img.smoothScale( 32, 32 );
     }
     if ( !has_alpha ) {
 	pm->convertFromImage( img );

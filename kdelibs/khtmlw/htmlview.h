@@ -693,6 +693,10 @@ signals:
   
 public slots:
     void slotScrollVert( int _dy );
+
+    /* [KDE1 Revival 2026] 滚轮支持声明（实现见 htmlview.cpp）：
+     * KHTMLView 是 Qt1 血统部件，早于鼠标滚轮时代，原无 wheelEvent */
+    virtual void wheelEvent( QWheelEvent * e );
     void slotScrollHorz( int _dx );
   
     /** Call this slot if an requested image is available.

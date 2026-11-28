@@ -1935,12 +1935,6 @@ void KRootIcon::mousePressEvent( QMouseEvent *_mouse )
 
 }
 
-void KRootIcon::mouseDoubleClickEvent( QMouseEvent * )
-{
-    // root->getManager()->openURL( url.data() );
-    pressed = false;
-}
-
 /*
  * Called, if the widget initiated a drag, after the mouse has been released.
  */
@@ -1949,6 +1943,43 @@ void KRootIcon::dragEndEvent()
     // Used to prevent dndMouseMoveEvent from initiating a new drag before
     // the mouse is pressed again.
     pressed = false;
+}
+
+/* [KDE1 Revival 2026] 双击打开（平台机制）
+ * ┌─ What : 接管 Qt 的 MouseButtonDblClick（第二击按下时由 TQt3 按
+ * │        doubleClickInterval 与内置位移容差自动产生）执行 openURL。
+ * │  Why  : 1999 年为单击即开；现代约定单击选中/双击打开。此前手搓
+ * │        时序判定在 VNC 转发链路（两击间隔抖动）下不可靠（用户
+ * │        实测"双击不一定能打开"）；Qt 平台判定与全部 Qt 应用一致，
+ * │        并经 QApplication::setDoubleClickInterval(800) 全局放宽
+ * │        （kfm main 启动时设置，文件视图内部双击同享）。
+ * │  Who  : 全部桌面图标
+ * │  When : 第二击按下时
+ * │  Where: kdebase/kfm/root.cpp
+ * │  How  : 左键才开；随后 select + openURL（含符号链接目标解析，
+ * │        逻辑承自原 dndMouseReleaseEvent 的打开段）
+ * └────────────────────────────────────────────────────────────── */
+void KRootIcon::mouseDoubleClickEvent( QMouseEvent *_mouse )
+{
+    if ( _mouse->button() != LeftButton )
+	return;
+    select( true );
+
+    if ( bIsLink ) {
+	KURL u( url );
+	char buffer[ 1024 ];
+	int n;
+	if ( ( n = readlink( u.path(), buffer, 1023 ) ) > 0 ) {
+	    QString u2 = "file:";
+	    buffer[n] = 0;
+	    u2 += buffer;
+	    root->openURL( u2 );
+	    repaint();
+	    return;
+	}
+    }
+    root->openURL( url );
+    repaint();
 }
 
 void KRootIcon::dndMouseReleaseEvent( QMouseEvent *_mouse )
@@ -1960,26 +1991,12 @@ void KRootIcon::dndMouseReleaseEvent( QMouseEvent *_mouse )
     if ( _mouse->button() != LeftButton || ( _mouse->state() & ControlButton ) == ControlButton )
       return;
 
-    /* [KDE1 Revival 2026] 双击才打开（单击=选中）：与 mousePressEvent
-     * 处记录的 k1_press_* 配对——本次按下距上次按下 <500ms 且位移
-     * <6px 视为双击。拖放路径不受影响（拖动由 dndMouseMoveEvent 的
-     * 阈值判定接管，release 走 drag 分支不会到这里）。 */
-    int k1_now = TQTime::currentTime().msec()
-	+ 1000 * ( TQTime::currentTime().second()
-		   + 60 * TQTime::currentTime().minute() );
-    /* 容差 800ms/12px：直连鼠标远宽裕；VNC/Remmina 转发链路的两击
-     * 间隔与抖动实测会超过 500ms/6px（用户 VNC 实测双击失效） */
-    bool k1_dbl = ( k1_last_msec > 0
-		    && k1_now - k1_last_msec < 800
-		    && abs( k1_press_x - k1_last_x ) < 12
-		    && abs( k1_press_y - k1_last_y ) < 12 );
-    k1_last_msec = k1_now; k1_last_x = k1_press_x; k1_last_y = k1_press_y;
-    if ( !k1_dbl ) {
-	pressed = false;
-	repaint();
-	return;
-    }
-    k1_last_msec = 0; /* 双击已消费，防三击连开 */
+    /* [KDE1 Revival 2026, 2026-09-07] 单击=仅选中；打开动作整体迁移到
+     * mouseDoubleClickEvent（Qt 平台双击判定，见其注释）。手搓时序
+     * 判定（时间窗+位移窗）在 VNC 转发链路下仍时灵时不灵，弃用。 */
+    pressed = false;
+    repaint();
+    return;
 
     root->unselectAllIcons();
 

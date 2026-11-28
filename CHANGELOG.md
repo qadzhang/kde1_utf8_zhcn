@@ -2,6 +2,13 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-09-07（第十七批：双击平台机制化 + kfm 滚轮支持 + ICO 图标 32px 标准）
+
+- **双击可靠性**：弃手搓时序判定，改接 Qt 的 MouseButtonDblClick（mouseDoubleClickEvent 承接 openURL，单击仅选中），kfm 启动时 QApplication::setDoubleClickInterval(800) 全局放宽（默认 500，容纳 VNC 转发链路抖动）。复刻环境连测 3 组双击全开。
+- **kfm 滚轮**：KHTMLView 为 Qt1 血统部件（早于鼠标滚轮时代）无 wheelEvent——新增：delta/40=行数映射到垂直滚动条 setValue（经既有 valueChanged→slotScrollVert 链生效）。探针实证：悬停激活窗口后 Wheel 事件可达（指针瞬移未激活时事件被 kwm 被动抓取吞掉，真鼠标连续移动天然满足激活）；/usr/share/doc 大目录实测 4 格滚动内容位移生效（壁纸目录无反应系内容未溢出、滚动条 max=0 属正常）。
+- **ICO 图标 32px 标准**：kfm 自带桌面图标均为 32px xpm，ICO 子图（钉钉 48/64）超 32 时 smoothScale 到 32，视觉与原生图标一致。
+- 注：测试会话经多次杀进程迭代后 kfm 僵尸 pid 文件与 kwm 看门狗复活竞态频发，开发期重启 kfm 的正确姿势：删 pid 文件后杀一次（kwm 自动复活），或整机重启会话。
+
 ## 2026-09-07（第十六批：透明勾边标签根治——KCharsetConversionResult 双绘制路径分叉 + 掩码同光栅化器）
 
 - **用户否决回退方案**（默认切色块标签），要求按 KDE3/xfdesktop 的细节水准修复勾边路径本身。

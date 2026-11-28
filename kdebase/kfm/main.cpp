@@ -128,6 +128,11 @@ void InitStaticMembers()
 
 int main( int argc, char ** argv )
 {
+
+    /* [KDE1 Revival 2026] 全局双击间隔 800ms（默认 500）：容纳 VNC/
+     * 远程转发链路的点击间隔抖动；桌面图标与文件视图双击同享 */
+    TQApplication::setDoubleClickInterval( 800 );
+
     // kfm uses lots of colors, especially when browsing the web
     // The call below helps for 256-color displays
     // Kudos to Nikita V. Youshchenko !

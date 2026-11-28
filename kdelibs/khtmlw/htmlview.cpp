@@ -222,6 +222,29 @@ void KHTMLView::initGUI()
     view->raise();
 }
 
+/* [KDE1 Revival 2026] 滚轮支持（kfm/帮助浏览器等全部 KHTML 视图）
+ * ┌─ What : 把 QWheelEvent 映射为垂直滚动条按行步进。
+ * │  Why  : KHTMLView 诞生于 Qt1 时代（1997-1999），彼时鼠标滚轮尚未
+ * │        普及，部件无滚轮概念——迁移 TQt3 后 QWidget 默认忽略
+ * │        Wheel 事件，kfm 文件列表/网页只能拖滚动条（用户实测
+ * │        "kfm 滚轮不起作用"）。
+ * │  Who  : KHTMLView 的全部使用方（kfm 文件管理器、kdehelp 等）
+ * │  When : 每次滚轮事件
+ * │  Where: kdelibs/khtmlw/htmlview.cpp
+ * │  How  : delta/40 = 行数（120 标准格=3 行），负值向上；setValue 由
+ * │        QScrollBar 自行钳制范围；事件接受防止外层再处理。
+ * └────────────────────────────────────────────────────────────── */
+void KHTMLView::wheelEvent( QWheelEvent * e )
+{
+    if ( vert ) {
+        int k1rows = -( e->delta() / 40 );
+        if ( k1rows == 0 )
+            k1rows = ( e->delta() < 0 ) ? 1 : -1;
+        vert->setValue( vert->value() + k1rows * vert->lineStep() );
+    }
+    e->accept();
+}
+
 void KHTMLView::resizeEvent( QResizeEvent * )
 {
     // resize the view - it will handle object size/pos calc
