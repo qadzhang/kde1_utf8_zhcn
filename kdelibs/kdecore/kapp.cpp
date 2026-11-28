@@ -323,6 +323,7 @@
 // Matthias: BINARY INCOMPATIBLE CHANGES: extended session management support
 
 #include <qdir.h> // must be at the front
+#include <qstringlist.h>	// [KDE1 Revival 2026] 插件路径唯一化 setLibraryPaths
 
 #include "kapp.h"
 #include "kiconloader.h"
@@ -418,6 +419,37 @@ int KApplication::xioErrhandler()
 
 void KApplication::init()
 {
+  /* ┌─ [KDE1 Revival 2026] 插件搜索路径唯一化（与本机 KDE3/Trinity 共存的根治）
+  * │  What : 把 TQApplication::libraryPaths() 收敛为恰一条——$KDEDIR/tqt3/plugins
+  * │  （未设 KDEDIR 时回退库内置入路径）。
+  * │  Why  : TQt3 的插件扫描默认会叠加多个来源——库内置入路径、应用
+  * │  目录、以及 ~/.qt/qtrc 等配置中由其他 Qt 应用（本机
+  * │  KDE3/Trinity 全家桶）写入的额外路径（实测 /opt/trinity/…、
+  * │  ~/.trinity/…、/usr/lib/x86_64-linux-gnu/tqt3/…全被扫描）。后果：输入法/图像
+  * │  解码插件重复注册（日志刷 "Feature xim already defined"）、
+  * │  行为不可预测（先扫到谁用谁）。KDE1 会话与 Trinity
+  * │  共享 $HOME，唯一安全收敛点是在 KDE1 自己的入口（本函数）
+  * │  主动设定，而非去改现代软件的配置。
+  * │  Who  : 全部 KDE1 应用（经 KApplication 构造）。
+  * │  When : init() 最前——必须早于任何插件首次加载（图像解码/输入法）。
+  * │  Where: kdelibs/kdecore/kapp.cpp。
+  * │  How  : 构造路径列表 → setLibraryPaths 整体替换（应用目录下无插件
+  * │  子目录，无需保留）。
+  * └────────────────────────────────────────────────── */
+  {
+    TQStringList k1pluginPaths;
+    const char *k1kdedir = getenv( "KDEDIR" );
+    if ( k1kdedir && *k1kdedir )
+      k1pluginPaths << ( TQString( k1kdedir ) + "/tqt3/plugins" );
+    else {
+      TQCString k1plg = tqInstallPathPlugins();
+      if ( !k1plg.isEmpty() )
+	k1pluginPaths << TQString::fromLocal8Bit( k1plg );
+    }
+    if ( !k1pluginPaths.isEmpty() )
+      TQApplication::setLibraryPaths( k1pluginPaths );
+  }
+
   // ┌─ What : 设置 TQt3 全局字符串编码为 UTF-8（char*→QString 隐转与
   // │         QString::ascii()/data() 反向输出统一按 UTF-8 解释）
   // │  Why  : KDE 1.1.2 源码的全部字符串字面量与文件/配置内容按 UTF-8

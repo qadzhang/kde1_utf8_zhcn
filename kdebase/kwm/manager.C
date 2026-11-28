@@ -1948,6 +1948,15 @@ void Manager::manage(Window w, bool mapped){
   if ( hasShape(c) )
       c->decoration = KWM::noDecoration;
 
+  /* [KDE1 Revival 2026] 外来客户窗同款 backing_store=NotUseful
+   * （与 tqt3 补丁 007 同原）：WhenMapped 服务器上窗口
+   * unmap 后不发 Expose → 屏幕残畹。kwm 代为设定。 */
+  {
+    XSetWindowAttributes k1wsa;
+    k1wsa.backing_store = NotUseful;
+    XChangeWindowAttributes(qt_xdisplay(), c->window, CWBackingStore, &k1wsa);
+  }
+
   XSelectInput(qt_xdisplay(), c->window, ColormapChangeMask |
 	       EnterWindowMask | PropertyChangeMask | PointerMotionMask);
 
@@ -1961,6 +1970,12 @@ void Manager::manage(Window w, bool mapped){
     c->instance = "";
     c->klass = "";
   }
+
+  /* [KDE1 Revival 2026] 装饰/形状/类名全部就绪后重跑抓取安装：Client 构造期
+   * 这些信息尚未可读（默认 normalDecoration），构造期装的抓取可能与最终
+   * 属性不符（如 kpanel 的 noDecoration、kfm 图标的 desktopIcon、异形窗被
+   * hasShape 覆写为 noDecoration——这些窗不应被抓取，见 Client::doButtonGrab 注释）。 */
+  c->doButtonGrab();
   c->iconname = getTextProperty(c->window, XA_WM_ICON_NAME);
   c->name = getTextProperty(c->window, XA_WM_NAME);
   c->setLabel();

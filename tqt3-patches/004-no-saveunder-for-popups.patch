@@ -54,37 +54,3 @@
  				 &wsa );
  	XClassHint class_hint;
  	class_hint.res_name = (char *) tqAppName(); // application name
---- a/src/kernel/qwidget_x11.cpp	2026-09-01 11:40:59.614406899 +0800
-+++ b/src/kernel/qwidget_x11.cpp	2026-09-01 11:41:23.304879698 +0800
-@@ -579,10 +579,13 @@
- 	    if ( testWFlags( WStyle_Maximize ) )
- 		mwmhints.decorations |= (1L << 6); // MWM_DECOR_MAXIMIZE
- 
--	    if (testWFlags(WStyle_Tool)) {
--		wsa.save_under = True;
--		wsa_mask |= CWSaveUnder;
--	    }
-+	    // [KDE1 Revival 2026, patch 004] WStyle_Tool no longer requests X11
-+	    // save-under: per X.Org (A. Jackson, xorg list 2009) save-under and
-+	    // backing-store have never been guarantees and carry real bugs;
-+	    // modern toolkits dropped them. Some drivers (vmware) leave black
-+	    // blocks on the restore path of override-redirect unmap. Exposed
-+	    // regions are left to client Expose redraw (TQt3 handles fully).
-+	    // was: wsa.save_under = True; wsa_mask |= CWSaveUnder;
- 	} else if (testWFlags(WType_Dialog)) {
- 	    setWFlags(WStyle_NormalBorder | WStyle_Title |
- 		      WStyle_SysMenu | WStyle_ContextHelp);
-@@ -628,8 +631,11 @@
- 	// do no initialization
-     } else if ( popup ) {			// popup widget
- 	wsa.override_redirect = True;
--	wsa.save_under = True;
--	XChangeWindowAttributes( dpy, id, CWOverrideRedirect | CWSaveUnder,
-+	// [KDE1 Revival 2026, patch 004] popups no longer request save-under
-+	// (same rationale as the WStyle_Tool note above; GTK4 popups are
-+	// plain override-redirect + client redraw).
-+	// was: XChangeWindowAttributes(... CWOverrideRedirect | CWSaveUnder ...)
-+	XChangeWindowAttributes( dpy, id, CWOverrideRedirect,
- 				 &wsa );
- 	XClassHint class_hint;
- 	class_hint.res_name = (char *) tqAppName(); // application name

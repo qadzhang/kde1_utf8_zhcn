@@ -847,6 +847,8 @@ void KRootWidget::update()
 
     QList<KRootIcon> found_icons;
     found_icons.setAutoDelete( false );
+    /* [KDE1 Revival 2026] 图标集合增删标志：update() 仅在集合变化时回写布局（见尾部注释） */
+    bool k1_icons_changed = false;
 
     // go thru all files in ~/Desktop.
     while ( ( ep = readdir( dp ) ) != 0L )
@@ -911,6 +913,7 @@ void KRootWidget::update()
 		
 		icon_list.append( icon );
 		found_icons.append( icon );
+		k1_icons_changed = true;
 	      }
 	    }	
 	    else  // Icon is already there
@@ -1027,8 +1030,10 @@ void KRootWidget::update()
 	if ( found_icons.findRef( icon ) == -1 )
 	    remove_list.append( icon );
 
-    for ( icon = remove_list.first(); icon != 0L; icon = remove_list.next() )
+    for ( icon = remove_list.first(); icon != 0L; icon = remove_list.next() ) {
 	icon_list.remove( icon );
+	k1_icons_changed = true;
+    }
 
     /**
      * Correct the position of all icons which are not on the visible part of the screen.
@@ -1055,7 +1060,15 @@ void KRootWidget::update()
 	}
     }
 
-    saveLayout();
+    /* [KDE1 Revival 2026] update() 不再无条件回写布局文件（错位固化毒源根治）：
+     * 原 saveLayout() 把本次 update 读入/换算后的内存位置立即写盘——启动
+     * 竞态期间任何一次被扰动的几何（图标被 kwm/kpanel 装框挪动、区域未就绪
+     * 的换算错位）都会被固化为"用户的布局"，下次登录忠实复现错位，且
+     * 4 秒布局重申也会把错位再次写盘。现在仅当桌面图标集合发生变化
+     * （新增/删除图标）时才保存（新图标需要落位记录）；纯位置换算不落盘。
+     * 用户显式动作（拖动/排列/属性更名）仍各自保存。 */
+    if ( k1_icons_changed )
+	saveLayout();
 }
 
 void KRootWidget::slotDropEvent( KDNDDropZone *_zone )
@@ -1837,11 +1850,31 @@ void KRootIcon::resizeEvent( QResizeEvent * )
     // （图标整体消失）。仅在掩码有效时设置形状。
     if ( !mask.isNull() )
 	XShapeCombineMask( x11Display(), winId(), ShapeBounding, 0, 0, mask.handle(), ShapeSet );
-    /* [2026-09-08] ShapeInput 全矩形方案已撤销：实测 Xorg/Xvfb 上对
-     * 异形窗显式设 Input 形状反而使整个窗口点击穿透（点击全落到根
-     * 窗变框选，图标双击/拖动全废——真机与复刻环境一致复现，kwm
-     * 点击探针证实事件从未到达图标窗）。命中区回到 Bounding 形状
-     *（图标位图∪文字字形），图标主体可点。 */
+    /* ┌─ [KDE1 Revival 2026] 输入形状＝全矩形（“有的图标拖不动”根治）
+     * │  What : 显式把 Input 形状设为覆盖整个窗口的单个矩形；
+     * │         Bounding 形状仍为掩码（视觉异形保留）。
+     * │  Why  : 只设 Bounding 形状时，输入命中区默认＝Bounding——
+     * │         字形间隙、位图透明角、图标与标签之间的空隙全部
+     * │         点击穿透到根窗（变框选）。不同图标的掩码实心度不同，
+     * │         造成“有的图标能拖着走、有的拖不动”的随机体验。
+     * │         X Shape 扩展对 Input 与 Bounding 是两个独立通道，
+     * │         Input 设全矩形后点击/拖动命中区恒定＝窗口矩形。
+     * │         （2026-09-08 曾撤销过一次 Input 方案，当时的“点击
+     * │         穿透”实为 kwm 对图标窗的按钮被动抓取吞事件所致——
+     * │         本次已同步在 kwm doButtonGrab 对 desktopIcon 窗免抓
+     * │         取，两修配套生效；见 kwm/client.C 注释。）
+     * │  When : resizeEvent（窗口尺寸变化后），与 Bounding 同步维护。
+     * │  How  : XShapeCombineRectangles(ShapeInput, 全窗口单矩形,
+     * │         ShapeSet)。
+     * └────────────────────────────────────────────────────────── */
+    {
+	XRectangle k1inputRect;
+	k1inputRect.x = 0; k1inputRect.y = 0;
+	k1inputRect.width  = (unsigned short)QWidget::width();
+	k1inputRect.height = (unsigned short)QWidget::height();
+	XShapeCombineRectangles( x11Display(), winId(), ShapeInput, 0, 0,
+				 &k1inputRect, 1, ShapeSet, Unsorted );
+    }
 }
 
 void KRootIcon::paintEvent( QPaintEvent * )

@@ -28,7 +28,7 @@ set -e
 
 ROOT="$PWD"
 VERSION="1.2.0~rc1"
-REL="3"
+REL="5"
 STAGING="$ROOT/staging"
 DIST="$ROOT/dist"
 OUTDEB="$DIST/deb"

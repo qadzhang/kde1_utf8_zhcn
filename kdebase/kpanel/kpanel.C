@@ -267,20 +267,20 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     else
       config->writeEntry("ClockBeats", "off" );
 
-    QString panelHiddenString = "00000000";
-    panelHiddenString = config->readEntry("PanelHidden",
-					  panelHiddenString);
-
+    /* ┌─ [KDE1 Revival 2026] 面板隐藏态不再跨会话恢复（“任务栏乱跑/点不动”总根之一）
+    * │  隐藏态是用户点击边缘手柄的临时交互态，原实现会把它写进 kpanelrc、
+    * │  下次登录面板直接以隐藏态启动（主窗 Withdrawn）——屏上只剩上一层残影（背衬存储保留的最后一帧），
+    * │  任务栏/按钮的点击全部落空（实测：主窗 IsUnMapped、隐藏手柄与残影重叠）。现代桌面
+    * │  面板不会跨登录保持隐藏：每次会话以可见态启动，隐藏仅在本次会话内生效。
+    * └──────────────────────────────────────────────── */
     for (i=1;i<=8;i++)
-      panelHidden[i] = (panelHiddenString.mid(i-1,1)=="1");
-
+      panelHidden[i] = false;		/* 隐藏态不跨会话恢复（见上方注释） */
     QString panelHiddenLeftString = "11111111";
     panelHiddenLeftString = config->readEntry("PanelHiddenLeft",
 					  panelHiddenLeftString);
-
     for (i=1;i<=8;i++)
       panelHiddenLeft[i] = (panelHiddenLeftString.mid(i-1,1)=="1");
-    panelCurrentlyHidden = panelHidden[currentDesktop];
+    panelCurrentlyHidden = false;
     panelCurrentlyLeft = panelHiddenLeft[currentDesktop];
     miniPanelHidden = True;
 
@@ -869,7 +869,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     readInConfiguration();
     KApplication::getKApplication()->getConfig()->sync();
     doGeometry();
-    if (panelHiddenString=="00000000"){
+    {   /* [新语义] 面板始终可见启动，旧判断依据已删的 panelHiddenString */
       for (i=1;i<=8;i++)
 	KWM::setWindowRegion(i, KWM::getWindowRegion(currentDesktop));
     }

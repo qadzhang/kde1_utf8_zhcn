@@ -422,7 +422,10 @@ private:
   bool autoraised_stopped;
 
   // put a passive grab above the window for some button/modifier combinations.
+  /* [KDE1 Revival 2026] 改 public：manager 的 manage() 在读完装饰属性后需重跑本函数撤销构造期误装的抓取 */
+public:
   void doButtonGrab();
+private:
 
   // we called grabMouse() but cannot be sure that we really got the
   // grab! IMO this is a qt problem. Anyway this function solves it:

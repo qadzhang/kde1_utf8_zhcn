@@ -1,0 +1,51 @@
+# KDE1 Revival Project 补丁 007
+# 主题：全部 Qt 窗口显式 backing_store=NotUseful（窗口关闭/最小化/移动后
+#       屏幕残留的根治）
+#
+# ┌─ What : TQWidget::create() 创建的每一个窗口（普通窗/弹出菜单/工具窗/
+# │        桌面图标窗等）在创建后立即设 backing_store = NotUseful。
+# │  Why  : X11 窗口的 backing-store 属性默认"copy from parent"——在
+# │        backing-store=WhenMapped 的 X 服务器上（本项目真机 Xorg
+# │        1.21 + vmware/vbox 驱动即如此；Xvfb 需 +bs 才同态）所有窗口
+# │        静默继承 WhenMapped。后果：窗口 unmap/销毁后服务器认为被露
+# │        出的窗口内容"已保存"而【不发送 Expose】（Xlib 手册 Expose
+# │        Events 一节明示此语义），客户端永不重绘——屏幕上留下已关
+# │        闭窗口的残留像素（用户实测：关窗/最小化后桌面残留、面板错
+# │        乱、菜单残影、会话进程死亡后整屏冻结帧）。X.Org 官方立场
+# │        （Adam Jackson，2009）："backing-store 与 save-under 从来
+# │        不是保证……应用必须正确响应 Expose"。显式 NotUseful 后服务
+# │        器必须对一切暴露发送 Expose，客户端自行重绘——与 XFCE/GTK
+# │        等现代桌面一致。补丁 004（去 save-under）本意同源，本补丁
+# │        把同一原则覆盖到全部窗口。
+# │  Who  : 全部 TQt3 程序创建的窗口。
+# │  When : TQWidget::create() 窗口建立后（一次性）。
+# │  Where: tqt3/src/kernel/qwidget_x11.cpp
+# │  How  : 自建窗口路径 setWinId 之前追加
+# │        XChangeWindowAttributes(CWBackingStore, NotUseful)。外来
+# │        窗口（override-the-old-window 路径）由 kwm manage() 侧同款
+# │        处理，不在此补丁范围。
+#
+# 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
+#       修改本补丁后须删除 tqt3-build/ 强制重建（快照 tqt3/ 保持 pristine）。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.3 (Z.ai)
+
+--- a/src/kernel/qwidget_x11.cpp	2026-11-28 20:55:13.558687426 +0800
++++ b/src/kernel/qwidget_x11.cpp	2026-11-28 20:55:13.614688032 +0800
+@@ -460,6 +460,17 @@
+ 					&wsa );
+ 	}
+ 
++	/* [KDE1 Revival 补丁 007] backing_store=NotUseful：阻断对服务器级
++	 * backing-store 的静默继承（copy-from-parent 默认），强制服务器对
++	 * 一切窗口暴露发送 Expose——窗口关闭/最小化/移动后的屏幕残畹由此
++	 * 根治（详见补丁头注释）。只处理本函数自建的窗口；desktop 部件
++	 * 的 winId 即根窗，不属应用所有，不动。 */
++	if ( !window && !desktop ) {
++	    XSetWindowAttributes k1wsa;
++	    k1wsa.backing_store = NotUseful;
++	    XChangeWindowAttributes( dpy, id, CWBackingStore, &k1wsa );
++	}
++
+ 	setWinId( id );				// set widget id/handle + hd
+     }
+ 

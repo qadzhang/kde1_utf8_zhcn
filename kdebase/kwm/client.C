@@ -2483,8 +2483,20 @@ void Client::doButtonGrab(){
    * │  Where: kdebase/kwm/client.C。
    * │  How  : 按装饰位判定→ XUngrabButton 清旧抓取后直接返回。
    * └───────────────────────────────────────────────────────── */
-  if ((getDecoration() & KWM::desktopIcon)) {   /* [回退] 面板跳过导致 K/启动器点击失灵，仅保留图标跳过 */
+  /* ┌─ [KDE1 Revival 2026] noDecoration/desktopIcon 窗不装抓取（面板点击根治）
+   * │  任务栏/面板/图标类窗口无标题栏、不需要 WM 的点击处理（移动/
+   * │  缩放/绑定）——安装 AnyButton 同步被动抓取后，点击靠 ReplayPointer
+   * │  回放交付对这类窗的子部件不可靠（xev 三层实证任务栏按钮收不到左键
+   * │  press/release，而被松开的 Button3 右键直投递正常）。此类窗一律不抓取、点击
+   * │  直达应用自身事件路径。注：构造期尚未读到真实装饰（默认 normalDecoration
+   * │  ），manage() 读完装饰会再调本函数撤销误装的抓取。
+   * └──────────────────────────────────────────────────────────── */
+  if (getDecoration() == KWM::noDecoration
+      || (getDecoration() & KWM::desktopIcon)
+      || (instance && *instance == "kpanel")) {
     XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, window);
+    if (sizegrip != 0)
+      XUngrabButton(qt_xdisplay(), AnyButton, AnyModifier, sizegrip);
     return;
   }
 
