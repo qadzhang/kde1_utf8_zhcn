@@ -18,7 +18,8 @@
 # │  How  : 见下方伪代码
 #
 # 伪代码：
-#   1. 准备：确认 7 模块均构建过（存在 build 标记）→ 否则提示先 ./build.sh
+#   1. 准备：确认 7 模块均构建过（存在 build 标记）→ 否则提示先 ./build.sh；
+#      工作树不得有未提交的改动（源码包取自 git HEAD，须与二进制包出自同一份源码）→ 否则提示先提交
 #   2. 二进制内容树：
 #        core 树 = tqt3+kdelibs+kdebase 以拷贝/DESTDIR 重新收编
 #        五个应用树 = kdegames/kdegraphics/kdeutils/kdenetwork/kdetoys 以 DESTDIR 重新安装
@@ -55,6 +56,21 @@ for i in kdelibs kdebase kdegames kdegraphics kdeutils kdenetwork kdetoys; do
         exit 1
     fi
 done
+
+# ── 1b. 前置检查：工作树与 git HEAD 一致（What/Why）：源码包用 git archive 从 HEAD 导出，而二进制包
+#        取自当前工作树的构建结果——两者必须对应同一份源码，否则「用户自己从源码包构建出的 deb」与
+#        「apt 装的 deb」会悄悄分叉（实测：改动没提交就打包，源码包里还是修复前的源码，
+#        从源码包构建当场编译失败）。How：已跟踪文件有任何未提交改动（未暂存或已暂存）即中止；
+#        未跟踪文件（构建产物等）不管。--stage-only（dpkg-buildpackage 之下、目录里没有 .git）
+#        不产源码包，不检查。
+if [ "$STAGE_ONLY" = 0 ] && [ -d .git ]; then
+    k1_dirty=$(git status --porcelain --untracked-files=no)
+    if [ -n "$k1_dirty" ]; then
+        echo "错误：源码包从 git HEAD 导出，而工作树里有未提交的改动，两者会分叉——请先提交再打包：" >&2
+        printf '%s\n' "$k1_dirty" | head -20 >&2
+        exit 1
+    fi
+fi
 
 # ── 2. 组装内容树（增量 install，秒级完成）
 # 包拆分（AGENTS.md §1 目标 5）：
@@ -284,6 +300,11 @@ done
 
 # ── 6. kde1 元包：会话集成（零手工配置，见 AGENTS.md §1 目标 5/6）
 echo "=== 打包 kde1 元包（会话集成）"
+# What/Why：Suggests = 其余语言包（逗号分隔）+ 几个可选工具。语言包清单可能为空（例如只带简体中文），
+#           列表为空时不能留下「Suggests:, 」这样的空项——dpkg-deb 会以「字段中缺少软件包名」拒收整个元包。
+# How  ：先把清单拼成「a, b, c」，非空时再补尾逗号；为空则整个前缀为空串
+L10N_SUGGEST=$(echo $L10N_OTHER | sed 's/ /, /g')
+L10N_SUGGEST=${L10N_SUGGEST:+$L10N_SUGGEST, }
 cat > "$META/DEBIAN/control" << EOF
 Package: kde1
 Version: ${VERSION}-${REL}
@@ -293,7 +314,7 @@ Section: x11
 Priority: optional
 Depends: kde1-core (= ${VERSION}-${REL})
 Recommends: kde1-games (= ${VERSION}-${REL}), kde1-graphics (= ${VERSION}-${REL}), kde1-utils (= ${VERSION}-${REL}), kde1-network (= ${VERSION}-${REL}), kde1-toys (= ${VERSION}-${REL}), kde1-l10n-zh-cn (= ${VERSION}-${REL}), cups-bsd, cups
-Suggests:$(echo $L10N_OTHER | sed 's/ /, /g' | sed 's/^/, /'), fcitx5 | fcitx, pulseaudio-utils | osspd, xterm
+Suggests:${L10N_SUGGEST}fcitx5 | fcitx, pulseaudio-utils | osspd, xterm
 Description: KDE 1.2.0 RC1 Revival - session integration metapackage
  Installs the lightdm session entry (KDE 1.2.0 RC1 Revival) and the
  startkde-kde1 wrapper which sets KDEDIR/PATH/LD_LIBRARY_PATH,
@@ -325,15 +346,25 @@ rm -rf "$DEBSRC/kde1_${VERSION}-${REL}/debian/"kde1*
 # 源码包 3.0 (quilt) 要求 debian.tar.xz 的成员路径以 debian/ 为根（不是 <源码包>-<版本>/debian/）
 tar -cJf "$OUTSRC/kde1_${VERSION}-${REL}.debian.tar.xz" -C "$DEBSRC/kde1_${VERSION}-${REL}" debian
 
+# What/Why：.dsc 的 Binary / Standards-Version / Build-Depends 一律取自 debian/control（单一事实来源）——
+#           早先在这里手抄一份，debian/control 后来补了 debhelper-compat 等，抄本不会跟着变，
+#           按 .dsc 装 build-dep 再构建就会缺包。Architecture 按 Debian 规范写 any（二进制包与体系结构相关；
+#           .dsc 的该字段只允许 all / any，写具体体系结构名不是合法取值）。
+# How  ：awk 折行展开 Build-Depends（续行以空格开头，原样拼接即得「, 」分隔），Package 名拼成逗号清单
+SRC_BUILDDEP=$(awk '/^Build-Depends:/{f=1; sub(/^Build-Depends: */, ""); printf "%s", $0; next} f && /^ /{printf "%s", $0; next} f{exit}' debian/control)
+SRC_BINARIES=$(awk '/^Package: /{printf "%s%s", sep, $2; sep=", "}' debian/control)
+SRC_STANDARDS=$(sed -n 's/^Standards-Version: *//p' debian/control)
+[ -n "$SRC_BUILDDEP" ] && [ -n "$SRC_BINARIES" ] && [ -n "$SRC_STANDARDS" ] \
+  || { echo "错误：从 debian/control 读不出 Build-Depends / Package / Standards-Version，.dsc 无从生成" >&2; exit 1; }
 cat > "$OUTSRC/kde1_${VERSION}-${REL}.dsc" << EOF
 Format: 3.0 (quilt)
 Source: kde1
-Binary: kde1, kde1-core, kde1-games, kde1-graphics, kde1-utils, kde1-network, kde1-toys, $(echo $L10N_PKGS | tr ' ' ',')
+Binary: ${SRC_BINARIES}
 Version: ${VERSION}-${REL}
 Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
-Architecture: amd64
-Standards-Version: 4.6.2
-Build-Depends: build-essential, cmake, git, pkg-config, byacc, flex, gettext, libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev, libpng-dev, zlib1g-dev, libtiff-dev, libssl-dev, libglu1-mesa-dev, libxft-dev, libfontconfig1-dev, libfreetype-dev, libxcomposite-dev, libxdamage-dev, libxfixes-dev, libxrandr-dev, libwebkit2gtk-4.1-dev
+Architecture: any
+Standards-Version: ${SRC_STANDARDS}
+Build-Depends: ${SRC_BUILDDEP}
 Files:
 EOF
 for f in "$OUTSRC/kde1_${VERSION}.orig.tar.xz" "$OUTSRC/kde1_${VERSION}-${REL}.debian.tar.xz"; do

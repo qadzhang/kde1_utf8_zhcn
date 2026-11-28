@@ -41,6 +41,9 @@ from the X Consortium.
  * or use syslog if it exists
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 # include "dm.h"
 # include <stdio.h>
 #if NeedVarargsPrototypes
@@ -219,7 +222,7 @@ Panic (mesg)
 char	*mesg;
 {
 #ifdef USE_SYSLOG
-    syslog(LOG_EMERG, mesg);
+    syslog(LOG_EMERG, "%s", mesg);
 #else
     int	i;
 

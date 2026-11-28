@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <time.h>
 
@@ -102,7 +105,7 @@ void KResourceMan::sync()
 
 	    QString *value = propDict->find( it.currentKey() );
 			
-	    keyvalue.sprintf( "%s: %s\n", it.currentKey(), value->data() );
+	    keyvalue.sprintf( "%s: %s\n", it.currentKey().utf8().data(), value->data() );
 	    propString += keyvalue;
 // 	    if (it.currentKey() == "font"){
 // 		// dirty hack, makes font to fontList for x-resources
@@ -157,7 +160,7 @@ QString KResourceMan::readEntry( const QString& rKey,
 		
 		if (!aValue && pDefault ) {
 			aValue = new QString;
-			aValue->sprintf( pDefault );
+			aValue->sprintf( "%s", pDefault );
 		}
 		return *aValue;
 	} else {
@@ -165,7 +168,7 @@ QString KResourceMan::readEntry( const QString& rKey,
 		QString aValue;
 		
 		if ( pDefault )
-			aValue.sprintf( pDefault );
+			aValue.sprintf( "%s", pDefault );
 			
 		return aValue;
 	}
@@ -310,7 +313,7 @@ QString KResourceMan::writeEntry( const QString& rKey, const QString& rValue )
 	}
 	
 	if ( !aValue )
-		aValue->sprintf(rValue);
+		*aValue = rValue;  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 	
 	return *aValue;
 }

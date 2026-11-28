@@ -5,6 +5,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-08-29] pixmapCache 由 QPixmapCache 改为自有 QDict<QPixmap>：
 //   修复 TQt3 全局像素图缓存超限自动回收导致的桌面图标点击 SEGV（详见 kbind.h 成员注释）
 
@@ -1538,7 +1541,7 @@ bool KMimeBind::runBinding( const char *_url )
 	QString termCmd = config->readEntry( "Terminal", DEFAULT_TERMINAL);
 	if ( termCmd.isNull() )
 	{
-	    tqWarning(i18n("ERROR: No Terminal Setting"));
+	    tqWarning("%s", i18n("ERROR: No Terminal Setting"));
 	    return TRUE;
 	}
 	termCmd += " ";
@@ -2141,7 +2144,7 @@ bool KDELnkMimeType::runAsApplication( const char *_url, QStrList *_arguments )
 	QString cmd = config->readEntry( "Terminal", DEFAULT_TERMINAL);
 	if ( cmd.isNull() )
 	{
-	    tqWarning(i18n("ERROR: No Terminal Setting"));
+	    tqWarning("%s", i18n("ERROR: No Terminal Setting"));
 	    delete config;
 	    return TRUE;
 	}

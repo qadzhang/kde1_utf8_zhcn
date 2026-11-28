@@ -22,6 +22,10 @@
 
 //#include <kapp.h>
 //#include <qobject.h>
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kslider.h>
 
 #include <kcontrol.h>
@@ -80,7 +84,7 @@ KDisplayApplication::KDisplayApplication(int &argc, char **argv, const char *nam
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"));
           justInit = TRUE;
         }
 

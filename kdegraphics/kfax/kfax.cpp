@@ -21,6 +21,9 @@
 
     */
  
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfile.h>
 #include <qstrlist.h> 
 
@@ -1223,7 +1226,7 @@ void TopLevel::openNetFile( const char * _url)
     }
     
     setGeneralStatusField(i18n("Starting Job"));
-    tmpFile.sprintf( "file:/tmp/kfax%i", time( 0L ) );
+    tmpFile.sprintf( "file:/tmp/kfax%i", (int)time( 0L ) );
     connect( kfm, SIGNAL( finished() ), this, SLOT( slotKFMFinished() ) );
     setGeneralStatusField(i18n("Connected"));
     kfm->copy( netFile.data(), tmpFile.data() );
@@ -2446,7 +2449,7 @@ void TopLevel::uiUpdate(){
     statusbar->changeItem(typestring.data(),ID_TYPE);
     QString memstr;
 
-    memstr.sprintf("Mem: %d",Memused);
+    memstr.sprintf("Mem: %ld",(long)Memused);
     //    statusbar->changeItem(memstr.data(), ID_LINE_COLUMN);
 
   }

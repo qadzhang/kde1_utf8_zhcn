@@ -25,6 +25,9 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qregexp.h>
 #include <qstring.h>
 #include <stdlib.h>
@@ -541,7 +544,7 @@ QTime RuleSet::beforeMidnight() const {
 
 int RuleSet::checkRuleFile(const char *rulefile) {
   if(rulefile == NULL) {
-    fprintf(stderr, i18n("kppp: no rulefile specified\n"));
+    fprintf(stderr, "%s", i18n("kppp: no rulefile specified\n"));
     return 1;
   }
 
@@ -552,7 +555,7 @@ int RuleSet::checkRuleFile(const char *rulefile) {
   }
 
   if(QString(rulefile).right(4) != ".rst") {
-    fprintf(stderr, i18n("kppp: rulefiles must have the extension \".rst\"\n"));
+    fprintf(stderr, "%s", i18n("kppp: rulefiles must have the extension \".rst\"\n"));
     return 1;
   }
 
@@ -561,7 +564,7 @@ int RuleSet::checkRuleFile(const char *rulefile) {
   fl.close();
 
   if(err == -1) {
-    fprintf(stderr, i18n("kppp: error parsing the ruleset\n"));
+    fprintf(stderr, "%s", i18n("kppp: error parsing the ruleset\n"));
     return 1;
   }
 
@@ -572,16 +575,16 @@ int RuleSet::checkRuleFile(const char *rulefile) {
 
   // check for the existance of a default rule
   if((r.default_costs < 0) || (r.default_len < 0)) {
-    fprintf(stderr, i18n("kppp: rulefile does not contain a default rule\n"));
+    fprintf(stderr, "%s", i18n("kppp: rulefile does not contain a default rule\n"));
     return 1;
   }
 
   if(r.name().length() == 0) {
-    fprintf(stderr, i18n("kppp: rulefile does not contain a \"name=...\" line\n"));
+    fprintf(stderr, "%s", i18n("kppp: rulefile does not contain a \"name=...\" line\n"));
     return 1;
   }
 
-  fprintf(stderr, i18n("kppp: rulefile is ok\n"));
+  fprintf(stderr, "%s", i18n("kppp: rulefile is ok\n"));
   return 0;
 }
 

@@ -38,7 +38,8 @@
 | `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview；ksnapshot 已由 kdebase 的 kspectacle 取代） |
 | `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序） |
 | `package.sh` | 打包脚本：从构建树组装各包内容树并产出 `dist/deb/` 的二进制包与 `dist/src/` 的源码包；`--stage-only` 只组装内容树放进 `debian/<包名>/`（供 `dpkg-buildpackage`，两条产出路径共用同一套拆包逻辑） |
-| `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
+| `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`、一键全量 `run_all.sh`、安装树终验 `verify_installed.sh`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
+| `tools/` | 维护脚本（均为按需运行的辅助工具，不参与构建）：译文类——`po-surgery.py`（po 去重 / 原位翻译替换 / fuzzy 清理）、`po-standard-terms.py`（po 标准词批量补齐）、`apply-manual-translations.py`（人工译文表写入）；源码类——`l1sub.py`（Latin-1 历史源码的安全替换）、`fix_format_security.py`（按 GCC 报告把非字面量格式串改为 `"%s"` 传参）、`fix_format_args.py`（给当成字符串用的 TQString 实参补 `.utf8().data()`）、`add_attribution.py`（给修改过的源文件补署名头）；测试类——`utf8-boundary-fuzz.c`、`utf8-metamorphic-test.cpp`（UTF-8 边界模糊与编码路径蜕变测试） |
 | `clean.sh` | 清理脚本（删除各模块 `build/` 目录与 `staging/` 暂存区；模块清单必须与 `build.sh` 保持同步） |
 | `sandbox.sh` | 开发期后台桌面沙箱（Xvfb `:99` + fcitx5 私有总线 + x11vnc 仅 127.0.0.1:5901），Remmina 连入即可体验 staging 版桌面，不扰宿主会话与 lightdm |
 | `staging/` | 开发期安装暂存区（`build.sh` 以 DESTDIR 重定向 `make install` 所得，布局对应最终 `/usr/kde1`；由 `clean.sh` 清理） |

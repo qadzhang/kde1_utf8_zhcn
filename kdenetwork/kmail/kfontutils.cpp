@@ -17,6 +17,9 @@
  * USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kfontutils.h"
 #include <qstring.h>
 #include <string.h>
@@ -64,7 +67,7 @@ const char* kfontToStr(const QFont& aFont)
       if (encIso8859[i] == charset) enc=i;
   }
 
-  sprintf(fontStr, "%s-%s-%s-%d-%s-%d", aFont.family(), weightStr, slantStr,
+  sprintf(fontStr, "%s-%s-%s-%d-%s-%d", (aFont.family()).utf8().data(), weightStr, slantStr,
 	  aFont.pointSize(), charsetStr, enc);
 
   return fontStr;

@@ -11,6 +11,9 @@
 **
 *****************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <qdstream.h>
 #include <qdatetm.h>
@@ -257,7 +260,7 @@ int main( int argc, char ** argv )
 		sysList = new QFileInfoList( *dSys.entryInfoList() );
 	}
 	
-	adPath.sprintf( KApplication::localkdedir().data() );
+	adPath.sprintf( "%s", KApplication::localkdedir().data() );
 	adPath += "/share/apps/kdisplay/app-defaults";
 	QDir dUser;
 	dUser.setPath( adPath );

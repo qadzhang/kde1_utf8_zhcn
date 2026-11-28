@@ -18,6 +18,9 @@
  	kaudioserver.cpp: Audio server starter for libmediatool/maudio
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
@@ -123,7 +126,7 @@ void mysigchild(int signum)
 // fatalexit() prints out a string and calls myExit() -------------------
 void fatalexit(char *s)
 {
-  fprintf(stderr, s);
+  fprintf(stderr, "%s", s);
   myExit(2);
 }
 

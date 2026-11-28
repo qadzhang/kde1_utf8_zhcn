@@ -1521,7 +1521,7 @@ void KMComposeWin::slotNewMailReader()
 //-----------------------------------------------------------------------------
 void KMComposeWin::slotToDo()
 {
-  tqWarning(i18n("Sorry, but this feature\nis still missing"));
+  tqWarning("%s", i18n("Sorry, but this feature\nis still missing"));
 }
 
 
@@ -2143,7 +2143,7 @@ void KMEdit::slotSpellcheck2(KSpell*)
   }
   else
   {
-    tqWarning(i18n("Error starting KSpell. Please make sure you have ISpell properly configured."));
+    tqWarning("%s", i18n("Error starting KSpell. Please make sure you have ISpell properly configured."));
   }
 
 }

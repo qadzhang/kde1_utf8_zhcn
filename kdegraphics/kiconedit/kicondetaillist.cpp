@@ -19,6 +19,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kdir.h>
 #include "kicondetaillist.h"
 #include "kiconfileview.h"
@@ -88,7 +91,7 @@ void KIconDetailList::keyPressEvent( QKeyEvent *e)
 	if( oldRow != firstChild() ) {
             newRow = oldRow->itemAbove();
 	    QListView::setSelected(newRow, true);
-            tqWarning("File: %s", newRow->text(1));
+            tqWarning("File: %s", (newRow->text(1)).utf8().data());
 	    KFileInfoContents::setCurrentItem(newRow->text(1));
             ensureItemVisible(newRow);
 	}

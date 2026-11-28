@@ -8,6 +8,9 @@
 *       $Id: pngr.cpp,v 1.5.4.1 1999/07/06 09:35:34 garbanzo Exp $
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include"config.h"
 #endif
@@ -32,7 +35,7 @@ void kimgio_png_read( QImageIO *io )
 	int passes = 0;
 
 	if( fp == 0 ) {
-		tqDebug( "Couldn't open %s for reading.", io->fileName() );
+		tqDebug( "Couldn't open %s for reading.", (io->fileName()).utf8().data() );
 		return;
 	}
 

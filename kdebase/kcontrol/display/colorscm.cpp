@@ -6,6 +6,9 @@
 // Converted to a kcc module by Matthias Hoelzer 1997
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
@@ -332,7 +335,7 @@ void KColorScheme::slotAdd()
 			return;
 			
 		sName = sName.simplifyWhiteSpace();
-		sFile.sprintf(sName);
+		sFile = sName;  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 		
 		int ind = 0;
 		while ( ind < (int) sFile.length() ) {
@@ -626,7 +629,7 @@ void KColorScheme::readSchemeNames( )
 		}
 	}
 	
-	kcsPath.sprintf( KApplication::localkdedir().data() );
+	kcsPath.sprintf( "%s", KApplication::localkdedir().data() );
 	kcsPath += "/share/apps/kdisplay/color-schemes";
 	
 	d.setPath( kcsPath );

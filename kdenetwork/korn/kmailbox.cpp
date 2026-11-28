@@ -1,4 +1,7 @@
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include<stdlib.h>
 
 #ifdef HAVE_CONFIG_H
@@ -147,7 +150,7 @@ int KMailBox::countMail()
 	}
 
 	if(!mbox.open(IO_ReadOnly)) {
-		tqWarning(i18n("countMail: file open error"));
+		tqWarning("%s", i18n("countMail: file open error"));
 		emit fileError();
 		delete[]buffer;
 		return 0;

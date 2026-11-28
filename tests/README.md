@@ -12,7 +12,9 @@
 |---|---|---|
 | `gui/sim.sh` | 虚拟屏沙箱：Xvfb `:95` + 私有 dbus + HOME 副本 + 一套完整的 KDE1 会话 | 所有 GUI 测试的前置 |
 | `gui/run.sh` | 在沙箱会话环境（同一 HOME、同一语言、同一私有总线、强制 `:95`）里执行一条命令 | 单独启动某个程序复现问题时 |
-| `gui/battery.py` | GUI 测试库：移动/点击/按键/拖动/截图/残影比对/断言收集 | 被各测试脚本 import |
+| `gui/run_all.sh` | 一条命令跑完全部 GUI 测试（回归电池、冒烟巡检、延迟门禁、终端模糊、合成器差分、带 AddressSanitizer 的终端模糊），逐项打印退出码，任一项失败则退出码为 1 | 发版前；改动 kdelibs/kdeui、kwm、合成器、kvt 或 TQt 补丁之后 |
+| `gui/verify_installed.sh` | 安装树终验：被测对象换成系统里已安装的 `/usr/kde1` 与官方包装脚本 `/usr/bin/startkde-kde1`，跑回归电池、冒烟巡检、延迟门禁后关沙箱 | 每次 dpkg/apt 安装新打的包之后 |
+| `gui/battery.py` | GUI 测试库：移动/点击/按键/拖动/截图/残影比对/断言收集，以及「等到某条件成立」的原语 `wait_until`（判定画面内容的断言必须用它等画面真正出现，不赌固定的 sleep） | 被各测试脚本 import |
 | `gui/regression.py` | 回归电池：每个修过的缺陷一条永久测试（登录、残影、kfm 自愈、控制中心模块存活、kvt 设置、迷你命令行、合成器统计、译文查找、语言选择、截图工具；kvt 的转义序列解析 / 键盘序列 / 颜色 / 粘贴 / 鼠标 / 字符单元格列宽；沙箱与真机的隔离；会话恢复的终端窗口尺寸——判定不靠图像，用「向终端询问光标位置（DSR）」和「子进程在 raw 模式下收下的原始输入」做判据） | 发版前；每修一个缺陷往里加一条 |
 | `gui/smoke.py` | 冒烟巡检 + 随机交互：遍历安装树里全部程序，启动、随机点击/拉菜单，盯崩溃与 Qt 连接失败告警 | 发版前；改动 kdelibs/kdeui 之后 |
 | `gui/differential.py` | 差分：合成器开/关两种渲染路径下跑同一批断言，并逐像素比较两种模式的全屏画面 | 改动合成器、kwm、TQt 补丁 004/006/007 之后 |
@@ -43,6 +45,12 @@ K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/kvt_fuzz.py           # 终�
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/differential.py       # 差分（会自行重启沙箱两次）
 K1T_PREFIX=$PWD/staging/usr/kde1 tests/gui/kvt_asan.sh                       # 另编带 AddressSanitizer 的 kvt（随后用 K1T_PREFIX=/tmp/k1sim/asanprefix 跑模糊测试）
 tests/gui/sim.sh stop
+
+# ── 或者一条命令跑完上面全部（各项输出在 $K1T_ROOT/final_*.log，末尾汇总退出码；脚本本身不关沙箱）──
+K1T_PREFIX=$PWD/staging/usr/kde1 tests/gui/run_all.sh; tests/gui/sim.sh stop
+
+# ── 打包安装之后：对着系统里的安装树与官方包装脚本再验一遍（回归 / 冒烟 / 延迟，跑完自动关沙箱）──
+tests/gui/verify_installed.sh
 ```
 
 沙箱环境变量：`K1T_ROOT`（沙箱根目录，缺省 `/tmp/k1sim`）、`K1T_PREFIX`（被测安装树）、`K1T_GEOM`（分辨率）、`K1T_COMPOSITOR=0`（关闭合成器）、`K1T_STATS=<秒>`（合成器统计间隔）、`K1T_TRACE=1`（合成器逐事件追踪）、`K1T_LANG`（会话语言，缺省 `zh_CN.UTF-8`；设为 `en_US.UTF-8` 可验证英文桌面）、`K1T_FUZZ_N` / `K1T_FUZZ_SEED`（终端模糊的语料份数与随机种子）。

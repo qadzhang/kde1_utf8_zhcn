@@ -162,10 +162,10 @@ Talk *ta= new Talk(this,"Talk...",config->readEntry("TalkCom"));
 for(i=config->readNumEntry("StartLine");i<le->numLines()-2;i++){
 if(config->readNumEntry("SelectUser")==1) {
 config->setGroup("FoUser");
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O1"));
      	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O2"));
      	sscanf(sstr3,config->readEntry("F2"),&intvar);
 
@@ -179,7 +179,7 @@ config->setGroup("Talk");
      }  
 if(config->readNumEntry("SelectUser")==2)
 	{
-	  user.sprintf("%s",ed3Combo->currentText());
+	  user.sprintf("%s",(ed3Combo->currentText()).utf8().data());
 
 	} 
 if(config->readNumEntry("SelectUser")==3) {
@@ -189,10 +189,10 @@ if(config->readNumEntry("SelectUser")==3) {
 
 if(config->readNumEntry("SelectServer")==1) {
 config->setGroup("FoServer");
-	sstr2.sprintf("%s",le->textLine(i));
+	sstr2.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr2.remove(0,config->readNumEntry("O1"));
      	sscanf(sstr2,config->readEntry("F1"),(const char*)sstr3);
-	sstr2.sprintf("%s",le->textLine(i));
+	sstr2.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr2.remove(0,config->readNumEntry("O2"));
      	sscanf(sstr2,config->readEntry("F2"),&intvar);
 
@@ -200,30 +200,30 @@ config->setGroup("FoServer");
 	if(config->readNumEntry("Param")==2)sstr2.sprintf(config->readEntry("Out"),(const char*)sstr3,intvar);
 	if(config->readNumEntry("Param")==3)sstr2.sprintf(config->readEntry("Out"),intvar);
 	if(config->readNumEntry("Param")==4)sstr2.sprintf(config->readEntry("Out"),intvar,(const char*)sstr3);
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O1"));
      	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O2"));
      	sscanf(sstr3,config->readEntry("F2"),&intvar);
 
 	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2);
 	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2,intvar);
 	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",le->textLine(i));
+	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O1"));
      	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O2"));
      	sscanf(sstr3,config->readEntry("F2"),&intvar);
 
 	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2);
 	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2,intvar);
 	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",le->textLine(i));
+	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O1"));
      	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",le->textLine(i));
+	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
 	sstr3.remove(0,config->readNumEntry("O2"));
      	sscanf(sstr3,config->readEntry("F2"),&intvar);
 
@@ -238,7 +238,7 @@ config->setGroup("Talk");
      }
 if(config->readNumEntry("SelectServer")==2)
 	{
-	  server.sprintf("%s",ed2Combo->currentText() );
+	  server.sprintf("%s",(ed2Combo->currentText()).utf8().data());
 	}
 if(config->readNumEntry("SelectServer")==3)    {
       server=config->readEntry("ServerName"); }
@@ -264,8 +264,8 @@ void NetutilView::button1Clicked()
       qApp->flushX();
 
   QString sstr,sstr2;
-  sstr2.sprintf("%s",ed2Combo->currentText());  //server name
-  sstr.sprintf("%s\n\r",ed3Combo->currentText()); //user name
+  sstr2.sprintf("%s",(ed2Combo->currentText()).utf8().data());  //server name
+  sstr.sprintf("%s\n\r",(ed3Combo->currentText()).utf8().data()); //user name
   
   if (sstr[0]==0) sstr[0]=' ';
   protocol=new FingerProtocol( sstr1);  
@@ -282,7 +282,7 @@ void NetutilView::button1Clicked()
     toolBar->setItemEnabled(1,FALSE);
     toolBar->setItemEnabled(0,TRUE);
   } else {
-    sstr2.sprintf("%s\n\r",ed3Combo->currentText());
+    sstr2.sprintf("%s\n\r",(ed3Combo->currentText()).utf8().data());
     if( protocol->writeString(sstr2)==111) 
     {
     

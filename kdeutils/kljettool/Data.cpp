@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "Data.h"
 #include "Data.moc"
 #include <kapp.h>
@@ -17,7 +20,7 @@ Data::~Data(){
 
 }
 
-Data Data::operator=(Data data){
+void Data::operator=(const Data& data){
 
   Printer       =   data.Printer;
   Job_name 	=   data.Job_name;
@@ -39,7 +42,6 @@ Data Data::operator=(Data data){
   Symset 	=   data.Symset;
   Autocont 	=   data.Autocont;
   Formlines 	=   data.Formlines;
-
 
 }
 

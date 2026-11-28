@@ -20,6 +20,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kwm.h>
 #include <kcontrol.h>
 #include "panel.h"
@@ -76,7 +79,7 @@ KKPanelApplication::KKPanelApplication(int &argc, char **argv,
 		dialog->show();
 	    }
 	    else {
-		fprintf(stderr, i18n("usage: kcmkpanel [-init | {panel,options,desktops,disknav}]\n"));
+		fprintf(stderr, "%s", i18n("usage: kcmkpanel [-init | {panel,options,desktops,disknav}]\n"));
 		justInit = true;
 	    }
 	

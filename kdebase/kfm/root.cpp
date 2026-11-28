@@ -1,5 +1,8 @@
 /* See the file ChangeLog for log */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -826,7 +829,7 @@ void KRootWidget::update()
 
     if ( u.isMalformed() )
     {
-	tqWarning(klocale->translate("Internal Error: desktopDir is malformed"));
+	tqWarning("%s", klocale->translate("Internal Error: desktopDir is malformed"));
 	return;
     }
 
@@ -1130,7 +1133,7 @@ void KRootWidget::slotDropEvent( KDNDDropZone *_zone )
 	  popupMenu->popup( QPoint( dropFileX, dropFileY ) );
 	}
 	else
-	  tqWarning(klocale->translate("ERROR: Can not accept drop"));
+	  tqWarning("%s", klocale->translate("ERROR: Can not accept drop"));
 	return;
       }
     }
@@ -1150,7 +1153,7 @@ void KRootWidget::slotDropEvent( KDNDDropZone *_zone )
 	id = popupMenu->insertItem( klocale->getAlias( ID_STRING_LINK ), this, SLOT( slotDropLink() ) );
     if ( id == -1 )
     {
-        tqWarning(klocale->translate("ERROR: Can not accept drop"));
+        tqWarning("%s", klocale->translate("ERROR: Can not accept drop"));
 	return;
     }
 
@@ -1331,7 +1334,7 @@ void KRootWidget::slotPopupProperties()
 {
     if ( popupFiles.count() != 1 )
     {
-	tqWarning(klocale->translate("ERROR: Can not open properties for multiple files") );
+	tqWarning("%s", klocale->translate("ERROR: Can not open properties for multiple files") );
 	return;
     }
 

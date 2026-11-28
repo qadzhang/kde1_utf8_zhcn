@@ -5,6 +5,9 @@
 // Copyright (c)  Matthias Ettrich 1998
 // Converted to generic key configuration module, Duncan Haldane 1998.
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG
 #include <config.h>
 #endif
@@ -312,7 +315,7 @@ void KKeyConfig::slotAdd()
 			return;
 			
 		sName = sName.simplifyWhiteSpace();
-		sFile.sprintf(sName);
+		sFile = sName;  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 		
 		int ind = 0;
 		while ( ind < (int) sFile.length() ) {
@@ -456,7 +459,7 @@ void KKeyConfig::readSchemeNames( )
 		}
 	}
 	
-	kksPath.sprintf( getenv( "HOME" ) );
+	kksPath.sprintf( "%s", getenv( "HOME" ) );
 	kksPath += "/.kde/share/apps/kcmkeys/";
         kksPath += KeyType ;
 	

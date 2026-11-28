@@ -1,4 +1,7 @@
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <qlistbox.h>
 #include <qfileinf.h>
@@ -213,7 +216,7 @@ void Karm::newTask()
 void Karm::createNewTask( bool retVal )
 {
 	if( _addDlg == 0 ) {
-               tqWarning(i18n( "Karm::createNewTask called and there's no dialog!" ) );
+               tqWarning("%s", i18n( "Karm::createNewTask called and there's no dialog!" ) );
 		return;
 	}
 
@@ -253,7 +256,7 @@ void Karm::editTask()
 void Karm::updateExistingTask( bool retVal )
 {
 	if( _editDlg == 0 ) {
-               tqWarning(i18n( "Karm::updateExistingTask called and there's no dlg!" ) );
+               tqWarning("%s", i18n( "Karm::updateExistingTask called and there's no dlg!" ) );
 		return;
 	}
 

@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kpgp.moc"
 #include "kpgpbase.h"
 
@@ -558,7 +561,7 @@ Kpgp::changePassPhrase(const QString /*oldPass*/,
 		       const QString /*newPass*/)
 {
   //FIXME...
-  tqWarning(i18n("Sorry, but this feature\nis still missing"));
+  tqWarning("%s", i18n("Sorry, but this feature\nis still missing"));
   return FALSE;
 }
 

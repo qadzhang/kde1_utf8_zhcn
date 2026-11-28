@@ -78,6 +78,20 @@ def find_win(substr):
         if substr in w[4] or substr in w[5]: return w
     return None
 
+def wait_until(pred, timeout=5.0, step=0.2):
+    """反复求 pred() 直到它为真或超时；返回 pred() 的最后一次取值（超时时即假值）。
+    ┌─ What : 给「判定画面内容」的断言用的同步原语：等到要断言的性质成立，而不是赌一段固定 sleep。
+    │  Why  : 「窗口已映射」不等于「内容已画完」——find_win 一返回就截图，抓到的可能是还没画上内容的空白窗；
+    │         全量电池里机器负载一变，这种断言就会偶发失败（实测 kspectacle 主窗口偶尔抽样只有 1 种颜色）。
+    │  When : 任何「窗口出现后还要看里面画了什么」的断言之前。
+    │  How  : 伪代码——
+    │         1. 记起点；循环：取 pred() → 为真即返回 → 超过 timeout 即返回假值 → 否则 sleep(step) 再试
+    └─────────────────────────────────────────────────────────────────"""
+    t0 = time.time(); v = pred()
+    while not v and time.time() - t0 < timeout:
+        time.sleep(step); v = pred()
+    return v
+
 def cmp(name, ref=None, extra_mask=()):
     """残影断言：name 相对 ref 的残留像素数（已屏蔽时钟、手柄悬停区与当前窗口）。
     extra_mask: 额外屏蔽的矩形 (x0,y0,x1,y1) 列表。返回残留像素数；非零即失败。"""

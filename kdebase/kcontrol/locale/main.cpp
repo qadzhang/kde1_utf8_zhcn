@@ -20,6 +20,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kcontrol.h>
 #include "klocaleconfig.h" // TQt3 迁移：locale.h 劫持系统头名，改名
 
@@ -55,7 +58,7 @@ KLocaleApplication::KLocaleApplication(int &argc, char **argv, const char *name)
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmlocale [-init | language]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmlocale [-init | language]\n"));
 	  justInit = TRUE;
         }
     }

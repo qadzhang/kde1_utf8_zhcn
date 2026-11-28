@@ -7,6 +7,9 @@
 **
 *****************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define ID_NEXT 0
 #define ID_PREV 1
 #define ID_PAGE 2
@@ -779,7 +782,7 @@ void KGhostview::openNetFile( const char *_url )
 		return;
 	}
 
-	tmpFile.sprintf( "file:"_PATH_TMP"/kghostview%i", time( 0L ) );
+	tmpFile.sprintf( "file:"_PATH_TMP"/kghostview%i", (int)time( 0L ) );
 	connect( kfm, SIGNAL( finished() ), this, SLOT( slotKFMFinished() ) );
 	kfm->copy( netFile.data(), tmpFile.data() );
 	kfmAction = KGhostview::GET;
@@ -1441,9 +1444,9 @@ void KGhostview::openNewFile()
 	
 	QString d;
 	if ( filename && psfile )
-		d.sprintf( QFileInfo( filename ).dirPath() );
+		d = QFileInfo( filename ).dirPath();  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 	else
-		d.sprintf( QDir::currentDirPath() );
+		d = QDir::currentDirPath();  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 	
 	QString s = KFileDialog::getOpenFileName( d.data(), "*.ps *.eps *.pdf");
 	if ( s.isNull() )
@@ -2310,7 +2313,7 @@ KGhostview::setup()
     {
       toc_length = 0;
       toc_entry_length = 3;
-      page->filename.sprintf( filename );
+      page->filename = filename;  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
       //printf("Set filename -- gs will open this file\n");
       QString s;
       s.sprintf( "1" );
@@ -2335,7 +2338,7 @@ KGhostview::setup()
 	{
 	  if(doc->numpages==0) 
 	    {
-	      sprintf(page_total_label, i18n("of 1    "));
+	      sprintf(page_total_label, "%s", i18n("of 1    "));
 	    } 
 	  else if(doc->numpages>0 && doc->numpages<10)
 	    {
@@ -2358,7 +2361,7 @@ KGhostview::setup()
 	{
 	  if(pages_in_part[0]==0) 
 	    {
-	      sprintf(page_total_label, i18n("of 1    "));
+	      sprintf(page_total_label, "%s", i18n("of 1    "));
 	    } 
 	  else if(pages_in_part[0]>0 && pages_in_part[0]<10) 
 	    {
@@ -2706,7 +2709,7 @@ void KGhostview::show_page(int number)
 			   kde_sprintf；char[20] 缓冲用 C sprintf 拷 UTF-8 字节无害
 			   （后续 QString+char* 经 codecForCStrings 按 UTF-8 解码） */
 			part_string = i18n("Sc.1 ");
-			sprintf(part_total_label, i18n("of 1    "));
+			sprintf(part_total_label, "%s", i18n("of 1    "));
 			if(number==-1)
 				page_string = i18n("P.1 ");
 			else
@@ -2729,7 +2732,7 @@ void KGhostview::show_page(int number)
 
 			part=k;
 			if(pages_in_part[part]==0) {
-				sprintf(page_total_label, i18n("of 1    "));
+				sprintf(page_total_label, "%s", i18n("of 1    "));
 			} else if(pages_in_part[part]>0 && pages_in_part[part]<10) {
 				sprintf(page_total_label, i18n("of %d    "), pages_in_part[part]);
 			} else if (pages_in_part[part]<100) {

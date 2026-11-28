@@ -4,6 +4,9 @@
  *
  **********************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qlistbox.h>
 #include <qlined.h>
 #include <qstring.h>
@@ -116,7 +119,7 @@ QString KfDirDialog::selectedDir() const
 
     if (dirs->currentItem()!=-1)
         {
-          tmp.sprintf("%s/%s",d.path(),dirs->text((dirs->currentItem())));
+          tmp.sprintf("%s/%s",(d.path()).utf8().data(),(dirs->text((dirs->currentItem()))).utf8().data());
           tmp= d.cleanDirPath(tmp); 
         }
       else

@@ -1,5 +1,8 @@
 // KMail Account Manager
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kmacctmgr.h"
 #include "kmacctlocal.h"
 #include "kmacctpop.h"
@@ -118,7 +121,7 @@ bool KMAcctMgr::singleCheckMail(KMAccount *account)
     tmp = kde_sprintf(i18n("Account %s has no mailbox defined!\n"
  	        "Mail checking aborted\n"
 	        "Check your account settings!"), account->name().data());
-    tqWarning(tmp.data());
+    tqWarning("%s", tmp.data());
   }
   else if (account->processNewMail(wid))
   {
@@ -206,7 +209,7 @@ bool KMAcctMgr::checkMail(void)
 
   if (mAcctList.isEmpty())
   {
-    tqWarning(i18n("You need to add an account in the network\n"
+    tqWarning("%s", i18n("You need to add an account in the network\n"
 		 "section of the settings in order to\n"
 		 "receive mail."));
     return FALSE;
@@ -225,7 +228,7 @@ bool KMAcctMgr::checkMail(void)
       tmp = kde_sprintf(i18n("Account %s has no mailbox defined!\n"
                        "Mail checking aborted\n"
                        "Check your account settings!"), cur->name().data());
-      tqWarning(tmp.data());
+      tqWarning("%s", tmp.data());
       break;
     }
     else   if (cur->processNewMail(wid))
@@ -263,7 +266,7 @@ bool KMAcctMgr::intCheckMail(int item) {
 
   if (mAcctList.isEmpty())
   {
-    tqWarning(i18n("You need to add an account in the network\n"
+    tqWarning("%s", i18n("You need to add an account in the network\n"
 		 "section of the settings in order to\n"
 		 "receive mail."));
     return FALSE;
@@ -287,7 +290,7 @@ bool KMAcctMgr::intCheckMail(int item) {
     tmp = kde_sprintf(i18n("Account %s has no mailbox defined!\n"
                      "Mail checking aborted\n"
                      "Check your account settings!"), cur->name().data());
-    tqWarning(tmp.data());
+    tqWarning("%s", tmp.data());
   }
   else if (cur->processNewMail(wid))
   {

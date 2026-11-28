@@ -16,5 +16,12 @@ kde1 (1.2.0~rc1-8) unstable; urgency=medium
     原样 UTF-8）；标题序列以 ST 终止、ESC 取消（此前会吞掉其后全部输出，reset 也
     救不回）；reset 完整复位；修掉滚动区外的越界写；256 色、ANSI 亮色、SGR 鼠标、
     备用屏、括号粘贴；键序与 TERM 对齐 xterm-256color；复制/粘贴的菜单项与快捷键。
+  * 构建标志与 Debian 打包统一为 dpkg-buildflags（-O2、栈保护、_FORTIFY_SOURCE、
+    -Werror=format-security、relro；源码包经 dpkg-buildpackage 可从零构建）：清剿
+    把译文当格式串 138 处、%s 直接传 TQString 对象 45 处、整数宽度不符 14 处、
+    open() 缺模式参数 1 处；修掉 5 处「有返回值却不 return / 没有返回类型」的未定义
+    行为（其中屏幕保护程序 klissie 的设置对话框在优化构建下会段错误）。
+  * 打包修正：元包 Suggests 字段的空项；.dsc 的 Architecture/Build-Depends/Binary
+    改为取自 debian/control；工作树有未提交改动时拒绝打包（源码包取自 git HEAD）。
 
- -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sat, 28 Nov 2026 09:00:00 +0800
+ -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 29 Nov 2026 02:30:00 +0800

@@ -15,6 +15,9 @@
 */
 // layout management added 1998/04/19 by Mario Weilguni <mweilguni@kde.org>
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -81,7 +84,9 @@ static int  loopcount;
 static void initlissie(Window win, lissiestruct * lissie);
 static void drawlissie(Window win, lissiestruct * lissie);
 
-init_lissie(Window win)
+// [KDE1 Revival 2026] 原为没有返回类型（隐式 int）又没有 return，属未定义行为：-O2 下编译器据此把下面的循环优化坏
+// （实测越过数组末尾写内存、设置对话框一打开就段错误）。本函数只在本文件内使用，改为 static void 并显式返回。
+static void init_lissie(Window win)
 {
 	lissstruct *gp = &lisss[screen];
 	unsigned char ball;
@@ -107,7 +112,7 @@ init_lissie(Window win)
 	XFillRectangle(dsp, win, Scr[screen].gc, 0, 0, gp->width, gp->height);
 	for (ball = 0; ball < (unsigned char) gp->nlissies; ball++)
 		initlissie(win, &gp->lissie[ball]);
-
+	return;
 }
 
 static void

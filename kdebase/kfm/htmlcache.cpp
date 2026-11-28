@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <time.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -202,7 +205,7 @@ bool HTMLCache::waitsForURL( const char *_url )
 void HTMLCache::slotCheckinURL( const char* _url, const char *_data )
 {
     QString tmp;
-    tmp.sprintf( "%s/%i.%i", KFMPaths::CachePath().data(), time( 0L ), fileId++ );
+    tmp.sprintf( "%s/%i.%i", KFMPaths::CachePath().data(), (int)time( 0L ), fileId++ );
     FILE *f = fopen( tmp.data(), "wb" );
     if ( f == 0 )
     {
@@ -281,7 +284,7 @@ void HTMLCache::save()
 	{
 	    fprintf( f, "<tr><td><a href=\"%s\"><img border=0 src=\"%s\"></a></td> ",
 		     it.current()->data(), KMimeType::getPixmapFileStatic( it.current()->data(), TRUE ) );
-	    fprintf( f, "<td><a href=\"%s\">\n%s\n</a></td>", it.currentKey(), it.currentKey() );
+	    fprintf( f, "<td><a href=\"%s\">\n%s\n</a></td>", (it.currentKey()).utf8().data(), (it.currentKey()).utf8().data() );
 	    QFileInfo finfo( it.current()->data() );
 	    fprintf( f, "<td>%s</td></tr>\n", finfo.lastModified().toString().data() );
 	}
@@ -300,7 +303,7 @@ void HTMLCache::save()
 
     QDictIterator<QString> it2( *urlDict );
     for ( ; it2.current(); ++it2 )
-      fprintf( f, "%s\n%s\n" , it2.currentKey(), it2.current()->data() );
+      fprintf( f, "%s\n%s\n" , (it2.currentKey()).utf8().data(), it2.current()->data() );
     
     fclose( f );
 }

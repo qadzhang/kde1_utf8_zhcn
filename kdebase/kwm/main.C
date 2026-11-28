@@ -84,7 +84,7 @@ int handler(Display *d, XErrorEvent *e){
 	 || e->request_code == X_GrabKey
 	 )
 	&& (e->error_code == BadAccess)) {
-      fprintf(stderr, klocale->translate("kwm: it looks like there's already a window manager running.  kwm not started\n"));
+      fprintf(stderr, "%s", klocale->translate("kwm: it looks like there's already a window manager running.  kwm not started\n"));
       exit(1);
     }
 
@@ -98,7 +98,7 @@ int handler(Display *d, XErrorEvent *e){
     fprintf(stderr, "kwm: %s(0x%lx): %s\n", req, e->resourceid, msg);
 
     if (initting) {
-        fprintf(stderr, klocale->translate("kwm: failure during initialisation; aborting\n"));
+        fprintf(stderr, "%s", klocale->translate("kwm: failure during initialisation; aborting\n"));
         exit(1);
     }
     return 0;
@@ -598,14 +598,14 @@ MyApp::MyApp(int &argc, char **argv , const QString& rAppName):KApplication(argc
     if (QString("-version") == argv[i]){
       printf(KWM_VERSION);
       printf("\n");
-      printf(klocale->translate("Copyright (C) 1997 Matthias Ettrich (ettrich@kde.org)\n"));
+      printf("%s", klocale->translate("Copyright (C) 1997 Matthias Ettrich (ettrich@kde.org)\n"));
       ::exit(0);
     }
     else if (QString("-nosession") == argv[i]){
       restore_session = false;
     }
     else {
-      printf(klocale->translate("Usage: "));
+      printf("%s", klocale->translate("Usage: "));
       printf("%s [-version] [-nosession]\n", argv[0]);
       ::exit(1);
     }
@@ -1129,7 +1129,7 @@ void MyApp::readConfiguration(){
 	options.shapePixmapTopRight->isNull() ||
 	options.shapePixmapBottomLeft->isNull() ||
 	options.shapePixmapBottomRight->isNull()){
-      fprintf(stderr, klocale->translate("Some pixmaps are not valid: ShapeMode dissabled\n"));
+      fprintf(stderr, "%s", klocale->translate("Some pixmaps are not valid: ShapeMode dissabled\n"));
       options.ShapeMode = false;
     }
     else {
@@ -1246,7 +1246,7 @@ void MyApp::readConfiguration(){
       *(options.gimmickPixmap) = getIconLoader()
 	->loadIcon(config->readEntry("GimmickPixmap"));
       if (options.gimmickPixmap->isNull()){
-	fprintf(stderr, klocale->translate("Some pixmaps are not valid: GimmickMode dissabled\n"));
+	fprintf(stderr, "%s", klocale->translate("Some pixmaps are not valid: GimmickMode dissabled\n"));
 	options.GimmickMode = false;
       }
     }

@@ -20,6 +20,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kcontrol.h>
 #include "mouse.h"
 #include "keyboard.h"
@@ -60,7 +63,7 @@ KInputApplication::KInputApplication(int &argc, char **argv, const char *name)
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcminput [-init | {mouse,keyboard}]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcminput [-init | {mouse,keyboard}]\n"));
           justInit = TRUE;
         }
 

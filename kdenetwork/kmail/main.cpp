@@ -1,6 +1,9 @@
 // KMail startup and initialize code
 // Author: Stefan Taferner <taferner@alpin.or.at>
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qstring.h>
 #include <qdir.h>
 #include "kmglobal.h"
@@ -705,7 +708,8 @@ void version() {
 }
 
 //-----------------------------------------------------------------------------
-main(int argc, char *argv[])
+// [KDE1 Revival 2026] 补上返回类型（原为隐式 int 的 K&R 写法）
+int main(int argc, char *argv[])
 {
   //--- Sven's pseudo IPC&locking start ---
   app=0;

@@ -27,6 +27,9 @@
  *                                                                         *
  ***************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfiledlg.h>
 
 //#include "KArchie.h"
@@ -812,7 +815,7 @@ KArchie::slotReturnQuery()
   }
   else { // print status on SLine
     const char *cError = query->getError();
-    tqDebug( cError );
+    tqDebug( "%s", cError );
     statbar->slotChangeStatus( cError );
     statbar->slotChangeHits( 0 );
 

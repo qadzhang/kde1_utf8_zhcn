@@ -1,6 +1,9 @@
 // kmacctpop.cpp
 // Authors: Stefan Taferner and Markus Wuebben
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kmacctpop.moc"
 
 #include <assert.h>
@@ -181,7 +184,7 @@ bool KMAcctPop::doProcessNewMail(KMIOStatus *wid)
 
   if (mHost.isEmpty() || mPort<=0)
   {
-    tqWarning(i18n("Please specify Host, Port  and\n"
+    tqWarning("%s", i18n("Please specify Host, Port  and\n"
 		 "destination folder in the settings\n"
 		 "and try again."));
     return FALSE;

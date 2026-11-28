@@ -693,10 +693,17 @@ def t_kspectacle_gui(R):
         R.check('接受选区后覆盖层消失', ov2 is None)
         if main:
             x, y, ww, hh = main[:4]
-            B.shot('reg_spec_result')
             from PIL import Image
-            im = Image.open(f'{B.S}/reg_spec_result.png').convert('RGB')
-            colors = {im.getpixel((x + xx, y + yy)) for xx in range(320, ww - 260, 37) for yy in range(60, hh - 120, 31)}
+            # 「主窗口已映射」不等于「截图已画上」：等到画幅里真的出现非单色内容（至多 5 秒）再判定，
+            # 不赌一段固定的 sleep——全量电池里负载一变，抓到的就是还没画完的空白窗
+            def sampled():
+                B.shot('reg_spec_result')
+                im = Image.open(f'{B.S}/reg_spec_result.png').convert('RGB')
+                return {im.getpixel((x + xx, y + yy)) for xx in range(320, ww - 260, 37) for yy in range(60, hh - 120, 31)}
+            def painted():
+                c = sampled()
+                return c if len(c) > 10 else None
+            colors = B.wait_until(painted, timeout=5) or sampled()
             R.check('主窗口画幅里显示了截图（非单色）', len(colors) > 10, f'抽样 {len(colors)} 种颜色')
         bad = [l for l in read(os.path.join(LOG, 'reg_spec_gui.log')).splitlines()
                if 'No such slot' in l or 'No such signal' in l or 'Incompatible sender' in l]

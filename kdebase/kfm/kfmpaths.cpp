@@ -1,6 +1,9 @@
 #include "kfmpaths.h"
 /* [KDE1 Revival 2026] XDG 用户目录兼容（Modified for the KDE1 Revival Project）
    Maintainer: <维护者姓名> <邮箱>， Modifications written with GLM-5.3 (Z.ai) */
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -161,7 +164,7 @@ void KFMPaths::initPaths()
       QString s;
       s.sprintf("ERROR ! kfm needs write permissions to %s\n",_PATH_TMP);
       execlp("kfmwarn","kfmwarn",s.data(), 0);
-      fprintf(stderr, s.data()); // in case kfmwarn didn't work
+      fprintf(stderr, "%s", s.data()); // in case kfmwarn didn't work
       exit( 1 );
   }
 }

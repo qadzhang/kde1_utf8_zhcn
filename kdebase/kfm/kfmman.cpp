@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1753,7 +1756,7 @@ void KFMManager::dropPopupMenu( KDNDDropZone *_zone, const char *_dest, const QP
 	  popupMenu->popup(*_p);
 	}
 	else
-	  tqWarning(klocale->translate("ERROR: Can not accept drop"));
+	  tqWarning("%s", klocale->translate("ERROR: Can not accept drop"));
 	return;
       }
     }

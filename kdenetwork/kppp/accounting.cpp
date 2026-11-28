@@ -25,6 +25,9 @@
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -81,7 +84,7 @@ AccountingBase::AccountingBase(QObject *parent) :
 {
   QDate dt = QDate::currentDate();
   LogFileName.sprintf("%s-%4d.log",
-		      dt.monthName(dt.month()),
+		      (dt.monthName(dt.month())).utf8().data(),
 		      dt.year());
 
   QString fname = QDir::homeDirPath() + "/";

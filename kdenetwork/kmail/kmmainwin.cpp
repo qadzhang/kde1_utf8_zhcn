@@ -1,5 +1,8 @@
 // kmmainwin.cpp
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 
 #include "kmfoldermgr.h"
@@ -381,7 +384,7 @@ void KMMainWin::slotAddrBook()
 //-----------------------------------------------------------------------------
 void KMMainWin::slotUnimplemented()
 {
-  tqWarning(i18n("Sorry, but this feature\nis still missing"));
+  tqWarning("%s", i18n("Sorry, but this feature\nis still missing"));
 }
 
 
@@ -448,7 +451,7 @@ void KMMainWin::slotCheckOneAccount(int item)
   rc = acctMgr->intCheckMail(item);
   kbp->idle();
   
-  if (!rc) tqWarning(i18n("No new mail available"));
+  if (!rc) tqWarning("%s", i18n("No new mail available"));
   if(mSendOnCheck)
     slotSendQueued();
 
@@ -527,7 +530,7 @@ void KMMainWin::slotRemoveFolder()
   //tqDebug("TYPE: %s", (const char*)mFolder->type());
   if (mFolder->isSystemFolder() || strcmp(mFolder->type(),"plain")!=0)
   {
-    tqWarning(i18n("Cannot remove a\nsystem folder."));
+    tqWarning("%s", i18n("Cannot remove a\nsystem folder."));
     return;
   }
 

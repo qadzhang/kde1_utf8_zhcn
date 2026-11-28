@@ -5,6 +5,9 @@
 // (c) Martin R. Jones 1996
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfileinf.h>
 
 #include "helpwin.h"
@@ -204,7 +207,7 @@ int main(int argc, char *argv[])
 	    fprintf( fp, "%ld %d\n", (long)getpid(), msgqid );
 	    fclose( fp );
 	} else {
-	    fprintf( stderr, "kdehelp: 无法写入 %s：%s\n", pidFile, strerror(errno) );
+	    fprintf( stderr, "kdehelp: 无法写入 %s：%s\n", (pidFile).utf8().data(), strerror(errno) );
 	}
 
 	// so that everything is cleaned up

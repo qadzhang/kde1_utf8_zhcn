@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kurl.h>
 
 #include <unistd.h>
@@ -199,7 +202,7 @@ int main( int argc, char **argv )
 
     if ( argc < 2 )
     {
-	fprintf( stderr, klocale->translate("Syntax Error:\nkfmexec command [URLs ....]\n") );
+	fprintf( stderr, "%s", klocale->translate("Syntax Error:\nkfmexec command [URLs ....]\n") );
 	exit(1);
     }
     

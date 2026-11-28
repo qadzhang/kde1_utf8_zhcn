@@ -20,6 +20,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kcontrol.h>
 #include "ksmbstatus.h"
 
@@ -54,7 +57,7 @@ KSambaApplication::KSambaApplication(int &argc, char **argv,
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmsamba [-init | status]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmsamba [-init | status]\n"));
           justInit = TRUE;
         }
     }

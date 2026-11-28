@@ -1,6 +1,9 @@
 // kmreaderwin.cpp
 // Author: Markus Wuebben <markus.wuebben@kde.org>
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <kfiledialog.h>
 #include <stdlib.h>
@@ -810,7 +813,7 @@ void KMReaderWin::slotAtmOpen()
   tmpName = tempnam(NULL, NULL);
   if (!tmpName)
   {
-    tqWarning(i18n("Could not create temporary file"));
+    tqWarning("%s", i18n("Could not create temporary file"));
     return;
   }
   fileName = tmpName;
@@ -860,7 +863,7 @@ void KMReaderWin::slotAtmSave()
   kbp->busy();
   str = msgPart.bodyDecoded();
   if (!kStringToFile(str, fileName, TRUE))
-    tqWarning(i18n("Could not save file"));
+    tqWarning("%s", i18n("Could not save file"));
   kbp->idle();
 }
 

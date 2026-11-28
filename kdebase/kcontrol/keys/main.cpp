@@ -25,6 +25,10 @@
 
 //#include <kapp.h>
 //#include <qobject.h>
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kslider.h>
 
 #include <kcontrol.h>
@@ -85,7 +89,7 @@ KKeyApplication::KKeyApplication(int &argc, char **argv, const char *name)
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmkeys [-init | {standard,global}]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmkeys [-init | {standard,global}]\n"));
           justInit = TRUE;
         }
 

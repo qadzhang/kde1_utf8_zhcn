@@ -97,6 +97,33 @@ if [ "$count" = "0" ]; then
 	count=4
 fi
 
+# ── 编译标志（What/Why/Who/When/Where/How）──────────────────────────────────────
+#   What : 全部构建（TQt3 底座 + KDE1 六模块）统一用 Debian 的构建标志 dpkg-buildflags：
+#          -O2 -g、栈保护、_FORTIFY_SOURCE、-Wformat -Werror=format-security、relro 链接。
+#   Why  : 两条产出路径必须同一套标志。此前开发期构建不带任何标志（cmake 空配置 = -O0、无加固），
+#          而 dpkg-buildpackage 之下 debhelper 会导出 dpkg-buildflags——结果源码包按 Debian 标准
+#          流程构建时在 kdebase 就因 31 处「译文当格式串」触发 -Werror=format-security 编译失败，
+#          开发期构建却毫无察觉；装出来的 deb 与用户自己从源码包构建的 deb 也是两种二进制。
+#   Who  : TQt3 的 configure/make 与各模块的 cmake；非 Debian 环境（没有 dpkg-buildflags）不设任何标志。
+#   When : 构建开始前一次。环境里已有 CFLAGS/CXXFLAGS（dpkg-buildpackage 之下）时原样沿用。
+#   How  : 伪代码——
+#          1. 环境里没有 CFLAGS/CXXFLAGS 且有 dpkg-buildflags → 导出它的 CPPFLAGS/CFLAGS/CXXFLAGS/LDFLAGS
+#          2. CPPFLAGS 并进 CFLAGS/CXXFLAGS 后清空：cmake 只认 CFLAGS/CXXFLAGS/LDFLAGS 三个环境变量，
+#             单独的 CPPFLAGS（-D_FORTIFY_SOURCE=2）会被丢掉
+#          3. 把标志签名叫 k1_flags；各构建树把它记在 .flags-applied，签名一变就重新配置
+#             （TQt3 整树重建、模块删 configured 标记），不让新旧两种标志编出的对象文件混在一起
+if [ -z "${CFLAGS:-}${CXXFLAGS:-}" ] && command -v dpkg-buildflags >/dev/null 2>&1; then
+	eval "$(dpkg-buildflags --export=sh)"
+fi
+if [ -n "${CPPFLAGS:-}" ]; then
+	CFLAGS="${CFLAGS:-}${CFLAGS:+ }$CPPFLAGS"
+	CXXFLAGS="${CXXFLAGS:-}${CXXFLAGS:+ }$CPPFLAGS"
+	CPPFLAGS=""
+fi
+export CFLAGS CXXFLAGS CPPFLAGS
+export LDFLAGS="${LDFLAGS:-}"
+k1_flags="C=[$CFLAGS] X=[$CXXFLAGS] L=[${LDFLAGS:-}]"
+
 # ┌─ TQt3 底座构建段（取代原 qt1 段） ─────────────────────────────────────────
 # │ What : 在 tqt3-build/ 中构建 TQt3 r14.1.6 并把产物拷入暂存区 <prefix>/tqt3
 # │ Why  : tqt3/ 是上游 pristine 快照（零修改红线）；一切必要修改以
@@ -124,10 +151,17 @@ k1_apply_patches() {
 	done
 }
 
+# 标志指纹（What/Why）：configure/make 只在建立构建树时读一次环境里的编译标志；标志一变（首次启用
+# dpkg-buildflags、换机器、换发行版）就得整树重来，否则新旧两种标志编出的对象文件会混进同一个库
+if [ -d tqt3-build ] && [ "`cat tqt3-build/.flags-applied 2>/dev/null`" != "$k1_flags" ]; then
+	echo "=== TQt3：编译标志有变化，从 pristine 快照重建构建树 tqt3-build/"
+	rm -rf tqt3-build
+fi
 if [ ! -d tqt3-build ]; then
 	echo "=== TQt3：从 pristine 快照建立构建树 tqt3-build/"
 	cp -a tqt3 tqt3-build || { echo "错误：拷贝 tqt3/ → tqt3-build/ 失败（磁盘空间？）" >&2; exit 1; }
 	k1_apply_patches
+	echo "$k1_flags" > tqt3-build/.flags-applied
 elif [ "`cat tqt3-build/.patches-applied 2>/dev/null`" != "$k1_patch_sum" ]; then
 	# 伪代码：被（现行的或上次记录的）补丁触及的文件先从 pristine 快照拷回 →
 	#        重新打入全部补丁 → 删 built/installed 标记，让下面的 make/拷贝增量重做
@@ -187,20 +221,32 @@ if [ ! -e installed ]; then
 	# $TQTDIR（=构建树）生成 qt_plgpath，运行期库会去构建树加载插件，
 	# 与系统 TDE 的插件目录叠加致图像/输入法解码器重复注册损坏
 	# （真机钉钉 logo.ico 内嵌 PNG 解码失败实锤）。改写为正式安装路径。
-	python3 - "$tqt3dir/lib" <<'K1PATCH'
-import sys, glob
-BAD = b"qt_plgpath=" + bytes("/home/user/debain_deb/kde1/tqt3-build/plugins", "utf-8")
-GOOD = b"qt_plgpath=" + bytes(sys.argv[1].rstrip("/").rsplit("/",1)[0] + "/plugins", "utf-8") if False else None
+	# 伪代码：
+	#   1. 待改写的坏路径 = 「qt_plgpath=」+ 构建树实际路径 + /plugins（由 $TQTDIR 传入——仓库搬过家，
+	#      写死某个绝对路径的版本在新位置永远匹配不上，修正会静默落空）
+	#   2. 坏路径比目标路径短 → 无法原位改写，报错中止（改写只在同长度以内用 NUL 填充）
+	#   3. 逐个 libtqt-mt：已是目标路径 → 跳过；含坏路径 → 原位改写；两者都不是 → 计数为 0，报错中止
+	python3 - "$tqt3dir/lib" "$TQTDIR" <<'K1PATCH' \
+	  || { echo "错误：TQt3 运行期插件路径（qt_plgpath）烧入修正失败，已中止" >&2; exit 1; }
+import sys, glob, os
+BAD = b"qt_plgpath=" + os.path.realpath(sys.argv[2]).rstrip("/").encode("utf-8") + b"/plugins"
 # 目标路径以 staging 根换算：$tqt3dir = <staging>/usr/kde1/tqt3 → /usr/kde1/tqt3/plugins
-import os
 target = b"qt_plgpath=/usr/kde1/tqt3/plugins"
+if len(BAD) < len(target):
+    sys.exit("错误：构建树路径过短（%s），烧入的插件路径原位改写后放不下目标路径；请把仓库放在更长的路径下再构建" % sys.argv[2])
+done = 0
 for lib in glob.glob(sys.argv[1] + "/libtqt-mt.so.*.*.*"):
     if lib.endswith(".bak"): continue
     data = open(lib, "rb").read()
-    if target in data: continue
+    if target in data:
+        done += 1
+        continue
     if BAD in data:
         open(lib, "wb").write(data.replace(BAD, target + b"\x00" * (len(BAD) - len(target))))
         print("已改写 qt_plgpath:", lib)
+        done += 1
+if not done:
+    sys.exit("错误：libtqt-mt 里既没有目标插件路径，也没有构建树路径（%s）" % BAD.decode("utf-8"))
 K1PATCH
 	# What/Why：上游 r14.1.6 删除了 src/attic/ 但 include/ 残留两个悬垂符号链接
 	#（qttableview.h/qtmultilineedit.h，上游遗留 bug），cp -rL 解引用时会报错——
@@ -225,8 +271,26 @@ for i in kdelibs kdebase kdegames kdegraphics kdeutils kdenetwork kdetoys; do
 	echo "=== 开始处理模块：$i"
 	mkdir -p $i/build
 	cd $i/build
+	# 标志指纹变了 → 删 configured 强制重新配置：cmake 只在配置时把命令行上的标志写进各目标的
+	# flags.make，而每个目标文件都依赖自己的 flags.make——flags.make 一变即全部重编，不会新旧混编
+	if [ -e configured ] && [ "`cat .flags-applied 2>/dev/null`" != "$k1_flags" ]; then
+		echo "=== $i：编译标志有变化，重新配置"
+		rm -f configured
+	fi
 	if [ ! -e "configured" ]; then
-		cmake .. $args || { echo "错误：模块 $i 的 cmake 配置失败，已中止（目录：仓库根/$i/build）" >&2; exit 1; }
+		# 标志必须显式写在命令行上（What/Why）：cmake 只在首次配置时读环境里的 CFLAGS/CXXFLAGS，
+		# 之后一直用缓存值——不显式传入的话，已有构建目录永远吃不到新标志。
+		# -fno-strict-aliasing（What/Why）：1999 年的源码写于编译器实际执行严格别名规则之前，
+		# -O2 下按该规则优化可能悄悄改变行为；没有逐处审计过，故对 KDE1 模块关掉这一项优化
+		#（代价可忽略；TQt3 是上游自行维护的代码，按上游 configure 的结果构建，不在此列）
+		cmake .. $args \
+			-DCMAKE_C_FLAGS="$CFLAGS -fno-strict-aliasing" \
+			-DCMAKE_CXX_FLAGS="$CXXFLAGS -fno-strict-aliasing" \
+			-DCMAKE_EXE_LINKER_FLAGS="${LDFLAGS:-}" \
+			-DCMAKE_SHARED_LINKER_FLAGS="${LDFLAGS:-}" \
+			-DCMAKE_MODULE_LINKER_FLAGS="${LDFLAGS:-}" \
+		  || { echo "错误：模块 $i 的 cmake 配置失败，已中止（目录：仓库根/$i/build）" >&2; exit 1; }
+		echo "$k1_flags" > .flags-applied
 		touch configured
 	fi
 	# [KDE1 Revival 2026] built/installed 不再作跳过门：make 自身按时间戳

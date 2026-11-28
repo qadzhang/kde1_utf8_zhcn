@@ -4,6 +4,9 @@
  *
  **********************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 #include <pwd.h>
@@ -300,7 +303,7 @@ void KfindWindow::saveResults()
 	    while(item!=items)
 	      {
 		fprintf(results,"<DT><A HREF=\"file:%s\">file:%s</A>\n",
-			lbx->text(item),lbx->text(item));
+			(lbx->text(item)).utf8().data(),(lbx->text(item)).utf8().data());
 		item++;
 	      };
 	    fprintf(results,"</DL><P></BODY></HTML>\n");
@@ -310,7 +313,7 @@ void KfindWindow::saveResults()
 	    item=0;  
 	    while(item!=items)
 	      {
-		fprintf(results,"%s\n", lbx->text(item));
+		fprintf(results,"%s\n", (lbx->text(item)).utf8().data());
 		item++;
 	      };
 	    
@@ -423,7 +426,7 @@ void KfindWindow::openFolder()
 
     QFileInfo *fileInfo = new QFileInfo(lbx->text(lbx->currentItem()));
     if (fileInfo->isDir())
-        tmp.sprintf("file:%s",fileInfo->filePath());
+        tmp.sprintf("file:%s",(fileInfo->filePath()).utf8().data());
       else
 	tmp.sprintf("file:%s",(fileInfo->dirPath()).data());
 
@@ -532,7 +535,7 @@ void KfindWindow::execAddToArchive(KfArchiver *arch,QString archname)
     };
 
   if ( !archProcess.start(KProcess::DontCare) )
-    tqWarning(i18n("Error while creating child process!"));
+    tqWarning("%s", i18n("Error while creating child process!"));
 };
 
 int KfindWindow::numItems() { 

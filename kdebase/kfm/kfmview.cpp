@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -686,7 +689,7 @@ void KfmView::slotProperties()
 	}
     if ( popupFiles.count() != 1 )
     {
-	tqWarning(klocale->translate("ERROR: Can not open properties for multiple files"));
+	tqWarning("%s", klocale->translate("ERROR: Can not open properties for multiple files"));
 	return;
     }
 

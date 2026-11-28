@@ -20,6 +20,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kcontrol.h"
 #include "bell.h"
 
@@ -55,7 +58,7 @@ KBellApplication::KBellApplication(int &argc, char **argv, const char *name)
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmbell [-init | bell]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmbell [-init | bell]\n"));
 	  justInit = TRUE;
         }
     }

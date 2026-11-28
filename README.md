@@ -40,7 +40,7 @@
 
 ## 新增修改由 AI 编写
 
-除上述历史源码外，本仓库的全部**新增修改**（构建调整、项目文档、路线乙中文渲染补丁等）由 **GLM**（智谱 Z.ai 的大语言模型，以 ZCode 编码代理运行；具体型号见各文件头标注）编写，由项目维护者审核入库。新增修改不改变原始文件的版权归属，并按原文件许可发布。
+除上述历史源码外，本仓库的全部**新增修改**（构建调整、项目文档、路线乙中文渲染补丁等）由 **GLM**（智谱 Z.ai 的大语言模型，以 ZCode 编码代理运行；先后为 **GLM-5.3** 与 **GLM-5.4**，各文件的实际型号见其文件头标注）编写，由项目维护者审核入库。新增修改不改变原始文件的版权归属，并按原文件许可发布。
 
 ## 版权与维护者
 
@@ -55,7 +55,7 @@
 原始版权声明与许可文件全部原样保留；对源码的修改在文件头部追加维护者标注（模板见 `AGENTS.md` 工作约定第 3 条）。
 
 - 维护者：`<维护者姓名> <邮箱>`（待填）
-- 修改作者：GLM（Z.ai），型号见各文件头标注
+- 修改作者：GLM-5.3 / GLM-5.4（智谱 Z.ai）；各文件的实际型号见文件头标注
 
 ## 中文支持：源码考证结论与本项目方案
 
@@ -91,6 +91,8 @@ sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
 ```
 
 构建顺序：tqt3 → kdelibs → kdebase → kdegames / kdegraphics / kdeutils / kdenetwork / kdetoys（脚本自动完成）。`build.sh` 只做编译，并把安装结果经 DESTDIR 重定向到仓库内 `./staging` 暂存区——零提权、不写入任何系统目录；需要干净重建时，先执行 `./clean.sh` 清理各模块构建产物（`build/` 目录）与暂存区，再重新运行 `./build.sh`。
+
+编译标志与 Debian 打包是同一套：`build.sh` 统一采用 `dpkg-buildflags` 给出的标志（`-O2`、栈保护、`_FORTIFY_SOURCE`、`-Wformat -Werror=format-security`、relro 链接；KDE1 模块另加 `-fno-strict-aliasing`），非 Debian 环境没有这个工具时不加任何标志。因此开发期构建出的二进制与从源码包构建出的完全一致；源码包的标准构建路径是解包 `dist/src/` 里的 `.dsc` 后执行 `dpkg-buildpackage -us -uc -b`（`debian/rules` 依次调用 `./build.sh` 与 `./package.sh --stage-only`，与直接出 deb 共用同一套拆包逻辑）。
 
 开发期运行（不安装，直接从暂存区起；`~/.xinitrc` 末行 `exec startkde` 后执行 `startx`）：
 

@@ -21,6 +21,9 @@
   */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kwm.h>
 #include <kcontrol.h>
 #include "windows.h"
@@ -83,7 +86,7 @@ KKWMApplication::KKWMApplication(int &argc, char **argv, const char *name)
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kcmkwm [-init | {options,buttons,titlebar,borders,mouse,advanced}]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kcmkwm [-init | {options,buttons,titlebar,borders,mouse,advanced}]\n"));
           justInit = TRUE;
         }
 

@@ -19,6 +19,9 @@
 */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "utils.h"
 #include "kdm-appear.h"
 #include "kdm-font.h"
@@ -100,7 +103,7 @@ KDMConfigApplication::KDMConfigApplication(int &argc, char **argv, const char *n
         dialog->show();
       else
         {
-          fprintf(stderr, klocale->translate("usage: kdmconfig [-init | {appearance,font,background,sessions,users}]\n"));
+          fprintf(stderr, "%s", klocale->translate("usage: kdmconfig [-init | {appearance,font,background,sessions,users}]\n"));
           justInit = TRUE;
         }
 

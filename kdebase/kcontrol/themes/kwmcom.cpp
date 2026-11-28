@@ -8,6 +8,9 @@
 // Copyright (C) 1997 Matthias Ettrich
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include "kwmcom.h"
 
@@ -75,7 +78,7 @@ void kwmcom_send_to_kwm(Atom a, long a1, long a2,
 		      kwmcom_rootwindow, 
 		      False, mask, &ev);
   if (status == 0){
-    fprintf(stderr, i18n("kwmcom: communication with kwm failed\n"));
+    fprintf(stderr, "%s", i18n("kwmcom: communication with kwm failed\n"));
   }
   XSync(kwmcom_display, False);
 }
@@ -102,7 +105,7 @@ void kwmcom_send_to_kwm(Atom a, char * s){
 		      kwmcom_rootwindow, 
 		      False, mask, &ev);
   if (status == 0){
-    fprintf(stderr, i18n("kwmcom: communication with kwm failed\n"));
+    fprintf(stderr, "%s", i18n("kwmcom: communication with kwm failed\n"));
   }
   XSync(kwmcom_display, False);
 }

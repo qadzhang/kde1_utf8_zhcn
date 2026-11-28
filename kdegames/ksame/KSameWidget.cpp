@@ -19,6 +19,9 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -178,10 +181,10 @@ void KSameWidget::m_new() {
 	  
 }
 void KSameWidget::m_load() {
-     tqDebug(i18n("menu load not supported")); 
+     tqDebug("%s", i18n("menu load not supported")); 
 }
 void KSameWidget::m_save() {
-     tqDebug(i18n("menu save not supported"));
+     tqDebug("%s", i18n("menu save not supported"));
 }
 void KSameWidget::m_showhs() {
      if (highscore->isVisible())
@@ -196,7 +199,7 @@ void KSameWidget::m_quit() {
 }
 
 void KSameWidget::m_colors( int id) {
-     tqDebug(i18n("menu colors not supported"));
+     tqDebug("%s", i18n("menu colors not supported"));
      int colors=id;
      char p[30];
      colors=stone->colors();
@@ -217,7 +220,7 @@ void KSameWidget::set_board(int no) {
      status->changeItem(p,2);        
 }
 void KSameWidget::gameover() {
-     tqDebug(i18n("GameOver"));
+     tqDebug("%s", i18n("GameOver"));
      highscore->add(stone->board(),stone->score(),stone->colors());
 }
 void KSameWidget::set_marked(int m) {

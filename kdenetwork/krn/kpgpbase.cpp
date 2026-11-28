@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kpgpbase.h"
 #include "kpgp.h"
 
@@ -50,6 +53,8 @@ KpgpBase::setMessage(const QString mess)
   input = mess;
   if(input.find("-----BEGIN PGP") != -1)
     decrypt();
+  // [KDE1 Revival 2026] 原来没有 return（未定义行为，调用方却把返回值当条件用），补上
+  return true;
 }
 
 QString 

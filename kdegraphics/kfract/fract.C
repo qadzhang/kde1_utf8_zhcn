@@ -23,6 +23,9 @@
     */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include <stdio.h>
 
@@ -70,7 +73,7 @@ int Fract::calcPoint( int x, int y )
   a += x;
   b += y;
 
-  fprintf( stderr, i18n("Fract::calcPoint() is an abstract method. You MUST\n\
+  fprintf( stderr, "%s", i18n("Fract::calcPoint() is an abstract method. You MUST\n\
 re-write it!\n"));
 
   return 0;

@@ -55,6 +55,6 @@ public:
     QString Autocont;
     QString Formlines;
 
-    Data operator=(Data data);
+    void operator=(const Data& data);   // [KDE1 Revival 2026] Data 继承 TQObject 不可拷贝：原按值传参/按值返回的写法无法合法调用
 };
 #endif 

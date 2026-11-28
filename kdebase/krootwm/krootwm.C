@@ -454,7 +454,7 @@ void KRootWm::scanBookmarks( QPopupMenu *_popup, const char * _path )
   struct dirent *ep;
   dp = opendir( _path );
   if ( dp == 0L ) {
-      fprintf(stderr,strerror(errno)); // Can be "too many open files"...
+      fprintf(stderr,"%s", strerror(errno)); // Can be "too many open files"...
       return;
   }
 
@@ -1004,11 +1004,11 @@ int main( int argc, char *argv[] )
     if (QString("-version") == argv[1]){
       printf(KROOTWM_VERSION);
       printf("\n");
-      printf(klocale->translate("Copyright (C) 1997 Matthias Ettrich (ettrich@kde.org)\n"));
+      printf("%s", klocale->translate("Copyright (C) 1997 Matthias Ettrich (ettrich@kde.org)\n"));
       ::exit(0);
     }
     else {
-      printf(klocale->translate("Usage:"));
+      printf("%s", klocale->translate("Usage:"));
       printf("%s [-version]\n", argv[0]);
     }
     ::exit(1);

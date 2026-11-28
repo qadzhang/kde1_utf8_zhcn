@@ -31,6 +31,9 @@
 */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -307,7 +310,7 @@ int viewfaxmain(int argc, char **argv){
       exit(1);
     }
     if (banner ) {
-      fprintf(stderr, Banner);
+      fprintf(stderr, "%s", Banner);
       exit(1);
     }
 
@@ -467,7 +470,7 @@ int GetImage(struct pagenode *pn){
 	pn->extra = MirrorImage(Pimage(pn));
     if (pn->orient & TURN_L)
 	pn->extra = RotImage(Pimage(pn));
-    if (verbose) printf("\tmemused = %d\n", Memused);
+    if (verbose) printf("\tmemused = %ld\n", (long)Memused);
 
 /*
 if(pn->extra)

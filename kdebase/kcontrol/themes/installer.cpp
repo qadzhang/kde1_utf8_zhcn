@@ -20,6 +20,10 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <qstrlist.h>
 #include <qfiledlg.h>
@@ -474,7 +478,7 @@ void Installer::slotAdd()
   else theme = fpath;
   if (!pathToThemeName(theme))
   {
-    tqWarning(i18n("Wrong file.\n"
+    tqWarning("%s", i18n("Wrong file.\n"
                  "The name of a theme file should end\n"
                  "either with '.tar.gz' or '.tgz'\n"));
     return;

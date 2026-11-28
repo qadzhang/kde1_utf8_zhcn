@@ -22,6 +22,10 @@
 //
 
 extern "C" {
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <unistd.h>
 #include <signal.h>
 };
@@ -175,13 +179,13 @@ int main( int argc, char **argv )
     }
   if( no_printcap )
     {
-      tqDebug(klocale->translate("Sorry, can't open your printcap file."));
+      tqDebug("%s", klocale->translate("Sorry, can't open your printcap file."));
       exit(1);
     }
   if( empty_printcap )
     {
-      tqDebug(klocale->translate("Sorry, unable to parse your printcap."));
-      tqDebug(klocale->translate("Please email your printcap to Christoph.Neerfeld@home.ivm.de"));
+      tqDebug("%s", klocale->translate("Sorry, unable to parse your printcap."));
+      tqDebug("%s", klocale->translate("Please email your printcap to Christoph.Neerfeld@home.ivm.de"));
       exit(1);
     }
 

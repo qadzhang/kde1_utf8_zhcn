@@ -13,6 +13,9 @@
 
 *******************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "alistbox.h"
 #include <qtableview.h>  /* TQt3 迁移:TQtTableView(port 脚手架)声明 */
 #include "linelistitem.h"
@@ -44,7 +47,7 @@ void aListBox::inSort ( nickListItem *lbi) /*fold00*/
   bool found;
   insert = searchFor(lbi->text(), found, lbi->op());
   if(found == TRUE){
-    tqDebug("%s is already in nick list!", lbi->text());
+    tqDebug("%s is already in nick list!", (lbi->text()).utf8().data());
     return;
   }
   insertItem(lbi, insert);

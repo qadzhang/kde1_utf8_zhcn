@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qstrlist.h>
 #include <qpushbt.h>
 #include <qpainter.h>
@@ -136,7 +139,7 @@ void KIOJob::mount( bool _ro, const char *_fstype, const char* _dev, const char 
 {
     if ( _dev == 0L )
     {
-	tqWarning(i18n("INTERNAL ERROR: You must at least specify the device for mounting") );
+	tqWarning("%s", i18n("INTERNAL ERROR: You must at least specify the device for mounting") );
 	exit(1);
     }
     

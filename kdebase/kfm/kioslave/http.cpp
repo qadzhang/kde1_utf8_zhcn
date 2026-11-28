@@ -1,5 +1,8 @@
 // Additions to work with KFM Proxy Manager by Lars Hoss ( Lars.Hoss@munich.netsurf.de )
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "http.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -184,7 +187,7 @@ int KProtocolHTTP::openStream() {
   if (m_bUseSSL) {
     SSL_set_fd(hand, sock);
     if (SSL_connect(hand)== -1) {
-      fprintf(stderr, "err:%d\n",ERR_get_error());
+      fprintf(stderr, "err:%d\n",(int)ERR_get_error());
       fflush(stderr);
       return false;
     }

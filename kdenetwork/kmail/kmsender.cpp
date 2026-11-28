@@ -1,6 +1,9 @@
 // kmsender.cpp
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KRN
 #include "kmfoldermgr.h"
 #include "kmglobal.h"
@@ -125,13 +128,13 @@ bool KMSender::settingsOk(void) const
 {
   if (mMethod!=smSMTP && mMethod!=smMail)
   {
-    tqWarning(i18n("Please specify a send\nmethod in the settings\n"
+    tqWarning("%s", i18n("Please specify a send\nmethod in the settings\n"
 			   "and try again."));
     return FALSE;
   }
   if (!identity->mailingAllowed())
   {
-    tqWarning(i18n("Please set the required fields in the\n"
+    tqWarning("%s", i18n("Please set the required fields in the\n"
 			   "identity settings:\n"
 			   "user-name and email-address"));
     return FALSE;
@@ -156,7 +159,7 @@ bool KMSender::send(KMMessage* aMsg, short sendNow)
 
   if (!aMsg->to() || aMsg->to()[0]=='\0')
   {
-    tqWarning(i18n("You must specify a receiver"));
+    tqWarning("%s", i18n("You must specify a receiver"));
     return FALSE;
   }
 
@@ -167,7 +170,7 @@ bool KMSender::send(KMMessage* aMsg, short sendNow)
   rc = outboxFolder->addMsg(aMsg);
   if (rc)
   {
-    tqWarning(i18n("Cannot add message to outbox folder"));
+    tqWarning("%s", i18n("Cannot add message to outbox folder"));
     return FALSE;
   }
 
@@ -198,7 +201,7 @@ bool KMSender::sendQueued(void)
 
   if (mSendInProgress)
   {
-    tqWarning(i18n("Sending still in progress"));
+    tqWarning("%s", i18n("Sending still in progress"));
     return FALSE;
   }
 
@@ -531,7 +534,7 @@ bool KMSendSendmail::start(void)
 {
   if (mSender->mailer().isEmpty())
   {
-    tqWarning(i18n("Please specify a mailer program\n"
+    tqWarning("%s", i18n("Please specify a mailer program\n"
 			   "in the settings."));
     return FALSE;
   }
@@ -679,7 +682,7 @@ bool KMSendSMTP::start(void)
     str = kde_sprintf(i18n("Cannot open SMTP connection to\n"
 			       "host %s for sending:\n%s"), 
 		host, response);
-    tqWarning((const char*)str);
+    tqWarning("%s", (const char*)str);
     return FALSE;
   }
   app->processEvents(1000);
@@ -704,7 +707,7 @@ bool KMSendSMTP::finish(void)
   }
 
   if (mClient->Close() != 0)
-    tqWarning(i18n("Cannot close SMTP connection."));
+    tqWarning("%s", i18n("Cannot close SMTP connection."));
 
   signal(SIGALRM, mOldHandler);
   delete mClient;

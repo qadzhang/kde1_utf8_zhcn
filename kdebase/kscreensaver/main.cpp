@@ -5,6 +5,9 @@
 // Copyright (c)  Martin R. Jones 1996
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -571,7 +574,7 @@ int main( int argc, char *argv[] )
 	else if ( mode == MODE_TEST )
 	{
 		if( lock ) {
-			fprintf(stderr, glocale->translate(
+			fprintf(stderr, "%s", glocale->translate(
 	                        "\nplease don't use -test together with -lock.\n"
 			        "use klock instead.\n\n") );
 			exit(1);
@@ -692,7 +695,7 @@ void usage( char *name )
 	printf( glocale->translate(
 	   "Usage: %s -install|-setup|-test|-desc|-preview wid|-inroot\n"\
 	   "       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"), name ); 
-	printf( glocale->translate(
+	printf( "%s", glocale->translate(
 	"  -corners xxxx     Placing cursor in corner performs action:\n"\
 	"                     x = i  no action (ignore)\n"\
 	"                     x = s  save screen\n"\

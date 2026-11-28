@@ -21,6 +21,10 @@
  * bad parts just send me a patch including your "elegant" code ;)
  *  
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 
 #include <qpushbt.h>
@@ -617,7 +621,7 @@ void kpok::displayWin(const char *hand, int cashWon)
       sprintf(buf,"%s %d !",locale->translate("You won $"), cashWon); // locale
    } else {
       playSound("lose.wav");
-      sprintf(buf,locale->translate("Game Over")); // locale
+      sprintf(buf,"%s", locale->translate("Game Over")); // locale
    }
    wonLabel->setText(buf);
    wonLabel->move(this->width() / 2 - wonLabel->width() / 2, wonLabelVDist);

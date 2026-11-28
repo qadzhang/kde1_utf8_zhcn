@@ -1876,7 +1876,7 @@ void KfmGui::showSource ( const char * url )
 void KfmGui::slotSetCharset( int id )
 {
     uint i;
-    printf("chose charset %d,%s\n",id,mcharset->text(id));
+    printf("chose charset %d,%s\n",id,(mcharset->text(id)).utf8().data());
 
     if( id == 0)
 	view->setOverrideCharset();

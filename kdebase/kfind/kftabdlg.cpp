@@ -3,6 +3,10 @@
  *  kftabdlg.cpp
  *
  **********************************************************************/
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <string.h>
 #include <stdlib.h>
 
@@ -666,7 +670,7 @@ QString KfindTabDialog::createQuery()
               };
 
             if (prevDay == TRUE)
-                str.append(pom.sprintf(" -daystart -mtime -%s",le[3]->text()));
+                str.append(pom.sprintf(" -daystart -mtime -%s",(le[3]->text()).utf8().data()));
           };
 
         if (sizeBox->currentItem() !=  0)
@@ -677,7 +681,7 @@ QString KfindTabDialog::createQuery()
 	        case 2: {type=(char *)(atoi(sizeEdit->text())==0?"":"-"); break;}
 	        default: {type=(char *)(atoi(sizeEdit->text())==0?"":" ");} 
               };
-            str.append(pom.sprintf(" -size  %s%sk ",type,sizeEdit->text()));
+            str.append(pom.sprintf(" -size  %s%sk ",type,(sizeEdit->text()).utf8().data()));
           };
       };
 

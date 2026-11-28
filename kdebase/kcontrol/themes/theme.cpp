@@ -21,6 +21,9 @@
  *  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <qfile.h>
 #include <qfileinfo.h>
@@ -162,7 +165,7 @@ void Theme::loadMappings()
       file.setName(kapp->kde_datadir() + "/" + kapp->appName() +
 		   "/theme.mappings");
       if (!file.exists())
-	tqFatal(i18n("Mappings file theme.mappings not found."));
+	tqFatal("%s", i18n("Mappings file theme.mappings not found."));
     }
   }
 
@@ -256,7 +259,7 @@ bool Theme::load(const QString aPath, QString aName)
   mThemercFile = dir[0];
   if (mThemercFile.isEmpty())
   {
-    tqWarning(i18n("Theme contains no .themerc file"));
+    tqWarning("%s", i18n("Theme contains no .themerc file"));
     return false;
   }
 
@@ -690,7 +693,7 @@ void Theme::doCmdList(void)
   for (cmd=mCmdList.first(); !cmd.isNull(); cmd=mCmdList.next())
   {
     tqDebug("do command:");
-    tqDebug((const char*)cmd);
+    tqDebug("%s", (const char*)cmd);
     if (cmd.left(6) == "kwmcom")
     {
       cmd = cmd.mid(6,256).stripWhiteSpace();

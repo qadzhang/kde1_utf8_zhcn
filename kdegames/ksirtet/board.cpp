@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "board.h"
 #include "dialogs.h"
 #include "dbutton.h"
@@ -98,12 +101,12 @@ void Board::midbutton(bool game_over)
 	int sw, sh, sw2, sh2;
 
 	if (state==Paused) {
-		sprintf(spa, i18n("Game paused"));
+		sprintf(spa, "%s", i18n("Game paused"));
 		QFontMetrics fm = msg->fontMetrics();
 		sw = fm.width(spa) + 10;
 		sh = fm.height() + 10;
 		
-		sprintf(sre, i18n("Press to resume"));
+		sprintf(sre, "%s", i18n("Press to resume"));
 		QFontMetrics fm2 = pb->fontMetrics();
 		sw2 = fm2.width(sre) + 10;
 		sh2 = fm2.height() + 10;
@@ -120,15 +123,15 @@ void Board::midbutton(bool game_over)
 
 	msg->hide();
 	if (game_over) {
-		sprintf(spa, i18n("Game over"));
+		sprintf(spa, "%s", i18n("Game over"));
 		QFontMetrics fm = msg->fontMetrics();
 		sw = fm.width(spa) + 15;     
 		sh = fm.height() + 15;
-		sprintf(sre,  i18n("Press Return to replay"));
+		sprintf(sre,  "%s", i18n("Press Return to replay"));
 	} else {
 		sw = 0;
 		sh = 0;
-		sprintf(sre, i18n("Press to start game"));
+		sprintf(sre, "%s", i18n("Press to start game"));
 	}
 	
 	QFontMetrics fm2 = pb->fontMetrics();

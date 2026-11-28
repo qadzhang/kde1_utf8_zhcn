@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <qstring.h>
 #include <qlist.h>
@@ -30,7 +33,7 @@ Levels::Levels()
 
     for ( unsigned int i=0; i<d.count(); i++ ) {
 	QString *s = new QString;
-	s->sprintf("%s/%s",(const char*)d.absPath(),  d[i] );
+	s->sprintf("%s/%s",(const char*)d.absPath(),  (d[i]).utf8().data() );
 	list.append(s);
     }
 
@@ -38,7 +41,7 @@ Levels::Levels()
     if ( d.cd(".kde/share/apps/ksnake") ) {
 	for ( unsigned int i=0; i<d.count(); i++ ) {
 	    QString *s = new QString;
-	    s->sprintf("%s/%s",(const char*)d.absPath(),  d[i] );
+	    s->sprintf("%s/%s",(const char*)d.absPath(),  (d[i]).utf8().data() );
 	    list.append(s);
 	}
     }

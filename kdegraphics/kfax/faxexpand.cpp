@@ -17,6 +17,9 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 #include <sys/types.h>
@@ -41,7 +44,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
     int t;								\
     NeedBits(wid);							\
     TabEnt = tab + GetBits(wid);					\
-    printf("%08lX/%d: %s%5d\t", BitAcc, BitsAvail,			\
+    printf("%08lX/%d: %s%5d\t", (unsigned long)BitAcc, BitsAvail,			\
 	   StateNames[TabEnt->State], TabEnt->Param);			\
     for (t = 0; t < TabEnt->Width; t++)					\
 	DEBUG_SHOW;							\
@@ -351,7 +354,7 @@ MHexpand(struct pagenode *pn, drawfunc df)
     runs = (pixnum *) xmalloc(lastx * sizeof(pixnum));
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
-	printf("\nBitAcc=%08lX, BitsAvail = %d\n", BitAcc, BitsAvail);
+	printf("\nBitAcc=%08lX, BitsAvail = %d\n", (unsigned long)BitAcc, BitsAvail);
 	printf("-------------------- %d\n", LineNum);
 	fflush(stdout);
 #endif
@@ -404,7 +407,7 @@ g31expand(struct pagenode *pn, drawfunc df)
     EOLcnt = 0;
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
-	printf("\nBitAcc=%08lX, BitsAvail = %d\n", BitAcc, BitsAvail);
+	printf("\nBitAcc=%08lX, BitsAvail = %d\n", (unsigned long)BitAcc, BitsAvail);
 	printf("-------------------- %d\n", LineNum);
 	fflush(stdout);
 #endif
@@ -491,7 +494,7 @@ g32expand(struct pagenode *pn, drawfunc df)
     EOLcnt = 0;
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
-	printf("\nBitAcc=%08lX, BitsAvail = %d\n", BitAcc, BitsAvail);
+	printf("\nBitAcc=%08lX, BitsAvail = %d\n", (unsigned long)BitAcc, BitsAvail);
 	printf("-------------------- %d\n", LineNum);
 	fflush(stdout);
 #endif
@@ -609,7 +612,7 @@ g4expand(struct pagenode *pn, drawfunc df)
 
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
-	printf("\nBitAcc=%08lX, BitsAvail = %d\n", BitAcc, BitsAvail);
+	printf("\nBitAcc=%08lX, BitsAvail = %d\n", (unsigned long)BitAcc, BitsAvail);
 	printf("-------------------- %d\n", LineNum);
 	fflush(stdout);
 #endif

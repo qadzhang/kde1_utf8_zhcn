@@ -24,6 +24,9 @@
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include "runtests.h"
 #include <kapp.h>
@@ -496,7 +499,10 @@ int runTests() {
     close(fd);
   else {
     if (geteuid() == 0) {
-      if ((fd = open(_PATH_RESCONF, O_WRONLY|O_CREAT)) >= 0) {
+      // [KDE1 Revival 2026] 补上 open() 的第三个参数（新建文件的模式）：带 O_CREAT 就必须给模式，
+      // 否则新建文件的权限位取的是栈上的随机值；_FORTIFY_SOURCE 会在编译期把这种调用当错误拦下。
+      // 取 0644 与下面 fchmod 设的「属主可读写、其他人只读」一致。
+      if ((fd = open(_PATH_RESCONF, O_WRONLY|O_CREAT, 0644)) >= 0) {
 	// file will be owned by root and world readable
 	fchown(fd, 0, 0);
 	fchmod(fd, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);

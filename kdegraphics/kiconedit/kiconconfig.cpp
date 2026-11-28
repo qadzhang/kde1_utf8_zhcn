@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kcolordlg.h>
 #include "debug.h"
 #include "kiconconfig.h"
@@ -173,7 +176,7 @@ void KTemplateConfig::saveSettings()
       it->title = templates->text(i);
       //it->title.detach();
       tlist->append(it);
-      tqWarning("Name: %s\nPath: %s", templates->text(i), templates->path(i).data());
+      tqWarning("Name: %s\nPath: %s", (templates->text(i)).utf8().data(), templates->path(i).data());
       tqWarning("Name: %s\nPath: %s", it->path.data(), it->path.data());
     }
   }

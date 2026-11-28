@@ -5,6 +5,10 @@
   from KReversi.
   thanks.
   */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <qregexp.h>
 
@@ -42,7 +46,7 @@ Game::Game() :  KTopLevelWidget()
 
     conf = kapp->getConfig();
     if(conf == NULL) {
-	printf(klocale->translate("KConfig error ??\n"));
+	printf("%s", klocale->translate("KConfig error ??\n"));
 	kapp->quit();
     }
 

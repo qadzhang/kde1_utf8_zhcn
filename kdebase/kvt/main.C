@@ -1694,36 +1694,36 @@ int main(int argc, char **argv)
   if (!init_display(argc, argv)) {
     fprintf(stderr, KVT_VERSION);
     fprintf(stderr, "\n\n");
-    fprintf(stderr,
+    fprintf(stderr,"%s", 
 	    i18n("Copyright(C) 1996, 1997 Matthias Ettrich\n"
 		 "Copyright(C) 1997 M G Berberich\n"
 		 "Terminal emulation for the KDE Desktop Environment\n"
 		 "based on Robert Nation's rxvt-2.08\n\n"));
-    fprintf(stderr, i18n("Permitted arguments are:\n"));
-    fprintf(stderr, i18n("-e <command> <arg> ...    execute command with ars - must be last argument\n"));
-    fprintf(stderr, i18n("-display <name>           specify the display (server)\n"));
-    fprintf(stderr, i18n("-vt_geometry <spec>       the initial vt window geometry\n"));
-    fprintf(stderr, i18n("-print-pipe <name>        specify pipe for vt100 printer\n"));
-    fprintf(stderr, i18n("-vt_bg <colour>           background color\n"));
-    fprintf(stderr, i18n("-vt_fg <colour>           foreground color\n"));
-    fprintf(stderr, i18n("-vt_font <fontname>       normal font\n"));
-    fprintf(stderr, i18n("-no_font_hack             turn off Qt font bug workaround\n"));
-    fprintf(stderr, i18n("-vt_size <size>           tiny, small, normal, large, huge\n"));
-    fprintf(stderr, i18n("-linux                    set up kvt to mimic linux-console\n"));
-    fprintf(stderr, i18n("-no_menubar               hide the menubar\n"));
-    fprintf(stderr, i18n("-no_scrollbar             hide the scrollbar\n"));
-    fprintf(stderr, i18n("-T <text>                 text in window titlebar \n"
+    fprintf(stderr, "%s", i18n("Permitted arguments are:\n"));
+    fprintf(stderr, "%s", i18n("-e <command> <arg> ...    execute command with ars - must be last argument\n"));
+    fprintf(stderr, "%s", i18n("-display <name>           specify the display (server)\n"));
+    fprintf(stderr, "%s", i18n("-vt_geometry <spec>       the initial vt window geometry\n"));
+    fprintf(stderr, "%s", i18n("-print-pipe <name>        specify pipe for vt100 printer\n"));
+    fprintf(stderr, "%s", i18n("-vt_bg <colour>           background color\n"));
+    fprintf(stderr, "%s", i18n("-vt_fg <colour>           foreground color\n"));
+    fprintf(stderr, "%s", i18n("-vt_font <fontname>       normal font\n"));
+    fprintf(stderr, "%s", i18n("-no_font_hack             turn off Qt font bug workaround\n"));
+    fprintf(stderr, "%s", i18n("-vt_size <size>           tiny, small, normal, large, huge\n"));
+    fprintf(stderr, "%s", i18n("-linux                    set up kvt to mimic linux-console\n"));
+    fprintf(stderr, "%s", i18n("-no_menubar               hide the menubar\n"));
+    fprintf(stderr, "%s", i18n("-no_scrollbar             hide the scrollbar\n"));
+    fprintf(stderr, "%s", i18n("-T <text>                 text in window titlebar \n"
 			 "                          (Obsolete. Use -caption instead)\n"));
-    fprintf(stderr, i18n("-tn <TERM>                Terminal type. Default is xterm.\n"));
-    fprintf(stderr, i18n("-C                        Capture system console message\n"));
-    fprintf(stderr, i18n("-n <text>                 name in icon or icon window\n"));
-    fprintf(stderr, i18n("-7                        run in 7 bit mode\n"
+    fprintf(stderr, "%s", i18n("-tn <TERM>                Terminal type. Default is xterm.\n"));
+    fprintf(stderr, "%s", i18n("-C                        Capture system console message\n"));
+    fprintf(stderr, "%s", i18n("-n <text>                 name in icon or icon window\n"));
+    fprintf(stderr, "%s", i18n("-7                        run in 7 bit mode\n"
 			 "-8                        run in 8 bit mode\n"));
-    fprintf(stderr, i18n("-ls                       initiate kvt's shell as a login shell\n"
+    fprintf(stderr, "%s", i18n("-ls                       initiate kvt's shell as a login shell\n"
 			 "-ls-                      initiate kvt's shell as a non-login shell (default)\n"));
-    fprintf(stderr, i18n("-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or ignore\n"));
-    fprintf(stderr, i18n("-sl <number>              save number lines in scroll-back buffer\n"));
-    fprintf(stderr, i18n("-pageup <keysym>          use hot key alt-keysym to scroll up through the buffer\n"
+    fprintf(stderr, "%s", i18n("-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or ignore\n"));
+    fprintf(stderr, "%s", i18n("-sl <number>              save number lines in scroll-back buffer\n"));
+    fprintf(stderr, "%s", i18n("-pageup <keysym>          use hot key alt-keysym to scroll up through the buffer\n"
 			 "-pagedown <keysym>        use hot key alt-keysym to scroll down through buffer\n"));
 #ifdef GREEK_KBD
     fprintf(stderr, i18n(

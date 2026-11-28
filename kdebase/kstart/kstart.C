@@ -5,6 +5,9 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 
 #include <kstart.moc>
@@ -157,7 +160,7 @@ int main( int argc, char *argv[] )
   {
       if (!strcmp(argv[i],"-version")) {
 	  printf(KSTART_VERSION);
-	  printf(i18n("\n Copyright (C) 1997, 1998 Matthias Ettrich (ettrich@kde.org)\n"));
+	  printf("%s", i18n("\n Copyright (C) 1997, 1998 Matthias Ettrich (ettrich@kde.org)\n"));
 	  ::exit(0);
       }
     if (!strcmp(argv[i],"-window") && i+1 < argc) {

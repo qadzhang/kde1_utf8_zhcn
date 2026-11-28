@@ -11,6 +11,9 @@
     These are some configuration pages for Kcontrol.
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kcmkonsole.h"
 #include "schema.h"
 #include "qlayout.h"
@@ -468,7 +471,7 @@ KcmKonsole::KcmKonsole(int &argc, char **argv, const char *name)
        dialog->show();
     else
     {
-      fprintf(stderr, klocale->translate("usage:"));
+      fprintf(stderr, "%s", klocale->translate("usage:"));
       fprintf(stderr, "kcmkonsole [-init | schemes | general | sessions]\n");
       justInit = TRUE;
     }

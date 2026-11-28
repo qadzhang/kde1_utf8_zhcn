@@ -9,6 +9,9 @@
 **
 *****************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -286,9 +289,9 @@ void PrintDialog::setup()
 
 	if( ps->exec() ) {
 
-	printerName.sprintf( ps->leName->text() );
-	spoolerCommand.sprintf( ps->leSpool->text() );
-	printerVariable.sprintf( ps->leVar->text() );
+	printerName = ps->leName->text();  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
+	spoolerCommand = ps->leSpool->text();  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
+	printerVariable = ps->leVar->text();  // [KDE1 Revival 2026] 原为 x.sprintf(<TQString>)，即赋值
 
 	/* Set the default options. */
 	KConfig *config = KApplication::getKApplication()->getConfig();

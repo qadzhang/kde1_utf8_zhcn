@@ -59,6 +59,9 @@
  
  *********************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "servercontroller.h"
 #include "KSOpenkSirc/open_ksirc.h"
 #include "open_top.h"
@@ -624,7 +627,7 @@ void servercontroller::readProperties(KConfig *ksc) /*FOLD00*/
   while(kei->current()){
     QStrList channels;
     int number;
-    tqDebug("%s", kei->currentKey());
+    tqDebug("%s", (kei->currentKey()).utf8().data());
     new_ksircprocess(kei->currentKey()); // sets up proc_list
     cerr << kei->currentKey() << endl;
     number = ksc->readListEntry(kei->currentKey(), channels);

@@ -35,6 +35,9 @@
    Please contact me in case of problems, not the original author!
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define LONG64
 #define QT_CLEAN_NAMESPACE
 
@@ -840,7 +843,7 @@ initmorph3d(Window window)
 		   so fall back on color, but keep the mono "look & feel". */
 		if (!getVisual(wantVis)) {
 			if (!getVisual(wantVis)) {
-				(void) fprintf(stderr, glocale->translate("GL can not render with root visual\n"));
+				(void) fprintf(stderr, "%s", glocale->translate("GL can not render with root visual\n"));
 				return;
 			}
 		}

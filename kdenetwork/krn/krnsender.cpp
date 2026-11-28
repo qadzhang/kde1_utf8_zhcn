@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "krnsender.h"
 
 #include <unistd.h>
@@ -50,7 +53,7 @@ bool KRNSender::doSendNNTP (KMMessage *msg)
 
     QString t;
     srand((int)time(NULL));
-    t.sprintf("<%d.%d@%s>",time(NULL),rand(),server->hostname.data());
+    t.sprintf("<%ld.%d@%s>",time(NULL),rand(),server->hostname.data());
     tqDebug("posting with ID=%s",t.data());
     msg->setHeaderField("Message-ID",t.data());
     msgStr = msg->asString();
