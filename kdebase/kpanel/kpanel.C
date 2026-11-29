@@ -49,6 +49,31 @@ DesktopEntry::DesktopEntry(){
 };
 
 
+/* ┌─ [KDE1 Revival 2026] 面板固定件映射前向 kwm 做的自声明
+ * │  What : 面板的每个顶层窗口——主面板、独立任务栏、提示窗、两个「显示面板」手柄——
+ * │        在映射之前统一声明两件事：① 无装饰且不参与焦点；② 粘滞（所有虚拟桌面可见）
+ * │  Why  : ① 面板/任务栏/提示窗是桌面固定件：不声明会被 kwm 当普通客户加框摆位
+ * │           （任务栏被加标题栏、挪离屏幕上沿），也会在焦点跟随鼠标下夺走应用焦点
+ * │           （任务栏按钮对活动窗口首击变成只夺焦点、不最小化）。
+ * │        ② kwm 切换虚拟桌面时把不属于目标桌面的窗口全部收起，只有带 KWM_WIN_STICKY
+ * │           的窗口留在每个桌面。面板从来没有这项声明，全库也没有任何默认配置替它声明：
+ * │           点一下桌面按钮切到桌面 2，面板和任务栏整个消失，用户回不到桌面 1——
+ * │           用户真机报障 2026-11-29「切换虚拟桌面必崩」的实锤形态（沙箱 :95 复现：
+ * │           切换后 KWM_CURRENT_DESKTOP=2，两个 kpanel 窗口 IsUnMapped、KWM_WIN_STICKY=0；
+ * │           用户那次会话的日志末尾是桌面右键菜单的注销流程）。
+ * │           kpager 与 krootwm 的菜单栏正是这样自声明的（KDE1 原生协议，kwm 管理窗口时读取）。
+ * │  Who  : kPanel 构造器（四个子窗口）与 main()（主面板窗口）
+ * │  When : 各窗口创建之后、首次映射之前。winId() 先把 X 窗口建出来，属性先于 kwm 的
+ * │        启动期扫描与 MapRequest 存在——与装饰声明同一条时间约束
+ * │  Where: kpanel（声明在 kpanel.h；实现本文件，main.C 也调用）
+ * │  How  : 伪代码：setDecoration(win, noDecoration | noFocus) → setSticky(win, true)
+ * └────────────────────────────────────────────────────────────────────────── */
+void kpanel_declare_fixture( Window w )
+{
+  KWM::setDecoration( w, KWM::noDecoration | KWM::noFocus );
+  KWM::setSticky( w, true );
+}
+
 kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 		QWidget *parent, const char *name )
   : QFrame( parent, name,WStyle_Customize | WStyle_NoBorder | WStyle_Tool ){
@@ -393,6 +418,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
       desktopbar->setBackgroundPixmap( mBackTexture );
     desktopbar->installEventFilter( this );
     edit_button = 0;
+    edit_grab_tries = 0;
 
 
     //     QColorGroup motif_nor( black, lightGray,
@@ -429,9 +455,8 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     // 其映射早于 kwm 初始窗口扫描，会被当成普通客户加框+挪位（用户
     // 报障"任务栏没有修复"的实锤形态之一；实测偶发，沙箱两次启动
     // 一次复现）。winId() 强制先行创建 X 窗口，保证任何扫描/映射前
-    // 属性已在窗口上。
-    KWM::setDecoration( taskbar_frame->winId(), KWM::noDecoration | KWM::noFocus ); /* [KDE1 Revival 2026] 加 noFocus：面板/任务栏/提示窗是桌面固定件，不参与焦点——
-       焦点跟随鼠标下鼠标移到面板不再夺走应用焦点，任务栏按钮对活动窗口首击即最小化 */
+    // 属性已在窗口上。2026-11 起连同粘滞声明一并交给 kpanel_declare_fixture。
+    kpanel_declare_fixture( taskbar_frame->winId() );
 
     connect(taskbar_frame, SIGNAL(showMe()), SLOT(showTaskbar()));
     connect(taskbar_frame, SIGNAL(hideMe()), SLOT(hideTaskbar()));
@@ -439,8 +464,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     info_label = new QLabel(0, 0, WStyle_Customize | WStyle_NoBorder | WStyle_Tool);
     info_label->setMouseTracking(true);
     /* [KDE1 Revival 2026] 同 taskbar_frame：向 kwm 声明无装饰，防被加框摆位 */
-    KWM::setDecoration( info_label->winId(), KWM::noDecoration | KWM::noFocus ); /* [KDE1 Revival 2026] 加 noFocus：面板/任务栏/提示窗是桌面固定件，不参与焦点——
-       焦点跟随鼠标下鼠标移到面板不再夺走应用焦点，任务栏按钮对活动窗口首击即最小化 */
+    kpanel_declare_fixture( info_label->winId() );
     info_label_is_sleeping = False;
     {
       QColorGroup g( black, QColor(255,255,220),
@@ -538,9 +562,9 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     connect( panel_button_standalone, SIGNAL(clicked()),
 	     SLOT(standalonePanelButtonClicked()) );
 
-    /* [KDE1 Revival 2026] 面板隐藏后留在屏幕边缘的"显示面板"手柄同样声明无装饰、
-     * 不参与焦点：它们原先未声明，映射时会被 kwm 当普通窗口加标题栏并摆位 */
-    KWM::setDecoration( panel_button_frame_standalone->winId(), KWM::noDecoration | KWM::noFocus );
+    /* [KDE1 Revival 2026] 面板隐藏后留在屏幕边缘的"显示面板"手柄同样要在映射前声明
+     * （无装饰、不参与焦点、所有桌面可见）：它们原先未声明，映射时会被 kwm 当普通窗口加标题栏并摆位 */
+    kpanel_declare_fixture( panel_button_frame_standalone->winId() );
 
     panel_button_frame_standalone2  = new QFrame(0, 0, WStyle_Customize | WStyle_NoBorder | WStyle_Tool );
     panel_button_frame_standalone2->setMouseTracking(true);
@@ -553,7 +577,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 
     connect( panel_button_standalone2, SIGNAL(clicked()),
 	     SLOT(standalonePanelButton2Clicked()) );
-    KWM::setDecoration( panel_button_frame_standalone2->winId(), KWM::noDecoration | KWM::noFocus );
+    kpanel_declare_fixture( panel_button_frame_standalone2->winId() );
 
     if (orientation == horizontal){
 
@@ -963,18 +987,65 @@ void kPanel::restart(){
   restart_the_panel();
 }
 
+/* ┌─ [KDE1 Revival 2026] 内联重命名框的输入抓取
+ * │  What : 给 edit_button 抓键盘与鼠标：X 级抓取用 CurrentTime 并核对返回值，抓到之后再调 TQt 的
+ * │        grabKeyboard() / grabMouse()，让 TQt 把后续按键、指针事件路由到编辑框
+ * │  Why  : 面板向 kwm 声明了「不参与焦点」（kpanel_declare_fixture），X 焦点永远不会落到面板上，
+ * │        重命名框能收到按键的唯一途径是键盘抓取。而 TQt 的 grabKeyboard() 不检查 XGrabKeyboard 的
+ * │        返回值就把自己记成抓取者（tqt3/src/kernel/qwidget_x11.cpp），时间戳过期（GrabInvalidTime）
+ * │        时静默失败——表现：重命名框弹出后 Esc 关不掉、打字没反应，框赖在按钮上不走
+ * │        （沙箱 :95 实测，2026-11-29）。grabMouse() 同样带着可能过期的 tqt_x_time，而且刚 show()
+ * │        的子窗口此刻未必已是可视图，实测报 GrabNotViewable。
+ * │  Who  : kPanel::desktop_change（弹出重命名框时经 singleShot 调用）
+ * │  When : edit_button show() 之后的下一轮事件循环（窗口肯定已映射）；鼠标抓取失败则每 50 毫秒重试
+ * │  Where: kpanel kpanel.C
+ * │  How  : 伪代码：XSync → XGrabKeyboard(编辑框, CurrentTime) 成功且当前没有别的抓取者
+ * │          → edit_button->grabKeyboard()（TQt 记为 keyboardGrabber；它自己那次抓取因「已被本客户
+ * │            抓住」而无效，无妨）→ XGrabPointer(编辑框, CurrentTime)：成功 → grabMouse()（同理，
+ * │            TQt 记为 mouseGrabber）；失败 → 重试至多 10 次，期间 TQt 仍按 mouseGrabber 把落在面板上
+ * │            的点击路由给编辑框，框外的点击照样关闭它
+ * └──────────────────────────────────────────────────────────────────────────── */
+void kPanel::grabEditButtonInput(){
+  if (!edit_button)
+    return;
+  XSync(qt_xdisplay(), False);
+  if (!TQWidget::keyboardGrabber()
+      && XGrabKeyboard(qt_xdisplay(), edit_button->winId(), True,
+                       GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess)
+    edit_button->grabKeyboard();
+  int st = XGrabPointer(qt_xdisplay(), edit_button->winId(), False,
+                        ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
+                        GrabModeAsync, GrabModeAsync, None, None, CurrentTime);
+  if (st == GrabSuccess) {
+    if (!TQWidget::mouseGrabber())
+      edit_button->grabMouse();
+  }
+  else if (++edit_grab_tries < 10) {
+    QTimer::singleShot(50, this, SLOT(grabEditButtonInput()));
+    return;
+  }
+  if (TQWidget::keyboardGrabber() != edit_button || st != GrabSuccess)
+    tqWarning("kpanel: 桌面重命名框的输入抓取未完全成功（键盘 %s，鼠标 %s）",
+              TQWidget::keyboardGrabber() == edit_button ? "已抓到" : "未抓到",
+              st == GrabSuccess ? "已抓到" : "未抓到");
+}
+
 void kPanel::desktop_change(int new_desk) {
   new_desk++;
 
   if ( new_desk == currentDesktop) {
     QPushButton *tmp_button = (QPushButton*)desktopbar->find(new_desk-1);
+    if ( edit_button != 0)
+      restore_editbutton( False );
     edit_button = new QLineEdit(desktopbar,"edit_button");
     edit_button->setGeometry(tmp_button->geometry());
     edit_button->setText(KWM::getDesktopName(new_desk));
     edit_button->raise();
     edit_button->show();
-    edit_button->grabKeyboard();
-    edit_button->grabMouse();
+    /* [KDE1 Revival 2026] 输入抓取改到下一轮事件循环里做并核对结果——原先在这里直接
+     * grabKeyboard()/grabMouse()：键盘抓取静默失败，框收不到任何按键（机理见 grabEditButtonInput） */
+    edit_grab_tries = 0;
+    QTimer::singleShot(0, this, SLOT(grabEditButtonInput()));
     edit_button->setFocus();
     edit_button->installEventFilter(this);
     QColorGroup g = tmp_button->palette().active();

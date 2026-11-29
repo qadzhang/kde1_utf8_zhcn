@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KPANEL_H
 #define KPANEL_H
 
@@ -72,6 +75,10 @@ void restart_the_panel();
  * │        极端失败（根窗无效，实际不可能）回退 desktop() 缓存值
  * └────────────────────────────────────────────────────────────── */
 void kpanel_screen_size( int *w, int *h );
+
+/* [KDE1 Revival 2026] 面板固定件映射前向 kwm 的自声明：无装饰、不参与焦点、所有虚拟桌面可见
+ * （5W1H 见实现处 kpanel.C）*/
+void kpanel_declare_fixture( Window w );
 
 extern char* applications_path;
 extern char* personal_applications_path;
@@ -275,6 +282,7 @@ public slots:
 
   void miniButtons (int); // sven
   void desktop_change(int);
+  void grabEditButtonInput(); /* [KDE1 Revival 2026] 内联重命名框弹出后抓取键盘/鼠标输入，见 kpanel.C */
 
   void standalonePanelButtonClicked();
   void standalonePanelButton2Clicked();
@@ -402,6 +410,7 @@ public:
 
   QWidget *wait_cursor_button;
   QLineEdit *edit_button; // used for the editable desktop buttons
+  int edit_grab_tries;    /* [KDE1 Revival 2026] 重命名框抓取鼠标输入的重试计数 */
 
   QPoint position_of_new_item;
 

@@ -536,6 +536,9 @@ def t_desktop_switch(R):
     R.check('已切到桌面 2', current_desktop() == 2, '当前桌面 %d' % current_desktop())
     time.sleep(0.5)
     R.check('切到桌面 2 后两个窗口都不见了', B.find_win('xterm') is None and B.find_win('kcalc') is None)
+    fx2 = panel_fixtures()
+    R.check('切到桌面 2 后面板与任务栏仍在（粘滞，不随桌面收起）',
+            len(fx2) >= 1 and all(kwm_sticky(f[0]) == 1 for f in fx2), str(fx2))
     switch_desktop(1)
     R.check('已切回桌面 1', current_desktop() == 1, '当前桌面 %d' % current_desktop())
     a2 = B.find_win('xterm'); b2 = B.find_win('kcalc')
@@ -549,6 +552,149 @@ def t_desktop_switch(R):
     for pp, ll in ((p1, l1), (p2, l2)):
         stop(pp, ll)
     time.sleep(0.4)
+
+def kwm_root_int(atom):
+    """根窗上 KWM 的整数属性（KWM_CURRENT_DESKTOP / KWM_NUMBER_OF_DESKTOPS）"""
+    out = B.sh('xprop', '-root', atom).stdout
+    m = re.search(r'= 0x(\w+)', out)
+    return int(m.group(1), 16) if m else -1
+
+def kwm_sticky(wid):
+    """窗口的 KWM_WIN_STICKY 属性（1 = 所有虚拟桌面可见；读不到为 -1）"""
+    out = B.sh('xprop', '-id', str(wid), 'KWM_WIN_STICKY').stdout
+    m = re.search(r'= 0x(\w+)', out)
+    return int(m.group(1), 16) if m else -1
+
+def panel_fixtures():
+    """面板的可见顶层窗口 [(id, w, h)]：类名 kpanel、宽度 ≥ 半屏、高度 ≤ 80——主面板与独立任务栏
+    （隐藏面板用的手柄只有 12 像素宽，不算）"""
+    res = []
+    for wid in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'kpanel').stdout.split():
+        g = B.sh('xdotool', 'getwindowgeometry', '--shell', wid).stdout
+        d = dict(l.split('=', 1) for l in g.splitlines() if '=' in l)
+        try:
+            w, h = int(d['WIDTH']), int(d['HEIGHT'])
+        except KeyError:
+            continue
+        if w >= B.W // 2 and h <= 80:
+            res.append((int(wid), w, h))
+    return res
+
+def x_tree_children(win):
+    """xwininfo -tree 的子窗结构：{父窗 id: [(子窗 id, x, y, w, h), …]}（x/y 为屏幕绝对坐标）"""
+    tree = {}
+    stack = []                               # stack[d] = 深度 d 的最近一个节点
+    # 行形如「     0x10001e3 (has no name): ()  43x43+455+1  +455+948」：相对几何与绝对几何的坐标都带正负号
+    pat = re.compile(r'^(\s*)(0x[0-9a-f]+)\s.*?:\s.*?(\d+)x([1-9]\d*)\+([+-]?\d+)\+([+-]?\d+)\s+([+-]?\d+)\+([+-]?\d+)\s*$')
+    for l in B.sh('xwininfo', '-id', str(win), '-tree').stdout.splitlines():
+        m = pat.match(l)
+        if not m:
+            continue
+        depth = (len(m.group(1)) - 5) // 3
+        if depth < 0:
+            continue
+        node = (int(m.group(2), 16), int(m.group(7)), int(m.group(8)), int(m.group(3)), int(m.group(4)))
+        stack = stack[:depth] + [node]
+        if depth > 0:
+            tree.setdefault(stack[depth - 1][0], []).append(node)
+    return tree
+
+def t_desktop_buttons(R):
+    """面板的虚拟桌面切换按钮：点哪个切到哪个；切换后面板与任务栏仍在；点当前桌面的按钮进入内联重命名、
+    Esc 退出；按钮上的名字撑满格子。
+    ┌─ Why  : 用户真机报障 2026-11-29「点桌面按钮必崩」。根因是面板/任务栏没有粘滞声明，切到别的桌面
+    │        就被 kwm 收起——用户看不到任务栏、回不到原桌面，只能注销；另有桌面名的汉字小得认不出。
+    │        判定不靠图像比对：窗口的映射状态、KWM_WIN_STICKY、根窗的 KWM_CURRENT_DESKTOP 都是协议级真值。
+    │ How  : 伪代码：找面板顶层窗（须带粘滞标记）→ 在主面板的子窗树里找「N 个等大子窗」的容器
+    │        （N = 桌面数，即桌面按钮组）→ 截图量每个按钮里的字：有墨迹、上下不贴边、竖向连续墨迹 ≥ 2 像素
+    │        → 逐个点：桌面切过去、面板顶层窗一个不少且都粘滞、会话进程一个没死
+    │        → 点当前桌面的按钮：按钮组里多出一个内联重命名框 → Esc → 框消失、桌面不变 → 切回原桌面
+    └────────────────────────────────────────────────────────────────────────────"""
+    from PIL import Image
+    B.sync_screen()
+    fx = panel_fixtures()
+    R.check('前置：面板可见（主面板与独立任务栏）', len(fx) >= 1, str(fx))
+    if not fx:
+        return
+    R.check('面板与任务栏带粘滞标记（所有虚拟桌面可见）', all(kwm_sticky(f[0]) == 1 for f in fx),
+            str([(f[0], kwm_sticky(f[0])) for f in fx]))
+    main = max(fx, key=lambda t: t[2])[0]          # 最高的那个是主面板
+    tree = x_tree_children(main)
+    ndesk = kwm_root_int('KWM_NUMBER_OF_DESKTOPS')
+    group_id = group = None
+    for pid, kids in tree.items():
+        if len(kids) == ndesk and len({(k[3], k[4]) for k in kids}) == 1:
+            # xwininfo -tree 按叠放次序列子窗（最上面的在前），不是桌面号次序；按钮按「列、行」的阅读
+            # 顺序创建（kpanel.C：第 i 个桌面按钮在第 i/2 列、第 i%2 行），据此排回桌面号次序
+            group_id, group = pid, sorted(kids, key=lambda k: (k[1], k[2]))
+            break
+    R.check('前置：找到桌面切换按钮（桌面数 = 按钮数）', group is not None and ndesk >= 2,
+            f'桌面数 {ndesk}，候选容器 {[ (p, len(k)) for p, k in tree.items() ]}'[:200])
+    if not group:
+        return
+    alive0 = {n: len(procs(n)) for n in ('kpanel', 'kwm', 'kfm', 'krootwm', 'kbgndwm')}
+    orig = kwm_root_int('KWM_CURRENT_DESKTOP')
+    cur = lambda: kwm_root_int('KWM_CURRENT_DESKTOP')
+
+    def still_there(tag):
+        vis = panel_fixtures()
+        R.check(f'{tag}：面板与任务栏仍在且粘滞', len(vis) >= len(fx) and all(kwm_sticky(f[0]) == 1 for f in vis), str(vis))
+        alive = {n: len(procs(n)) for n in alive0}
+        R.check(f'{tag}：会话进程一个没死', alive == alive0, str(alive))
+
+    # 名字是否撑满格子：指针挪开（别让提示窗盖上来）后整屏截图，逐按钮量墨迹
+    B.mv(B.W // 2, B.H // 2)
+    time.sleep(0.4)
+    B.shot('reg_dbtn')
+    im = Image.open(f'{B.S}/reg_dbtn.png').convert('L')
+    for i, (wid, x, y, w, h) in enumerate(group):
+        box = im.crop((x + 3, y + 3, x + w - 3, y + h - 3))      # 内缩 3 像素：避开按钮的边框（按下态 2 像素黑边 + 1 像素过渡）
+        bw, bh = box.size
+        px = box.load()
+        xs = []; ys = []; run_best = 0
+        for xx in range(bw):
+            run = 0
+            for yy in range(bh):
+                if px[xx, yy] < 110:                              # 墨迹：明显深于背景与格子的浅色棋盘底
+                    run += 1; xs.append(xx); ys.append(yy); run_best = max(run_best, run)
+                else:
+                    run = 0
+        if xs:
+            note = (f'墨迹 {min(xs)}..{max(xs)} × {min(ys)}..{max(ys)}（格子 {bw}×{bh}），最粗竖向笔画 {run_best} 像素')
+            # 纵向贴边 = 字被格子裁掉（离边框不足 1 像素）；横向不查——名字本来就靠左画（离左边 3 像素）
+            ok = min(ys) > 0 and max(ys) < bh - 1 and run_best >= 2
+        else:
+            note, ok = f'格子里没有墨迹（{bw}×{bh}）', False
+        R.check(f'桌面 {i + 1} 按钮上的名字上下不贴边、笔画 ≥ 2 像素', ok, note)
+
+    for i, (wid, x, y, w, h) in enumerate(group):
+        if cur() == i + 1:
+            continue
+        B.mv(x + w // 2, y + h // 2)
+        B.click()
+        got = B.wait_until(lambda: cur() == i + 1, timeout=3)
+        R.check(f'点桌面 {i + 1} 的按钮 → 切到桌面 {i + 1}', got, f'当前桌面 {cur()}')
+        still_there(f'切到桌面 {i + 1} 后')
+
+    # 当前桌面的按钮：进入内联重命名
+    d = cur()
+    wid, x, y, w, h = group[d - 1]
+    B.mv(x + w // 2, y + h // 2)
+    B.click()
+    time.sleep(0.4)
+    R.check('点当前桌面的按钮 → 按钮组里出现内联重命名框',
+            len(x_tree_children(main).get(group_id, [])) == ndesk + 1, '')
+    B.key('Escape')
+    R.check('Esc 退出重命名：框消失、桌面不变',
+            len(x_tree_children(main).get(group_id, [])) == ndesk and cur() == d, f'当前桌面 {cur()}')
+
+    if cur() != orig:                                             # 收尾：切回原桌面，不影响后面的测试
+        wid, x, y, w, h = group[orig - 1]
+        B.mv(x + w // 2, y + h // 2)
+        B.click()
+        B.wait_until(lambda: cur() == orig, timeout=3)
+    B.mv(B.W // 2, B.H // 2)
+    still_there('收尾')
 
 def spec_windows():
     """kspectacle 的可见顶层窗口：[(id, x, y, w, h, name)]"""
@@ -1209,6 +1355,7 @@ def t_session_restore(R):
 def t_all(R, names):
     tests = [t_login, t_residue, t_kfm_heal, t_kcm_survive, t_apps_survive,
              t_kvt_settings, t_minicli, t_compositor, t_no_zombie_after_launch, t_desktop_switch,
+             t_desktop_buttons,
              t_i18n_multibyte, t_language, t_kcmlocale,
              t_kspectacle_cli, t_kspectacle_gui, t_kspectacle_dbus, t_kspectacle_print,
              t_kvt_parser, t_kvt_keys, t_kvt_color, t_kvt_paste, t_kvt_mouse, t_kvt_cells,

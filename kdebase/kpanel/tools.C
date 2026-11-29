@@ -8,6 +8,9 @@
 //   Modifications written with GLM-5.3 (Z.ai)
 //   [2026-08-29] myTaskButton::drawButtonLabel 绕开 KCharsetConverter：
 //   变换字体在矩形绘制路径丢字形回退致任务栏中文方块（详见函数内注释）
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 
 #include <stdio.h>
 #include <unistd.h>
@@ -522,18 +525,60 @@ void kPanel::set_button_text(QButton* button, const char* s){
   static KCharsetConverter *converter = new KCharsetConverter(klocale->charset());
   const KCharsetConversionResult conversion = converter->convert(s);
   const QString converted = (const char*)conversion;
-  button->setFont(conversion.font(button->font()));
+
+  /* ┌─ [KDE1 Revival 2026] 桌面按钮的字号贴合按钮
+   * │  What : 字体族沿用转换器给出的（配置了可用的 DesktopButtonFont 就是它，否则是面板缺省族），
+   * │        像素字号取按钮高度放得下的最大值（高度 − 6，上下各留 3 像素——中日韩字体的字框几乎占满
+   * │        整个 em，再大「二」「三」的下画就贴到按钮边框上）；非 ASCII 的名字（中日韩文字）用粗体；
+   * │        文字比按钮宽时逐像素收缩到放得下（下限 8 像素）
+   * │  Why  : 按钮只有 22 像素高（两行桌面各占面板一半），而字一直沿用面板缺省字体的字号——
+   * │        中文桌面名「一 二 三」在 22 像素的格子里只有十几像素见方、笔画只有一像素粗，
+   * │        「一」看上去就是一条线，认不出是哪个数字（用户真机报障 2026-11-29「按钮上的汉字太小」）。
+   * │        按钮高度是面板布局定死的，能做的是把字撑到格子放得下的极限，并给笔画细的汉字加粗；
+   * │        按宽度收缩保证长名字（英文 "Desktop 1" 之类）不被截断。
+   * │  Who  : 桌面按钮（desktopbar 里的 QButton）；kwmDesktopNameChange / 布局后重设文字时都走这里
+   * │  When : 每次给桌面按钮设文字
+   * │  Where: kpanel tools.C
+   * │  How  : 伪代码：f = 转换器字体(按钮当前字体) → px = max(8, 按钮高 − 6) → f.setPixelSize(px)
+   * │        → 名字里有码位 > 0x7F 的字符 → f.setWeight(粗体)
+   * │        → 只要 px > 8 且 文字宽 > 按钮宽 − 6：px−1、重设、重量 → button->setFont(f)
+   * └──────────────────────────────────────────────────────────────────────────── */
+  QFont k1_font = conversion.font(button->font());
+  int k1_px = button->height() - 6;
+  if (k1_px < 8)
+    k1_px = 8;
+  k1_font.setPixelSize(k1_px);
+  for (unsigned k1_i = 0; k1_i < converted.length(); k1_i++) {
+    if (converted.at(k1_i).unicode() > 0x7F) {
+      k1_font.setWeight(TQFont::Bold);
+      break;
+    }
+  }
+  QFontMetrics k1_fm(k1_font);
+  while (k1_px > 8 && k1_fm.width(converted) > button->width() - 6) {
+    k1_px--;
+    k1_font.setPixelSize(k1_px);
+    k1_fm = QFontMetrics(k1_font);
+  }
+  button->setFont(k1_font);
 
   QToolTip::add(button, converted);
   QPixmap pm(button->width(), button->height());
   pm.fill(button->backgroundColor());
 
   QPainter p;
-  int a = 2+ (pm.height() - button->fontMetrics().height())/2;
-  if (a > button->fontMetrics().height()/2)
-    a = button->fontMetrics().height()/2;
-  int b = (pm.height() + button->fontMetrics().height())/2-button->fontMetrics().descent();
-  if (a<3) a = 3;
+  /* ┌─ [KDE1 Revival 2026] 文字按「实际墨迹」纵向居中
+   * │  What : 用字体度量给出的墨迹包围盒（boundingRect）算基线，让墨迹在按钮里上下居中；左边距 3 像素
+   * │  Why  : 上游按行框（ascent + descent）居中。拉丁字体的行框约 1.2 em，字在中间；中日韩字体的行框
+   * │        约 1.45 em 而字只占中间 1 em——按行框居中会把汉字整体压向底边，「二」的下画离按钮的
+   * │        黑色边框只剩 1 像素（沙箱 :95 像素图实测）。改按墨迹居中后「一」「二」「三」上下留白对称。
+   * │  How  : 伪代码：br = fm.boundingRect(文字)（相对基线的墨迹框，top 为负）→
+   * │        基线 b = (按钮高 − br 高) / 2 − br.top()；起笔 a = 3 − br.left()
+   * └──────────────────────────────────────────────────────────────────────────── */
+  QFontMetrics k1_fm_draw(button->font());
+  QRect k1_ink = k1_fm_draw.boundingRect(converted);
+  int a = 3 - k1_ink.left();
+  int b = (pm.height() - k1_ink.height())/2 - k1_ink.top();
 
   p.begin( &pm );
   p.setFont(button->font());
