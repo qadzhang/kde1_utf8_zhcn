@@ -3,7 +3,9 @@
 # ┌─ What : i18n_coverage.py 报「缺 zh_CN 译文」的字符串里，经人工甄别确认无需翻译的那些。
 # │ Why  : 有些送交翻译的字符串本来就不该翻（标识符、中英写法相同的单位、版权行）；
 # │        登记后不再判失败，理由随行保留备查。
-# │ How  : 每行「源串（去首尾空白）<TAB># 理由」。真正缺译文的界面串不写进这里——补译文。
+# │ How  : 每行「源串（去首尾空白，po 转义写法）<TAB># 理由」。真正缺译文的界面串不写进这里——补译文。
+# │        理由以 TODO 开头的条目视同未豁免（门禁照样退出码 1，只是单独标为「待办」并带上理由）：
+# │        只用来登记「已知、已指派、本轮不改该文件」的缺译，补上译文后删掉该行。
 # └────────────────────────────────────────────────────────────────────────────
 UnNamed.xpm	kpaint 新建图像的缺省文件名，是标识符不是界面文字
 Goosh	kdehelp 帮助按钮的玩笑式提示，原作者有意为之的无意义词
@@ -11,3 +13,7 @@ gash	同上
 kfinger 0.8.2\n\n(c) Andrea Rizzi (rizzi@kde.org)	纯版权行（程序名、版本、作者），不含需要翻译的词语
 %0.1f KB	数值加单位，中英写法相同
 %0.1f MB	数值加单位，中英写法相同
+Screenshot	# TODO kdebase/po/zh_CN.UTF-8/kcmkeys.po 缺译：kwm/kwmbindings.cpp 全局快捷键名「Screenshot」（Print 键截图），建议译文「截图」（KDE6 Spectacle zh_CN 同词）；另一代理正在改 kdebase/，本轮不动该目录
+KDE Control Center - Version 1.0\n\nWritten by Matthias Hölzer\n(hoelzer@physik.uni-wuerzburg.de)\n\nThanks to:\nS. Kulow, P. Dowler, M. Wuebben & M. Jones.	# TODO kdebase/po/zh_CN.UTF-8/kcontrol.po 里该条的 msgid 被 GB2312→UTF-8 转码损坏（Hölzer 的 ö 与 l 被当成 GBK 双字节 鰈），译文存在但键与源码对不上、运行时关于框显示英文；把 po 里该条 msgid 改成本行的写法即可（源码 toplevel.cpp 仍是 Latin-1，KLocale 查找前转成 UTF-8）；另一代理正在改 kdebase/，本轮不动该目录
+KFind %s\nFrontend to find utility\nMiroslav Fl�dr <flidr@kky.zcu.cz>\n\nSpecial thanks to Stephan Kulow\n<coolo@kde.org>	# TODO kdebase/po/zh_CN.UTF-8/kfind.po 里该条的 msgid 被 GB2312→UTF-8 转码损坏（í+d 被当成 GBK 双字节 韉），且源码 kfindtop.cpp 里的高位字节已变成 U+FFFD；把 po 里该条 msgid 改成本行的写法（含 U+FFFD）即可与现源码对上；另一代理正在改 kdebase/，本轮不动该目录
+A file with this name already exists\nDo you want to overwrite it?	# TODO kdebase/po/zh_CN.UTF-8/kspectacle.po 缺译（kspectacle.cpp 覆盖确认框），建议译文「已存在同名文件\n是否覆盖？」；另一代理正在改 kdebase/，本轮不动该目录

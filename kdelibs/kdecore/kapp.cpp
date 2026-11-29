@@ -336,6 +336,7 @@
 
 #include <unistd.h>
 #include <fcntl.h>
+#include <errno.h>
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <qobjcoll.h>
@@ -350,6 +351,9 @@
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
 //   （TQt3 底座迁移：UTF-8 全局编码开关，落地见 KApplication::init()）
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_SYS_STAT_H
 #include <sys/stat.h>
 #endif
@@ -813,6 +817,10 @@ bool KApplication::eventFilter ( QObject*, QEvent* e )
 		  /* restore old group */
 		  pConfig->setGroup( aOldGroup );
 
+		  /* [KDE1 Revival 2026] 1999 年原实现 new 后从不 delete：每按一次 Ctrl+Shift+F12
+		   * 就泄漏一个 KDebugDialog（QDialog 及其全部子控件） */
+		  delete pDialog;
+
 		  return TRUE; // do not process event further
 		}
 	}
@@ -1110,7 +1118,13 @@ bool KApplication::x11EventFilter( XEvent *_event )
 	  if ( cme->message_type == DndRootProtocol )
 		{
 		  if ( rootDropEventID == (int)cme->data.l[1] )
-			return FALSE;
+		    {
+		      /* [KDE1 Revival 2026] 重复的 root drop 事件（同一事件号会收到两次）提前返回前
+		       * 先释放上面 XGetWindowProperty 取得的属性缓冲，否则这一份就泄漏了 */
+		      if ( Data )
+			XFree( Data );
+		      return FALSE;
+		    }
 	
 		  rootDropEventID = (int)cme->data.l[1];
 
@@ -1487,37 +1501,63 @@ void KApplication::resizeAll()
 
 void KApplication::invokeHTMLHelp( QString filename, QString topic ) const
 {
-  if ( fork() == 0 )	
-    {		
-	  if( filename.isEmpty() )
-	    filename = aAppName + "/index.html";
+  /* [KDE1 Revival 2026] fork 后只做 exec，参数不经 shell
+   * What : 在 fork 之前算好帮助文件路径，子进程降权后直接 exec kdehelp
+   * Why  : 1999 年原实现在 fork 之后的子进程里做 QString 拼接、QFileInfo::exists（堆分配与
+   *        文件 IO），再交给 /bin/sh -c "kdehelp <路径>"：
+   *        ① kfm 等带工作线程（WebKit2GTK）的进程里，fork 瞬间 malloc 锁可能正被其他线程
+   *           持有，子进程一旦分配即死锁——帮助窗口不出现，还留下一个僵死子进程；
+   *        ② KDEDIR 或帮助路径含空格时 shell 会把参数拆散；
+   *        ③ 单次 fork 后父进程不 wait，应用若没有 KProcessController 的 SIGCHLD 回收，
+   *           kdehelp 退出后会留下僵尸。改为两次 fork（kdehelp 过继给 init），父进程只 wait
+   *           瞬时退出的中间子进程。
+   * When : 帮助菜单 / F1；Who : 所有 KApplication 程序；Where : 本函数，无其他调用方依赖 shell 路径
+   * How  : 伪代码——
+   *          1. fork 之前：filename 空 → <app>/index.html；
+   *             <htmldir>/<lang>/<file> 不存在 → <htmldir>/default/<file>；topic 非空 → 追加 "#topic"；
+   *             先取好 C 字串指针（子进程不再做任何分配）
+   *          2. fork 失败 → 返回
+   *             子进程：再 fork；孙进程 → setuid/setgid 降权、execlp("kdehelp","kdehelp",路径)，
+   *                     失败 _exit(1)；中间子进程 → _exit(0)
+   *             父进程 → waitpid(子进程)（被 KProcessController 抢先收尸则得 ECHILD，照常返回） */
+  if ( filename.isEmpty() )
+    filename = aAppName + "/index.html";
 
-	 QString path = KApplication::kde_htmldir().copy() + "/";
+  QString path = KApplication::kde_htmldir().copy() + "/";
 
-         // first try the locale setting
-         QString file = path + klocale->language() + '/' + filename;
-         if( !QFileInfo( file ).exists() )
-               // not found: use the default
-               file = path + "default/" + filename;
+  // first try the locale setting
+  QString file = path + klocale->language() + '/' + filename;
+  if ( !QFileInfo( file ).exists() )
+    // not found: use the default
+    file = path + "default/" + filename;
 
-	  if( !topic.isEmpty() )
-		{
-                 file.append( "#" );
-                 file.append(topic);
-		}
-	
-	  /* Since this is a library, we must conside the possibilty that
-	   * we are being used by a suid root program. These next two
-	   * lines drop all privileges.
-	   */
-	  setuid( getuid() );
-	  setgid( getgid() );
-	  const char* shell = "/bin/sh";
-	  if (getenv("SHELL"))
-		shell = getenv("SHELL");
-         file.prepend("kdehelp ");
-         execl(shell, shell, "-c", file.data(), 0L);
-	  exit( 1 );
+  if ( !topic.isEmpty() )
+    {
+      file.append( "#" );
+      file.append(topic);
+    }
+  const char* file_c = file.data();
+
+  pid_t pid = fork();
+  if ( pid == 0 )
+    {
+      if ( fork() == 0 )
+        {
+          /* Since this is a library, we must conside the possibilty that
+           * we are being used by a suid root program. These next two
+           * lines drop all privileges.
+           */
+          setuid( getuid() );
+          setgid( getgid() );
+          execlp( "kdehelp", "kdehelp", file_c, (char*)0 );
+        }
+      _exit( 1 );
+    }
+  else if ( pid > 0 )
+    {
+      int status;
+      while ( waitpid( pid, &status, 0 ) < 0 && errno == EINTR )
+        ;
     }
 }
 

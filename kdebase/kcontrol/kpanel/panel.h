@@ -21,6 +21,9 @@
  *  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KCONTROL_KPANEL_H__
 #define __KCONTROL_KPANEL_H__
 
@@ -67,6 +70,10 @@ private:
     enum Taskbar {Hidden, TTop, Bottom, Top_Left } taskbar;
     QRadioButton *task_buttons[4];
     QButtonGroup *task_group;
+    /* [KDE1 Revival 2026] 「在面板中显示任务」复选框（[kpanel] ShowTasksInPanel）：主面板里按窗口列出运行中的任务。
+       放在任务栏组里、位置单选之下；说明文字在任务栏组正下方的标签里（两者互不影响、隐藏独立任务栏的方法） */
+    QCheckBox *tasks_in_panel;
+    QLabel *tasks_in_panel_hint;
 
     enum Style { Tiny, Normal, Large } style;
     QRadioButton *style_buttons[3];

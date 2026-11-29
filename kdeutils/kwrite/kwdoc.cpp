@@ -1944,6 +1944,15 @@ bool KWriteDoc::doSearch(SConfig &sc, const char *searchFor) {
   TextLine *textLine;
   int pos, newPos;
 
+  // [KDE1 Revival 2026-11] 入口守卫：空指针 / 空串直接「没找到」
+  // What : 查找串为 NULL（Qt1 的 QString::data() 对空串的返回值）或长度为 0 时不做任何事，返回 false
+  // Why  : 冒烟巡检实测：从未查找过就点「再次查找」→ KWrite::searchAgain() 把尚为空的 searchFor
+  //        经 TQString::operator const char*()（= ascii()，空串的共享数据里 ascii 指针为 0）传进来，
+  //        下面的 strlen(NULL) 立即段错误。调用方（kwview.cpp 的 searchAgain/replaceAgain/doReplaceAction）
+  //        共四处都直接把 QString 隐式转成 const char* 传入，在这里守卫一处即全部覆盖；
+  //        菜单项的禁用（kwview.cpp / toplevel.cpp）是面向用户的防线，这里是最后一道
+  // When : 每次查找/替换的第一步；Where : 本函数入口；How : 伪代码：指针为空 或 首字符为 '\0' → return 0
+  if (searchFor == 0L || *searchFor == '\0') return 0;
   slen = strlen(searchFor);
   if (slen == 0) return 0;
   s = new char[slen];

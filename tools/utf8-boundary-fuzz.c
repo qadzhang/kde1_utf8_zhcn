@@ -2,18 +2,33 @@
  *
  *   Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  *
- * What: 对本项目三处 UTF-8 边界算法（与源码同逻辑复刻）跑随机模糊输入，
- *       断言三条契约永真：
- *       I1 ksame utf8_trim_boundary（2026-08-31 修订版）：输出以 ASCII 或
- *          完整多字节字符收尾（残缺序列/孤立前导/悬挂续字节均被裁净）
- *       I2 kvt 选区扩张：guard(8) 限内 a 必落非续字节、b 右无悬挂续字节
- *       I3 kfmman 字符切分：段平铺无损（拼接 == 原流）、段长 ≥1（无死循环）
+ * What: 对本项目几处 UTF-8 边界算法（与源码同逻辑复刻）跑随机模糊输入，
+ *       断言下列契约永真：
+ *       I1 ksame utf8_trim_boundary（kdegames/ksame/HighScore.cpp，2026-08-31 修订版）：
+ *          输出以 ASCII 或完整多字节字符收尾（残缺序列/孤立前导/悬挂续字节均被裁净）
+ *       I3 kfm 字符切分（kdebase/kfm/kfmman.cpp writeWrapped 的 UTF8Char 切分）：
+ *          段平铺无损（拼接 == 原流）、段长 ≥1（无死循环）
+ *       I4 kwrite charLen（kdeutils/kwrite/kwdoc.cpp）：从 0 按 charLen 步进恰好收口 len
+ *       I5 kwrite 光标移动蜕变：charLenBefore 回退再 charLen 前进必回原位
  * Why : 算法吃的是用户可控字节流（文件名/终端屏幕/高分名），畸形 UTF-8
  *       不得引起死循环/越界/截断错位——本 harness 曾抓出首版 trim 误删
  *       完整尾字符的真缺陷（200 万样本复现 50 万次），证明了其价值
  * How : xorshift 生成 200 万条随机字节流（合法 UTF-8/畸形截断/孤立续
- *       字节/全随机混合），逐一跑三个算法并断言契约
+ *       字节/全随机混合），逐一跑各算法并断言契约
+ *
+ * [KDE1 Revival 2026-11] 两点如实说明（见 tests/README.md「tools/ 下的手工测试工具」）：
+ *   ① 本工具是「复刻测试」：这里是被测算法的副本，不是链接真实目标文件——源码改了而副本没改，
+ *      这里照样 ALL PASS（复刻漂移）。改动上述任何一处算法时必须同步改这里的副本，
+ *      并用 `gcc -O2 -o /tmp/utf8-boundary-fuzz tools/utf8-boundary-fuzz.c && /tmp/utf8-boundary-fuzz`
+ *      跑一遍（约 2 秒）。
+ *   ② 原 I2「kvt 选区扩张（字节级 sel_expand，guard 8）」已删除：kvt 屏幕缓冲 2026-11-28 起
+ *      改为「一字符一格」（KVT_CELL，kvt_is_cont 作用于格而非字节），字节级选区扩张算法不复存在，
+ *      这条契约对现源码零覆盖。kvt 的列/选区不变量改由回归电池 t_kvt_cells 端到端断言。
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,15 +75,6 @@ static void utf8_trim_boundary(char *buf)
     }
 }
 
-/* ── 与 kvt/screen.c 同逻辑：选区起止列扩张到字符边界 ── */
-static void sel_expand(unsigned const char *row, int width, int *pa, int *pb)
-{
-    int a = *pa, b = *pb, guard;
-    for (guard = 0; guard < 8 && a > 0 && is_cont(row[a]); a--, guard++) ;
-    for (guard = 0; guard < 8 && b < width - 1 && is_cont(row[b+1]); b++, guard++) ;
-    *pa = a; *pb = b;
-}
-
 /* ── 与 kwrite/kwdoc.cpp 同逻辑（2026-08-31 会话新增）：字符边界辅助 ── */
 static int kw_charLen(const unsigned char *text, int len, int pos)
 {
@@ -99,7 +105,7 @@ int main(void)
 {
     long f4 = 0, f5 = 0;
     unsigned char buf[64], out[80], rebuilt[80];
-    long f1 = 0, f2 = 0, f3 = 0;
+    long f1 = 0, f3 = 0;
 
     for (long iter = 0; iter < 2000000; iter++) {
         int n = (int)(xr() % 40);
@@ -129,27 +135,12 @@ int main(void)
                 （0xF8+ 是无效前导，算法按单字节保留显示为替换符——契约允许） */
         }
 
-        /* ── I2：选区扩张契约 ── */
-        if (n >= 2) {
-            int a = (int)(xr() % n), b = (int)(xr() % n);
-            if (a > b) { int t = a; a = b; b = t; }
-            int aorig = a, borig = b;
-            sel_expand(buf, n, &a, &b);
-            int runL = 0, t = aorig;
-            while (t > 0 && is_cont(buf[t]) && runL <= 9) { t--; runL++; }
-            if (a > 0 && is_cont(buf[a]) && runL <= 8) f2++;
-            int runR = 0; t = borig + 1;
-            while (t < n && is_cont(buf[t]) && runR <= 9) { t++; runR++; }
-            if (b + 1 < n && is_cont(buf[b+1]) && runR <= 8) f2++;
-            if (a < 0 || b >= n || a > b) f2++;               /* 不越界、次序保持 */
-        }
-
         /* ── I3：字符段切分契约（与真实 writeWrapped 一致：盲切——孤立续
            字节按 1 字节段处理，平铺天然无损）── */
         {
             int p = 0, o = 0;
             while (p < n) {
-                int l = seq_len(buf[p]);      /* 续字节落在段首时按 1（防死循环） */
+                int l = seq_len(buf[p]);      /* 续字节落在段首时按 1（防死循环）；尾部残缺截到行尾 */
                 if (l < 1) l = 1;
                 if (p + l > n) l = n - p;     /* 尾部残缺截到行尾 */
                 for (int k = 0; k < l; k++) rebuilt[o++] = buf[p + k];
@@ -191,9 +182,9 @@ int main(void)
             }
         }
     }
-    long fails = f1 + f2 + f3 + f4 + f5;
-    printf(fails ? "FAIL %ld (I1=%ld I2=%ld I3=%ld I4=%ld I5=%ld)\n"
-                 : "ALL PASS（200 万模糊样本 × 5 契约）\n",
-           fails, f1, f2, f3, f4, f5);
+    long fails = f1 + f3 + f4 + f5;
+    printf(fails ? "FAIL %ld (I1=%ld I3=%ld I4=%ld I5=%ld)\n"
+                 : "ALL PASS（200 万模糊样本 × 4 契约：I1 I3 I4 I5）\n",
+           fails, f1, f3, f4, f5);
     return fails ? 1 : 0;
 }

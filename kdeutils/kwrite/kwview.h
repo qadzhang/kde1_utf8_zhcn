@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _KWVIEV_H_
 #define _KWVIEV_H_
 
@@ -221,6 +224,10 @@ class KWrite : public QWidget {
         Used to enable/disable undo/redo menu items and toolbar buttons
     */
     int undoState();
+    /** Returns true if a search string has been set (a Find/Replace dialog was
+        accepted at least once). Used to enable/disable the "Find Again" menu item
+    */
+    bool hasSearch();
     void copySettings(KWrite *);
   public slots:
     /** Presents a options dialog to the user
@@ -253,6 +260,9 @@ class KWrite : public QWidget {
     /** The undo/redo enable status has changed
     */
     void newUndo();
+    /** A search string has been set: "Find Again" can be enabled
+    */
+    void newSearch();
   protected:
     int configFlags;
     int wrapAt;

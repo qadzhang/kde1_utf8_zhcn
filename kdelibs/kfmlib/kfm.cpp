@@ -37,6 +37,7 @@
 #include <qstring.h>
 #include <qmessagebox.h>
 #include <qapplication.h>
+#include <qeventloop.h> // TQEventLoop::processEvents(ExcludeUserInput)
 
 #include "kfm.h"
 #include <kapp.h>
@@ -129,9 +130,9 @@ static bool kfmPidAlive( int pid )
     return !( rp && rp[1] == ' ' && rp[2] == 'Z' );
 }
 
-// ┌─ [KDE1 Revival 2026] kfm 自愈辅助（供 KFM::init 的非阻塞重启使用）
+// ┌─ [KDE1 Revival 2026] kfm 自愈辅助（供 KFM::init 的自愈重启使用）
 // │  What : spawnKfmDaemon 按 $KDEDIR/bin 解析并后台拉起 kfm -d；
-// │        waitForKfmDaemon 以 100ms 步长轮询，至多 15 秒
+// │        waitForKfmDaemon 以 20ms 步长轮询并处理调用方事件（排除用户输入），至多 15 秒
 // │  Why  : 见 KFM::init 头注释——kfm 掉线后桌面菜单/图标全失效，需要自动恢复；
 // │        不用 fork+execl 是为避开库内 fork 与宿主应用 SIGCHLD 回收逻辑的竞态
 // │        （shell 后台化即 DontCare）。
@@ -163,7 +164,23 @@ static void spawnKfmDaemon()
 
 static void waitForKfmDaemon( const QString &pidFile )
 {
-    for ( int i = 0; i < 150; i++ )
+    /* [KDE1 Revival 2026] 等待期间继续处理事件，调用方窗口不再"假死"
+     * What : 轮询等待 kfm 就绪（pid 文件存在、pid 存活、单实例锁被持有），上限仍为 15 秒
+     * Why  : 1999 年（及本项目 2026-11 之前）的实现是纯 usleep 死等：这段时间里调用方
+     *        （kedit/kwrite/kview 的文件对话框、KDir 列目录等）的窗口不能重绘、不能拖动，
+     *        kfm 启动慢时用户看到的就是程序无响应；机器负载高时可达 15 秒。
+     *        事件处理须排除用户输入（ExcludeUserInput）：否则用户在等待中再次点击会重入
+     *        构造 KFM / 再开一个对话框，而 closeEvent 之类"删除对象"的路径若在此时执行，
+     *        等待结束后调用栈上的后续代码就会访问已删对象。
+     *        不采用隐藏模态窗（downloadInternal 的手法）：模态窗会抢走焦点，而本函数可能
+     *        在主窗口显示之前的启动路径上被调用。
+     * How  : 伪代码——
+     *          每 20ms 一轮（共 750 轮 = 15 秒）：
+     *            就绪 → 返回
+     *            未就绪 → qApp 存在则 processEvents(ExcludeUserInput)（重绘/定时器/套接字照常）
+     *                     → usleep 20ms
+     *          超时 → stderr 告警（保持原有的静默开关语义） */
+    for ( int i = 0; i < 750; i++ )
     {
 	FILE *f = fopen( pidFile.data(), "rb" );
 	if ( f != 0L )
@@ -176,7 +193,9 @@ static void waitForKfmDaemon( const QString &pidFile )
 	    if ( pid > 0 && kfmPidAlive( pid ) && kfmInstanceLocked() )
 		return;		// kfm 已就绪
 	}
-	usleep( 100 * 1000);	// 100ms
+	if ( qApp )
+	    qApp->eventLoop()->processEvents( TQEventLoop::ExcludeUserInput );
+	usleep( 20 * 1000);	// 20ms
     }
     if (!KFM::isSilent()) tqWarning("KFM: 等待 kfm 守护进程就绪超时（15 秒）");
 }

@@ -45,9 +45,11 @@
 #        d. 无 installed 标记则手动拷贝产物到暂存区（bin/lib/include/plugins/
 #           mkspecs；include 用 cp -rL 解符号链接——不用 make install，
 #           因 TQt3 的 qmake 会把 prefix 相对化、与 INSTALL_ROOT 拼接出坏路径）
+#           → 头文件内容戳（k1_stamp_headers：按 sha256 对账，变化的 touch 到现在，下游必然重编）
 #   5. 对 6 个 KDE 模块依序（模块清单与 clean.sh 必须保持同步，见 AGENTS.md §6 第 7 条）：
 #        mkdir build/ → 无 configured 标记则 cmake 配置并落标记 →
-#        每次 make -jN（增量）→ 每次 make install DESTDIR=<仓库>/staging；
+#        每次 make -jN（增量）→ 每次 make install DESTDIR=<仓库>/staging
+#        → kdelibs 之后做头文件内容戳（下游 5 个模块据此决定是否重编）；
 #        任一步失败：向 stderr 输出含位置与原因的中文错误并立即退出非零
 #      （configured 标记缓存昂贵的 cmake 配置；make/install 天然增量无需标记——
 #        历史上 built/installed 标记曾把首次构建后的源码修改全部无声跳过，已废弃）
@@ -153,6 +155,97 @@ k1_apply_patches() {
 	done
 }
 
+# ┌─ 头文件内容戳（What/Why/Who/When/Where/How）────────────────────────────────
+#   What : 安装树里的头文件按「内容」而不是「时间戳」决定下游要不要重编：每次把头文件装进暂存区之后
+#          对安装树做一份 sha256 清单，与上一轮比较——新增或内容变化的头文件 touch 到现在（mtime 比任何
+#          已有目标文件都新，依赖它的下游目标必然重编）；内容没变的头文件把 mtime 恢复成上一轮记下的
+#          「戳时间」（不是放着不管，原因见 Why 第 2 条）。
+#   Why  : 1. cmake install 总是重新拷贝文件并保留源文件的 mtime（实测 cmake 3.25：内容相同也拷、目标
+#             mtime 回到源文件 mtime；TQt3 段的 cp 不带 -p 则一律变成现在）。当头文件的源 mtime 比下游模块里
+#             「在旧头安装之前编出的目标文件」旧时——典型：别的代理改了 kdelibs 头文件后直接 cmake --build
+#             下游模块，之后 build.sh 才把新头装进暂存区——make 判定目标比头新、无需重编，产出与头文件
+#             ABI 不一致的二进制（实测 kpanel 启动即段错误：kconfigbase.h 的 writeEntry 返回类型变了）。
+#          2. 既然 cmake install 每次都把 mtime 拨回源文件的时间，上一轮 touch 过的头文件到下一轮又变旧——
+#             若上一轮 touch 之后下游还没来得及编（构建被打断），这一轮头文件又比目标旧，仍会漏编。
+#             所以内容没变的头文件要恢复成上一轮记下的戳时间：下游已编过的，目标比它新、不重编（常规
+#             增量构建不受影响）；下游还没编的，目标比它旧、这一轮补编。
+#   Who  : build.sh 的 TQt3 段（$tqt3dir/include，下游是全部 6 个 KDE 模块）与主循环的 kdelibs 段
+#          （$staging$prefix/include，下游是其后的 5 个模块）。
+#   When : 每次把头文件安装进暂存区之后——TQt3 段只在 installed 标记缺失（真的重新拷了）时；
+#          kdelibs 段每次 build.sh（make install 每次都跑）。
+#   Where: 清单记在各构建树自己的目录里（tqt3-build/.header-stamp、kdelibs/build/.header-stamp，均被
+#          git 忽略），每行「sha256 戳时间(纳秒) 相对路径」；首轮没有清单时视为全部变化（下游全量重编一次，
+#          顺带修复此前可能已经错配的目标文件）。
+#   How  : 伪代码（python3 实现：避开 sh 对路径/时间戳的引号与纳秒精度问题，与下方 qt_plgpath 修正同一写法）：
+#            1. 遍历安装树全部普通文件 → 相对路径 → sha256
+#            2. 读上一轮清单 {相对路径: (sha256, 戳时间 ns)}；读不到 → 空表（首轮，全部按变化处理）
+#            3. 对每个文件：清单里没有 或 sha256 不同 → 变化：mtime 设为现在，戳时间 = 现在
+#                          否则 → 没变：当前 mtime ≠ 记录的戳时间（被 cmake install 拨回去了）→ 恢复为戳时间
+#            4. 原子写入本轮清单；打印 新增/变化/恢复 的文件数，变化的列出文件名（最多 10 个）
+#            5. python 异常退出 → 调用方把安装树全部文件 touch 到现在（宁可多重编，不可漏编）并继续
+#   用法：k1_stamp_headers <安装树头文件目录> <记清单的构建目录> <标签>
+k1_stamp_headers() {
+	if ! python3 - "$1" "$2" "$3" <<'K1STAMP'
+import sys, os, hashlib, time
+def stamp(hdr, bdir, label):
+    if not os.path.isdir(hdr):
+        raise RuntimeError('头文件安装目录不存在：%s' % hdr)
+    man = os.path.join(bdir, '.header-stamp')
+    now = time.time_ns()
+    cur = {}
+    for dp, dn, fn in os.walk(hdr):
+        for f in fn:
+            p = os.path.join(dp, f)
+            if not os.path.isfile(p):          # 悬空符号链接等
+                continue
+            with open(p, 'rb') as fh:
+                cur[os.path.relpath(p, hdr)] = hashlib.sha256(fh.read()).hexdigest()
+    prev = {}
+    if os.path.exists(man):
+        for line in open(man, encoding='utf-8', errors='surrogateescape'):
+            parts = line.rstrip('\n').split(' ', 2)
+            if len(parts) == 3:
+                prev[parts[2]] = (parts[0], int(parts[1]))
+    changed, restored, kept = [], 0, 0
+    out = []
+    for rel, h in sorted(cur.items()):
+        p = os.path.join(hdr, rel)
+        st = os.stat(p)
+        if rel not in prev or prev[rel][0] != h:
+            os.utime(p, ns=(st.st_atime_ns, now))     # 内容新增/变化：戳到现在
+            out.append((h, now, rel)); changed.append(rel)
+        else:
+            stamp = prev[rel][1]
+            if st.st_mtime_ns != stamp:
+                os.utime(p, ns=(st.st_atime_ns, stamp))   # 内容没变：恢复上一轮的戳时间
+                restored += 1
+            else:
+                kept += 1
+            out.append((h, stamp, rel))
+    tmp = man + '.tmp'
+    with open(tmp, 'w', encoding='utf-8', errors='surrogateescape') as fh:
+        for h, t, rel in out:
+            fh.write('%s %d %s\n' % (h, t, rel))
+    os.replace(tmp, man)
+    print('=== 头文件内容戳[%s]：%d 个文件，新增/变化 %d（已 touch 到现在），内容没变 %d（其中恢复戳时间 %d）'
+          % (label, len(cur), len(changed), restored + kept, restored))
+    for rel in changed[:10]:
+        print('    变化：%s' % rel)
+    if len(changed) > 10:
+        print('    ……另有 %d 个' % (len(changed) - 10))
+try:
+    stamp(sys.argv[1], sys.argv[2], sys.argv[3])
+except Exception as e:        # 任何异常都只报一行原因、退非零，由调用方兜底（见下方警告）
+    print('错误：头文件内容戳失败：%s' % e, file=sys.stderr)
+    sys.exit(1)
+K1STAMP
+	then
+		echo "警告：头文件内容戳（$3）失败，改为把 $1 下全部文件 touch 到现在——下游会全量重编（宁可多重编，不可漏编）" >&2
+		find "$1" -type f -exec touch {} + \
+		  || { echo "错误：$1 下文件 touch 失败（权限？），下游可能漏编，已中止" >&2; exit 1; }
+	fi
+}
+
 # 标志指纹（What/Why）：configure/make 只在建立构建树时读一次环境里的编译标志；标志一变（首次启用
 # dpkg-buildflags、换机器、换发行版）就得整树重来，否则新旧两种标志编出的对象文件会混进同一个库
 if [ -d tqt3-build ] && [ "`cat tqt3-build/.flags-applied 2>/dev/null`" != "$k1_flags" ]; then
@@ -168,10 +261,23 @@ elif [ "`cat tqt3-build/.patches-applied 2>/dev/null`" != "$k1_patch_sum" ]; the
 	# 伪代码：被（现行的或上次记录的）补丁触及的文件先从 pristine 快照拷回 →
 	#        重新打入全部补丁 → 删 built/installed 标记，让下面的 make/拷贝增量重做
 	echo "=== TQt3：补丁集有变化，同步到构建树 tqt3-build/"
-	{ echo "$k1_patch_files"; cat tqt3-build/.patches-files 2>/dev/null; } | sort -u | \
-		while read -r f; do
-			[ -n "$f" ] && [ -e "tqt3/$f" ] && cp -a "tqt3/$f" "tqt3-build/$f"
-		done
+	# What：把被（现行或上次记录的）补丁触及的文件恢复到 pristine 状态，让全部补丁能重新干净打入
+	# Why ：此前这个循环接在管道后面、跑在子壳里——cp 失败（磁盘满/权限）无人知晓、exit 也退不出脚本，
+	#       该文件仍带旧补丁，随后 patch --forward 判定"已应用"跳过 → 被撤销补丁的旧代码留在库里
+	# How ：伪代码：清单（现行触及文件 ∪ 上次记录）经 here-doc 喂给 while（主壳执行，exit 生效）→
+	#         逐行：空行跳过；在 pristine 里存在 → cp -a 拷回，失败即报错中止；
+	#               不在 pristine 里 → 必是某补丁新增的文件（--- /dev/null），从构建树删除让 patch 重新创建
+	while read -r f; do
+		[ -n "$f" ] || continue
+		if [ -e "tqt3/$f" ]; then
+			cp -a "tqt3/$f" "tqt3-build/$f" \
+			  || { echo "错误：从 pristine 快照拷回 tqt3/$f 失败（磁盘空间/权限？），补丁集同步中止" >&2; exit 1; }
+		else
+			rm -f "tqt3-build/$f"
+		fi
+	done <<K1EOF
+$( { echo "$k1_patch_files"; cat tqt3-build/.patches-files 2>/dev/null; } | sort -u )
+K1EOF
 	k1_apply_patches
 	rm -f tqt3-build/built tqt3-build/installed
 fi
@@ -226,14 +332,17 @@ if [ ! -e installed ]; then
 	# 伪代码：
 	#   1. 待改写的坏路径 = 「qt_plgpath=」+ 构建树实际路径 + /plugins（由 $TQTDIR 传入——仓库搬过家，
 	#      写死某个绝对路径的版本在新位置永远匹配不上，修正会静默落空）
-	#   2. 坏路径比目标路径短 → 无法原位改写，报错中止（改写只在同长度以内用 NUL 填充）
-	#   3. 逐个 libtqt-mt：已是目标路径 → 跳过；含坏路径 → 原位改写；两者都不是 → 计数为 0，报错中止
-	python3 - "$tqt3dir/lib" "$TQTDIR" <<'K1PATCH' \
+	#   2. 目标路径 = 「qt_plgpath=」+ --prefix + /tqt3/plugins（由 $prefix 传入：$tqt3dir 就是
+	#      <staging><prefix>/tqt3，去掉 staging 根即得；此前写死 /usr/kde1，--prefix 另有所指时
+	#      其余 qt_*path 跟着变、唯独插件路径烧成 /usr/kde1/tqt3/plugins，装到别处就找不到图片/输入法插件）
+	#   3. 坏路径比目标路径短 → 无法原位改写，报错中止（改写只在同长度以内用 NUL 填充）
+	#   4. 逐个 libtqt-mt：已是目标路径 → 跳过；含坏路径 → 原位改写；两者都不是 → 计数为 0，报错中止
+	python3 - "$tqt3dir/lib" "$TQTDIR" "$prefix" <<'K1PATCH' \
 	  || { echo "错误：TQt3 运行期插件路径（qt_plgpath）烧入修正失败，已中止" >&2; exit 1; }
 import sys, glob, os
 BAD = b"qt_plgpath=" + os.path.realpath(sys.argv[2]).rstrip("/").encode("utf-8") + b"/plugins"
-# 目标路径以 staging 根换算：$tqt3dir = <staging>/usr/kde1/tqt3 → /usr/kde1/tqt3/plugins
-target = b"qt_plgpath=/usr/kde1/tqt3/plugins"
+# 目标路径以 staging 根换算：$tqt3dir = <staging><prefix>/tqt3 → <prefix>/tqt3/plugins
+target = b"qt_plgpath=" + sys.argv[3].rstrip("/").encode("utf-8") + b"/tqt3/plugins"
 if len(BAD) < len(target):
     sys.exit("错误：构建树路径过短（%s），烧入的插件路径原位改写后放不下目标路径；请把仓库放在更长的路径下再构建" % sys.argv[2])
 done = 0
@@ -262,6 +371,9 @@ K1PATCH
 	# 完全失效（kedit 按键直落、无候选窗；实测 2026-09-19 沙箱复现）
 	cp -r plugins/inputmethods "$tqt3dir/plugins/" 2>/dev/null || true
 	cp -r mkspecs/* "$tqt3dir/mkspecs/" 2>/dev/null || true
+	# 头文件内容戳（见 k1_stamp_headers 的 What/Why）：cp 不带 -p 把全部头文件都变成「现在」，
+	# 这里按内容对账——内容没变的恢复上一轮的戳时间（下游不必全量重编），新增/变化的才保持现在
+	k1_stamp_headers "$tqt3dir/include" "$PWD" tqt3
 	touch installed
 fi
 cd ..
@@ -305,6 +417,11 @@ for i in kdelibs kdebase kdegames kdegraphics kdeutils kdenetwork kdetoys; do
 	touch built
 	make install DESTDIR="$staging" || { echo "错误：模块 $i 安装到暂存区失败，已中止（DESTDIR：$staging）" >&2; exit 1; }
 	touch installed
+	# 头文件内容戳（见 k1_stamp_headers 的 What/Why）：只有 kdelibs 装的头文件被下游模块编译时包含，
+	# 所以只在 kdelibs 之后做；make install 每次都跑，这里也每次对账（开销 = 几百个文件的 sha256）
+	if [ "$i" = kdelibs ]; then
+		k1_stamp_headers "$staging$prefix/include" "$PWD" kdelibs
+	fi
 	cd ../..
 done
 

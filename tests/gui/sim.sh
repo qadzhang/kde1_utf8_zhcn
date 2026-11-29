@@ -1,6 +1,9 @@
 #!/bin/bash
 # tests/gui/sim.sh — KDE1 虚拟屏测试会话（仅虚拟屏 :95，绝不触碰真机 :0）
 # Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+# Modifications written with GLM-5.4 (Z.ai)（2026-11-29：start 的就绪检测——会话没起来时退出 1；
+#     清场不波及调用方进程链；快照剔除 autostart/账户配置/绝对路径启动器；静音失败在有音频服务器的
+#     机器上中止；系统总线地址指向不可达套接字）
 #
 # ┌─ What : 在 Xvfb 虚拟屏 :95 上拉起一套完整 KDE1 会话（kwm/kpanel/kfm/kcompmgr…），
 # │        供冒烟巡检、回归电池、延迟基准使用；另提供停止、状态、截图。
@@ -12,19 +15,25 @@
 # │ Where: 运行期状态在 $K1T_ROOT（默认 /tmp/k1sim：home=真机配置快照副本，
 # │        log=会话日志，shots=截图）；脚本本体在仓库里，重启不丢。
 # │ How  : 伪代码——
-# │         1. 清理 :95 上的残留进程（只杀 /proc/PID/environ 里 DISPLAY=:95 的）
+# │         1. 清理 :95 上的残留进程（只杀 /proc/PID/environ 里 DISPLAY=:95 的；本脚本的祖先进程链除外）
 # │         2. 起 Xvfb :95 WxHx24 +bs -dpi 96
 # │         3. 灌入与真机等价的 X 资源
 # │         4. 快照真机 ~/.kde ~/.qt ~/桌面 到 $K1T_ROOT/home（之后随便改，不回写真机）；
-# │            并抹掉副本里指向真机路径的入口（书签、帮助历史、「最近文档」）；
+# │            并抹掉副本里指向真机路径的入口（书签、帮助历史、「最近文档」、autostart 条目、
+# │            邮件/拨号账户配置、Exec 为绝对路径的桌面启动器）；
 # │            会话任务清单固定成一条 kvt 恢复任务（会话恢复测试的确定性前提，见 seed_session_tasks）
 # │         5. 与真机其它资源的隔离：打印命令换成只落盘的桩（$K1T_ROOT/bin/lpr、lp…）；
-# │            在用户的音频服务器上挂一个空输出设备并把会话的音频流引过去（提示音不出音箱）
+# │            在用户的音频服务器上挂一个空输出设备并把会话的音频流引过去（提示音不出音箱；本机有
+# │            音频服务器却挂不上 → 失败中止，K1T_AUDIO=1 可放行）；系统总线地址指向不存在的套接字
 # │         6. 全新环境 + 私有 dbus + im-launch startkde
 # │            （K1T_PREFIX=<前缀> 时用该前缀树的 startkde，例如仓库 staging）
+# │         7. 就绪检测：Xvfb 5 秒内连不上、或 kwm/kpanel/kfm 40 秒内没到齐 → stderr 报失败位置与
+# │            原因、收场、退出 1（一键脚本以退出码判沙箱是否就绪，不能被「started」误导）
 # │         stop 时卸载空音频设备（打印桩只是目录里的脚本，随 K1T_ROOT 存放）
 # └────────────────────────────────────────────────────────────────────────────
 # 用法：sim.sh start [WxH] [xfce|fresh] | stop | status | shot NAME
+#   模式 xfce：灌入真机 :0 实测留下的 X 资源（xfsettingsd 写入的那组）；fresh：不灌。
+#   两种模式的 HOME 都是真机配置的快照副本——fresh 不是「全新 HOME」
 #   K1T_PREFIX   指定被测安装树（如 <仓库>/staging/usr/kde1）；缺省测系统已安装的 /usr/kde1
 #   K1T_REAL_PRINT=1  不换打印桩（验收「打印接入 CUPS」时用：打印任务真的进系统队列）
 #   K1T_AUDIO=1       不静音（人工听提示音时用）
@@ -32,6 +41,7 @@
 #   K1T_COMPOSITOR=0  关闭会话合成器（差分测试用）
 #   K1T_STATS=<秒>    合成器运行统计的输出间隔（缺省 600 秒；回归测试用短间隔）
 #   K1T_TRACE=1       合成器逐事件追踪写进会话日志（排查漏画；量很大，只在定位时开）
+#   K1T_SNI_TRACE=1   kpanel 托盘 host 的 DBus 注册/属性请求/应答路由写进会话日志（定位托盘问题用）
 set -u
 DISP=:95
 ROOT=${K1T_ROOT:-/tmp/k1sim}
@@ -44,6 +54,18 @@ MODE=${K1T_MODE:-xfce}
 
 killdisp() {
   local pid
+  # [KDE1 Revival 2026-11] 本脚本自身的祖先进程链（调用它的交互 shell、终端、run_all.sh 等）不参与清场。
+  # What : 沿 /proc/<pid>/status 的 PPid 从 $$ 往上走到 1，把途经的进程号记进关联数组 anc
+  # Why  : 下面两段清场都按「环境里写着 DISPLAY=:95」认进程。调用方 shell 里只要 export 过 DISPLAY=:95
+  #        （手工用 xdotool 调试沙箱后没改回，或从沙箱会话内的终端执行 sim.sh stop），它和它的终端
+  #        同样带着这个变量——原来的兜底段只排除 $$，会把调用方自己的 shell/终端 kill -9
+  # When : 每次 killdisp（start 与 stop）一开始；How : 伪代码：pid=$$；循环 { 记下 pid；读 PPid；PPid 为 0/1 或读不到则停 }
+  local -A anc=()
+  pid=$$
+  while [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null && [ -r "/proc/$pid/status" ]; do
+    anc[$pid]=1
+    pid=$(while read -r k v; do [ "$k" = "PPid:" ] && { echo "$v"; break; }; done < "/proc/$pid/status")
+  done
   # 只认「环境里写着 DISPLAY=:95」的进程——真机会话的同名进程环境是 :0，绝不会被误杀
   for pid in $(pgrep -u "$(id -un)" -x kfm; pgrep -u "$(id -un)" -x kpanel; pgrep -u "$(id -un)" -x krootwm; \
                pgrep -u "$(id -un)" -x kbgndwm; pgrep -u "$(id -un)" -x kwm; pgrep -u "$(id -un)" -x kaudioserver; \
@@ -54,14 +76,16 @@ killdisp() {
                pgrep -u "$(id -un)" -x dbus-launch; pgrep -u "$(id -un)" -f startkde-kde1; pgrep -u "$(id -un)" -f 'bin/startkde$'; \
                pgrep -u "$(id -un)" -f "$ROOT/bin/kcompmgr"); do
     [ -d /proc/$pid ] || continue
+    [ -n "${anc[$pid]:-}" ] && continue
     if tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep -q "^DISPLAY=$DISP\$"; then
       kill -9 $pid 2>/dev/null
     fi
   done
-  # 兜底：一切环境为 :95 的用户进程（冒烟巡检启动的任意程序）
+  # 兜底：一切环境为 :95 的用户进程（冒烟巡检启动的任意程序）；祖先进程链除外（见上）
   for pid in $(pgrep -u "$(id -un)"); do
     [ -r /proc/$pid/environ ] || continue
     [ "$pid" = "$$" ] && continue
+    [ -n "${anc[$pid]:-}" ] && continue
     if tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep -q "^DISPLAY=$DISP\$"; then
       kill -9 $pid 2>/dev/null
     fi
@@ -71,6 +95,16 @@ killdisp() {
     tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null | grep -q " :95 " && kill -9 $pid
   done
   sleep 1
+}
+
+# 列出「名字匹配参数（pgrep 的 ERE）、且环境里写着 DISPLAY=:95」的本用户进程号，每行一个。
+# Who : start 的会话就绪检测（等 kwm/kpanel/kfm 三个都起来，并列出缺谁）
+session_pids() {
+  local p
+  for p in $(pgrep -u "$(id -un)" -x "$1" 2>/dev/null); do
+    tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -q "^DISPLAY=$DISP\$" && echo "$p"
+  done
+  return 0
 }
 
 # 会话恢复的确定性前提。
@@ -121,6 +155,33 @@ snapshot() {
   # 绝对路径，冒烟巡检的随机点击一旦点开，改动的就是真机文件
   rm -rf "$H/.kde/share/apps/kfm/bookmarks" "$H/.kde/share/apps/kdehelp/history"
   find "$H" -maxdepth 4 -type d -name Recent -prune -exec rm -rf {} + 2>/dev/null
+  # [KDE1 Revival 2026-11] 副本里不该带真机的「会自己对外动作」的配置（隔离冒烟巡检与随机点击）
+  # What : ① 清空 autostart 的非隐藏条目 ② 删掉收发邮件/拨号/新闻组的账户配置 ③ 剔除桌面/模板里 Exec 为
+  #        绝对路径的启动器
+  # Why  : ① kfm 启动时执行 ~/.kde/share/autostart 下的每个非隐藏条目（kfm/autostart.cpp），真机的自启动
+  #        脚本会在沙箱会话里原样跑起来——目录本身必须保留，kfm 找不到它会弹「安装错误」并退出；
+  #        ② 冒烟巡检会启动 kmail/korn/kbiff/kppp（NO_MONKEY 只禁点击不禁启动），带着真机账户它们会去连
+  #        真实的邮件服务器；③ 桌面上的 .kdelnk/.desktop 若 Exec 是真机绝对路径，随机点击点开执行的就是
+  #        真机上的程序。三者都是「随机点击不可能波及真机」这条隔离承诺的一部分
+  # When : 每次 start 的 rsync 之后（先照搬再清理，结果与真机当时的状态无关）
+  # How  : ① find -mindepth 1 ! -name '.*' -exec rm -rf（.directory 保留）② rm 固定几个 *rc ③ 逐个启动器
+  #        读第一行 Exec=，去掉引号后首个字段以 / 开头即删
+  if [ -d "$H/.kde/share/autostart" ]; then
+    find "$H/.kde/share/autostart" -mindepth 1 ! -name '.*' -exec rm -rf {} + 2>/dev/null
+  fi
+  rm -f "$H/.kde/share/config/kmailrc" "$H/.kde/share/config/kornrc" "$H/.kde/share/config/kbiffrc" \
+        "$H/.kde/share/config/kppprc" "$H/.kde/share/config/krnrc" 2>/dev/null
+  local d f cmd
+  for d in "$H/桌面" "$H/模板"; do
+    [ -d "$d" ] || continue
+    while IFS= read -r f; do
+      cmd=$(grep -m1 -E '^Exec[[:space:]]*=' "$f" 2>/dev/null)
+      cmd=${cmd#Exec}; cmd=${cmd#*=}; cmd=${cmd#[[:space:]]*}; cmd=${cmd#\"}
+      case "$cmd" in
+        /*) rm -f "$f"; echo "沙箱提示：已从副本剔除 Exec 为绝对路径的启动器 ${f#"$H"/}" >&2 ;;
+      esac
+    done < <(find "$d" -type f \( -name '*.kdelnk' -o -name '*.desktop' \) 2>/dev/null)
+  done
   return 0
 }
 
@@ -165,8 +226,14 @@ STUB
 # 静音：在用户的音频服务器上挂一个空输出设备 k1sim_null，会话的音频流（padsp → PulseAudio 协议）
 # 都进它——测试触发的提示音不会从用户音箱里放出来，而音频代码路径照常走通。
 # 模块只在沙箱存续期间存在，stop 时卸载；模块号记在 $ROOT/pulse_null_module。
+# [KDE1 Revival 2026-11] 静音失败不再只提示：本机有可达的音频服务器却挂不上空设备 → 返回非零（调用方 exit 1）。
+# What : 挂不上空输出设备时区分两种情况：有服务器（pulse 套接字在）→ 失败；没有服务器 → 只警告
+# Why  : 此前失败只打一句提示就继续——沙箱里的提示音会从真机音箱放出来，而回归电池的 t_sandbox_isolation
+#        要到整轮跑到那一项才发现；没有音频服务器的机器（无头 CI）上 padsp 连不上、不可能出声，不该拦
+# When : 每次 start 的 audio_mute；How  : 伪代码：load-module 失败 → 套接字 $XDG_RUNTIME_DIR/pulse/native 存在
+#        或调用方设了 PULSE_SERVER → stderr 报失败位置与原因、return 1；否则警告并 return 0
 audio_mute() {
-  local m
+  local m sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native"
   rm -f "$ROOT/pulse_null_module" "$ROOT/pulse_sink"
   # 上次没经 stop 收场（沙箱被直接重启）时，先卸掉遗留的同名设备，否则 load-module 会因重名失败
   for m in $(pactl list short modules 2>/dev/null | awk '/k1sim_null/{print $1}'); do
@@ -177,9 +244,14 @@ audio_mute() {
   if [ -n "$m" ]; then
     echo "$m" > "$ROOT/pulse_null_module"
     echo k1sim_null > "$ROOT/pulse_sink"
-  else
-    echo "提示：无法在音频服务器上挂空输出设备（pactl 不可用或服务器不支持），沙箱里的提示音会从本机音箱放出" >&2
+    return 0
   fi
+  if [ -S "$sock" ] || [ -n "${PULSE_SERVER:-}" ]; then
+    echo "sim.sh 静音失败：本机音频服务器可达（${PULSE_SERVER:+PULSE_SERVER=$PULSE_SERVER }$sock）却挂不上空输出设备 k1sim_null（pactl 不可用或 load-module 被拒），位置 tests/gui/sim.sh audio_mute——沙箱里的提示音会从本机音箱放出，已中止；确需出声请设 K1T_AUDIO=1" >&2
+    return 1
+  fi
+  echo "警告：本机没有音频服务器（$sock 不存在），无法挂空输出设备；padsp 连不上也就不会出声，沙箱继续" >&2
+  return 0
 }
 
 audio_unmute() {
@@ -194,16 +266,38 @@ audio_unmute() {
 case "${1:-}" in
 start)
   GEOM=${2:-$GEOM}; MODE=${3:-$MODE}
+  # [KDE1 Revival 2026-11] 就绪检测：会话没起来时必须以非零退出码报出失败位置与原因。
+  # What : 缺工具/被测树缺 startkde → 立即失败；Xvfb 没起来、kwm/kpanel/kfm 没到齐 → 各自限时等待后失败并收场
+  # Why  : 此前 set -u 之外没有任何失败路径——Xvfb 起不来、K1T_PREFIX 指错、startkde 自己崩了，三种情况都会
+  #        空等 5 + 40 秒、再耗最多 25 秒的静止检测，然后照样打印 started 并退出 0；run_all.sh /
+  #        verify_installed.sh 以退出码 0 判「沙箱已就绪」，随后六项测试全部因无会话而失败，报错误导
+  # When : 每次 start；How  : 伪代码：检查必需工具与被测 startkde → killdisp/快照/静音 → 起 Xvfb →
+  #        5 秒内 xdpyinfo 连不上 → 报错收场 exit 1 → 起会话 → 40 秒内 :95 上的 kwm/kpanel/kfm 不足三个 →
+  #        列出缺谁、附会话日志末尾、收场 exit 1 → 等画面静止（超时只警告：画面没静止不是「没起来」）
+  for tool in rsync Xvfb xdpyinfo; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "sim.sh start 失败：缺少必需的工具 $tool（快照/虚拟屏依赖它），位置 tests/gui/sim.sh start" >&2; exit 1; }
+  done
+  if [ -n "${K1T_PREFIX:-}" ] && [ ! -x "$K1T_PREFIX/bin/startkde" ]; then
+    echo "sim.sh start 失败：被测树里没有可执行的 $K1T_PREFIX/bin/startkde（K1T_PREFIX 指错了？）" >&2
+    exit 1
+  fi
   killdisp
   W=${GEOM%x*}; HH=${GEOM#*x}
   snapshot
   mkdir -p "$ROOT/log" "$ROOT/shots"
-  audio_mute
+  # 静音失败（本机有音频服务器却挂不上空设备）= 隔离承诺守不住 → 报错中止（见 audio_mute 的 What/Why）
+  audio_mute || exit 1
   [ -n "${K1T_REAL_PRINT:-}" ] || print_stubs
   : > $ROOT/log/session.log
   Xvfb $DISP -screen 0 ${W}x${HH}x24 +bs -dpi 96 -nolisten tcp -noreset \
         >$ROOT/log/xvfb.log 2>&1 &
+  disown    # 失败收场 killdisp 杀它时，不让 bash 往 stderr 插一行「已杀死」（清场按 pgrep 找进程，不靠作业表）
   for i in $(seq 1 50); do xdpyinfo -display $DISP >/dev/null 2>&1 && break; sleep 0.1; done
+  if ! xdpyinfo -display $DISP >/dev/null 2>&1; then
+    echo "sim.sh start 失败：Xvfb $DISP 5 秒内没有起来（位置 tests/gui/sim.sh start；$ROOT/log/xvfb.log 末尾：$(tail -n 3 $ROOT/log/xvfb.log 2>/dev/null | tr '\n' ' ')）" >&2
+    killdisp; audio_unmute
+    exit 1
+  fi
   for f in $(run-parts --list /etc/X11/Xresources 2>/dev/null); do
     xrdb -display $DISP -merge "$f"
   done
@@ -232,13 +326,23 @@ RES
     export XDG_RUNTIME_DIR=/run/user/$(id -u)
     export XDG_CURRENT_DESKTOP=KDE1 XDG_SESSION_DESKTOP=KDE1 DESKTOP_SESSION=kde1
     unset DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID DBUS_SESSION_BUS_WINDOWID KDE1_COMPOSITOR
+    # [KDE1 Revival 2026-11] 系统总线也隔离：把地址指向一个不存在的套接字，会话里任何程序对系统总线的访问
+    # 立即失败而不是落到真机的 /run/dbus/system_bus_socket（libdbus 在变量为空时才用编译期默认路径，
+    # 所以必须给一个不可达地址而不是 unset）。KDE1 代码本身不碰系统总线（kpanel 的托盘 host 只用会话总线），
+    # fcitx5 也只用会话总线——这条只是把「随机点击不可能波及真机」补全到总线这一层
+    export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$ROOT/no-system-bus"
     [ "${K1T_COMPOSITOR:-1}" = "0" ] && export KDE1_COMPOSITOR=0
     # 合成器统计间隔（秒）：回归测试用短间隔以便在一次会话内取到统计行
     [ -n "${K1T_STATS:-}" ] && export KDE1_COMPOSITOR_STATS="$K1T_STATS"
     # 合成器事件追踪（排查「窗口已映射却没画出来」这类间歇问题；延迟门禁定位用）
     [ -n "${K1T_TRACE:-}" ] && export KDE1_COMPOSITOR_TRACE=1
+    # 托盘 host 的注册 / 属性请求 / 应答路由追踪（kpanel SNI 排障用）
+    [ -n "${K1T_SNI_TRACE:-}" ] && export KDE1_SNI_TRACE=1
     eval "$(dbus-launch --sh-syntax --exit-with-session)"
     export DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID
+    # 把私有总线地址记在 K1T_ROOT：run.sh 与手工排查都从这里取（以前只能从 kpanel 的 environ 里
+    # 捞，kpanel 一旦不在就取空——libdbus 随即回落到 ~/.dbus/session-bus-address 指向的真机总线）
+    printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$ROOT/bus_addr"
     cd "$H"
     if [ -n "${K1T_PREFIX:-}" ]; then
       export KDEDIR="$K1T_PREFIX" TQTDIR="$K1T_PREFIX/tqt3"
@@ -248,28 +352,36 @@ RES
     fi
     exec /usr/bin/im-launch /usr/bin/startkde-kde1
   ) >> $ROOT/log/session.log 2>&1 &
-  # 等到 kpanel、kfm、kwm 都起来（至多 40 秒）
+  # 等到 kpanel、kfm、kwm 都起来（至多 40 秒）；到不齐就是会话没起来——报缺谁并收场（见 start 段头注释）
+  n=0
   for i in $(seq 1 200); do
-    n=$(for p in $(pgrep -u "$(id -un)" -x 'kwm|kpanel|kfm' 2>/dev/null); do
-         tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -q "^DISPLAY=$DISP\$" && echo x; done | wc -l)
+    n=$(session_pids 'kwm|kpanel|kfm' | wc -l)
     [ "$n" -ge 3 ] && break; sleep 0.2
   done
+  if [ "$n" -lt 3 ]; then
+    miss=""
+    for p in kwm kpanel kfm; do [ -n "$(session_pids "$p")" ] || miss="$miss $p"; done
+    echo "sim.sh start 失败：会话 40 秒内没起来（位置 tests/gui/sim.sh start；:95 上缺：$miss；$ROOT/log/session.log 末尾：）" >&2
+    tail -n 8 "$ROOT/log/session.log" >&2 2>/dev/null
+    killdisp; audio_unmute
+    exit 1
+  fi
   # 再等到画面静止：三个进程在，不等于壁纸、桌面图标、面板时钟都已经画完。紧接着跑的回归电池
   # 拿这一刻的画面当参考帧，晚画上来的内容会被当成「残影」（连续两张相隔 1 秒的全屏截图相同
-  # 才算静止；至多再等 25 秒。面板时钟跨分钟时会多等一轮，无妨）
-  (
-    import -display $DISP -window root "$ROOT/shots/_settle0.png" 2>/dev/null
-    same=0
-    for i in $(seq 1 25); do
-      sleep 1
-      import -display $DISP -window root "$ROOT/shots/_settle1.png" 2>/dev/null
-      d=$(compare -metric AE "$ROOT/shots/_settle0.png" "$ROOT/shots/_settle1.png" null: 2>&1)
-      if [ "$d" = "0" ]; then same=$((same+1)); else same=0; fi
-      mv -f "$ROOT/shots/_settle1.png" "$ROOT/shots/_settle0.png"
-      [ "$same" -ge 2 ] && break
-    done
-    rm -f "$ROOT/shots/_settle0.png"
-  )
+  # 才算静止；至多再等 25 秒。面板时钟跨分钟时会多等一轮，无妨）。
+  # 超时只警告不失败：画面没静止 ≠ 会话没起来（此时进程已到齐），回归电池的残影断言自会反映
+  import -display $DISP -window root "$ROOT/shots/_settle0.png" 2>/dev/null
+  same=0
+  for i in $(seq 1 25); do
+    sleep 1
+    import -display $DISP -window root "$ROOT/shots/_settle1.png" 2>/dev/null
+    d=$(compare -metric AE "$ROOT/shots/_settle0.png" "$ROOT/shots/_settle1.png" null: 2>&1)
+    if [ "$d" = "0" ]; then same=$((same+1)); else same=0; fi
+    mv -f "$ROOT/shots/_settle1.png" "$ROOT/shots/_settle0.png"
+    [ "$same" -ge 2 ] && break
+  done
+  rm -f "$ROOT/shots/_settle0.png"
+  [ "$same" -ge 2 ] || echo "警告：sim.sh start 等了 25 秒画面仍未静止（连续两张相隔 1 秒的截图不相同），接着跑的残影断言可能受影响" >&2
   echo "started: display=$DISP geom=$GEOM mode=$MODE home=$H prefix=${K1T_PREFIX:-/usr/kde1}"
   ;;
 stop)

@@ -50,7 +50,7 @@ msgstr "右边(&R)"
 
 #: panel.cpp:75
 msgid "Taskbar"
-msgstr "任务条"
+msgstr "任务栏"
 
 #: panel.cpp:76
 msgid "&Hidden"
@@ -222,3 +222,10 @@ msgstr "显示选项"
 msgid "Terminal application:"
 msgstr "终端程序:"
 
+#: panel.cpp
+msgid "&Show tasks in the panel"
+msgstr "在面板中显示任务(&S)"
+
+#: panel.cpp
+msgid "Tasks in the panel appear as one button per window, next to the application launchers. This does not depend on the taskbar location above; set it to \"Hidden\" if you do not want the separate taskbar."
+msgstr "面板中的任务以每个窗口一个按钮的形式显示在应用程序启动器旁边。它与上面的任务栏位置设置无关；若不想再显示独立的任务栏，请把位置设为“隐藏”。"

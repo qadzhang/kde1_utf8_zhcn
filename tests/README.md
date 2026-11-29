@@ -12,21 +12,22 @@
 |---|---|---|
 | `gui/sim.sh` | 虚拟屏沙箱：Xvfb `:95` + 私有 dbus + HOME 副本 + 一套完整的 KDE1 会话（副本的会话任务清单固定为一条 kvt 恢复任务，会话恢复测试的前提不随真机状态变） | 所有 GUI 测试的前置 |
 | `gui/run.sh` | 在沙箱会话环境（同一 HOME、同一语言、同一私有总线、强制 `:95`）里执行一条命令 | 单独启动某个程序复现问题时 |
-| `gui/run_all.sh` | 一条命令跑完全部 GUI 测试（回归电池、冒烟巡检、延迟门禁、终端模糊、合成器差分、带 AddressSanitizer 的终端模糊），逐项打印退出码，任一项失败则退出码为 1 | 发版前；改动 kdelibs/kdeui、kwm、合成器、kvt 或 TQt 补丁之后 |
+| `gui/run_all.sh` | 一条命令跑完全部 GUI 测试（回归电池、冒烟巡检、延迟门禁、终端模糊、合成器差分、带 AddressSanitizer 的终端模糊——与普通轮同一种子，ASan 轮的 200 份语料包含普通轮的 24 份），逐项打印退出码，任一项失败则退出码为 1 | 发版前；改动 kdelibs/kdeui、kwm、合成器、kvt 或 TQt 补丁之后 |
 | `gui/verify_installed.sh` | 安装树终验：被测对象换成系统里已安装的 `/usr/kde1` 与官方包装脚本 `/usr/bin/startkde-kde1`，跑回归电池、冒烟巡检、延迟门禁后关沙箱 | 每次 dpkg/apt 安装新打的包之后 |
 | `gui/battery.py` | GUI 测试库：移动/点击/按键/拖动/截图/残影比对/断言收集，以及「等到某条件成立」的原语 `wait_until`（判定画面内容的断言必须用它等画面真正出现，不赌固定的 sleep） | 被各测试脚本 import |
-| `gui/regression.py` | 回归电池：每个修过的缺陷一条永久测试（登录、残影、kfm 自愈、控制中心模块存活、kvt 设置、迷你命令行、合成器统计、译文查找、语言选择、截图工具；kvt 的转义序列解析 / 键盘序列 / 颜色 / 粘贴 / 鼠标 / 字符单元格列宽；沙箱与真机的隔离；会话恢复的终端窗口尺寸——判定不靠图像，用「向终端询问光标位置（DSR）」和「子进程在 raw 模式下收下的原始输入」做判据；面板的桌面切换按钮——切到哪个桌面面板与任务栏都还在、内联重命名框收得到按键、按钮上的名字上下不贴边） | 发版前；每修一个缺陷往里加一条 |
-| `gui/smoke.py` | 冒烟巡检 + 随机交互：遍历安装树里全部程序，启动、随机点击/拉菜单，盯崩溃与 Qt 连接失败告警 | 发版前；改动 kdelibs/kdeui 之后 |
+| `gui/regression.py` | 回归电池：每个修过的缺陷一条永久测试（登录、残影、kfm 自愈、控制中心模块存活、kvt 设置、迷你命令行、合成器统计、译文查找、语言选择、截图工具；kvt 的转义序列解析 / 键盘序列 / 颜色 / 粘贴 / 鼠标 / 字符单元格列宽；沙箱与真机的隔离；会话恢复的终端窗口尺寸；StatusNotifierItem 托盘——注册出格子且中心像素是指示器颜色、NewIcon 换色、Passive 隐藏、dbusmenu 菜单的键盘选中回发 Event、退出回收、两个 watcher 总线名、12 条目、XEmbed 客户端嵌入与回收、慢应答下连点两次右键菜单条目不翻倍——判定不靠图像，用「向终端询问光标位置（DSR）」和「子进程在 raw 模式下收下的原始输入」做判据；面板的桌面切换按钮——切到哪个桌面面板与任务栏都还在、内联重命名框收得到按键、按钮上的名字上下不贴边；主面板任务条——开关关闭时主面板里没有任务按钮、打开后一个窗口一个按钮且等宽、排在启动器之后托盘之前、点按钮激活/最小化/恢复、关窗按钮消失、放不下的进「更多任务」按钮并能从列表选回、任务挤满时任务条右缘不压托盘） | 发版前；每修一个缺陷往里加一条 |
+| `gui/smoke.py` | 冒烟巡检 + 随机交互：遍历安装树里全部程序，启动、随机点击/拉菜单，盯崩溃与 Qt 连接失败告警；沙箱会话本体（kwm/kpanel）在开始前与每个程序之后都必须健在（死亡立即以失败中止），`NOWIN_OK` 名单外「活着却不建窗」计失败 | 发版前；改动 kdelibs/kdeui 之后 |
 | `gui/differential.py` | 差分：合成器开/关两种渲染路径下跑同一批断言，并逐像素比较两种模式的全屏画面 | 改动合成器、kwm、TQt 补丁 004/006/007 之后 |
 | `gui/latency.py` | 延迟门禁：K 菜单、桌面右键菜单、程序窗口「从点击到画面出现」的端到端计时 | 改动合成器、kpanel、kwm、TQt 事件/绘制路径之后 |
 | `gui/xprobe.c` | 延迟门禁的像素探针（Xlib 取根窗 1×1，不抓服务器）；`latency.py` 现场编译 | 随 `latency.py` |
 | `gui/kvt_fuzz.py` | 终端模糊：向 kvt 灌随机转义序列与畸形 UTF-8，之后 reset、清屏打印的同一行文字画面，以及键入一行后的标记行画面，都必须与干净启动时一致（`K1T_FUZZ_N` 语料份数，缺省 24；`K1T_FUZZ_SEED` 随机种子） | 改动 kvt 的 screen.c / xsetup.c / command.c 之后 |
 | `gui/i18nprobe.cpp` | 译文查找探针：用固定 msgid 直接探「选某种语言时出什么译文」 | 随 `regression.py` |
+| `gui/sni_fake_item.py` | 仿 ZCode 形态的假 StatusNotifierItem（PyGObject/Gio.DBus）：well-known 名注册、IconName 等读取报错、仅一张 1024x1024 像素图、Title 为空、带 ToolTip、菜单走 com.canonical.dbusmenu（含惰性子菜单）；另给控制接口换色/切状态/读交互日志（含 `AboutToShow:id` / `GetLayout:parent:depth`）/`SetMenuDelay(ms)` 把 AboutToShow/GetLayout 的应答各推迟这么多毫秒（仿慢指示器；日志仍在收到请求时记） | 随 `regression.py` 的 `t_sni_tray` |
 | `gui/clients.sh` | 列出 :95 上可见的受管窗口及几何/类名/标题 | 被测试库调用 |
 | `gui/kvt_asan.sh` | 按构建树里 kvt 目标的参数另编一份带 AddressSanitizer 的 kvt（不碰构建树），供终端模糊测试查内存错误 | 改过 kvt 的 screen.c 之后 |
 | `static/qt3_semantics_scan.py` | 静态门禁一：Qt1 写法在 TQt3 下变语义的十类文本模式（悬垂引用、失效信号签名、字节/码元混用、字体句柄、类名字符串……） | 任何源码改动之后 |
 | `static/qt3_signal_slot_scan.py` | 静态门禁二：全部 `SIGNAL()/SLOT()` 字符串引用的名字，在 KDE1 或 TQt3 的声明里必须存在 | 改动任何连接之后 |
-| `static/i18n_coverage.py` | 静态门禁三：源码里每条送交翻译的字符串都必须有 zh_CN 译文（或登记豁免） | 新增/改动界面字符串之后 |
+| `static/i18n_coverage.py` | 静态门禁三：源码里每条送交翻译的字符串都必须有 zh_CN 译文（译文非空且不带 fuzzy 标记——msgfmt 不编入 fuzzy 条目；或登记豁免） | 新增/改动界面字符串之后 |
 
 ## 跑法
 
@@ -53,12 +54,13 @@ K1T_PREFIX=$PWD/staging/usr/kde1 tests/gui/run_all.sh; tests/gui/sim.sh stop
 tests/gui/verify_installed.sh
 ```
 
-沙箱环境变量：`K1T_ROOT`（沙箱根目录，缺省 `/tmp/k1sim`）、`K1T_PREFIX`（被测安装树）、`K1T_GEOM`（分辨率）、`K1T_COMPOSITOR=0`（关闭合成器）、`K1T_STATS=<秒>`（合成器统计间隔）、`K1T_TRACE=1`（合成器逐事件追踪）、`K1T_LANG`（会话语言，缺省 `zh_CN.UTF-8`；设为 `en_US.UTF-8` 可验证英文桌面）、`K1T_FUZZ_N` / `K1T_FUZZ_SEED`（终端模糊的语料份数与随机种子）。
+沙箱环境变量：`K1T_ROOT`（沙箱根目录，缺省 `/tmp/k1sim`）、`K1T_PREFIX`（被测安装树）、`K1T_GEOM`（分辨率）、`K1T_MODE`（`xfce` 缺省：灌入真机 :0 实测留下的 X 资源；`fresh`：不灌——两种模式的 HOME 都是真机配置的快照副本，`fresh` 不是全新 HOME）、`K1T_COMPOSITOR=0`（关闭合成器）、`K1T_STATS=<秒>`（合成器统计间隔）、`K1T_TRACE=1`（合成器逐事件追踪）、`K1T_SNI_TRACE=1`（kpanel 托盘 host 的 DBus 注册/属性请求/应答路由写进会话日志）、`K1T_LANG`（会话语言，缺省 `zh_CN.UTF-8`；设为 `en_US.UTF-8` 可验证英文桌面）、`K1T_FUZZ_N` / `K1T_FUZZ_SEED` / `K1T_FUZZ_SETTLE`（终端模糊的语料份数、随机种子、等一个画面稳定的上限秒数；`run_all.sh` 的 ASan 轮份数另由 `K1T_FUZZ_N_ASAN` 给，缺省 200）、`K1T_LAT_REPEAT`（延迟门禁每项重复次数）、`K1T_DIFF_SUBSET`（差分测试跑回归电池的哪些子集）。
 
 **沙箱与真机的隔离**（`sim.sh` 启动时自动做，`run.sh` 沿用）：
+- **总线**：私有会话总线地址记在 `$K1T_ROOT/bus_addr`，`run.sh` 只从这里（或 :95 的 kpanel environ）取，取不到就拒绝运行——地址留空时 libdbus 会回落到 `~/.dbus/session-bus-address` 指向的真机总线。系统总线地址（`DBUS_SYSTEM_BUS_ADDRESS`）指向 `$K1T_ROOT` 下一个不存在的套接字，会话里任何程序对系统总线的访问立即失败，不会落到真机的系统总线。
 - **打印**：会话 PATH 最前面放 `lpr` / `lp` / `lpq` / `lpstat` / `lprm` 的桩——打印作业落进 `$K1T_ROOT/print/`（`jobs.log` 记每次调用），队列查询恒为空，随机点击不可能把作业送进系统 CUPS。验收「打印接入 CUPS」时设 `K1T_REAL_PRINT=1` 取消。
-- **声音**：在用户的音频服务器上挂一个空输出设备 `k1sim_null`，会话的音频流（padsp → PulseAudio 协议）都进它——音频代码路径照常走通，提示音却不从音箱放出来；`sim.sh stop` 时卸载。要人工听提示音时设 `K1T_AUDIO=1`。
-- **文件**：HOME 副本里抹掉 kfm 书签、帮助历史和「最近文档」——这些条目记着真机上的绝对路径，随机点击点开改动的就是真机文件。副本之外的真机目录一律不碰。
+- **声音**：在用户的音频服务器上挂一个空输出设备 `k1sim_null`，会话的音频流（padsp → PulseAudio 协议）都进它——音频代码路径照常走通，提示音却不从音箱放出来；`sim.sh stop` 时卸载。本机有音频服务器却挂不上空设备时 `sim.sh start` 以失败中止（否则提示音会从真机音箱放出）；没有音频服务器的机器只警告并继续（padsp 连不上，不会出声）。要人工听提示音时设 `K1T_AUDIO=1`。
+- **文件**：HOME 副本里抹掉 kfm 书签、帮助历史和「最近文档」——这些条目记着真机上的绝对路径，随机点击点开改动的就是真机文件；副本的 `~/.kde/share/autostart` 只留隐藏文件（kfm 启动时会执行里面的每个条目），邮件/新闻组/拨号的账户配置（`kmailrc` `kornrc` `kbiffrc` `kppprc` `krnrc`）不进副本（冒烟巡检启动这些程序时不带真机账户），桌面/模板里 `Exec` 为绝对路径的启动器被剔除（启动时会逐个打印提示）。副本之外的真机目录一律不碰。
 
 ## 各测试断言的不变量
 
@@ -69,18 +71,35 @@ tests/gui/verify_installed.sh
 - **输入到看见不超过上限**（`latency.py`）：菜单从点击到画面出现 ≤ 400 毫秒，程序窗口从启动到画面出现 ≤ 2500 毫秒（含进程启动本身）。
 - **灌过什么都一样**（`kvt_fuzz.py`）：终端被灌过任意转义序列/畸形字节后，发 reset、清屏再打印的同一行文字，画面与没灌过时一致；随后键入一行，终端把它读进去后打印的标记行也与没灌过时一致；进程始终活着。同步靠子进程落地的完成标记，不靠定时等待。
 - **一列就是一列**（`regression.py` 的 `t_kvt_cells`）：汉字占 2 列、ASCII 占 1 列、零宽字符不占列，到列宽才折行；鼠标选区复制出来是原样的 UTF-8。
+- **托盘图标一个不丢**（`regression.py` 的 `t_sni_tray`）：现代 StatusNotifierItem 指示器（含只给一张 1024x1024 像素图的 Electron 形态）注册后面板出现格子、颜色正确；随 NewIcon/NewStatus 更新；右键菜单由 dbusmenu 异步生成、键盘选中回发 Event；退出即回收；两个 watcher 总线名都由 kpanel 持有；放不下的图标进溢出按钮；XEmbed 客户端（nm-applet）嵌入并在退出后回收槽位。同一进程导出两个指示器对象（`sni_fake_item.py --extra /ItemB:颜色`，各带自己的 dbusmenu 对象）时信号按（发送者, 对象路径）归属：对第二个对象换色 / 切状态 / 设标签只有第二个格子变、第一个不动，第二个对象的菜单照常可用。慢应答（`SetMenuDelay 600`）下对同一格子连点两次右键，菜单会话销毁必须连带作废它在途的 AboutToShow/GetLayout：假指示器日志里 `GetLayout:0:-1` 恰 1 条、菜单高度与单击参照相同、Down×i+Return 的 Event 序列等于布局可点条目顺序 [1, 6, 7]。「旧会话地址被新会话复用」取决于分配器状态（glibc tcache 满不满），所以先让 15 个别的格子各挂一个慢会话（`--extra`，延迟 8s 超过 host 超时、菜单永不弹出）把会话尺寸的空闲块排空，再连点——未修的 host 必现翻倍（沙箱 4/4），修后恒只请求一次。
 - **面板属于所有桌面**（`regression.py` 的 `t_desktop_buttons`、`t_desktop_switch`）：点桌面按钮或按 Ctrl+F<n> 切到别的虚拟桌面，面板与任务栏必须还在（KWM_WIN_STICKY 标记），会话进程一个不死；点当前桌面的按钮弹出的重命名框必须收得到按键（Esc 能关、桌面不变）；按钮上的名字上下离边框至少 1 像素、竖向笔画至少 2 像素。
+- **面板里的任务一个不丢**（`regression.py` 的 `t_panel_tasks`）：面板设置「在面板中显示任务」（`[kpanel] ShowTasksInPanel`）缺省关，关着时主面板里没有任务按钮；打开后（改 HOME 副本 kpanelrc + `kwmcom kpanel:restart`）主面板里一个窗口一个按钮、等宽、排在启动器之后托盘/时钟之前，点非活动窗口的按钮激活它、点活动窗口的按钮最小化、再点恢复，关窗按钮消失；窗口多到放不下时出现「更多任务」按钮，列表里选得到被收起的任务。定位全靠按钮窗口上的 `_KDE1_PANEL_TASK`（值 = 任务窗口 id）与 `_KDE1_TASK_MORE` X 属性和 xwininfo 子窗树的绝对坐标；主面板按「含 `_KDE1_TASK_MORE` 子窗的 kpanel 窗口」认——独立任务栏在任务多时会增高成多行，按高度认会认错。任务挤满不变量：长标题（自然宽度远大于可用宽度/任务数）+ 任务数 1、2、5、7、9 时任务条最右像素（含「更多」按钮，若映射）严格在托盘区左缘之左——`max(x + w) ≤ dock_area.x`；托盘由一个假 SNI 条目钉住，dock_area 的几何经其子窗口（条目）的父窗取（`panel_dock_area()`），K = 7、9 另核对按钮宽 == (avail − (K−1)) / K 证明落在「按钮填满」区间——原排布 w = avail/n 在此区间末按钮压托盘 1..n−1 像素。子窗口坐标只用 xwininfo 的绝对值：本机 xdotool getwindowgeometry 对子窗口把偏移算两遍。
 - **名字存在**（`qt3_signal_slot_scan.py`）：`SIGNAL()/SLOT()` 字符串里的名字必须在 KDE1 或 TQt3 的 signals/slots 段里有声明。
 - **译文存在**（`i18n_coverage.py`）：按运行时真实的查找链（程序目录 → kde 回退目录）核对。
 
 ## 豁免表
 
-三个静态门禁各有一张已甄别的豁免表（`known_issues*.txt`），每项带理由。**真缺陷不进豁免表——直接修**；只有确认是误报（文本模式「形似而实非」）或本就不该翻译的字符串才登记。
+三个静态门禁各有一张已甄别的豁免表（`known_issues*.txt`），每项带理由。**真缺陷不进豁免表——直接修**；只有确认是误报（文本模式「形似而实非」）或本就不该翻译的字符串才登记。两条防「一张表把新发现整体合法化」的规矩：
+
+- 语义扫描的豁免按出现次数对账：同一条目（规则|文件|片段）在同文件里出现 N 次，表里就要有 N 行，每行只豁免一次出现——把一行已豁免的写法复制到同文件另一处不会自动豁免。`--emit-known` 重生成时，表里已有具体理由的条目原样保留，本次新出现的发现只写「TODO 待甄别」占位，扫描器把 TODO 理由视同未豁免（退出码 1），直到人工把理由写明。
+- 信号/槽扫描的豁免键是「引用所在相对路径|名字」：登记 kdvi.cpp 的宏参数 `s`，不等于放过任何文件里叫 `s` 的信号/槽；不带文件的名字级豁免会被拒绝。`--emit-known` 同样对新发现只写 TODO 占位。扫描器抹掉 `#if 0 … #endif` 时只抹 `#if 0` 的那一支，`#else`/`#elif` 分支是活代码、照常检查。
+- 翻译覆盖率的豁免表（`known_issues_i18n.txt`）里理由以 TODO 开头的条目同样视同未豁免：门禁退出码仍是 1，只是把这些「已知、已指派但尚未补译」的串单独标为【待办】并带上理由（谁、改哪个 po、建议译文），补上译文后删掉该行。源码提取按文件真实编码给 `xgettext --from-code`（能按 UTF-8 解码用 UTF-8，否则 ISO-8859-1）——写死的 `latin1` 不是合法编码名，曾让全部带中文注释的源文件（56 个、1735 条界面串）在门禁眼里不存在。
+
+## `tools/` 下的手工测试工具
+
+`tools/utf8-boundary-fuzz.c`（UTF-8 边界算法模糊/性质测试，纯 C、无依赖）与 `tools/utf8-metamorphic-test.cpp`（TQt3 编码路径的蜕变/差分断言，需链接 staging 的 libtqt-mt）**不在 `run_all.sh` 与三道静态门禁里，是改动对应源码时手工运行的复刻测试**：两者都是把被测算法的逻辑复刻一份放进测试（前者：ksame 的 `utf8_trim_boundary`、kfm 的 `writeWrapped` 字符切分、kwrite 的 `charLen`/`charLenBefore`；后者：`port/q1compat.h` 的 `kde_sprintf`），不是链接真实目标文件——源码改了而复刻没改，工具照样 ALL PASS（复刻漂移）。改动上述任何一处算法时必须同步改复刻，并手工跑：
+
+```bash
+gcc -O2 -o /tmp/utf8-boundary-fuzz tools/utf8-boundary-fuzz.c && /tmp/utf8-boundary-fuzz   # 约 2 秒，ALL PASS 或 FAIL 计数
+```
 
 ## 注意
 
 - 所有 GUI 测试工具把 `DISPLAY` 硬锁为 `:95`：开发 shell 的 `DISPLAY` 是真实桌面，子进程一旦继承就会把合成点击发到用户桌面上。
-- `sim.sh start` 返回时桌面已经画完并静止（它等到相隔 1 秒的两张全屏截图相同）：回归电池拿启动后的第一帧当参考帧，壁纸或桌面图标晚几秒才画上来会被当成残影。
+- `sim.sh start` 以退出码区分成败：Xvfb 5 秒内连不上、或 kwm/kpanel/kfm 40 秒内没到齐，向 stderr 报失败位置与原因并退出 1（一键脚本据此判沙箱是否就绪）；成功时桌面已经画完并静止（连续两次「相隔 1 秒的两张全屏截图相同」才算静止，至多等 25 秒，超时只警告不失败）：回归电池拿启动后的第一帧当参考帧，壁纸或桌面图标晚几秒才画上来会被当成残影。
+- `sim.sh` 的清场按「环境里写着 `DISPLAY=:95`」认进程，但不碰自身的祖先进程链——在 `export DISPLAY=:95` 过的终端里执行 `stop` 不会把自己的 shell/终端杀掉。
 - 改过 kvt 的屏幕缓冲（`screen.c`）之后，除回归电池与终端模糊外，再用 `gui/kvt_asan.sh` 编一份带 AddressSanitizer 的 kvt 跑一遍模糊测试——屏幕缓冲的分配大小与搬动逻辑出错时，普通构建往往只是「偶尔花屏」，消毒器构建会直接报出来（报告在 `$K1T_ROOT/asan/Report.*`）。
 - 延迟门禁不能用 ImageMagick 的 `import` 轮询像素——它截屏时抓住 X 服务器，会把被测程序的绘制饿住（观测者效应），所以用 `xprobe.c`。
 - 冒烟巡检里个别程序需要附加参数（屏幕保护程序 `-setup`、kspectacle `-l`）或有对外动作不做随机交互（`NO_MONKEY` 名单），理由见 `smoke.py` 内注释。
+- 沙箱是单用户的：同一时刻只能有一个测试或驱动进程操作 `:95`。并发做实验会污染结果——托盘/面板任务评审期间边跑全量边手工实验，回归电池就出现过 2 处与改动无关的失败（kcmlocale 默认语言、kspectacle 截图抽样）；要并行做实验，另起一个 DISPLAY。
+- 怀疑会话进程（kwm/kpanel/kfm）启动即死时，起沙箱前先 `ulimit -c unlimited`，core 会落在 `$K1T_ROOT/home/core`（本机实测），用 gdb 回溯定位；排查完删掉它。

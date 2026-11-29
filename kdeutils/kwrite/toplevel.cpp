@@ -18,6 +18,9 @@
 
     */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qkeycode.h>
 #include <qmsgbox.h>
 
@@ -90,6 +93,7 @@ void TopLevel::init() {
   newStatus();
   newCaption();
   newUndo();
+  newSearch();
 
   show();
 }
@@ -143,6 +147,7 @@ void TopLevel::setupEditWidget(KWriteDoc *doc) {
   connect(kWrite,SIGNAL(statusMsg(const char *)),this,SLOT(statusMsg(const char *)));
   connect(kWrite,SIGNAL(newCaption()),this,SLOT(newCaption()));
   connect(kWrite,SIGNAL(newUndo()),this,SLOT(newUndo()));
+  connect(kWrite,SIGNAL(newSearch()),this,SLOT(newSearch()));
 
   setView(kWrite,FALSE);
 }
@@ -189,7 +194,12 @@ void TopLevel::setupMenuBar() {
   edit->insertSeparator();
   edit->insertItem(i18n("&Find..."),kWrite,SLOT(search()),CTRL+Key_F);
   edit->insertItem(i18n("&Replace..."),kWrite,SLOT(replace()),CTRL+Key_R);
-  edit->insertItem(i18n("Find &Again"),kWrite,SLOT(searchAgain()),Key_F3);
+  // [KDE1 Revival 2026-11] 「再次查找」初始禁用，做过一次查找/替换后由 newSearch() 启用
+  // What : 记下菜单项 id 以便启停；没有查找串时「再次」没有意义（见 KWrite::hasSearch）
+  // Why  : 从未查找就点它曾让 kwrite1 段错误（空串 → strlen(NULL)）；doc 一侧已守卫，这里按惯例禁用入口
+  // When : 建菜单时一次；之后 KWrite 每次 emit newSearch()
+  menuAgain = edit->insertItem(i18n("Find &Again"),kWrite,SLOT(searchAgain()),Key_F3);
+  edit->setItemEnabled(menuAgain,FALSE);
   edit->insertItem(i18n("&Goto Line..."),kWrite,SLOT(gotoLine()),CTRL+Key_G);
   edit->insertSeparator();
   menuUndo = edit->insertItem(i18n("U&ndo"),kWrite,SLOT(undo()),CTRL+Key_Z);
@@ -527,6 +537,14 @@ void TopLevel::newUndo() {
   edit->setItemEnabled(menuRedo,state & 2);
   toolBar()->setItemEnabled(toolUndo,state & 1);
   toolBar()->setItemEnabled(toolRedo,state & 2);
+}
+
+// [KDE1 Revival 2026-11] 「再次查找」的启用状态跟随 KWrite 的查找串（有则启用，无则禁用）
+// What : 按 kWrite->hasSearch() 设置 Edit 菜单「Find &Again」(F3) 的启停
+// Why  : 见 setupMenuBar 里 menuAgain 处的说明；用与 newUndo() 相同的「KWrite 发信号 → 主窗口刷新菜单」模式
+// When : init() 一次；KWrite 每次查找/替换对话框被接受后（emit newSearch()）
+void TopLevel::newSearch() {
+  edit->setItemEnabled(menuAgain,kWrite->hasSearch());
 }
 
 void TopLevel::dropAction(KDNDDropZone *dropZone) {

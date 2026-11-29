@@ -20,6 +20,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kdebugdialog.h"
 #include "kdebug.h"
 #include "kapp.h"
@@ -59,8 +62,11 @@ QString getDescrFromNum(unsigned short _num)
   unsigned long number, space;
   bool longOK;
 
-  if (!KDebugCache)
+  if (!KDebugCache) {
       KDebugCache = new QList<KDebugEntry>;
+      /* [KDE1 Revival 2026] 淘汰时 delete 被移出的 KDebugEntry（原未设 autoDelete，逐个泄漏） */
+      KDebugCache->setAutoDelete(true);
+  }
 
   KDebugEntry *ent=0L;
   for (ent=KDebugCache->first(); ent != 0; ent=KDebugCache->next()) {
@@ -111,7 +117,9 @@ QString getDescrFromNum(unsigned short _num)
 
     data.remove(0, space); data=data.stripWhiteSpace();
 
-    if (KDebugCache->count() <= MAX_CACHE)
+    /* [KDE1 Revival 2026] 原条件 count() <= MAX_CACHE：缓存不满时也移除首项，缓存实际永远只有 1 条，
+     * 换一个区域号就重读解析 kdebug.areas；应为 >= */
+    if (KDebugCache->count() >= MAX_CACHE)
       KDebugCache->removeFirst();
     KDebugCache->append(new KDebugEntry(number,data.copy()));
     delete ts;
@@ -227,7 +235,12 @@ void kdebug( ushort nLevel, ushort nArea,
                 // QMessageBox instead 
                 char buf[4096]; // constants are evil, but this is evil code anyway
                 va_start( arguments, pFormat );
+#ifdef HAVE_VSNPRINTF
+                /* [KDE1 Revival 2026] 无界 vsprintf 改 vsnprintf：钳制发生在格式化之后，超过 4KB 即栈溢出 */
+                int nSize = vsnprintf( buf, 4095, pFormat, arguments );
+#else
                 int nSize = vsprintf( buf, pFormat, arguments );
+#endif
                 if( nSize > 4094 ) nSize = 4094;
                 buf[nSize] = '\n';
                 buf[nSize+1] = '\0';
@@ -249,12 +262,19 @@ void kdebug( ushort nLevel, ushort nArea,
                 char buf[4096];
                 int nPrefix = sprintf( buf, "%s: ", aAppName.data() );
                 va_start( arguments, pFormat );
+#ifdef HAVE_VSNPRINTF
+                /* [KDE1 Revival 2026] 同上，无界 vsprintf 改 vsnprintf */
+                int nSize = vsnprintf( &buf[nPrefix], 4095 - nPrefix, pFormat, arguments );
+#else
                 int nSize = vsprintf( &buf[nPrefix], pFormat, arguments );
+#endif
                 if( nSize > (4094-nPrefix) ) nSize = 4094-nPrefix;
                 buf[nSize] = '\n';
                 buf[nSize+1] = '\0';
                 va_end( arguments );
-                syslog( nPriority, buf );
+                /* [KDE1 Revival 2026] 消息只能作实参：原 syslog(nPriority, buf) 把消息当格式串，
+                 * 含 %s 的调试文本会导致越界读 */
+                syslog( nPriority, "%s", buf );
           }       
         case 4: // nothing
           {

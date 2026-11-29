@@ -12,7 +12,9 @@
 #     保持英文不译（KDE 官方 zh_CN 同样如此处理）
 # Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
 # Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
-#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找不到文件）
+#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找不到文件；
+#     2026-11-29：存在性检查改用 po-surgery 的解析器（原来只认单行 msgid，多行条目被当成缺失
+#     而重复追加，msgfmt 报 duplicate message definition）；转义/反转义复用 po-surgery 的实现）
 # ────────────────────────────────────────────────────────────────────
 import os, sys, importlib.util
 # 仓库根 = 本脚本所在目录（tools/）的上一级：与仓库放在哪个路径无关
@@ -287,16 +289,14 @@ if __name__ == '__main__':
         # surgery 只原位替换——po 里尚不存在的 MISSING 词条在此追加
         with open(path, encoding='utf-8') as f:
             content = f.read()
-        import re as _re
-        def _unq(s):
-            return s.replace('\\n', '\n').replace('\\"', '"').replace('\\\\', '\\')
-        def _esq(s):
-            return s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
-        have = set(_unq(m) for m in _re.findall(r'^msgid\s+"((?:[^"\\]|\\.)*)"', content, _re.M))
+        # [KDE1 Revival 2026-11] 存在性检查走 po-surgery 的逐行解析：Entry.mid() 把多行 msgid 拼起来再反转义，
+        # 原来的正则只认「^msgid "…"」单行写法——po 里以多行形式存在的同一条目被当成缺失，
+        # 文件末尾再追加一份，msgfmt 随即报 duplicate message definition
+        have = {e.mid() for e in ps.parse_lines(content.split('\n'))}
         missing = {k: v for k, v in table.items() if k not in have}
         if missing:
             with open(path, 'a', encoding='utf-8') as f:
                 f.write('\n# [KDE1 Revival 2026-08-31] 应用特有词条人工补译\n')
                 for k, v in missing.items():
-                    f.write(f'msgid "{_esq(k)}"\nmsgstr "{_esq(v)}"\n\n')
+                    f.write(f'msgid "{ps.po_escape(k)}"\nmsgstr "{ps.po_escape(v)}"\n\n')
         print(f'{porel}: 原位替换{nhit}/{len(table)} 追加{len(missing)}')

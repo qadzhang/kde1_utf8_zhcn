@@ -23,6 +23,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kglobalaccel.h"
 #include <X11/X.h>
 #include <X11/Xlib.h>
@@ -159,13 +162,20 @@ bool KGlobalAccel::grabKey( uint keysym, uint mod ) {
 	  return true;
 
 	if (!keysym || !XKeysymToKeycode(qt_xdisplay(), keysym)) return false;
+	/* [KDE1 Revival 2026] NumLock 掩码探测：每个修饰键槽有 max_keypermod 个键码，原来只看槽首一个，
+	 * Num_Lock 不在槽首时掩码恒 0，NumLock 开着时全局快捷键全部抓不到；现遍历全部槽位，
+	 * 并释放 XGetModifierMapping 的结果（原来每进程泄漏一次）。grabKey/ungrabKey 同改 */
 	if (!NumLockMask){
 		XModifierKeymap* xmk = XGetModifierMapping(qt_xdisplay());
-		int i;
-		for (i=0; i<8; i++){
-		   if (xmk->modifiermap[xmk->max_keypermod * i] ==
-		   		XKeysymToKeycode(qt_xdisplay(), XK_Num_Lock))
-		   			NumLockMask = (1<<i);
+		int i, j;
+		KeyCode numlock = XKeysymToKeycode(qt_xdisplay(), XK_Num_Lock);
+		if (xmk) {
+			for (i=0; i<8; i++){
+				for (j=0; j<xmk->max_keypermod; j++)
+					if (xmk->modifiermap[xmk->max_keypermod * i + j] == numlock)
+						NumLockMask |= (1<<i);
+			}
+			XFreeModifiermap(xmk);
 		}
 	}
 
@@ -196,7 +206,17 @@ bool KGlobalAccel::grabKey( uint keysym, uint mod ) {
 	XSetErrorHandler(savedErrorHandler);
 	
 	if (grabFailed) {
-		// FIXME: ungrab all successfull grabs!
+		/* [KDE1 Revival 2026] 原 FIXME：四组抓取只有部分失败时，已成功的仍留在服务器上拦截按键，
+		 * 调用方却被告知失败而改走别的途径。逐个解除（未被抓取的组合 XUngrabKey 无副作用），
+		 * 仍在临时错误处理器之下同步后还原 */
+		XSetErrorHandler(XGrabErrorHandler);
+		KeyCode kc = XKeysymToKeycode(qt_xdisplay(), keysym);
+		XUngrabKey(qt_xdisplay(), kc, mod, qt_xrootwin());
+		XUngrabKey(qt_xdisplay(), kc, mod | LockMask, qt_xrootwin());
+		XUngrabKey(qt_xdisplay(), kc, mod | NumLockMask, qt_xrootwin());
+		XUngrabKey(qt_xdisplay(), kc, mod | LockMask | NumLockMask, qt_xrootwin());
+		XSync(qt_xdisplay(), 0);
+		XSetErrorHandler(savedErrorHandler);
 		//tqWarning("Global grab failed!");
    		return false;
 	}
@@ -430,13 +450,20 @@ bool KGlobalAccel::ungrabKey( uint keysym, uint mod ) {
 	  return true;
 
 	if (!keysym||!XKeysymToKeycode(qt_xdisplay(), keysym)) return false;
+	/* [KDE1 Revival 2026] NumLock 掩码探测：每个修饰键槽有 max_keypermod 个键码，原来只看槽首一个，
+	 * Num_Lock 不在槽首时掩码恒 0，NumLock 开着时全局快捷键全部抓不到；现遍历全部槽位，
+	 * 并释放 XGetModifierMapping 的结果（原来每进程泄漏一次）。grabKey/ungrabKey 同改 */
 	if (!NumLockMask){
 		XModifierKeymap* xmk = XGetModifierMapping(qt_xdisplay());
-		int i;
-		for (i=0; i<8; i++){
-		   if (xmk->modifiermap[xmk->max_keypermod * i] ==
-		   		XKeysymToKeycode(qt_xdisplay(), XK_Num_Lock))
-		   			NumLockMask = (1<<i);
+		int i, j;
+		KeyCode numlock = XKeysymToKeycode(qt_xdisplay(), XK_Num_Lock);
+		if (xmk) {
+			for (i=0; i<8; i++){
+				for (j=0; j<xmk->max_keypermod; j++)
+					if (xmk->modifiermap[xmk->max_keypermod * i + j] == numlock)
+						NumLockMask |= (1<<i);
+			}
+			XFreeModifiermap(xmk);
 		}
 	}
 

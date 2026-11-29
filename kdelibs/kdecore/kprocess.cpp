@@ -99,6 +99,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kprocess.h"
 #define _MAY_INCLUDE_KPROCESSCONTROLLER_
 #include "kprocctrl.h"
@@ -119,6 +122,11 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
+
+/* [KDE1 Revival 2026] commClose 在子进程已退出后等待 stdout/stderr EOF 的总时限（毫秒）：
+ * 子进程自己写出的数据已全部在套接字缓冲里，此时限只为容忍"孙进程继承写端后很快退出"
+ * 的情形；超过即放弃等待，避免 GUI 线程被无限冻结（见 commClose 注释） */
+#define COMM_CLOSE_DEADLINE_MS 1000
 
 /////////////////////////////
 // public member functions //
@@ -337,7 +345,11 @@ bool KProcess::writeStdin(char *buffer, int buflen)
     input_sent = 0;
     input_total = buflen;
     slotSendData(0);
-    innot->setEnabled(TRUE);
+    /* [KDE1 Revival 2026] 直接写入失败（典型为 EPIPE：子进程已关闭 stdin/已退出）时
+     * slotSendData 会把 input_data 清零并停掉通知器；此处仅在仍有待发数据时才重新启用
+     * 通知器，否则通知器会被再次激活、对空缓冲 write 得 EFAULT 后再空转一轮 */
+    if (input_data)
+      innot->setEnabled(TRUE);
     rv = TRUE;
   } else
     rv = FALSE;
@@ -391,8 +403,35 @@ void KProcess::slotSendData(int)
     innot->setEnabled(FALSE);
     input_data = 0;
     emit wroteStdin(this);
-  } else
-    input_sent += ::write(in[1], input_data+input_sent, input_total-input_sent);
+  } else {
+    /* [KDE1 Revival 2026] write() 返回值的处理
+     * What : 把剩余字节写入子进程 stdin，并按 write() 的真实返回值推进 input_sent
+     * Why  : 1999 年原实现为 input_sent += ::write(...)——套接字是非阻塞的（commSetupDoneP
+     *        置 O_NONBLOCK），缓冲区满时 write 返回 -1/EAGAIN，子进程关闭 stdin 或已退出时
+     *        返回 -1/EPIPE（KProcessController 已忽略 SIGPIPE），两者都会把 input_sent 减成
+     *        负数：之后 input_data+input_sent 指向缓冲区之前、input_total-input_sent 大于总长，
+     *        而写通知器只要套接字"可写"就持续激活（断掉的套接字恒为可写）→ GUI 线程空转
+     *        100%，且越界读直至 SIGSEGV（kmail/krn 经 writeStdin 向已退出的 sendmail 分块写信）
+     * How  : 伪代码——
+     *          written ← write(...)
+     *          written > 0                      → input_sent += written（全写完时由下一次通知器
+     *                                            激活走上方"全部发完"分支：停通知器 + emit）
+     *          written < 0 且 EAGAIN/EINTR      → 不动 input_sent，等通知器再次激活
+     *          其他错误（EPIPE 等）             → 停通知器、清 input_data（writeStdin 恢复可用）；
+     *                                            不 emit wroteStdin——数据并未发出，且 kmail/krn 的
+     *                                            wroteStdin 槽会紧接着再写下一块，同步 emit 会在
+     *                                            子进程已死时形成无限递归；子进程退出的收尾由
+     *                                            processExited 信号负责 */
+    int written = ::write(in[1], input_data+input_sent, input_total-input_sent);
+    if (written > 0)
+      input_sent += written;
+    else if (written < 0 && errno != EAGAIN && errno != EINTR) {
+      innot->setEnabled(FALSE);
+      input_data = 0;
+      tqWarning("KProcess::slotSendData: 向子进程 stdin 写入失败（pid %d）: %s",
+                (int)pid, strerror(errno));
+    }
+  }
 }
 
 
@@ -575,6 +614,29 @@ void KProcess::commClose()
           }
            
 
+	  /* [KDE1 Revival 2026] 子进程退出后抽干 stdout/stderr 的等待时限
+	   * What : 非 Block 模式下 select 带总时限（COMM_CLOSE_DEADLINE_MS）；Block 模式保持无限等待
+	   * Why  : 本函数在两种时机被调用：① Block 模式 fork 之后（子进程仍在运行，必须等到 EOF
+	   *        才能收齐输出，这是 Block 模式的本意，不能设时限）；② processHasExited——子进程
+	   *        已退出，它写出的全部数据此刻已在套接字缓冲里，select 立即返回可读，读完即见 EOF。
+	   *        但若有孙进程继承了写端（shell 脚本后台化、sendmail 后台投递），EOF 永不到来，
+	   *        1999 年原实现的无限 select 会在 SIGCHLD 处理路径上把 GUI 线程永久冻死。
+	   * How  : 伪代码——
+	   *          非 Block 模式 → 记下截止时刻；
+	   *          循环：select(可读集, 剩余时限 或 0=无限)
+	   *                返回 -1/EINTR → 重试；返回 0（超时，仅非 Block 模式可能）→ 跳出
+	   *                某通道 EOF/错误 → 该通道结束；全部结束 → 跳出
+	   *          放弃等待时剩余数据丢弃——循环结束后原实现同样关闭套接字，晚到的孙进程输出
+	   *          本来就不属于已退出子进程的输出 */
+	  struct timeval deadline, now;
+	  const bool bTimed = (run_mode != Block);
+	  if (bTimed) {
+	    gettimeofday(&deadline, 0);
+	    deadline.tv_usec += COMM_CLOSE_DEADLINE_MS * 1000;
+	    deadline.tv_sec += deadline.tv_usec / 1000000;
+	    deadline.tv_usec %= 1000000;
+	  }
+
 	  while (b_out || b_err) {
 	    FD_ZERO(&rfds);
             if (b_out) 
@@ -583,7 +645,27 @@ void KProcess::commClose()
             if (b_err) 
 	      FD_SET(err[0], &rfds);
 
-	    fds_ready = select(max_fd+1, &rfds, 0, 0, 0);
+	    struct timeval *pTimeout = 0;
+	    struct timeval tv;
+	    if (bTimed) {
+	      gettimeofday(&now, 0);
+	      tv.tv_sec = deadline.tv_sec - now.tv_sec;
+	      tv.tv_usec = deadline.tv_usec - now.tv_usec;
+	      if (tv.tv_usec < 0) {
+		tv.tv_sec--;
+		tv.tv_usec += 1000000;
+	      }
+	      if (tv.tv_sec < 0 || (tv.tv_sec == 0 && tv.tv_usec <= 0)) {
+		tqWarning("KProcess::commClose: 子进程 %d 的 stdout/stderr 写端仍被其他进程持有，"
+			  "放弃等待剩余输出", (int)pid);
+		break;
+	      }
+	      pTimeout = &tv;
+	    }
+
+	    fds_ready = select(max_fd+1, &rfds, 0, 0, pTimeout);
+	    if (fds_ready < 0 && errno == EINTR)
+	      continue;
 	    if (fds_ready <= 0) break;
 
 	    if (b_out && FD_ISSET(out[0], &rfds)) {

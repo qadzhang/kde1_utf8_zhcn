@@ -186,11 +186,16 @@ msgid ""
 "Bernd Johannes Wuebben\n"
 "wuebben@kde.org"
 msgstr ""
+"\n"
+"KFax %s\n"
+"\n"
+"版权所有 1997-98\n"
+"Bernd Johannes Wuebben\n"
+"wuebben@kde.org"
 
 #: kfax.cpp:404
-#, fuzzy
 msgid "&Open Fax..."
-msgstr "打开 &URL"
+msgstr "打开传真(&O)..."
 
 #: kfax.cpp:408
 msgid "Open &URL..."
@@ -237,9 +242,8 @@ msgid "Zoom in"
 msgstr "放大"
 
 #: kfax.cpp:482
-#, fuzzy
 msgid "Zoom out"
-msgstr "缩小[&O]"
+msgstr "缩小"
 
 #: kfax.cpp:487
 msgid "Print document"

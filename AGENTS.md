@@ -36,9 +36,9 @@
 | `kdelibs/` | KDE 1.1.2 基础库（kdecore、kdeui 等） |
 | `kdebase/` | KDE 1.1.2 基础应用（kwm、kcompmgr 会话合成器、kpanel、kfm、kvt、kdm 等）+ 本项目新增的 kspectacle 截图工具（KDE Spectacle 6.8.3 的 KDE 1 移植，取代 1999 年的 ksnapshot） |
 | `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview；ksnapshot 已由 kdebase 的 kspectacle 取代） |
-| `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序） |
+| `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序）；把 TQt3 / kdelibs 的头文件装进暂存区后按内容戳（`k1_stamp_headers`，sha256 清单）决定下游是否重编——头文件内容变了下游必然重编，没变不重编 |
 | `package.sh` | 打包脚本：从构建树组装各包内容树并产出 `dist/deb/` 的二进制包与 `dist/src/` 的源码包；`--stage-only` 只组装内容树放进 `debian/<包名>/`（供 `dpkg-buildpackage`，两条产出路径共用同一套拆包逻辑） |
-| `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`、一键全量 `run_all.sh`、安装树终验 `verify_installed.sh`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
+| `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`、假 StatusNotifierItem 指示器 `sni_fake_item.py`（托盘回归的对手方）、一键全量 `run_all.sh`、安装树终验 `verify_installed.sh`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
 | `tools/` | 维护脚本（均为按需运行的辅助工具，不参与构建）：译文类——`po-surgery.py`（po 去重 / 原位翻译替换 / fuzzy 清理）、`po-standard-terms.py`（po 标准词批量补齐）、`apply-manual-translations.py`（人工译文表写入）；源码类——`l1sub.py`（Latin-1 历史源码的安全替换）、`fix_format_security.py`（按 GCC 报告把非字面量格式串改为 `"%s"` 传参）、`fix_format_args.py`（给当成字符串用的 TQString 实参补 `.utf8().data()`）、`add_attribution.py`（给修改过的源文件与 CMake 文件补署名头；已有旧型号署名的在原块之后追加）；测试类——`utf8-boundary-fuzz.c`、`utf8-metamorphic-test.cpp`（UTF-8 边界模糊与编码路径蜕变测试） |
 | `clean.sh` | 清理脚本（删除各模块 `build/` 目录与 `staging/` 暂存区；模块清单必须与 `build.sh` 保持同步） |
 | `sandbox.sh` | 开发期后台桌面沙箱（Xvfb `:99` + fcitx5 私有总线 + x11vnc 仅 127.0.0.1:5901），Remmina 连入即可体验 staging 版桌面，不扰宿主会话与 lightdm |
@@ -55,11 +55,17 @@
 # libssl 为 kdebase 所需；pkg-config 为各模块 CMake 探测所需；
 # libxft/libfontconfig/libfreetype 为路线乙 fontconfig+Xft 字体栈；
 # libxcomposite/libxdamage/libxfixes/libxrandr 为会话合成器 kcompmgr；
-# libwebkit2gtk 为 kfm 新内核）
+# libwebkit2gtk 为 kfm 新内核；
+# libkpathsea/libgif/libncurses/libpulse/libpam0g/libsystemd/libxss 为各模块 CMake
+# 实际探测的开发包——kdvi、kpaint、kvt、maudio、kcheckpass/屏保、kde1-screenlockinvoker，
+# 缺则对应组件构建失败或被静默跳过（kvt、kde1-screenlockinvoker）；
+# 清单与 debian/control 的 Build-Depends 一致，改一处必须同步另一处）
 sudo apt install build-essential cmake git pkg-config \
      libx11-dev libxext-dev libxmu-dev libxpm-dev libjpeg-dev libpng-dev \
      zlib1g-dev libtiff-dev libssl-dev libglu1-mesa-dev \
-     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev
+     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev \
+     libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev \
+     libkpathsea-dev libgif-dev libncurses-dev libpulse-dev libpam0g-dev libsystemd-dev libxss-dev
 
 # 依赖——运行与测试推荐（中文字体/输入法、padsp 音效转发、无头验证工具）
 sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
@@ -190,7 +196,7 @@ int qt_mb_text_width( const char *s, int len )
 4. **新增文件的作者归属**：由 GLM 编写的新增文件，在文件头注明 `Written with <型号> (Z.ai) for the KDE1 Revival Project`（型号同上，按实际编写版本填写）。
 5. **语言与编码**：文档用简体中文；代码的编码与注释规范详见 §5（新增代码用中文注释，历史代码注释保持原样）。
 6. **路线图推进**：完成一项即在 §7"路线图"把 `[ ]` 改为 `[x]`，并在 CHANGELOG.md 记一条，不在其他任何地方留痕。
-7. **KDE1 主动适配现代软件生态（强制）**：现代软件（fcitx5、Electron 应用、GTK/Qt 现代程序等）**不做任何修改或降级配置**来迁就 KDE1——KDE1 一侧实现现代软件依赖的通行协议与标准。已实现：XEmbed 系统托盘（`_NET_SYSTEM_TRAY`/XEMBED，kpanel 指示栏）；实施中：StatusNotifierItem（SNI，DBus 协议，fcitx5 5.x 默认托盘路径）host 角色。凡是"改现代软件配置以适配 KDE1"的做法一律视为错误方向并回退。
+7. **KDE1 主动适配现代软件生态（强制）**：现代软件（fcitx5、Electron 应用、GTK/Qt 现代程序等）**不做任何修改或降级配置**来迁就 KDE1——KDE1 一侧实现现代软件依赖的通行协议与标准。已实现：XEmbed 系统托盘（`_NET_SYSTEM_TRAY`/XEMBED，kpanel 指示栏）；StatusNotifierItem（SNI，DBus 协议，fcitx5 5.x 与 Electron 应用的默认托盘路径）——kpanel 同时持有 `org.kde.StatusNotifierWatcher` 与 `org.freedesktop.StatusNotifierWatcher` 两个总线名，既是 watcher 也是 host（像素图/主题图标、三态、工具提示、左中右键与滚轮、dbusmenu 异步菜单），托盘随图标数伸缩、放不下的先进缩小格子再进溢出按钮。凡是"改现代软件配置以适配 KDE1"的做法一律视为错误方向并回退。
 8. **外部库一律用现代现行版本与现行 API（强制）**：凡项目代码依赖系统第三方库之处（图像编解码 libpng/libjpeg/libtiff/giflib、音频、X11 扩展等），一律使用 Debian 12 所载现代版本的**现行 API** 直接实现，**禁止**为 1999 年老接口写兼容 shim/宏桥/内嵌库副本。历史代码因旧库产生的缺陷（如 1999 年 PNG 读取不含 gamma/ICC 处理导致色彩错误）一律以现代库能力重写修正——应用二十余年积累的编解码成果，而非迁就 1999 年的调用方式。随源码携带的旧版库副本（如 kfax/libtiffax）同规则逐步淘汰为系统库。
 9. **内容同步更新**：同一事实在多处出现时（模块清单、构建顺序、安装前缀、版本号、约定口径、代码与其注释/文档的对应关系等），修改任何一处必须**同步更新其余各处**——代码与文档不一致、章程与实际做法脱节，均视为本次修改未完成。发现存量不一致时，随当前工作一并修正并记入 CHANGELOG.md。
 
@@ -215,11 +221,12 @@ int qt_mb_text_width( const char *s, int len )
 - [x] **界面语言独立化**：中文不写死在程序里，译文从核心包拆出为各语言包（35 个 `kde1-l10n-*`）；控制中心「区域设置」只列出已安装的语言、缺省跟随登录语言、英文显式可选；登录语言为英文时整桌面英文（见 §1 目标 4）
 - [x] 截图工具：以 KDE Spectacle 6.8.3 的 KDE 1 移植 kspectacle 取代 ksnapshot（模式/命令行/DBus 接口/命名规则/术语全部对齐；Print 键全局快捷键）
 - [x] 测试体系 tests/：虚拟屏沙箱上的回归电池、冒烟巡检（含随机交互）、合成器开/关差分、延迟门禁、终端模糊，以及三道静态门禁（语义扫描、信号/槽名核对、翻译覆盖率）
-- [ ] 界面全面中文化：界面字符串（菜单/对话框/提示/消息，5718 条 msgid）与菜单项名称的 zh_CN 覆盖率已达 100%（由翻译覆盖率门禁保证）；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致。**尚未完成**：帮助浏览器里的 HTML 帮助正文（约 420 页英文）仍为英文（见 §1 目标 4）
+- [ ] 界面全面中文化：界面字符串（菜单/对话框/提示/消息，7443 条 msgid——门禁按文件真实编码提取后的口径）与菜单项名称的 zh_CN 译文已全部到位，仅余 4 条登记待办（全在 kdebase/po：kcmkeys「Screenshot」、kcontrol/kfind 关于框的 msgid 被历史转码损坏、kspectacle 覆盖确认框；补齐前翻译覆盖率门禁退出码为 1）；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致。**尚未完成**：帮助浏览器里的 HTML 帮助正文（约 420 页英文）仍为英文（见 §1 目标 4）
 - [x] **会话合成器 kcompmgr**（2026-11）：KDE1 会话自带 X11 合成管理器——窗口画面由服务器存于离屏像素图、屏幕统一由合成器绘制，不再依赖 X 服务器经典的暴露重填路径（用户真机 VirtualBox VMSVGA 上该路径不可靠：菜单关后背景不刷新、拖窗留影；XFCE 靠 xfwm4 合成器绕开）。startkde 拉起并守护，服务器无 COMPOSITE 扩展时自动回退经典重绘（tqt3-patches 004/006/007 为该回退模式的确定性保障）（见 §1 目标 1）
 - [x] 打印接入 CUPS：经 cups-bsd 兼容层打通 Qt1 的 lpr 打印路径，deb 依赖声明，实测打印任务进入 CUPS 队列（见 §1 目标 7）
 - [x] XDG 用户目录兼容：KFMPaths 默认值改为经 ~/.config/user-dirs.dirs 解析（桌面=~/桌面、模板=~/模板），Autostart 挪至 ~/.kde/share/autostart，回收站对齐 ~/.local/share/Trash/files；实测 KDE1 桌面与 XFCE 共用 ~/桌面 且不再创建 ~/Desktop（见 §1 目标 6）
 - [x] Debian 打包：按模块拆分核心包与可选包，产出源码包与二进制 .deb 包并分目录存放（dist/src/ 与 dist/deb/）；.deb 开箱即用——含 xsessions 会话入口、startkde 环境包装脚本（PATH/LD_LIBRARY_PATH/KDEDIR 自动设置）、TQt3 运行库、运行时依赖声明；apt install 即装、lightdm 即现、apt remove 干净移除（见 §1 目标 5）
+- [x] **托盘现代化 + 面板任务选项**（2026-11）：kpanel 托盘按 StatusNotifierItem / StatusNotifierWatcher / dbusmenu 规范重做——同时是 `org.kde` 与 `org.freedesktop` 两个 watcher 总线名的 host，fcitx5 5.x、zcode / workbuddy 等 Electron 应用的指示器直接显示、右键出应用菜单、悬停出工具提示，图标多时先缩小格子再进溢出按钮，XEmbed 客户端退出即回收槽位；面板设置新增「在面板中显示任务」（`[kpanel] ShowTasksInPanel`，缺省关）——主面板里一个窗口一个按钮、放不下的进「更多任务」按钮，独立任务栏仍由任务栏位置独立控制；回归电池 `t_sni_tray` / `t_panel_tasks` 守护（见 §1 目标 1、6；§6 第 7 条）
 
 **暂缓项（明确延后，不纳入当前验收）：**
 

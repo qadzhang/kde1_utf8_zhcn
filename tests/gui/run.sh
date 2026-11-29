@@ -10,7 +10,8 @@
 # │        （DBUS 变量被清除），语言退回 K1T_LANG / zh_CN.UTF-8
 # │ Where: 仓库 tests/gui/；工作目录切到沙箱 HOME 副本（$K1T_ROOT/home），
 # │        程序落在里面的文件不碰真机目录
-# │ How  : 从沙箱 kpanel 进程的 environ 取私有总线地址；其余变量在此重设。
+# │ How  : 私有总线地址取 sim.sh 记在 $K1T_ROOT/bus_addr 的值（旧会话退而从 :95 的 kpanel environ 捞），
+# │        取不到即拒绝运行——地址留空会让 libdbus 回落到真机总线；其余变量在此重设。
 # │        与 sim.sh 同样的两道对外隔离：打印走沙箱打印桩（$ROOT/bin 排在 PATH 最前）、
 # │        音频流进沙箱的空输出设备（PULSE_SINK 取 sim.sh 记下的设备名）
 # └──────────────────────────────────────────────────────────────────────────
@@ -35,13 +36,23 @@ export LD_LIBRARY_PATH="$PREFIX/lib:$PREFIX/tqt3/lib"
 export XMODIFIERS=@im=fcitx QT_IM_MODULE=fcitx GTK_IM_MODULE=fcitx
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 unset DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID
-kp=""
-for pid in $(pgrep -u "$(id -un)" -x kpanel); do
-  if tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep -q '^DISPLAY=:95$'; then kp=$pid; break; fi
-done
-if [ -n "$kp" ]; then
-  b=$(tr '\0' '\n' < /proc/$kp/environ | grep '^DBUS_SESSION_BUS_ADDRESS=' | cut -d= -f2-)
-  [ -n "$b" ] && export DBUS_SESSION_BUS_ADDRESS="$b"
+# 私有总线地址：优先取 sim.sh 记下的 $ROOT/bus_addr；旧会话没有这个文件时再从 :95 的 kpanel environ 里捞。
+# 绝不允许留空运行：地址为空时 libdbus 会回落到 ~/.dbus/session-bus-address 指向的真机会话总线，
+# 被测程序就会注册到用户真正在用的桌面上去（曾因此在真机总线上抢走过 watcher 名）
+b=""
+[ -s "$ROOT/bus_addr" ] && b=$(head -n 1 "$ROOT/bus_addr")
+if [ -z "$b" ]; then
+  for pid in $(pgrep -u "$(id -un)" -x kpanel); do
+    if tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep -q '^DISPLAY=:95$'; then
+      b=$(tr '\0' '\n' < /proc/$pid/environ | grep '^DBUS_SESSION_BUS_ADDRESS=' | cut -d= -f2-)
+      [ -n "$b" ] && break
+    fi
+  done
 fi
+if [ -z "$b" ]; then
+  echo "run.sh: 取不到沙箱私有总线地址（沙箱没起来？先 sim.sh start）——为避免误连真机总线，拒绝运行" >&2
+  exit 1
+fi
+export DBUS_SESSION_BUS_ADDRESS="$b"
 cd "$H"
 exec "$@"

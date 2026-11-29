@@ -1,5 +1,8 @@
 // $Id: kprocio.cpp,v 1.9 1999/01/18 10:58:14 kulow Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -93,9 +96,10 @@ void KProcIO::received (KProcess *, char *buffer, int buflen)
 {
   int i;
 
-  buffer [buflen]='\0';
-
-  kdebug(KDEBUG_INFO, 750, "KPIO: recv'd [%s]",buffer);
+  // [KDE1 Revival 2026] 不再写 buffer[buflen]='\0'：KProcess::childOutput 的缓冲是 char[1024] 且 read
+  // 恰满 1024 字节时这一写就是第 1025 字节——栈越界写一字节（ispell 单次回送恰好满缓冲即触发，
+  // kedit/kwrite 拼写检查）。缓冲区本身不是 C 字符串，日志改用 %.*s 按长度截取，追加仍逐字节进行
+  kdebug(KDEBUG_INFO, 750, "KPIO: recv'd [%.*s]", buflen, buffer);
 
   for (i=0;i<buflen;i++)
     recvbuffer+=buffer [i];

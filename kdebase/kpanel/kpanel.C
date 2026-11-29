@@ -25,6 +25,7 @@
 #include <qbitmap.h>
 #include <ksimpleconfig.h>
 #include <X11/Xlib.h>	/* [KDE1 Revival 2026] checkScreenResize 直查根窗几何 */
+#include <X11/Xatom.h>	/* [KDE1 Revival 2026] 「更多任务」按钮的 _KDE1_TASK_MORE 测试定位属性要 XA_STRING */
 
 #define DEFAULT_BOX_WIDTH 45
 
@@ -80,7 +81,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     //: QFrame( parent, name){
 
     int i;
-    for(i=1; i<=8; i++)
+    for(i=1; i<=K1_MAX_DESKTOPS; i++)	/* [KDE1 Revival 2026] 原 i<=8：桌面数组按 kwm 上限 32 开（见 kpanel.h K1_MAX_DESKTOPS） */
       doGeometry_called[i]=false;
 
     k1_taskpress_handled = 0;	/* [KDE1 Revival 2026] 按下阶段处理徽标初始化 */
@@ -101,7 +102,7 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     orientation = (TQt::Orientation)horizontal;  // TQt3 迁移：KDE 枚举到 TQt 枚举显式转
     position = bottom_right;
 
-    currentDesktop = KWM::currentDesktop();
+    currentDesktop = k1_desktop_slot(KWM::currentDesktop());	/* [KDE1 Revival 2026] 夹进 [1, K1_MAX_DESKTOPS]，防桌面号越界写数组 */
 
     defaultPixmap = KApplication::getKApplication()->getIconLoader()->loadApplicationMiniIcon("mini-default.xpm", 16, 16);
 
@@ -287,6 +288,18 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     else
       config->writeEntry("AutoHideTaskbarSpeed", autoHideTaskbarSpeed=4);
 
+    /* [KDE1 Revival 2026] 主面板任务条开关（[kpanel] ShowTasksInPanel，"on"/"off"，缺省 off——保持 1999 年
+       的行为不变）。与 AutoHide 等布尔项同一写法：首启把缺省值写回配置。只在启动时读一次：设置模块
+       「应用」后经 kpanel:restart 重启面板生效（沿用既有流程）。面板设置模块 kcontrol/kpanel 写入同一键 */
+    ptasks_enabled = false;
+    if (config->hasKey("ShowTasksInPanel"))
+      ptasks_enabled = (config->readEntry("ShowTasksInPanel") == "on");
+    else
+      config->writeEntry("ShowTasksInPanel", "off");
+    ptask_more = 0;
+    ptask_more_menu = 0;
+    ptask_shown = 0;
+
 
     clockAmPm = false;
     if (config->hasKey("ClockAmPm"))
@@ -306,12 +319,12 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     * │  任务栏/按钮的点击全部落空（实测：主窗 IsUnMapped、隐藏手柄与残影重叠）。现代桌面
     * │  面板不会跨登录保持隐藏：每次会话以可见态启动，隐藏仅在本次会话内生效。
     * └──────────────────────────────────────────────── */
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       panelHidden[i] = false;		/* 隐藏态不跨会话恢复（见上方注释） */
     QString panelHiddenLeftString = "11111111";
     panelHiddenLeftString = config->readEntry("PanelHiddenLeft",
 					  panelHiddenLeftString);
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8；串比 8 位短时 mid 取空串，等同假 */
       panelHiddenLeft[i] = (panelHiddenLeftString.mid(i-1,1)=="1");
     panelCurrentlyHidden = false;
     panelCurrentlyLeft = panelHiddenLeft[currentDesktop];
@@ -369,11 +382,13 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 
     label_date = new QLabel(this);
     date_tip = new myToolTip(label_date);
-    bool label_date_visible = true;
+    /* [KDE1 Revival 2026] DateVisible 原是构造器局部量，右侧区段布局收进 layoutRightSection()
+       后要在每次 doGeometry 里重算，故提为成员 */
+    dateVisible = true;
     if (config->hasKey("DateVisible")){
       QString aString = config->readEntry("DateVisible");
       if (aString == "false"){
-	label_date_visible = false;
+	dateVisible = false;
 	label_date->hide();
       }
     }
@@ -654,8 +669,6 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 				12,
 				box_height+2*margin);
 
-      panel_button2->setGeometry( w -12, 0, 12,
-				  box_height+2*margin );
 
 
       kde_button->setGeometry(panel_button->x()+panel_button->width()
@@ -666,23 +679,6 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
       bound_top_left = control_group->x();
       bound_bottom_right = control_group->x() + control_group->width();
 
-      if (label_date_visible)
-	label_date->setGeometry(w - margin - label_date->width() - 5 - panel_button2->width(),
-				3,
-				label_date->width(),
-				box_height+2*margin-6);
-      else
-	label_date->setGeometry(w,
-				3,
-				1,
-				box_height+2*margin-6);
-
-      label_date->setAlignment( AlignRight|AlignVCenter );
-
-      dock_area->setGeometry(label_date->x() - 2*box_width + 6 - 4,
-			     3,
-			     2 * box_width - 6,
-			     box_height+2*margin-6);
 
 
 
@@ -732,8 +728,6 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 				box_width + 2*margin,
 				12);
 
-	  panel_button2->setGeometry( 0, h-12, box_width + 2*margin, 12 );
-
       kde_button->setGeometry(margin?margin:1,
  			      panel_button->y()+panel_button->height()
 			      + box_height,
@@ -744,25 +738,6 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
       bound_bottom_right = control_group->y() + control_group->height();
 
 
-      if (label_date_visible)
-	label_date->setGeometry(3,
-				h - margin - 2*label_date->height() -5 - panel_button2->height(),
-				box_width+2*margin-6,
-				2*label_date->height());
-
-      else
-	label_date->setGeometry(3,
-				h,
-				box_width+2*margin-6,
-				1);
-
-
-      label_date->setAlignment( AlignHCenter|AlignBottom);
-
-      dock_area->setGeometry(3,
-			     label_date->y() - box_height - 2*margin - 4,
-			     box_width+2*margin-6,
-			     box_height);
 
 
       if (position == top_left){
@@ -778,6 +753,40 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 		    h);
       }
     }
+
+    /* ┌─ [KDE1 Revival 2026] 主面板任务条末尾的「更多任务」按钮与其弹出列表
+    // │  What : 建 myPushButton ptask_more（与面板上其它按钮同款的扁平静默/悬停凸起外观）、弹出菜单
+    // │        ptask_more_menu（可勾选，选中即激活该任务窗口）；按钮挂 _KDE1_TASK_MORE 属性供测试定位
+    // │  Why  : 任务多到收窄到「只显示图标」仍放不下时，其余任务收进这个按钮的列表——不得静默丢失任务。
+    // │        必须在下方的 layoutRightSection() 之前建好：那条链会调 layoutPanelTasks()，它以 ptask_more
+    // │        是否存在作守卫。不装面板的事件过滤器——过滤器把 myPushButton 的中键拖动当成「移动启动器」，
+    // │        对这个按钮没有意义
+    // │  When : 构造期一次；按钮平时隐藏，只在有任务放不下时由 layoutPanelTasks 显示
+    // │  How  : 伪代码：ptask_more = new myPushButton(this) → 工具提示 i18n("More tasks") → 箭头像素图
+    // │        → clicked() 接 ptaskMoreClicked() → 挂 X 属性 → hide()
+    // │        ptask_more_menu = new myPopupMenu → setCheckable → activated(int) 接 ptaskMoreActivated(int) */
+    ptask_more = new myPushButton(this);
+    QToolTip::add(ptask_more, i18n("More tasks"));
+    ptask_more->setPixmap(ptask_more_pixmap());
+    connect(ptask_more, SIGNAL(clicked()), SLOT(ptaskMoreClicked()));
+    {
+      Atom k1_more_atom = XInternAtom(tqt_xdisplay(), "_KDE1_TASK_MORE", False);
+      XChangeProperty(tqt_xdisplay(), ptask_more->winId(), k1_more_atom, XA_STRING, 8, PropModeReplace,
+                      (const unsigned char *) "1", 1);
+    }
+    ptask_more->hide();
+    ptask_more_menu = new myPopupMenu;
+    CHECK_PTR( ptask_more_menu );
+    ptask_more_menu->setCheckable(true);
+    connect( ptask_more_menu, SIGNAL(activated( int )),
+	     SLOT(ptaskMoreActivated(int)) );
+    init_popup(ptask_more_menu);
+    ptask_hidden_wins.setAutoDelete( true );
+
+    /* [KDE1 Revival 2026] 右侧区段（隐藏手柄 / 时钟 / 托盘）的唯一布局公式在 layoutRightSection()：
+       水平与竖直两种朝向各自原本写死在这里的手柄、时钟、托盘几何全部收入其中，doGeometry 也
+       调它，两处不再漂移；托盘宽度随图标数量变化（见 layoutDockArea） */
+    layoutRightSection();
 
     lock_button->setPixmap(kapp->getIconLoader()
 			   ->loadIcon("key.xpm"));
@@ -914,7 +923,8 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     KApplication::getKApplication()->getConfig()->sync();
     doGeometry();
     {   /* [新语义] 面板始终可见启动，旧判断依据已删的 panelHiddenString */
-      for (i=1;i<=8;i++)
+      /* [KDE1 Revival 2026] 原写死 i<=8：桌面多于 8 个时，第 9 个起拿不到面板占用的工作区；改按实际桌面数（夹到上限） */
+      for (i=1; i<=KWM::numberOfDesktops() && i<=K1_MAX_DESKTOPS; i++)
 	KWM::setWindowRegion(i, KWM::getWindowRegion(currentDesktop));
     }
     layoutTaskbar();
@@ -1181,14 +1191,49 @@ void kPanel::button_pressed(){
 }
 
 
+/* ┌─ [KDE1 Revival 2026] 任务按钮的点击/按下处理：独立任务栏与主面板任务条共用
+// │  What : 原 taskbarClicked(int)/taskbarPressed(int) 按 QButtonGroup 的 id 找到按钮后的主体逻辑抽成
+// │        taskButtonClicked(myTaskButton*)/taskButtonPressed(myTaskButton*)；两个入口各自把信号换成按钮指针：
+// │        独立任务栏（QButtonGroup::clicked/pressed(int)）经 find(item)，主面板任务条（信号直连、无 id）经 sender()
+// │  Why  : 主面板任务条的按钮不经 QButtonGroup（原因见 events.C windowAdd 处注释），却要复用同一套
+// │        左键最小化/恢复、中键、右键操作菜单；按下阶段的重复触发抑制徽标也从 id 改为按钮指针
+// │  Who  : taskbar 的 clicked/pressed 信号；ptaskClicked/ptaskPressed
+// │  When : 每次点击/按下
+// │  Where: kdebase/kpanel/kpanel.C
+// └──────────────────────────────────────────────────────────────────────────── */
 void kPanel::taskbarClicked(int item){
   myTaskButton* b = (myTaskButton*) taskbar->find(item);
   if (!b)
     return;
+  taskButtonClicked(b);
+}
+
+/* [KDE1 Revival 2026] 主面板任务条的按钮：clicked() 直连到此，按钮即 sender() */
+void kPanel::ptaskClicked(){
+  myTaskButton* b = (myTaskButton*) sender();
+  if (b)
+    taskButtonClicked(b);
+}
+
+void kPanel::taskbarPressed(int item){
+  myTaskButton* b = (myTaskButton*) taskbar->find(item);
+  if (!b)
+    return;
+  taskButtonPressed(b);
+}
+
+/* [KDE1 Revival 2026] 主面板任务条的按钮：pressed() 直连到此，按钮即 sender() */
+void kPanel::ptaskPressed(){
+  myTaskButton* b = (myTaskButton*) sender();
+  if (b)
+    taskButtonPressed(b);
+}
+
+void kPanel::taskButtonClicked(myTaskButton* b){
 
   /* [KDE1 Revival 2026] 按下阶段已处理的左键：抑制重复触发
-   * （成因见 taskbarPressed 内注释） */
-  if (k1_taskpress_handled == item){
+   * （成因见 taskButtonPressed 内注释；徽标原为按钮 id，现改为按钮指针——主面板任务条的按钮没有 id） */
+  if (k1_taskpress_handled == b){
       k1_taskpress_handled = 0;
       return;
   }
@@ -1209,10 +1254,7 @@ void kPanel::taskbarClicked(int item){
   }
 }
 
-void kPanel::taskbarPressed(int item){
-  myTaskButton* b = (myTaskButton*) taskbar->find(item);
-  if (!b)
-    return;
+void kPanel::taskButtonPressed(myTaskButton* b){
 
   /* ┌─ [KDE1 Revival 2026] 左键在「按下」阶段完成恢复/图标化
    * │  What : 任务栏按钮的左键动作提前到 pressed 信号处理
@@ -1230,7 +1272,7 @@ void kPanel::taskbarPressed(int item){
    * │         其余按钮走原有右键菜单路径。
    * └─────────────────────────────────────────────────── */
   if (b->last_button == LeftButton){
-      k1_taskpress_handled = item;
+      k1_taskpress_handled = b;
       if (b->isActive() && KWM::desktop(b->win) == KWM::currentDesktop())
           KWM::setIconify(b->win, TRUE );
       else
@@ -1298,6 +1340,7 @@ void kPanel::taskbarPressed(int item){
     break;
   case OP_CLOSE:
     KWM::close(b->win);
+    break;   /* [KDE1 Revival 2026] 原缺 break：选「关闭」会贯穿到下一分支，把窗口顺手切成粘滞/解除粘滞 */
   case OP_STICKY:
     KWM::setSticky(b->win, !KWM::isSticky(b->win));
     break;
@@ -1601,11 +1644,11 @@ void kPanel::hidePanelLeft(){
     config->setGroup("kpanel");
     QString a;
     int i;
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHidden[i]?"1":"0");
     config->writeEntry("PanelHidden", a);
     a = "";
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHiddenLeft[i]?"1":"0");
     config->writeEntry("PanelHiddenLeft", a);
     config->sync();
@@ -1697,11 +1740,11 @@ void kPanel::hidePanelRight(){
     config->setGroup("kpanel");
     QString a;
     int i;
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHidden[i]?"1":"0");
     config->writeEntry("PanelHidden", a);
     a = "";
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHiddenLeft[i]?"1":"0");
     config->writeEntry("PanelHiddenLeft", a);
     config->sync();
@@ -1760,7 +1803,7 @@ void kPanel::showPanelFromLeft( bool smooth){
     config->setGroup("kpanel");
     QString a;
     int i;
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHidden[i]?"1":"0");
     config->writeEntry("PanelHidden", a);
     config->sync();
@@ -1819,7 +1862,7 @@ void kPanel::showPanelFromRight(bool smooth){
     config->setGroup("kpanel");
     QString a;
     int i;
-    for (i=1;i<=8;i++)
+    for (i=1;i<=K1_MAX_DESKTOPS;i++)	/* [KDE1 Revival 2026] 原 i<=8 */
       a.append(panelHidden[i]?"1":"0");
     config->writeEntry("PanelHidden", a);
     config->sync();
@@ -1833,6 +1876,8 @@ void kPanel::showPanelFromRight(bool smooth){
 void kPanel::syncWindowRegions() {
   QRect region = KWM::getWindowRegion(currentDesktop);
   int nd = KWM::numberOfDesktops();
+  if (nd > K1_MAX_DESKTOPS)      /* [KDE1 Revival 2026] doGeometry_called 只有 K1_MAX_DESKTOPS+1 项 */
+    nd = K1_MAX_DESKTOPS;
 
   for (int i = 1; i <= nd; i++)
     if (i != currentDesktop)
@@ -2133,6 +2178,10 @@ void kPanel::doGeometry (bool do_not_change_taskbar) {
 	}
       }
     }
+   /* [KDE1 Revival 2026] 右侧区段（手柄/时钟/托盘）与构造器共用同一公式：分辨率热变更后
+      时钟与托盘不再停在旧位置，托盘宽度也随图标数在此重算 */
+   layoutRightSection();
+
    if (do_not_change_taskbar)
        return;
 

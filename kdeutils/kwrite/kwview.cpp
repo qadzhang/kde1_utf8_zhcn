@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <unistd.h>
 #include <string.h>
@@ -1060,6 +1063,16 @@ int KWrite::undoState() {
   return kWriteDoc->undoState;
 }
 
+// [KDE1 Revival 2026-11] 「再次查找」可用性：查找串非空即可用
+// What : 供 TopLevel::newSearch() 决定 Edit 菜单「再次查找」(Find &Again, F3) 的启用/禁用
+// Why  : 从未查找过就点它，KWrite::searchAgain() 会拿空的 searchFor 去做查找——doc 一侧的
+//        doSearch 已对空串守卫，但用户看到的也会是「到文件末尾，从头继续？」这种莫名其妙的询问；
+//        没有查找串时这一项本来就没有意义，按 Qt 惯例禁用（禁用项的快捷键 F3 同时失效）
+// When : init() 时一次；每次查找/替换对话框被接受（emit newSearch()）之后
+bool KWrite::hasSearch() {
+  return !searchFor.isEmpty();
+}
+
 void KWrite::copySettings(KWrite *w) {
   configFlags = w->configFlags;
   wrapAt = w->wrapAt;
@@ -1603,6 +1616,7 @@ void KWrite::search() {
     searchFor = searchDialog->getSearchFor();
     searchFlags = searchDialog->getFlags() | (searchFlags & sfPrompt);
     initSearch(s,searchFlags);
+    emit newSearch();  // 查找串已就位：主窗口据此启用「再次查找」（见 hasSearch）
     searchAgain(s);
   }
   delete searchDialog;
@@ -1620,6 +1634,7 @@ void KWrite::replace() {
     replaceWith = searchDialog->getReplaceWith();
     searchFlags = searchDialog->getFlags();
     initSearch(s,searchFlags);
+    emit newSearch();  // 同 search()：替换也经由「再次查找」继续（sfReplace 标志决定走 replaceAgain）
     replaceAgain();
   }
   delete searchDialog;
@@ -1635,6 +1650,10 @@ void KWrite::replace() {
 
 void KWrite::searchAgain() {
 
+  // [KDE1 Revival 2026-11] 没有查找串就没有「再次」：菜单项已禁用，这里守的是 F3 之外的调用路径
+  // （信号槽直达、脚本化的 xdotool 回车等）。原先会把空串一路传进 KWriteDoc::doSearch → strlen(NULL)
+  // What/When : 每次「再次查找」入口；How : searchFor 为空 → 直接返回，不弹「到文件末尾」询问
+  if (searchFor.isEmpty()) return;
   initSearch(s,searchFlags | sfFromCursor | sfPrompt | sfAgain);
   if (s.flags & sfReplace) replaceAgain(); else searchAgain(s);
 }

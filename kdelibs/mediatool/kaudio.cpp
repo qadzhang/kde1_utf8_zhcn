@@ -16,11 +16,16 @@
     the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
     Boston, MA 02111-1307, USA.
 */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <unistd.h>
 #include <string>
+#include <qcstring.h>
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -153,11 +158,21 @@ bool KAudio::setFilename(QString& filename)
 {
   if (!ServerContacted)
     return false;
+
+  // [KDE1 Revival 2026] 按字节串长度分配：原实现按 length()（UTF-16 码元数）malloc、按 strcpy 复制
+  // (const char*)filename（经 codecForCStrings 即 UTF-8 字节）——中文路径 1 码元 3 字节，堆溢出
+  // （kasteroids/ksmiletris 以 QString 左值调 play() 即走此重载）。改为先取 UTF-8 字节串（与原
+  // (const char*) 转换在本项目全局编码下等价），按其长度（含终止符）分配后再释放旧值；分配失败
+  // 则保留旧文件名并返回 false，不让 WAVname 变成 NULL 被 FileNameSet 解引用
+  QCString fnbytes = filename.utf8();
+  char *myCopy = (char *)malloc( fnbytes.size() );
+  if ( !myCopy )
+    return false;
+  memcpy( myCopy, fnbytes.data(), fnbytes.size() );
+
   if (WAVname  != 0L )
     ::free(WAVname);
-  int fnlen= filename.length();
-  WAVname = (char *)malloc(fnlen+1);
-  strcpy(WAVname, (const char*)filename);
+  WAVname = myCopy;
 
   return true;
 }
@@ -165,11 +180,14 @@ bool KAudio::setFilename(const char *filename)
 {
   if (!ServerContacted)
     return false;
-  if (WAVname  != 0L )
-    free(WAVname);
 
   char *myCopy = (char*)malloc(strlen(filename)+1);
+  if ( !myCopy ) // [KDE1 Revival 2026] 原实现不检查 malloc，失败即 strcpy(NULL)
+    return false;
   strcpy(myCopy,filename);
+
+  if (WAVname  != 0L )
+    free(WAVname);
   WAVname = myCopy;
 
   return true;

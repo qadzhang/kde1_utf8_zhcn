@@ -199,6 +199,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpainter.h>
 #include <qtooltip.h> 
 #include <qdrawutil.h>
@@ -937,10 +940,13 @@ void KToolBar::slotReadConfig()
     doUpdate=false;
   }
   
-  if (doUpdate)
+  /* [KDE1 Revival 2026] 原实现漏了大括号：emit moved(position) 不受 doUpdate 控制，任何
+   * appearanceChanged（字体/风格/调色板变更）都会让每条工具条 emit moved → 主窗口重排重绘 */
+  if (doUpdate) {
     emit modechange(); // tell buttons what happened
     if (isVisible ())
       emit moved (position);
+  }
 }
 
 void KToolBar::drawContents ( QPainter *)

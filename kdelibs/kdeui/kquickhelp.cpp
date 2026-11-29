@@ -47,6 +47,9 @@
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <errno.h>
 
 // this selects wheter we want shapes or not
 #define QH_SHAPE
@@ -238,14 +241,35 @@ void KQuickHelp::hyperlinkRequested(QString link) {
     {
       // lets give this URL to kfm, he knows better what
       // to do with it
-      if(fork() > 0) {
-	// drop setuid, setgid
-	setgid(getgid());
-	setuid(getuid());
-	
-	QString s = "kfmclient1 exec " + link + " &";
-	execlp("kfmclient1", "kfmclient1", "exec", link.data(), 0);
+      /* [KDE1 Revival 2026] fork 条件写反修正 + 不留僵尸
+       * What : 子进程 exec kfmclient1，父进程（应用本身）继续运行
+       * Why  : 1999 年原实现是 if(fork() > 0)——父进程分支里 setuid/setgid 后 execlp，
+       *        被替换成 kfmclient1 的是应用本身（窗口消失），子进程则以副本身份继续跑应用
+       *        并与 kfmclient1 共用同一条 X 连接。改为 fork()==0 走 exec 分支。
+       *        另：应用不一定装有 KProcessController 的 SIGCHLD 回收，单次 fork 会留下僵尸，
+       *        故用两次 fork：中间子进程 fork 完立即退出，kfmclient1 过继给 init，父进程
+       *        只需 waitpid 中间子进程（瞬时完成，不必等 kfmclient1 跑完）。
+       * How  : 伪代码——
+       *          fork 失败 → 什么也不做
+       *          子进程：再 fork；孙进程 → 降权、execlp kfmclient1 exec <url>，失败 _exit(1)；
+       *                 中间子进程 → _exit(0)
+       *          父进程：waitpid(子进程)（KProcessController 若抢先收尸则返回 ECHILD，照常） */
+      const char* link_c = link.data(); // fork 之前取好 C 字串，子进程不做任何堆分配
+      pid_t pid = fork();
+      if(pid == 0) {
+	if(fork() == 0) {
+	  // drop setuid, setgid
+	  setgid(getgid());
+	  setuid(getuid());
+	  execlp("kfmclient1", "kfmclient1", "exec", link_c, (char*)0);
+	  _exit(1);
+	}
 	_exit(0);
+      }
+      else if(pid > 0) {
+	int status;
+	while(waitpid(pid, &status, 0) < 0 && errno == EINTR)
+	  ;
       }
     } else {
       // hmm, seems I have to do it myself :-(

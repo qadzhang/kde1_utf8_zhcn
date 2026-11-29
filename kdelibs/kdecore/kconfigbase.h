@@ -71,6 +71,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _KCONFIGBASE_H
 #define _KCONFIGBASE_H
 
@@ -408,9 +411,12 @@ public:
 	*  @param bNLS	If bNLS is true, the locale tag is added to the key
 	*   when writing it back.
 	*  @return The old value for this key. If this key did not
-	*   exist, a null string is returned.	
+	*	   exist, a null string is returned.	
+	*	   [KDE1 Revival 2026] 返回类型由 const char* 改为 TQString（按值）：原实现返回局部 TQString 隐式转出的
+	*	   const char*，函数一返回即悬垂；库内与 kdebase 均无调用方使用返回值，KRootProp/KResourceManager 的
+	*	   同名函数本就按 TQString 返回，此处对齐。
 */
-  const char* writeEntry( const char* pKey, const char* pValue,
+  TQString writeEntry( const char* pKey, const char* pValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -419,10 +425,10 @@ public:
   //   在 char* 版与 bool 版重载间产生歧义——显式 TQString 版提供精确匹配，
   //   全库调用点（kdebase 等上百处）零改动消歧；行为与 char* 版一致（经
   //   ascii() 通道，受 setCodecForCStrings 统一 UTF-8 语义）
-  const char* writeEntry( const char* pKey, const TQString& pValue,
+  TQString writeEntry( const char* pKey, const TQString& pValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
-  const char* writeEntry( const TQString& pKey, const TQString& pValue,
+  TQString writeEntry( const TQString& pKey, const TQString& pValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -463,7 +469,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, int nValue,
+  TQString writeEntry( const char* pKey, int nValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -481,7 +487,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, unsigned int nValue,
+  TQString writeEntry( const char* pKey, unsigned int nValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -499,7 +505,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, long nValue,
+  TQString writeEntry( const char* pKey, long nValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -517,7 +523,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, unsigned long nValue,
+  TQString writeEntry( const char* pKey, unsigned long nValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -535,7 +541,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, double nValue,
+  TQString writeEntry( const char* pKey, double nValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -553,7 +559,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, bool bValue,
+  TQString writeEntry( const char* pKey, bool bValue,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 
@@ -571,7 +577,7 @@ public:
 	* @return The old value for this key. If this key did not
 	* exist, a null string is returned.	
 	*/
-  const char* writeEntry( const char* pKey, const QFont& rFont,
+  TQString writeEntry( const char* pKey, const QFont& rFont,
 						  bool bPersistent = true, bool bGlobal = false,
 						  bool bNLS = false );
 

@@ -2,6 +2,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include"config.h"
 #endif
@@ -28,11 +31,30 @@ void kimgio_tiff_read( QImageIO *io )
 		return;
 	}
 
-	// create image with loaded dimensions
-	TIFFGetField( tiff, TIFFTAG_IMAGEWIDTH,	&width );
-	TIFFGetField( tiff, TIFFTAG_IMAGELENGTH, &height );
+	// [KDE1 Revival 2026] 尺寸标签必须取到且合法：原实现不检查 TIFFGetField 返回值、width/height
+	// 未初始化——缺标签的畸形文件拿栈垃圾建图。两标签任一缺失或为 0 即判为失败（QImageIO::read()
+	// 调用前已把状态置 1，此处只需关闭文件返回）。
+	width = height = 0;
+	if( !TIFFGetField( tiff, TIFFTAG_IMAGEWIDTH, &width )
+	    || !TIFFGetField( tiff, TIFFTAG_IMAGELENGTH, &height )
+	    || width == 0 || height == 0 ) {
+		tqWarning( "kimgio TIFF: missing or invalid width/height tags in %s",
+			   io->fileName().utf8().data() );
+		TIFFClose( tiff );
+		return;
+	}
 
+	// create image with loaded dimensions
 	QImage image( width, height, 32 );
+	// [KDE1 Revival 2026] QImage 构造失败（尺寸超出 int 字节数 / 内存不足）即返回：原实现不判空，
+	// bits() 为 0 仍交给 TIFFReadRGBAImage 写像素、翻转循环解引用 NULL scanLine——段错误
+	if( image.isNull() ) {
+		tqWarning( "kimgio TIFF: cannot create %ux%u image for %s",
+			   (unsigned)width, (unsigned)height,
+			   io->fileName().utf8().data() );
+		TIFFClose( tiff );
+		return;
+	}
 	data = (uint32 *)image.bits();
 
 	//Sven: changed to %ld for 64bit machines

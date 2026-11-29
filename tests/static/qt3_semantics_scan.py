@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # tests/static/qt3_semantics_scan.py — Qt1→TQt3 语义差异静态扫描器
 # Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+# Modifications written with GLM-5.4 (Z.ai)（2026-11-29：豁免按出现次数对账；--emit-known 对新发现只写 TODO）
 #
 # ┌─ What : 对全部 KDE1 源码（kdelibs/kdebase 及五个应用模块）做一遍「Qt1 写法在 TQt3 下
 # │        变了语义」的模式扫描，输出 带文件:行号 的清单；未列入豁免表的发现 → 退出码 1。
@@ -15,7 +16,7 @@
 # │ When : 任何时候（纯静态，不启动任何程序，不需要显示）。
 # │ Where: 扫描 kde*/ 下的 *.cpp *.C *.c *.h *.H（跳过 build/ 等产物目录）。
 # │ How  : 规则（每条一个稳定编号，豁免表按编号+文件+代码片段匹配，不按行号——
-# │        行号会随编辑漂移，片段不会）：
+# │        行号会随编辑漂移，片段不会；同键登记几行只豁免几次出现）：
 # │          R1 悬垂引用绑定：const <值类型> &x = <函数调用>();  （TQt3 里该类函数按值返回）
 # │          R2 悬垂引用返回：返回类型是引用的函数里 return <按值调用>();
 # │          R3 悬垂 C 串：const char *p = <调用>.data()/.ascii()/.utf8();
@@ -32,10 +33,11 @@
 # │             inherits("QLineEdit") 恒为 0，按类名找对象/判类型的代码静默失效（2026-11 一次
 # │             清出 35 处：kfm 地址栏焦点判断、菜单栏浮动时的快捷键修复、ksirc 的 puke 远程
 # │             控制插件全部类型分派等）
-# │        每条发现 = 规则|相对路径|代码片段。known_issues.txt 里登记过的（附理由）不告警。
+# │        每条发现 = 规则|相对路径|代码片段。known_issues.txt 里登记过的（附理由）不告警——同一键
+# │        登记几行就只豁免几次出现；理由仍是 TODO 占位的视同未豁免（见 load_known / classify）。
 # └────────────────────────────────────────────────────────────────────────────
 # 用法：qt3_semantics_scan.py [-q]      退出码：0=无新发现  1=有未豁免发现
-import os, re, sys, argparse
+import os, re, sys, argparse, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -80,42 +82,6 @@ R8 = re.compile(r'QFont\s*\(\s*"\s*(helvetica|times|courier|charter|lucida|new c
 R10_CTX = re.compile(r'\binherits\s*\(|\bisA\s*\(|\bqueryList\s*\(|\bclassName\s*\(\s*\)|\bqt_cast\s*\(|->\s*child\s*\(|\.child\s*\(|::child\s*\(')
 R10 = re.compile(r'"Q[A-Z][A-Za-z0-9]+"')
 
-# 豁免理由（--emit-known 生成 known_issues.txt 时写入）。按规则给默认理由，可按路径特判。
-# 真缺陷不写进这里——直接修掉（修掉后扫描结果自然消失）。
-def reason(rule, path):
-    if rule == 'R1':
-        return 'TQImageIO::image() 在 TQt3 返回 const TQImage&（成员引用），按引用接住是正确的'
-    if rule == 'R3':
-        return 'BinaryChars() 返回 const DwString&（成员引用），不是临时对象'
-    if rule == 'R5':
-        if 'kvt/main.C' in path:
-            return '仅 -vt_font 显式指定核心字体（rawMode）的路径会用到；Xft 统一字体模型下其余路径不依赖字体句柄（见 xsetup.c 顶部说明）'
-        return 'handle() 取的是 QBitmap/QCursor/QWidget/QFile 等 X 资源号，不是字体'
-    if rule == 'R6':
-        if 'kbind.cpp' in path:
-            return '已按字节长度修正（len 取 strlen，见该处注释）'
-        if 'kclipboard' in path:
-            return 'QByteArray 内部字节运算'
-        return 'UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用'
-    if rule == 'R7':
-        if 'kvt/main.C' in path:
-            return '仅 family=="fixed" 的 rawMode 路径才进入，默认字体不触发'
-        return 'TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示'
-    if rule == 'R8':
-        if 'kdetest' in path or 'QwSpriteField' in path:
-            return '测试/示例程序，不随包发布'
-        if 'general.cpp' in path:
-            return '显示设置的默认资源字体（经 fontconfig 别名解析），TQt3 Xft 引擎按文字系统自动回退 CJK 字体'
-        return 'fontconfig 对旧族名有标准别名；TQt3 Xft 引擎按文字系统自动回退 CJK 字体，中文不缺字'
-    if rule == 'R4':
-        if 'kdetest' in path: return '测试程序，不随包发布'
-        return '信号与槽两端都是 KDE1 自己的类（经 moc 的元数据存未展开的旧名 const char*），签名一致，连接有效'
-    if rule == 'R9':
-        return '经核对为 const char*/字符数组实参，非 TQString 对象'
-    if rule == 'R10':
-        return '经核对不是 Qt 类名（同形的普通字符串）'
-    return ''
-
 KNOWN_HEAD = '''# tests/static/known_issues.txt — Qt1→TQt3 语义扫描的豁免表
 #
 # ┌─ What : qt3_semantics_scan.py 的已甄别发现清单。扫描器每条发现 = 规则|文件|代码片段，
@@ -123,24 +89,58 @@ KNOWN_HEAD = '''# tests/static/known_issues.txt — Qt1→TQt3 语义扫描的�
 # │ Why  : 扫描规则是文本模式，必然包含「形似而实非」的写法；把它们连同甄别理由固定
 # │        下来，后来者不必重复甄别，新代码引入同类写法时又能被立刻拦住。
 # │ How  : 每行「规则|相对路径|代码片段<TAB># 理由」。按片段而非行号匹配（行号会漂移）。
-# │        本文件由 `qt3_semantics_scan.py --emit-known` 生成——**生成前必须人工甄别新增的发现**：
-# │        是真缺陷就修掉（不要登记），是误报才在 reason() 里补理由后重新生成。
+# │        由 `qt3_semantics_scan.py --emit-known` 生成：表中已写明理由的条目原样保留理由，
+# │        本次新出现的发现写成「TODO 待甄别」占位——扫描器把 TODO 理由视同未豁免（退出码 1）。
+# │        甄别方法：是真缺陷就修掉源码（不要登记）；确认是误报，就把那一行的 TODO 换成具体理由。
+# │        同一条目在同文件里出现 N 次，表中就要有 N 行（每行只豁免一次出现）——复制已豁免的写法
+# │        到同文件另一处，不会自动豁免。
 # └────────────────────────────────────────────────────────────────────────────
 '''
 
 def load_known():
+    """读豁免表 → (Counter{（规则, 文件, 片段）: 登记次数}, {同键: 理由})。
+    ┌─ What : 每一数据行算一次登记；同一键出现 N 行 = 允许它在同文件里出现 N 次
+    │  Why  : [KDE1 Revival 2026-11] 以前把表读成集合、按「规则|文件|片段」匹配——开发者把一行已豁免的写法
+    │         复制到同文件另一处（例如 R5 的 handle() 取字体句柄），同样匹配既有豁免、不告警。
+    │         登记次数与出现序号对账后，多出来的出现就是未豁免发现
+    │  When : 每次扫描；How  : 伪代码：逐行 → 跳过注释/空行 → 按 | 切三段，第三段去掉「<TAB># 理由」
+    │         → Counter[键] += 1、理由存进字典（最后一次出现的为准）
+    └────────────────────────────────────────────────────────────────────────"""
     path = os.path.join(HERE, 'known_issues.txt')
-    known = set()
+    known = collections.Counter()
+    reasons = {}
     if os.path.exists(path):
         for l in open(path, encoding='utf-8'):
-            l = l.strip()
-            if not l or l.startswith('#'): continue
-            # 行格式：规则|文件|代码片段\t# 豁免理由（片段之后的制表符+# 起为理由，不参与匹配）
+            l = l.rstrip('\n')
+            if not l.strip() or l.lstrip().startswith('#'): continue
+            # 行格式：规则|文件|代码片段<TAB># 豁免理由（片段之后的制表符+# 起为理由，不参与匹配）
             parts = l.split('|', 2)
             if len(parts) == 3:
-                snip = parts[2].split('\t#')[0].strip()
-                known.add((parts[0].strip(), parts[1].strip(), snip))
-    return known
+                snip, _, reason = parts[2].partition('\t#')
+                key = (parts[0].strip(), parts[1].strip(), snip.strip())
+                known[key] += 1
+                reasons[key] = reason.strip()
+    return known, reasons
+
+
+def is_todo(reason):
+    """豁免理由是否仍是占位（TODO 开头或为空）：占位条目视同未豁免"""
+    return (not reason) or reason.startswith('TODO')
+
+
+def classify(findings, known, reasons):
+    """把发现分成 (已豁免, 未豁免)。同一（规则, 文件, 片段）按出现顺序编号，第 k 次出现只有 k ≤ 登记次数
+    且理由不是 TODO 占位时才算豁免"""
+    seen = collections.Counter()
+    exempt, new = [], []
+    for f in findings:
+        key = (f[0], f[1].rsplit(':', 1)[0], f[2])
+        seen[key] += 1
+        if seen[key] <= known.get(key, 0) and not is_todo(reasons.get(key, '')):
+            exempt.append(f)
+        else:
+            new.append(f)
+    return exempt, new
 
 def iter_files():
     for m in MODULES:
@@ -309,22 +309,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('-q', action='store_true', help='只列未豁免的发现')
     ap.add_argument('--emit-known', action='store_true',
-                    help='把当前全部发现按 known_issues.txt 的行格式输出（豁免理由留空，供人工填写）')
+                    help='把当前全部发现按 known_issues.txt 的行格式输出（表里已有理由的原样保留，新发现写成 TODO 占位，供人工甄别）')
     a = ap.parse_args()
-    known = load_known()
+    known, reasons = load_known()
     findings = []
     nfiles = 0
     for path in iter_files():
         nfiles += 1
         findings.extend(scan_file(path))
-    new = [f for f in findings if (f[0], f[1].rsplit(':', 1)[0], f[2]) not in known]
+    exempt, new = classify(findings, known, reasons)
     if a.emit_known:
+        # [KDE1 Revival 2026-11] 表里已有具体理由的条目原样保留；本次新出现的写成 TODO 占位——
+        # 扫描器把 TODO 视同未豁免（见 is_todo），所以重生成豁免表不能一次性把新发现合法化。
+        # 原先按规则给「听起来合理的默认理由」，真缺陷会被整表登记成误报
         out, last = [], None
         for rule, loc, snip in sorted(findings, key=lambda f: (f[1].rsplit(':', 1)[0], f[0])):
             path = loc.rsplit(':', 1)[0]
             if path != last:
                 out += ['', f'# {path}']; last = path
-            out.append(f'{rule}|{path}|{snip}\t# {reason(rule, path)}')
+            r = reasons.get((rule, path, snip), '')
+            if is_todo(r):
+                r = 'TODO 待甄别：真缺陷就修掉源码（不要登记），确认是误报再把本行理由写明'
+            out.append(f'{rule}|{path}|{snip}\t# {r}')
         print(KNOWN_HEAD + '\n'.join(out))
         return 0
     from collections import Counter
@@ -332,6 +338,7 @@ def main():
     cn = Counter(f[0] for f in new)
     print(f'扫描 {nfiles} 个源文件：发现 {len(findings)} 处（' + ' '.join(f'{k}={v}' for k, v in sorted(c.items())) + '）')
     print(f'其中未豁免 {len(new)} 处（' + ' '.join(f'{k}={v}' for k, v in sorted(cn.items())) + '）')
+    newset = set(new)
     for rule in sorted(set(f[0] for f in findings)):
         rows = [f for f in findings if f[0] == rule]
         rows_new = [f for f in new if f[0] == rule]
@@ -339,7 +346,7 @@ def main():
             for _, loc, snip in rows_new: print(f'{rule}  {loc}\n      {snip}')
         else:
             print(f'\n[{rule}] 共 {len(rows)}，未豁免 {len(rows_new)}')
-            for _, loc, snip in rows: print(f'  {"NEW " if (_, loc, snip) in new or (rule, loc.rsplit(":",1)[0], snip) in new else "    "}{loc}\n        {snip}')
+            for f in rows: print(f'  {"NEW " if f in newset else "    "}{f[1]}\n        {f[2]}')
     return 1 if new else 0
 
 if __name__ == '__main__':

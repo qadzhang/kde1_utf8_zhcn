@@ -165,6 +165,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kconfigbase.h"
 
 // Unix includes
@@ -804,7 +807,7 @@ QColor KConfigBase::readColorEntry( const char* pKey,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, const char* pValue,
+TQString KConfigBase::writeEntry( const char* pKey, const char* pValue,
 									 bool bPersistent, 
 									 bool bGlobal,
 									 bool bNLS )
@@ -868,18 +871,20 @@ const char* KConfigBase::writeEntry( const char* pKey, const char* pValue,
   // the KConfig object is dirty now
   if( bPersistent )
 	data()->bDirty = true;
+  /* [KDE1 Revival 2026] 原实现 return aValue 把局部 TQString 隐式转成 const char*（指向 aValue 缓存），
+   * 返回即悬垂；返回类型改为 TQString 按值返回（头文件承诺的"返回旧值"语义不变） */
   return aValue;
 }
 
 /* TQt3 迁移：TQString 版消歧重载（见 kconfigbase.h 注释），转发 char* 版 */
-const char* KConfigBase::writeEntry( const char* pKey, const TQString& pValue,
+TQString KConfigBase::writeEntry( const char* pKey, const TQString& pValue,
 									 bool bPersistent, 
 									 bool bGlobal,
 									 bool bNLS )
 {
   return writeEntry( pKey, (const char*)pValue, bPersistent, bGlobal, bNLS );
 }
-const char* KConfigBase::writeEntry( const TQString& pKey, const TQString& pValue,
+TQString KConfigBase::writeEntry( const TQString& pKey, const TQString& pValue,
 									 bool bPersistent, 
 									 bool bGlobal,
 									 bool bNLS )
@@ -915,7 +920,7 @@ void KConfigBase::writeEntry ( const char* pKey, QStrList &list,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, int nValue,
+TQString KConfigBase::writeEntry( const char* pKey, int nValue,
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {
@@ -927,7 +932,7 @@ const char* KConfigBase::writeEntry( const char* pKey, int nValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, unsigned int nValue,
+TQString KConfigBase::writeEntry( const char* pKey, unsigned int nValue,
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {
@@ -939,7 +944,7 @@ const char* KConfigBase::writeEntry( const char* pKey, unsigned int nValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, long nValue,
+TQString KConfigBase::writeEntry( const char* pKey, long nValue,
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {
@@ -951,7 +956,7 @@ const char* KConfigBase::writeEntry( const char* pKey, long nValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, unsigned long nValue,
+TQString KConfigBase::writeEntry( const char* pKey, unsigned long nValue,
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {
@@ -963,7 +968,7 @@ const char* KConfigBase::writeEntry( const char* pKey, unsigned long nValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, double nValue,
+TQString KConfigBase::writeEntry( const char* pKey, double nValue,
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {
@@ -975,7 +980,7 @@ const char* KConfigBase::writeEntry( const char* pKey, double nValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, bool bValue,
+TQString KConfigBase::writeEntry( const char* pKey, bool bValue,
 									 bool bPersistent, 
 									 bool bGlobal,
 									 bool bNLS )
@@ -991,7 +996,7 @@ const char* KConfigBase::writeEntry( const char* pKey, bool bValue,
 }
 
 
-const char* KConfigBase::writeEntry( const char* pKey, const QFont& rFont, 
+TQString KConfigBase::writeEntry( const char* pKey, const QFont& rFont, 
 									 bool bPersistent, bool bGlobal,
 									 bool bNLS )
 {

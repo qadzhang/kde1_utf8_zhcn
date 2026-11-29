@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # tests/gui/smoke.py — KDE1 全部程序的冒烟巡检 + 随机交互（猴子）测试（仅 :95）
 # Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+# Modifications written with GLM-5.4 (Z.ai)（2026-11-29：会话死亡立即失败中止；名单外无窗计失败）
 #
 # ┌─ What : 遍历被测安装树 bin/ 下的全部可执行程序，逐个在沙箱会话里启动：
 # │          冒烟：进程存活、建出窗口、stderr 不含失效信号/槽、不崩溃；
@@ -20,13 +21,14 @@
 # │            记下现有客户窗集合 → 经 run.sh 以独立进程组启动 b → 等 3.5 秒
 # │            分类：
 # │              崩溃   = 已退出且退出码为信号（<0 或 ≥128）
-# │              无窗   = 存活但没有新窗口（再等 3 秒仍无 → 记为 NOWIN）
+# │              无窗   = 存活但没有新窗口（再等 3 秒仍无 → 记为 NOWIN；NOWIN_OK 名单外的计失败）
 # │              即退   = 退出码 0 且没建过窗口（一次性工具，记为 EXIT0 供人工甄别）
 # │              通过   = 存活且有窗口
 # │            对「通过」且在猴子名单内的程序：随机交互 MONKEY 秒，期间每步之后查存活
 # │            收 stderr：No such signal / No such slot / SocketNotifier / X Error / Assert
 # │            结束：杀整个进程组 + 清掉它带起的其它沙箱程序
-# │          汇总：每程序一行结论；任一「崩溃/失效信号」→ 退出码 1
+# │            会话本体（kwm/kpanel）在冒烟开始前与每个程序之后都必须健在——死亡立即以失败中止
+# │          汇总：每程序一行结论；任一「崩溃/失效信号/名单外无窗/会话死亡」→ 退出码 1
 # └────────────────────────────────────────────────────────────────────────────
 # 用法：smoke.py [--no-monkey] [--only 子串,子串] [--monkey-秒 N] [--wait 秒 N]
 import os, sys, time, signal, random, subprocess, argparse
@@ -58,8 +60,14 @@ NO_MONKEY = {
     # 默认启动即进入全屏选区并独占指针/键盘：交给回归电池的 t_kspectacle_* 逐步验证
     'kspectacle',
 }
-# 期望「没有窗口也正常」的纯命令行/一次性工具（不计缺陷）
-CLI_OK = set()
+# [KDE1 Revival 2026-11] 「活着却没有窗口」本来就正常的程序：常驻型/守护型，不建顶层窗口
+# （2026-11-29 实测冒烟 98 个程序里只有这三个无窗）。名单之外的无窗一律计失败——
+# 以前无窗只是「供人工甄别」，会话中途死掉、或某程序因缺陷永不建窗，冒烟照样以通过结束
+NOWIN_OK = {
+    'kikbd',      # 国际键盘布局守护进程，唯一的窗口停靠在面板托盘区（KWM::setDockWindow）
+    'klipper1',   # 剪贴板守护进程，唯一的窗口停靠在面板托盘区
+    'kmoon',      # 月相：唯一的窗口停靠在面板托盘区
+}
 STDERR_BAD = ['No such signal', 'No such slot', 'Incompatible sender/receiver', 'Segmentation fault',
               'Aborted', 'ASSERT:', 'QSocketNotifier: Invalid socket', 'QSocketNotifier: Internal error']
 STDERR_NOTE = ['X Error', 'QPixmap', 'QImage', 'Could not', 'kdebug']
@@ -95,6 +103,29 @@ def kill_apps():
         except Exception:
             pass
     time.sleep(0.3)
+
+def session_alive():
+    """会话本体是否健在：kwm 与 kpanel 都得有环境为 :95 的进程。返回缺失的进程名列表（空 = 健在）。
+    ┌─ What : 按 /proc 扫 comm 为 kwm/kpanel 且 environ 含 DISPLAY=:95 的进程
+    │  Why  : 猴子的随机点击可能落到面板的注销按钮、再被 Return 确认（或 kwm/kpanel 被点崩）——会话一死，
+    │         后面的程序都在没有窗口管理器的 Xvfb 上启动：clients.sh 只认带 WM_STATE 的受管窗，于是全部
+    │         归为 NOWIN、不计失败，冒烟以「通过」收场。会话死亡必须立刻以失败中止
+    │  When : 冒烟开始前一次；每个程序分类之后一次（死亡要归到触发它的那个程序名下）
+    └────────────────────────────────────────────────────────────────────────"""
+    have = set()
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit():
+            continue
+        try:
+            comm = open(f'/proc/{pid}/comm').read().strip()
+            if comm not in ('kwm', 'kpanel'):
+                continue
+            env = open(f'/proc/{pid}/environ', 'rb').read().split(b'\0')
+            if f'DISPLAY={B.D}'.encode() in env:
+                have.add(comm)
+        except Exception:
+            pass
+    return [n for n in ('kwm', 'kpanel') if n not in have]
 
 def classify(name, wait, monkey_sec, rnd):
     os.makedirs(LOGDIR, exist_ok=True)
@@ -240,9 +271,15 @@ def main():
         names = [n for n in names if any(k in n for k in keys)]
     print(f'冒烟巡检：{len(names)} 个程序（猴子 {0 if a.no_monkey else a.monkey_sec} 秒，随机种子 {a.seed}）', flush=True)
     fails = []; rows = []
+    # 会话不在就别开始：否则每个程序都会在无窗口管理器的 Xvfb 上「无窗」，结果毫无意义（见 session_alive）
+    missing = session_alive()
+    if missing:
+        print(f'冒烟巡检：沙箱会话不在（缺 {"/".join(missing)} 进程）——先 tests/gui/sim.sh start', flush=True)
+        return 1
     for i, n in enumerate(names, 1):
         r = classify(n, a.wait, 0 if a.no_monkey else a.monkey_sec, rnd)
-        tag = {'PASS': 'ok', 'CRASH': 'CRASH', 'BADSIG': 'BADSIG', 'NOWIN': 'nowin',
+        nowin_bad = r['kind'] == 'NOWIN' and n not in NOWIN_OK
+        tag = {'PASS': 'ok', 'CRASH': 'CRASH', 'BADSIG': 'BADSIG', 'NOWIN': 'NOWIN!' if nowin_bad else 'nowin',
                'EXIT0': 'exit0', 'EXIT': 'exit'}.get(r['kind'], r['kind'])
         line = f"[{i:3d}/{len(names)}] {tag:6s} {n}"
         if r['kind'] in ('CRASH', 'EXIT'): line += f"  rc={r.get('exit')}"
@@ -251,20 +288,33 @@ def main():
         if r.get('note') and r['kind'] != 'PASS': line += f"  注:{';'.join(r['note'])[:80]}"
         print(line, flush=True)
         rows.append(r)
-        if r['kind'] in ('CRASH', 'BADSIG', 'EXIT'):
+        if r['kind'] in ('CRASH', 'BADSIG', 'EXIT') or nowin_bad:
             fails.append(r)
+        # 这个程序（含随机交互）之后会话本体还在不在——不在就是被它弄死的，立刻中止
+        missing = session_alive()
+        if missing:
+            r['kind'] = 'SESSION'
+            fails.append(r)
+            print(f'  沙箱会话已死亡（缺 {"/".join(missing)} 进程）——{n} 之后会话不在了，中止冒烟，'
+                  f'其余 {len(names) - i} 个程序未测', flush=True)
+            break
     print('\n== 汇总 ==')
     from collections import Counter
     c = Counter(r['kind'] for r in rows)
     print('  ' + '  '.join(f'{k}={v}' for k, v in sorted(c.items())))
+    for r in rows:
+        if r['kind'] == 'SESSION':
+            print(f"  会话死亡: {r['name']} 阶段={r['phase']} 末尾操作={r.get('seq')}")
     for r in rows:
         if r['kind'] in ('CRASH', 'EXIT'):
             print(f"  崩溃/异常退出: {r['name']} rc={r.get('exit')} 阶段={r['phase']} 末尾操作={r.get('seq')}")
     for r in rows:
         if r.get('bad'):
             print(f"  失效信号/报错: {r['name']} {r['bad']}")
-    nowin = [r['name'] for r in rows if r['kind'] == 'NOWIN']
-    if nowin: print('  无窗口（需人工甄别）: ' + ' '.join(nowin))
+    nowin_bad = [r['name'] for r in rows if r['kind'] == 'NOWIN' and r['name'] not in NOWIN_OK]
+    if nowin_bad: print('  存活但不建窗口（计失败；确属常驻型才登记 NOWIN_OK）: ' + ' '.join(nowin_bad))
+    nowin_ok = [r['name'] for r in rows if r['kind'] == 'NOWIN' and r['name'] in NOWIN_OK]
+    if nowin_ok: print('  无窗口（NOWIN_OK 常驻型，正常）: ' + ' '.join(nowin_ok))
     return 1 if fails else 0
 
 if __name__ == '__main__':

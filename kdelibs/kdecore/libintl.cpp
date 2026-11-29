@@ -1429,8 +1429,10 @@ k_nl_load_domain (struct loaded_l10nfile *domain_file)
     return;
 
   /* We must know about the size of the file.  */
+  /* [KDE1 Revival 2026] fstat 失败与尺寸不足应以 || 相连：原来用 &&，fstat 失败时 st 未初始化、
+   * 空/截断的 mo 文件则绕过尺寸检查，随后读 data->magic/revision 越界（上游 GNU libintl 后续版本同为 ||） */
   if (fstat (fd, &st) != 0
-      && st.st_size < (off_t) sizeof (struct mo_file_header))
+      || st.st_size < (off_t) sizeof (struct mo_file_header))
     {
       /* Something went wrong.  */
       close (fd);
@@ -1460,7 +1462,11 @@ k_nl_load_domain (struct loaded_l10nfile *domain_file)
 
       data = (struct mo_file_header *) malloc (st.st_size);
       if (data == NULL)
-	return;
+	{
+	  /* [KDE1 Revival 2026] 失败路径须关闭 fd（原来直接 return，泄漏描述符） */
+	  close (fd);
+	  return;
+	}
 
       to_read = st.st_size;
       read_ptr = (char *) data;

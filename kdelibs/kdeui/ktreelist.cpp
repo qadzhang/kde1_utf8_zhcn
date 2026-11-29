@@ -25,6 +25,9 @@ Cambridge, MA 02139, USA.
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "ktreelist.h"
 #include "ktreelist.h"
 #ifdef HAVE_CONFIG_H
@@ -1038,7 +1041,9 @@ void KTreeList::setCurrentItem(int index)
   if(index == current)
     return;
   int numVisible = visibleCount();
-  if(index > numVisible)
+  /* [KDE1 Revival 2026] 合法下标是 0..numVisible-1，原上界写成 > ：传入 numVisible 时 current
+   * 指向不存在的行，仍 updateCell 并 emit highlighted(越界)，槽内 itemAt(current) 得 0 */
+  if(index >= numVisible)
     return;
   int oldCurrent = current;
   current = index;
@@ -1254,12 +1259,10 @@ void KTreeList::changeItem(KTreeListItem *toChange,
 // returns bool indicating valid item path
 bool KTreeList::checkItemPath(const KPath *path) const
 {
-  bool isValid = TRUE;
-  if(!path) 
-    isValid = FALSE;
-  if(path->isEmpty())
-    isValid = FALSE; 
-  return isValid;
+  /* [KDE1 Revival 2026] 原实现判空后不返回，紧接 path->isEmpty() 对空指针解引用；空路径即不合法 */
+  if(!path || path->isEmpty())
+    return FALSE;
+  return TRUE;
 }
 
 // returns bool indicating valid item text

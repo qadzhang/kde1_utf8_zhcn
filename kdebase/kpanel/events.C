@@ -10,6 +10,9 @@
 //   桌面管理窗口（KWM 装饰标记 desktopIcon）；②kpanel 自身的面板与
 //   任务栏窗口——此前它们被任务栏当普通程序列出，任务栏充斥
 //   "kfm <N>/kpanel <N>" 噪音条目（详见函数内注释）
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 
 #include "kpanel.h"
 #include "snitray.h" /* [KDE1 Revival 2026] SNI 图标参与 dock 区布局 */
@@ -18,6 +21,8 @@ extern SNITray *the_snitray; /* main.C 定义 */
 #include <qmsgbox.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <string.h>     /* [KDE1 Revival 2026] windowAdd 写 _KDE1_PANEL_TASK 属性用的 strlen */
+#include <sys/time.h> /* [KDE1 Revival 2026] embedTrayClient 的有界等待计时 */
 #include <X11/Xatom.h>
 #include <qkeycode.h>
 #include <kfm.h>
@@ -130,9 +135,11 @@ void kPanel::kwmInit(){
 	    myTaskButton* b = taskbar_buttons.first();
 	    taskbar_buttons.removeRef(b);
 	    taskbar->remove(b);
+	    removePanelTask(b);   /* [KDE1 Revival 2026] 主面板里的镜像按钮一并清掉 */
 	    delete b;
 	}
 	layoutTaskbar();
+	layoutPanelTasks();
 	doGeometry();
     }
 
@@ -287,7 +294,40 @@ void kPanel::windowAdd(Window w){
   }
 
   b->virtual_desktop = KWM::desktop(w);
+
+  /* ┌─ [KDE1 Revival 2026] 主面板任务条：同一个窗口在主面板里再建一个镜像按钮
+  // │  What : 开关 ShowTasksInPanel 打开时，新建 myTaskButton 挂在主面板（this）上，与独立任务栏的 b 互指为
+  // │        k1_peer；图标、标题、所属桌面与 b 相同；左键/右键行为经 ptaskClicked/ptaskPressed 走同一套处理
+  // │  Why  : 用户要在主面板里直接看到运行中的任务（见 kpanel.h 成员处的说明）；按钮直连信号而不经
+  // │        QButtonGroup——QButtonGroup 在 TQt3 里是可见的 QFrame，做一个覆盖面板一段的容器会挡住
+  // │        面板的拖放区与子窗口叠放；直连后槽里用 sender() 取按钮即可
+  // │  When : windowAdd（kwm 的 windowAdd 信号 / 启动期扫描），仅当开关打开
+  // │  How  : 伪代码：pb = new myTaskButton(this) → win/桌面/图标/标题 同 b → 互指 k1_peer → 直连 clicked/pressed
+  // │        → 追加进 ptask_buttons → 挂 _KDE1_PANEL_TASK 属性（值 = 任务窗口 id，供测试经 xprop 定位）
+  // │        → 排布在下方 layoutTaskbar 之后的 layoutPanelTasks 里做 */
+  if (ptasks_enabled){
+    myTaskButton* pb = new myTaskButton(this);
+    pb->win = w;
+    pb->virtual_desktop = b->virtual_desktop;
+    if (b->pixmap())
+      pb->setPixmap(*(b->pixmap()));
+    pb->setText(t);
+    b->k1_peer = pb;
+    pb->k1_peer = b;
+    connect(pb, SIGNAL(clicked()), this, SLOT(ptaskClicked()));
+    connect(pb, SIGNAL(pressed()), this, SLOT(ptaskPressed()));
+    ptask_buttons.append(pb);
+    {
+      Atom k1_task_atom = XInternAtom(tqt_xdisplay(), "_KDE1_PANEL_TASK", False);
+      char k1_buf[32];
+      snprintf(k1_buf, sizeof k1_buf, "%lu", (unsigned long) w);
+      XChangeProperty(tqt_xdisplay(), pb->winId(), k1_task_atom, XA_STRING, 8, PropModeReplace,
+                      (const unsigned char *) k1_buf, strlen(k1_buf));
+    }
+  }
+
   layoutTaskbar();
+  layoutPanelTasks();   /* [KDE1 Revival 2026] */
   if (nr != numberOfTaskbarRows()) {
     doGeometry();
     syncWindowRegions();
@@ -301,8 +341,10 @@ void kPanel::windowRemove(Window w){
     return;
   taskbar_buttons.removeRef(b);
   taskbar->remove(b);
+  removePanelTask(b);    /* [KDE1 Revival 2026] 主面板里的镜像按钮同步消失 */
   delete b;
   layoutTaskbar();
+  layoutPanelTasks();    /* [KDE1 Revival 2026] */
   if (nr != numberOfTaskbarRows()) {
     doGeometry();
     syncWindowRegions();
@@ -318,11 +360,17 @@ void kPanel::windowChange(Window w){
     b->virtual_desktop = d;
     layoutTaskbar();
   }
+  /* [KDE1 Revival 2026] 主面板里的镜像按钮同步标题/桌面；标题变了自然宽度也变，重排 */
+  if (b->k1_peer){
+    b->k1_peer->setText(KWM::titleWithState(w));
+    b->k1_peer->virtual_desktop = d;
+  }
+  layoutPanelTasks();
 }
 void kPanel::windowActivate(Window w){
   myTaskButton* b = taskButtonFromWindow(w);
   if (!b) {
-      myTaskButton::setNoActive();
+      myTaskButton::setNoActive();   /* [KDE1 Revival 2026] 连带主面板里的镜像一起退出活动态（见 myTaskButton::setActive） */
     return;
   }
   b->setActive();
@@ -333,8 +381,11 @@ void kPanel::windowIconChanged(Window w){
   if (!b)
     return;
   QPixmap pm = KWM::miniIcon(w, 16, 16);
-  if (!pm.isNull())
+  if (!pm.isNull()){
     b->setPixmap(pm);
+    if (b->k1_peer)          /* [KDE1 Revival 2026] 镜像按钮同步图标 */
+      b->k1_peer->setPixmap(pm);
+  }
 }
 
 void kPanel::windowRaise(Window /* w */){
@@ -353,62 +404,197 @@ void kPanel::windowRaise(Window /* w */){
 }
 
 
+/* ┌─ What : 面板右侧区段（隐藏手柄 / 时钟 / 托盘）的唯一布局公式
+// │  Why  : 原先这三件的几何写死在构造器里（托盘宽 2*box_width-6 ≈ 84 像素，只放得下 3 个图标），
+// │        doGeometry 从不重算，分辨率热变更后右侧区段停在旧位置；两处公式迟早漂移。
+// │        现在收敛成一个函数，构造器与 doGeometry 都调它。
+// │  Who  : kPanel 构造器、kPanel::doGeometry
+// │  When : 构造期一次；之后每次 doGeometry（show、桌面切换、调色板变化、分辨率变化…）
+// │  Where: 面板自身坐标系；锚点存进 trayEdgeRight、trayEdgeBottom、trayX、trayY、trayCross、trayMaxExtent 供 layoutDockArea 用
+// │  How  : 伪代码——
+// │          屏幕真值 w,h（XGetGeometry，不用 desktop() 缓存）
+// │          水平：手柄贴右上角；时钟贴手柄左侧 5px（DateVisible=false 则挪出屏外、宽 1）；
+// │                托盘右缘 = 时钟左缘 - 4（无时钟则手柄左缘 - 4）
+// │          竖直：手柄贴左下角；时钟贴手柄上方；托盘下缘 = 时钟上缘 - 4
+// │          托盘主轴上限 = 面板主轴 × 40%
+// │          告知 SNITray 面板朝向（标签文字方向 / 溢出面板弹出方向）→ layoutDockArea */
+void kPanel::layoutRightSection(){
+  int w, h;
+  kpanel_screen_size( &w, &h );
+  trayMaxExtent = (orientation == horizontal ? w : h) * 40 / 100;
+  if (orientation == horizontal){
+    panel_button2->setGeometry(w - 12, 0, 12, box_height + 2*margin);
+    if (dateVisible)
+      label_date->setGeometry(w - margin - label_date->width() - 5 - panel_button2->width(),
+                              3,
+                              label_date->width(),
+                              box_height + 2*margin - 6);
+    else
+      label_date->setGeometry(w, 3, 1, box_height + 2*margin - 6);
+    label_date->setAlignment( AlignRight | AlignVCenter );
+    trayEdgeRight = dateVisible ? label_date->x() - 4 : panel_button2->x() - 4;
+    trayX = trayEdgeRight;      /* 水平面板不用 x 起点，右缘定位 */
+    trayY = 3;
+    trayCross = box_height + 2*margin - 6;
+  } else {
+    panel_button2->setGeometry(0, h - 12, box_width + 2*margin, 12);
+    if (dateVisible)
+      label_date->setGeometry(3,
+                              h - margin - 2*label_date->height() - 5 - panel_button2->height(),
+                              box_width + 2*margin - 6,
+                              2*label_date->height());
+    else
+      label_date->setGeometry(3, h, box_width + 2*margin - 6, 1);
+    label_date->setAlignment( AlignHCenter | AlignBottom );
+    trayEdgeBottom = dateVisible ? label_date->y() - 4 : panel_button2->y() - 4;
+    trayX = 3;
+    trayCross = box_width + 2*margin - 6;
+  }
+  if (the_snitray)
+    the_snitray->setPanelLayout(orientation == horizontal, position == bottom_right);
+  layoutDockArea();
+}
+
+/* 已停靠的托盘客户（XEmbed / KWM_DOCKWINDOW）？DestroyNotify 回收时用，避免无关窗口销毁触发重排 */
+bool kPanel::isTrayClient(Window w){
+  if (w == None) return false;
+  for (Window *pw = kwmmapp->dock_windows.first(); pw; pw = kwmmapp->dock_windows.next())
+    if (*pw == w) return true;
+  for (Window *pw = dock_windows.first(); pw; pw = dock_windows.next())
+    if (*pw == w) return true;
+  return false;
+}
+
+/* ┌─ What : 托盘区（dock_area）的尺寸与条目摆放：宽度随图标数量变化，放不下先进溢出按钮
+// │  Why  : 任务要求「托盘可显示的图标数量不再受固定宽度限制」且「任何图标都不得静默丢失」；
+// │        原实现 dock_area 宽度写死 2*box_width-6（≈84 像素，只放得下 3 个图标），SNI 窗口
+// │        从不参与 XMoveResizeWindow 全部堆在 (0,0)
+// │  Who  : layoutRightSection（构造器/doGeometry）、dockClientsChanged、dockWindowAdd/Remove、embedTrayClient
+// │  When : 任何影响托盘内容或面板几何的时刻
+// │  Where: dock_area（QFrame，XEmbed 客户窗口 reparent 进它，SNI 条目是它的 TQt 子控件）
+// │  How  : 伪代码——
+// │          1. 合并两套客户：① kwmmapp->dock_windows（XEmbed/KWM_DOCKWINDOW 的 X 窗口，始终可见、
+// │             排在前面）② the_snitray 里非 Passive 的条目（按注册顺序，排在后面）
+// │          2. 没有客户 → 整块 hide
+// │          3. 格子 24 像素：总长（含 2 像素边）超过 40% 上限 → 格子缩到 16 再算
+// │          4. 仍超 → 贪心：按顺序放 SNI 条目，直到再放一个（连同溢出按钮）就超出；
+// │             剩余条目标记 overflowed（进溢出按钮），溢出按钮占一格排在末尾
+// │          5. dock_area 右缘（竖面板为下缘）锚在 trayEdge*，格子沿主轴从 1 像素起依次排开，
+// │             cross 轴居中；XEmbed 窗口 XMoveResizeWindow，SNI 控件 setGeometry+show */
 void kPanel::layoutDockArea(){
-  /* [KDE1 Revival 2026] 计数与定位合并两套托盘客户：
-   *   ① kwmmapp->dock_windows：1999 年 KWM_DOCKWINDOW/XEmbed 协议客户
-   *   ② the_snitray->clients：DBus SNI 协议客户（fcitx5 5.x 等现代程序）
-   * 原实现只数 ①——现代系统常态是 SNI-only，dock_area 被整块 hide() 连 SNI
-   * 图标一起藏掉；且 SNI 窗从不参与 XMoveResizeWindow，全部堆在创建位 (0,0)。 */
-  int sni_count = (the_snitray ? the_snitray->count() : 0);
-  int total = kwmmapp->dock_windows.count() + sni_count;
-  if (total == 0){
+  if (the_snitray)
+    the_snitray->closeOverflow();   /* 内容变了，开着的溢出面板作废 */
+
+  int xemb = kwmmapp->dock_windows.count();
+  int sniShown = 0;
+  if (the_snitray)
+    for (SNIClient *c = the_snitray->clients.first(); c; c = the_snitray->clients.next())
+      if (the_snitray->itemShown(c)) sniShown++;
+
+  /* 先把 SNI 控件全部藏起来，下面按新布局重新 show（hide 不会触发 DBus） */
+  if (the_snitray)
+    for (SNIClient *c = the_snitray->clients.first(); c; c = the_snitray->clients.next()){
+      c->overflowed = false;
+      if (c->widget) c->widget->hide();
+    }
+
+  if (xemb + sniShown == 0){
     dock_area->hide();
+    if (the_snitray) the_snitray->overflowButton()->hide();
+    layoutPanelTasks();   /* [KDE1 Revival 2026] 右侧区段变了，主面板任务条跟着重排（它的右缘锚在托盘左缘） */
     return;
   }
-  Window* w;
-  int i;
-  if (orientation == vertical){
-    dock_area->setGeometry(dock_area->x(),
-			   dock_area->y() + dock_area->height()
-			   - total * 24 - 2,
-			   dock_area->width(),
-			   total * 24 + 2);
-    i = 0;
-    for (w = kwmmapp->dock_windows.first(); w;
-	 w = kwmmapp->dock_windows.next()){
-      XMoveResizeWindow(qt_xdisplay(), *w,
-			dock_area->width()/2-12, 1+ i * 24, 24, 24);
+
+  /* 给定格子尺寸时全部客户的主轴总长（含 2 像素边） */
+  struct SNIExtentSum {
+    static int sni(SNITray *t, int cell){
+      int s = 0;
+      for (SNIClient *c = t->clients.first(); c; c = t->clients.next())
+        if (t->itemShown(c)) s += t->itemExtent(c, cell);
+      return s;
+    }
+  };
+  int cell = 24;
+  int need = 2 + xemb * cell + (the_snitray ? SNIExtentSum::sni(the_snitray, cell) : 0);
+  if (need > trayMaxExtent){
+    cell = 16;
+    need = 2 + xemb * cell + (the_snitray ? SNIExtentSum::sni(the_snitray, cell) : 0);
+  }
+  if (the_snitray)
+    the_snitray->setCellSize(cell);
+
+  int visibleSni = sniShown;
+  bool overflow = false;
+  if (need > trayMaxExtent && the_snitray){
+    /* 贪心装填：溢出按钮自己也要占一格 */
+    int acc = 2 + xemb * cell;
+    int i = 0;
+    visibleSni = 0;
+    for (SNIClient *c = the_snitray->clients.first(); c; c = the_snitray->clients.next()){
+      if (!the_snitray->itemShown(c)) continue;
+      int ext = the_snitray->itemExtent(c, cell);
+      bool more = (i + 1 < sniShown);
+      if (acc + ext + (more ? cell : 0) > trayMaxExtent) break;
+      acc += ext;
+      visibleSni++;
       i++;
     }
-    if (the_snitray)
-      for (SNIClient *c = the_snitray->clients.first(); c;
-	   c = the_snitray->clients.next()){
-	XMoveResizeWindow(qt_xdisplay(), c->win,
-			  dock_area->width()/2-12, 1 + i * 24, 24, 24);
-	i++;
-      }
-  }else {
-    dock_area->setGeometry(dock_area->x() + dock_area->width()
-			   - total * 24 - 2,
-			   dock_area->y(),
-			   total * 24 + 2,
-			   dock_area->height());
-    i = 0;
-    for (w = kwmmapp->dock_windows.first(); w;
-	 w = kwmmapp->dock_windows.next()){
-      XMoveResizeWindow(qt_xdisplay(), *w,
-			1 + i * 24, dock_area->height()/2-12, 24, 24);
-      i++;
+    if (visibleSni == 0 && xemb == 0 && sniShown > 0){
+      /* 极窄屏：至少显示一个，其余全进溢出 */
+      for (SNIClient *c = the_snitray->clients.first(); c; c = the_snitray->clients.next())
+        if (the_snitray->itemShown(c)) { acc += the_snitray->itemExtent(c, cell); break; }
+      visibleSni = 1;
     }
-    if (the_snitray)
-      for (SNIClient *c = the_snitray->clients.first(); c;
-	   c = the_snitray->clients.next()){
-	XMoveResizeWindow(qt_xdisplay(), c->win,
-			  1 + i * 24, dock_area->height()/2-12, 24, 24);
-	i++;
+    overflow = (visibleSni < sniShown);
+    need = acc + (overflow ? cell : 0);
+  }
+
+  bool horiz = (orientation == horizontal);
+  int frameW, frameH;
+  if (horiz){
+    frameW = need;
+    frameH = trayCross;
+    dock_area->setGeometry(trayEdgeRight - frameW, trayY, frameW, frameH);
+  } else {
+    frameW = trayCross;
+    frameH = need;
+    dock_area->setGeometry(trayX, trayEdgeBottom - frameH, frameW, frameH);
+  }
+
+  int pos = 1;
+  for (Window *w = kwmmapp->dock_windows.first(); w; w = kwmmapp->dock_windows.next()){
+    if (horiz) XMoveResizeWindow(qt_xdisplay(), *w, pos, (frameH - cell)/2, cell, cell);
+    else       XMoveResizeWindow(qt_xdisplay(), *w, (frameW - cell)/2, pos, cell, cell);
+    pos += cell;
+  }
+  if (the_snitray){
+    int k = 0;
+    for (SNIClient *c = the_snitray->clients.first(); c; c = the_snitray->clients.next()){
+      if (!c->widget || !the_snitray->itemShown(c)) continue;   /* Passive：隐藏、不占位 */
+      if (k < visibleSni){
+        int ext = the_snitray->itemExtent(c, cell);
+        if (horiz) c->widget->setGeometry(pos, (frameH - cell)/2, ext, cell);
+        else       c->widget->setGeometry((frameW - cell)/2, pos, cell, cell);
+        c->widget->show();
+        pos += ext;
+      } else {
+        c->overflowed = true;
       }
+      k++;
+    }
+    TQWidget *ob = the_snitray->overflowButton();
+    if (overflow){
+      if (horiz) ob->setGeometry(pos, (frameH - cell)/2, cell, cell);
+      else       ob->setGeometry((frameW - cell)/2, pos, cell, cell);
+      ob->show();
+    } else {
+      ob->hide();
+    }
   }
   dock_area->show();
+  /* [KDE1 Revival 2026] 托盘几何已定：主面板任务条的右缘锚在托盘左缘（无托盘则锚在时钟/手柄），
+     所以凡是托盘重排（layoutRightSection / 停靠增删 / SNI 条目变化）之后都要重排任务条 */
+  layoutPanelTasks();
 }
 
 void kPanel::dockWindowAdd(Window w){
@@ -571,8 +757,31 @@ void kPanel::embedTrayClient(Window client){
      （与 kcontrol/KSwallowWidget 同款，KWM::prepareForSwallowing 内部等待
      WithdrawnState）。不可用 XUnmapWindow——synthetic Unmap 会喂进 kwm 的
      withdraw→hide→再管理循环（实测 Reparent/Map/Unmap 无限交替）。 */
+  /* [KDE1 Revival 2026] 更正：下方不再调用 KWM::prepareForSwallowing，改为本地有界等待
+     （同一语义：XWithdrawWindow 后等 WithdrawnState，但至多 500ms），理由见该处注释 */
   KWM::setDockWindow(client);
-  KWM::prepareForSwallowing(client);
+  /* [KDE1 Revival 2026] 原来直接调 KWM::prepareForSwallowing——它是无界忙等
+     （while (getWindowState(w) != WithdrawnState)，每轮一次 X 往返），本函数又跑在
+     x11EventFilter 栈内：kwm 一旦迟迟不处理 withdraw，kpanel 整个界面线程就卡死在这里。
+     现改为同一语义的有界等待：XWithdrawWindow 后至多等 500ms（1ms 一轮），超时记警告、
+     照常嵌入——后面的 reparent 本来就会把窗口从 kwm 手里拿走。非 kwm 管理的窗口没有
+     WM_STATE，getWindowState 直接返回 WithdrawnState，一轮即过。 */
+  {
+    XWithdrawWindow(qt_xdisplay(), client, qt_xscreen());
+    struct timeval tv0;
+    gettimeofday(&tv0, 0);
+    while (KWM::getWindowState(client) != WithdrawnState){
+      struct timeval tv;
+      gettimeofday(&tv, 0);
+      long ms = (tv.tv_sec - tv0.tv_sec) * 1000 + (tv.tv_usec - tv0.tv_usec) / 1000;
+      if (ms >= 500){
+        tqWarning("kpanel: tray client 0x%lx did not reach WithdrawnState within 500ms; embedding anyway",
+                 (unsigned long) client);
+        break;
+      }
+      usleep(1000);
+    }
+  }
   XReparentWindow(qt_xdisplay(), client, dock_area->winId(), 0, 0);
   XResizeWindow(qt_xdisplay(), client, 24, 24);
   XMapRaised(qt_xdisplay(), client);
@@ -646,7 +855,7 @@ void kPanel::kwmDesktopChange(int nd){
   if ( edit_button != 0)
     restore_editbutton( False );
 
-  currentDesktop = nd;
+  currentDesktop = k1_desktop_slot(nd);	/* [KDE1 Revival 2026] 夹进 [1, K1_MAX_DESKTOPS]：下方按桌面号写 doGeometry_called[]，原 8+1 项的数组在桌面多于 8 个时会越界 */
   QPushButton* b;
   for (i=0; (b=(QPushButton*)desktopbar->find(i))!=0; i++){
     if ((i+1==currentDesktop && !b->isOn())
@@ -664,10 +873,10 @@ void kPanel::kwmDesktopChange(int nd){
   else
     showPanel();
 
-  if( !doGeometry_called[nd] )
+  if( !doGeometry_called[currentDesktop] )
   {
       doGeometry();
-      doGeometry_called[nd]=true;
+      doGeometry_called[currentDesktop]=true;
   }
 }
 
@@ -1194,7 +1403,12 @@ void kPanel::kdisplayPaletteChanged(){
   QButton* tmp_button;
   load_and_set_some_fonts();
   doGeometry();
+  /* [KDE1 Revival 2026] 托盘图标的缓存是按旧调色板底色合成的，调色板变了得重绘 */
+  if (the_snitray)
+    the_snitray->clearIconCache();
   layoutTaskbar();
+  if (ptask_more)          /* [KDE1 Revival 2026] 「更多任务」按钮的箭头颜色取自调色板，重画一张 */
+    ptask_more->setPixmap(ptask_more_pixmap());
   for (i=0; (tmp_button = desktopbar->find(i)); i++){
     set_button_text(tmp_button,
  		    KWM::getDesktopName(i+1));

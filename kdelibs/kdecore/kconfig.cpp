@@ -105,6 +105,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kconfig.h"
 #include <qfileinfo.h>
 #include <stdlib.h>
@@ -118,6 +121,11 @@
 #endif
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
+#endif
+#include <errno.h>
+#include <string.h>
+#ifdef HAVE_LIMITS_H
+#include <limits.h>
 #endif
 
 static const char* aConfigFileName[] = 
@@ -331,11 +339,61 @@ bool KConfig::writeConfigFile( QFile& rConfigFile, bool bGlobal )
     return false; // can't allow to write config data.
 
 
-  rConfigFile.open( IO_Truncate | IO_WriteOnly );
-  // Set uid/gid (neccesary for SUID programs)
-  chown(rConfigFile.name(), getuid(), getgid());
- 
-  pStream = new QTextStream( &rConfigFile );
+  /* [KDE1 Revival 2026] 配置先写同目录临时文件，再 rename 原子替换
+   * What : 把全部配置内容写入与目标同目录的临时文件，成功后 rename 覆盖目标文件
+   * Why  : 1999 年原实现以 IO_Truncate 原地截断重写：写入期间进程被杀（注销时 kwm 杀客户端、
+   *        会话保存）、崩溃、磁盘满、断电，配置文件即被截断为空或半截——下次登录 kpanelrc/
+   *        kwmrc 等全部丢失；原实现也不检查 open 返回值，失败时所有 << 写入静默丢弃。
+   *        rename 在同一文件系统内原子：目标文件要么原样保留，要么被完整的新文件替换。
+   * Who  : KConfig::sync → 本函数（所有经 KConfig 落盘的配置）
+   * When : sync() 判定有脏条目时
+   * Where: 临时文件与目标同目录（保证同文件系统）；目标若为符号链接则取 realpath 后的真实文件
+   *        （保持 1999 年"写穿符号链接"的行为）
+   * How  : 伪代码——
+   *          1. 目标 = realpath(原名) 失败则原名；stat 目标：存在 → 记下权限位与属主
+   *          2. 临时名 = 目标 + ".<pid>.tmp"；打开 IO_WriteOnly|IO_Truncate
+   *             失败 → 告警并退回 1999 年的原地截断写入（目录不可写但文件可写的场合）
+   *          3. 目标已存在 → 临时文件 fchmod 为原权限位、fchown 为原属主；
+   *             不存在 → fchown 为真实 uid/gid（SUID 程序落盘的配置须归真实用户，对应原实现的 chown）
+   *          4. 写入全部条目 → flush → fsync → close；任一步失败 → 删除临时文件、告警、保留原文件
+   *          5. rename(临时, 目标) 失败 → 删除临时文件、告警、保留原文件
+   *          6. 原有收尾：重新打开目标文件（调用方随后 close） */
+  QString aTarget = rConfigFile.name();
+  {
+    char resolved[ PATH_MAX ];
+    if ( realpath( aTarget.data(), resolved ) )
+      aTarget = resolved;
+  }
+  struct stat st;
+  const bool bExists = ( ::stat( aTarget.data(), &st ) == 0 );
+
+  QString aTempName = aTarget + "." + QString::number( (long)getpid() ) + ".tmp";
+  QFile aTempFile( aTempName );
+  QFile* pWriteFile;
+  if ( aTempFile.open( IO_WriteOnly | IO_Truncate ) )
+    {
+      if ( bExists )
+        {
+          fchmod( aTempFile.handle(), st.st_mode & 0777 );
+          int r = fchown( aTempFile.handle(), st.st_uid, st.st_gid ); (void)r; // 非属主时失败属正常，与原 chown 一样忽略
+        }
+      else
+        {
+          int r = fchown( aTempFile.handle(), getuid(), getgid() ); (void)r;
+        }
+      pWriteFile = &aTempFile;
+    }
+  else
+    {
+      tqWarning( "KConfig::writeConfigFile: 无法创建临时文件 %s（%s），退回原地写入",
+                 aTempName.data(), strerror( errno ) );
+      if ( ! rConfigFile.open( IO_Truncate | IO_WriteOnly ) )
+        tqWarning( "KConfig::writeConfigFile: 无法打开 %s 写入（%s），本次修改未能保存",
+                   rConfigFile.name().data(), strerror( errno ) );
+      pWriteFile = &rConfigFile;
+    }
+
+  pStream = new QTextStream( pWriteFile );
   
   // write a magic cookie for Fritz' mime magic
   *pStream << "# KDE Config File\n";
@@ -389,7 +447,23 @@ bool KConfig::writeConfigFile( QFile& rConfigFile, bool bGlobal )
   
   // clean up
   delete pStream;
-  rConfigFile.close();
+  /* [KDE1 Revival 2026] 临时文件路径：刷到磁盘再 rename；写入出错或 rename 失败则删临时文件、
+   * 原文件分毫未动。原地写入路径只需 close（与原实现一致） */
+  pWriteFile->flush();
+  if ( pWriteFile == &aTempFile )
+    ::fsync( aTempFile.handle() );
+  pWriteFile->close();
+  if ( pWriteFile == &aTempFile )
+    {
+      const bool bReplaced = ( aTempFile.status() == IO_Ok &&
+                               ::rename( aTempName.data(), aTarget.data() ) == 0 );
+      if ( !bReplaced )
+        {
+          tqWarning( "KConfig::writeConfigFile: 写入 %s 失败（%s），保留原文件",
+                     aTarget.data(), strerror( errno ) );
+          ::unlink( aTempName.data() );
+        }
+    }
 
 
   // Reopen the config file.

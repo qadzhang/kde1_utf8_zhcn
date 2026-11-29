@@ -56,6 +56,18 @@ enum Orientation {horizontal, vertical};
 enum Position {top_left, bottom_right};
 enum TaskbarPosition {hidden, top, bottom, taskbar_top_left};
 
+/* ┌─ [KDE1 Revival 2026] 桌面数上限
+// │  What : kpanel 里按桌面号索引的数组（panelHidden / panelHiddenLeft / doGeometry_called）原为 8+1 项；
+// │        现按 kwm 的硬上限（kwm main.C 把 NumberOfDesktops 夹到 2..32）定为 32+1，并把桌面号夹进 [1, 32]
+// │  Why  : 用户在 kwmrc 里把 NumberOfDesktops 设成 10 以上时，panelHidden[nd] 等写入越过数组末尾，
+// │        踩进相邻成员（panelHiddenLeft、panelCurrentlyHidden…）——面板隐藏态在各桌面间串台；
+// │        syncWindowRegions 对每个桌面写 doGeometry_called[i] 同样越界
+// │  Who  : kPanel 的桌面相关成员与 kwmDesktopChange / syncWindowRegions / 隐藏态的保存循环
+// │  How  : 数组开到 K1_MAX_DESKTOPS+1；进数组前经 k1_desktop_slot() 夹一下（越界的号当桌面 1）；
+// │        1999 年写死的 i<=8 循环改为走到上限（读 PanelHiddenLeft 串时越界取空串、等同假，行为不变） */
+enum { K1_MAX_DESKTOPS = 32 };
+inline int k1_desktop_slot(int d){ return (d >= 1 && d <= K1_MAX_DESKTOPS) ? d : 1; }
+
 void restart_the_panel();
 
 /* [KDE1 Revival 2026] 屏幕真实尺寸（分辨率热变更根治的基石）
@@ -155,6 +167,19 @@ private:
 
 
 
+/* ┌─ [KDE1 Revival 2026] 任务按钮的镜像与活动态
+// │  What : myTaskButton 新增三个成员：k1_peer（同一个窗口在另一处任务条里的镜像按钮，无则 0）、
+// │        k1_active（本按钮是否处于活动态）、k1_icon_only（只画图标不画标题）
+// │  Why  : 主面板任务条与独立任务栏各有一个按钮对应同一个窗口（互为 k1_peer）。原实现用单一静态指针
+// │        active 判定活动态（drawButtonLabel 里 this == active），镜像按钮永远画不出高亮；
+// │        改为每个按钮各自记 k1_active，setActive 时把外观同时落到自身与镜像上。
+// │        竖直面板放不下标题，k1_icon_only 让图标在整个按钮里居中并跳过文字。
+// │  Who  : kPanel::windowAdd（建立镜像对）、windowActivate / myTaskButton::setActive（同步活动态）、
+// │        kPanel::layoutPanelTasks（按宽度切换 icon_only）
+// │  When : 随按钮生命周期
+// │  Where: kpanel tools.C（实现）
+// │  How  : 见 tools.C 各函数处的说明
+// └──────────────────────────────────────────────────────────────────────────── */
 class myTaskButton: public myPushButton
 {
   Q_OBJECT
@@ -167,9 +192,14 @@ public:
   static void setNoActive();
   Window win;
   int virtual_desktop;
+  myTaskButton *k1_peer;     /* [KDE1 Revival 2026] 同一窗口在另一处任务条里的镜像按钮（无则 0） */
+  bool k1_active;            /* [KDE1 Revival 2026] 本按钮的活动态（自身与镜像各记一份） */
+  bool k1_icon_only;         /* [KDE1 Revival 2026] 只画图标、不画标题（竖直面板 / 收窄到下限时） */
+  const QString& k1_title() const { return s; }  /* [KDE1 Revival 2026] 按钮当前标题（排布量自然宽度用，免 X 往返） */
  protected:
   virtual void drawButtonLabel( QPainter *painter );
  private:
+  void k1_setActiveVisual(bool value);  /* [KDE1 Revival 2026] 把活动/非活动外观落到本按钮上 */
   QString s;
   static myTaskButton* active;
 };
@@ -257,10 +287,16 @@ public slots:
   void windowlistActivated(int);
 
   void taskbarClicked(int);
-  /* [KDE1 Revival 2026] 按下阶段已处理的任务栏按钮 id（clicked
-   * 重复触发抑制，成因见 kpanel.C taskbarPressed） */
-  int k1_taskpress_handled;
+  /* [KDE1 Revival 2026] 按下阶段已处理的任务按钮（clicked 重复触发抑制，成因见 kpanel.C taskButtonPressed）。
+   * 原为独立任务栏的按钮 id；主面板任务条的按钮不经 QButtonGroup，改为直接记按钮指针 */
+  myTaskButton* k1_taskpress_handled;
   void taskbarPressed(int);
+  /* [KDE1 Revival 2026] 主面板任务条：按钮不带 id（直连信号），按下/点击经 sender() 取按钮 */
+  void ptaskClicked();
+  void ptaskPressed();
+  /* [KDE1 Revival 2026] 主面板任务条末尾的「更多任务」按钮：弹出被收起任务的列表 */
+  void ptaskMoreClicked();
+  void ptaskMoreActivated(int);
 
   void button_clicked();
   void button_pressed();
@@ -373,6 +409,31 @@ private:
   myFrame* taskbar_frame;
   int taskbar_height;
 
+  /* ┌─ [KDE1 Revival 2026] 主面板任务条（配置 [kpanel] ShowTasksInPanel=on，缺省 off）
+  // │  What : 独立任务栏之外，主面板里也按「一个窗口一个按钮」列出运行中的任务：位于启动器按钮之后、
+  // │        右侧区段（托盘/时钟/手柄）之前；按钮是 myTaskButton，与独立任务栏的按钮互为镜像（k1_peer），
+  // │        共用同一套窗口增删改/激活处理与左键最小化恢复、右键操作菜单。两者互不耦合：
+  // │        独立任务栏窗口仍由 TaskbarPosition 独立控制。
+  // │  Why  : 用户报障「面板无法显示运行的任务信息，目前只能靠独立的任务栏显示」——现代桌面的面板
+  // │        都自带任务管理器；本项做成开关，缺省保持 1999 年的行为不变。
+  // │  Who  : kPanel（events.C 的 windowAdd/Remove/Change/Activate 建改镜像；layout.C 的 layoutPanelTasks 排布）
+  // │  When : 开关只在启动时读一次（设置模块改完经「应用」重启面板生效，沿用既有流程）
+  // │  Where: 按钮直接挂在主面板上（不经 QButtonGroup，信号直连）；「更多」按钮条末尾
+  // │  How  : 排布算法见 layout.C layoutPanelTasks 的伪代码
+  // └──────────────────────────────────────────────────────────────────────────── */
+  bool ptasks_enabled;               /* 配置开关 */
+  QList <myTaskButton> ptask_buttons; /* 主面板里的任务按钮（与 taskbar_buttons 同序、一一对应） */
+  myPushButton* ptask_more;          /* 「更多任务」按钮（放不下的任务收进它的弹出列表） */
+  QPopupMenu* ptask_more_menu;       /* 「更多任务」的弹出列表 */
+  QList <Window> ptask_hidden_wins;  /* 弹出列表各项对应的任务窗口（菜单项 id = 下标；菜单开着时窗口增删不会错位） */
+  int ptask_shown;                   /* 本次排布显示出来的任务数（其余进「更多」） */
+  void layoutPanelTasks();           /* 主面板任务条的排布：起点取启动器右缘，终点取右侧区段左缘 */
+  void removePanelTask(myTaskButton* b);  /* 删除 b 的镜像按钮并从清单摘除 */
+  void taskButtonClicked(myTaskButton* b); /* 独立任务栏与主面板任务条共用的点击处理 */
+  void taskButtonPressed(myTaskButton* b); /* 共用的按下处理（左键最小化/恢复、右键操作菜单） */
+  QPixmap ptask_more_pixmap();       /* 「更多任务」按钮上的箭头像素图（指向弹出方向） */
+  void fillPanelTaskOverflowMenu(QPopupMenu* p);  /* 「更多任务」列表：只列本次被收起的任务 */
+
   QLabel *info_label;
   bool info_label_is_sleeping;
   QTimer *tipTimer;
@@ -384,6 +445,15 @@ private:
   int bound_bottom_right;
 
   QPopupMenu *popup_item;
+
+  /* [KDE1 Revival 2026] 右侧区段（托盘/时钟/隐藏手柄）布局：唯一公式在 layoutRightSection()，
+     构造器与 doGeometry 共用。下面是它算出、供 layoutDockArea 使用的锚点（面板自身坐标） */
+  bool dateVisible;            /* 配置 DateVisible；假则时钟挪出屏外、托盘直接贴手柄 */
+  int trayEdgeRight;           /* 水平面板：托盘右缘 */
+  int trayEdgeBottom;          /* 竖面板：托盘下缘 */
+  int trayX, trayY;            /* 托盘区横向/纵向起点 */
+  int trayCross;               /* 托盘区 cross 轴尺寸（水平面板为高，竖面板为宽） */
+  int trayMaxExtent;           /* 托盘主轴上限 = 面板主轴 40% */
 
   PMenu* pmenu;
   PMenu* pmenu_add;
@@ -472,7 +542,9 @@ public:
   //layout
   void layoutTaskbar();
   int numberOfTaskbarRows();
+  void layoutRightSection();   /* [KDE1 Revival 2026] 托盘/时钟/手柄的唯一布局公式（构造器与 doGeometry 共用） */
   void layoutDockArea();
+  bool isTrayClient(Window w); /* [KDE1 Revival 2026] 该 X 窗口是否为已停靠的托盘客户（DestroyNotify 回收用） */
   void reposition(int l = 0);
   void find_a_free_place();
   void check_button_bounds(QWidget* button);
@@ -557,12 +629,12 @@ public:
 
   int currentDesktop;
 
-  bool panelHidden[8+1];
-  bool panelHiddenLeft[8+1];
+  bool panelHidden[K1_MAX_DESKTOPS+1];     /* [KDE1 Revival 2026] 原 [8+1]，见 K1_MAX_DESKTOPS 处说明 */
+  bool panelHiddenLeft[K1_MAX_DESKTOPS+1];
   bool panelCurrentlyHidden;
   bool panelCurrentlyLeft;
   bool miniPanelHidden;
-  bool doGeometry_called[8+1];
+  bool doGeometry_called[K1_MAX_DESKTOPS+1];
 
   QFrame *miniPanelFrame;
   QButtonGroup *miniPanel;

@@ -63,17 +63,14 @@ bool MyApp::x11EventFilter( XEvent * ev){
     return True;
   }
 
-  /* [KDE1 Revival 2026] SNI 托盘图标点击 → 转发 SNI 交互方法：
-     左键 Activate、右键 ContextMenu、其余 SecondaryActivate。
-     这些 24x24 窗口是 kpanel 经 XCreateSimpleWindow 自建的（非 TQt 窗口），
-     事件吞掉（return True）防止进入 Qt 事件循环后无人认领。 */
-  if (ev->type == ButtonPress && the_snitray){
-    SNIClient *sni = the_snitray->clientByWindow(ev->xbutton.window);
-    if (sni){
-      the_snitray->sendClick(sni, ev->xbutton.button,
-                             ev->xbutton.x_root, ev->xbutton.y_root);
-      return True;
-    }
+  /* [KDE1 Revival 2026] XEmbed 托盘客户窗口销毁 → 回收槽位并重排。
+     原实现无人处理 DestroyNotify，嵌入的应用退出后 dock 区留下一个空格子。
+     kpanel 对每个停靠窗口 select 了 StructureNotifyMask（embedTrayClient/dockWindowAdd），
+     对 dock_area select 了 SubstructureNotifyMask（setupSystemTray），两条路径的
+     xdestroywindow.window 都是客户窗口本身。SNI 条目已是 TQt 子控件，不再经此过滤。 */
+  if (ev->type == DestroyNotify && the_panel->isTrayClient(ev->xdestroywindow.window)){
+    the_panel->dockWindowRemove(ev->xdestroywindow.window);
+    return True;
   }
 
   /* [KDE1 Revival 2026] dock 图标右键（kpanel 对 dock 窗口 select 了

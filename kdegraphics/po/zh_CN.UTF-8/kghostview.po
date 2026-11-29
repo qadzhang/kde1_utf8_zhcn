@@ -275,7 +275,6 @@ msgstr "用法："
 
 #
 #: main.cpp:27
-#, fuzzy
 msgid " [filename] [siwtches]\n"
 "\n"
 msgstr " [filename] [switches]\n"
@@ -354,7 +353,7 @@ msgstr ""
 
 #: kghostview.cpp:509
 msgid "&New"
-msgstr ""
+msgstr "新建(&N)"
 
 #: kghostview.cpp:511
 msgid "&Open ..."
@@ -484,10 +483,11 @@ msgid "&Pagemarks"
 msgstr "页标记[&P]"
 
 #: kghostview.cpp:619
-msgid " - the PostScript document viewer for\n"
+msgid ""
+" - the PostScript/PDF document viewer for\n"
 "the K Desktop Environment.\n"
 "\n"
-"Written by Mark Donohoe <donohoe@kde.org>, based on original\n"
+"Written by Mark Donohoe, based on original\n"
 "work by Tim Theisen.\n"
 "\n"
 "Incorporates code from Johanes Plass' gv. This adds compressed and\n"
@@ -495,6 +495,15 @@ msgid " - the PostScript document viewer for\n"
 "\n"
 "See http://wwwthep.physik.uni-mainz.de/~plass/gv/n"
 msgstr ""
+" - K 桌面环境的 PostScript/PDF 文档查看器。\n"
+"\n"
+"由 Mark Donohoe 编写，基于 Tim Theisen 的\n"
+"原创工作。\n"
+"\n"
+"包含来自 Johanes Plass 的 gv 的代码，增加了对压缩文件与\n"
+"PDF 文件的支持。\n"
+"\n"
+"见 http://wwwthep.physik.uni-mainz.de/~plass/gv/n"
 
 #: kghostview.cpp:676
 msgid "New window ..."
@@ -830,4 +839,22 @@ msgstr "详见 KDE 与 Qt 文档，\n"
 
 msgid "The range of pages entered for printing\n"
 msgstr "输入的打印页范围\n"
+
+
+# [KDE1 Revival 2026-11-29] 门禁提取修复后补译（对齐 KDE6 zh_CN 术语；见 tests/static/i18n_coverage.py 头注）
+msgid ""
+"No file name was specified.\n"
+"No document was loaded.\n"
+msgstr ""
+"未指定文件名。\n"
+"没有载入文档。\n"
+
+msgid ""
+"\n"
+"\n"
+"Maintained by David Sweet <dsweet@chaos.umd.edu>"
+msgstr ""
+"\n"
+"\n"
+"维护者：David Sweet <dsweet@chaos.umd.edu>"
 

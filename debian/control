@@ -1,25 +1,39 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 Source: kde1
 Section: x11
 Priority: optional
 Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
+# Build-Depends 按各模块 CMake 的实际探测补全（缺一项即与 dist/deb 分叉）：
+#  libkpathsea-dev（kdegraphics/kdvi find_package(KPathsea REQUIRED)）、
+#  libgif-dev（kdegraphics/kpaint 链接 gif）、libncurses-dev（kdebase 的 pkg-config ncurses，
+#  缺则 kvt 被静默跳过）、libpam0g-dev（缺则 kcheckpass/屏保退回 shadow）、
+#  libpulse-dev（缺则 maudio 不带 PulseAudio 转发）、
+#  libsystemd-dev + libxss-dev（缺则 kde1-screenlockinvoker 静默不构建）
 Build-Depends: debhelper-compat (= 13), build-essential, cmake, git, pkg-config, byacc, flex, gettext,
  libx11-dev, libxext-dev, libxmu-dev, libxpm-dev, libjpeg-dev,
  libpng-dev, zlib1g-dev, libtiff-dev, libssl-dev, libglu1-mesa-dev,
  libxft-dev, libfontconfig1-dev, libfreetype-dev, libxcomposite-dev,
- libxdamage-dev, libxfixes-dev, libxrandr-dev, libwebkit2gtk-4.1-dev
+ libxdamage-dev, libxfixes-dev, libxrandr-dev, libwebkit2gtk-4.1-dev,
+ libkpathsea-dev, libgif-dev, libncurses-dev, libpulse-dev,
+ libpam0g-dev, libsystemd-dev, libxss-dev
 Standards-Version: 4.6.2
 
 Package: kde1-core
 Architecture: amd64
+# Depends 按包内全部 ELF 的 NEEDED 汇总逐库声明（readelf -d + dpkg -S 核实包名）；
+# 与 package.sh 直出 deb 的清单保持同一份——改一处必须同步另一处
 Depends: libx11-6, libxext6, libxss1, libxmu6, libxpm4, libsm6, libice6,
- libxrender1, libxinerama1, libxcursor1, libxi6,
+ libxrender1, libxinerama1, libxcursor1, libxi6, libxau6, libxdmcp6,
  libxft2, libfontconfig1, libfreetype6,
  libxcomposite1, libxdamage1, libxfixes3, libxrandr2,
- libgl1, libglu1-mesa,
+ libgl1, libglx0, libopengl0, libglu1-mesa,
  libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g,
  libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6,
- libstdc++6, libgcc-s1,
- libwebkit2gtk-4.1-0
+ libpam0g, libsystemd0, libuuid1, libpulse0,
+ libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0,
+ libstdc++6, libgcc-s1
 Recommends: fonts-noto-cjk
 Description: KDE 1.2.0 RC1 core desktop (TQt3, kdelibs, kdebase) - restored
  The classic KDE 1.1.2 desktop (1999), restored to run natively on Debian 12

@@ -181,7 +181,10 @@ KURL::KURL( KURL & _base_url, const char * _rel_url )
     // Check if relative URL has the same protocol as parent (base URL)	
     bool same_protocol = ( sep_loc <= 0 ) ? false : ( relURL.mid(0, sep_loc) == _base_url.protocol_part );
     // check if "_rel_url" is an absolute URL (RFC 2396).	
-    if (relURL.find(QRegExp("^[a-zA-Z][a-zA-Z0-9\\+\\.\\-]*://")) == 0 || relURL.find("man", 0, false) == 0 ||
+    /* [KDE1 Revival 2026] 原为 find("man", 0, false)：TQString::find 的 bool 实参是大小写敏感开关，
+     * 它把任何以 man 开头的相对链接（manual.html、manifest.json、Management/ …）都当成绝对 man: URL 去 parse，
+     * 无冒号 → malformed，链接打不开；应为 "man:" */
+    if (relURL.find(QRegExp("^[a-zA-Z][a-zA-Z0-9\\+\\.\\-]*://")) == 0 || relURL.find("man:", 0, false) == 0 ||
 	(relURL.find(QRegExp("^[a-zA-Z][a-zA-Z0-9\\+\\.\\-]*:/?[a-zA-Z0-9%_!~'();:@&=$,\\?\\*\\+\\.\\-]")) == 0 &&
 	!same_protocol ))
         parse( _rel_url );
@@ -538,6 +541,9 @@ const char* KURL::passwd() const
 void KURL::setPath( const char *newPath )
 {
 	path_part = newPath;
+	/* [KDE1 Revival 2026] path() 会把解码后的路径缓存在 path_part_decoded，原实现改路径却不重置缓存，
+	 * 之后调 path()/filename() 仍得旧路径；与 parse()/cd() 一致地置空 */
+	path_part_decoded = TQString();
 }
 
 void KURL::setHost( const char *newHost )
@@ -702,7 +708,9 @@ bool KURL::cd( const char* _dir, bool zapRef)
 	{
 	   if ( ref_loc > srh_loc && !zapRef )
 	   {
-	      search_part = path_part.mid (srh_loc+1, ref_loc);
+	      /* [KDE1 Revival 2026] mid() 第二实参是长度，原来把 '#' 的位置当长度传入（它总是 ≥ 查询串长度，
+	       * 因而 search_part 总是吞进 "#ref"），应为 ref_loc - srh_loc - 1 */
+	      search_part = path_part.mid (srh_loc+1, ref_loc - srh_loc - 1);
 	      ref_part =  path_part.mid (ref_loc+1, path_part.length());
 	   }
 	   else

@@ -75,11 +75,16 @@
 # libssl 为 kdebase 所需；pkg-config 为各模块 CMake 探测所需；
 # libxft/libfontconfig/libfreetype 为 TQt3 fontconfig+Xft 字体栈；
 # libxcomposite/libxdamage/libxfixes/libxrandr 为会话合成器 kcompmgr；
-# libwebkit2gtk 为 kfm 新内核）
+# libwebkit2gtk 为 kfm 新内核；
+# libkpathsea/libgif/libncurses/libpulse/libpam0g/libsystemd/libxss 为各模块 CMake
+# 实际探测的开发包——kdvi、kpaint、kvt、maudio、kcheckpass/屏保、kde1-screenlockinvoker，
+# 缺则对应组件构建失败或被静默跳过；清单与 debian/control 的 Build-Depends 一致）
 sudo apt install build-essential cmake git pkg-config \
      libx11-dev libxext-dev libxmu-dev libxpm-dev libjpeg-dev libpng-dev \
      zlib1g-dev libtiff-dev libssl-dev libglu1-mesa-dev \
-     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev
+     libxft-dev libfontconfig1-dev libfreetype-dev libxcomposite-dev libxdamage-dev \
+     libxfixes-dev libxrandr-dev libwebkit2gtk-4.1-dev \
+     libkpathsea-dev libgif-dev libncurses-dev libpulse-dev libpam0g-dev libsystemd-dev libxss-dev
 
 # 依赖——运行与测试推荐（中文字体/输入法、padsp 音效转发、无头验证工具）
 sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
@@ -126,6 +131,12 @@ KDE 1 安装于独立前缀，与本机 Qt5 / Qt6 应用互不干扰。
 ### 截图工具
 
 截图工具是 KDE Spectacle 6.8.3 的 KDE 1 移植 **kspectacle**（取代 1999 年的 ksnapshot）：五种截图模式、命令行选项、`org.kde.Spectacle` DBus 接口、保存位置与文件名规则、界面用语全部与 Spectacle 对齐。按 **Print** 键（kwm 全局快捷键）即可开始截图。
+
+### 托盘与面板任务
+
+面板右侧的托盘同时支持两代协议：老的 XEmbed 托盘（nm-applet 这类 GTK 程序）与 **StatusNotifierItem**（SNI——fcitx5 5.x、zcode / workbuddy 这类 Electron 应用经 DBus 注册的现代托盘路径，菜单走 DBusMenu）。kpanel 同时持有 `org.kde.StatusNotifierWatcher` 与 `org.freedesktop.StatusNotifierWatcher` 两个总线名，既是 watcher 也是 host：指示器注册即出现格子，像素图 / 主题图标、Passive（隐藏）/ Active / NeedsAttention 三态、悬停工具提示、左 / 中 / 右键与滚轮的操作、右键弹出的应用菜单（含子菜单）都与现代桌面一致；程序退出即回收格子，嵌入的 XEmbed 客户端退出后也不留空格。图标多时托盘宽度随图标数变化；超过面板长度的 40% 时格子从 24 像素缩到 16 像素；再放不下的进「^」溢出按钮（工具提示「显示隐藏的图标」），点开是弹出面板，点其中的图标即触发该指示器的激活，外点或 Esc 关闭。排障时设 `KDE1_SNI_TRACE=1`，kpanel 把注册、属性请求与应答路由写进会话日志。
+
+**在面板里显示任务**（缺省关闭）：控制中心 → 设置 → 应用程序 → 面板 → 「面板」页 → 「任务栏」组 → 勾选「在面板中显示任务」→ 应用。配置键 `[kpanel] ShowTasksInPanel`（`~/.kde/share/config/kpanelrc`，`on` / `off`）。打开后主面板里每个窗口一个按钮（图标 + 标题，活动窗口高亮），排在应用程序启动器之后、托盘与时钟之前：点非活动窗口的按钮激活它，点活动窗口的按钮最小化、再点恢复，右键弹窗口操作菜单；窗口多时按钮先收窄到只显示图标，再放不下的进条末的「更多任务」按钮（列表里只列被收起的任务，选中即切换过去）；竖直面板只显示图标。它与独立任务栏互不影响——不想再要独立任务栏，把同一组里的位置单选改为「隐藏」即可。
 
 ### 终端 kvt
 

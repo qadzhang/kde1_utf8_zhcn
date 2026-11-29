@@ -260,32 +260,68 @@ myTaskButton::myTaskButton(QWidget *parent, const char* name)
     virtual_desktop = 1;
     never_flat = True;
     flat_means_down = True;
+    k1_peer = 0;          /* [KDE1 Revival 2026] 镜像/活动态/icon_only 的初值（见 kpanel.h 类前注释） */
+    k1_active = false;
+    k1_icon_only = false;
 }
 
 myTaskButton::~myTaskButton () {
   if (active == this)
     active = 0;
+  /* [KDE1 Revival 2026] 先走的一方摘掉对方的回指，避免镜像按钮悬垂；若自己是活动态而镜像还在
+   * （正常流程两者总是一起删，这里只是防御），让镜像一并退出活动态 */
+  if (k1_peer){
+    myTaskButton* peer = k1_peer;
+    k1_peer = 0;
+    peer->k1_peer = 0;
+    if (k1_active && peer->k1_active)
+      peer->setActive(false);
+  }
 }
 
 bool myTaskButton::isActive() const
 {
-   return this == active;
+   return k1_active;    /* [KDE1 Revival 2026] 原为 this == active——镜像按钮也要能报出活动态 */
 }
 
+/* ┌─ [KDE1 Revival 2026] 活动态外观落到单个按钮上
+// │  What : 置 k1_active；活动态 never_flat=false（按钮保持凸起、按下态由 flat 决定），非活动态 never_flat=true；
+// │        flat 按指针是否在按钮内；repaint
+// │  Why  : 原 setActive 的两段外观代码抽成一处，供自身与镜像复用（见类前注释）
+// │  How  : 伪代码：k1_active = value → never_flat = !value → flat = !rect.contains(指针) → repaint */
+void myTaskButton::k1_setActiveVisual(bool value){
+  k1_active = value;
+  never_flat = !value;
+  flat = !(rect().contains(mapFromGlobal(QCursor::pos()), true));
+  repaint();
+}
+
+/* ┌─ [KDE1 Revival 2026] setActive：活动态同步到镜像按钮
+// │  What : 置活动（true）：记静态 active、让上一个活动按钮（连同其镜像）退出活动、再把自身与镜像置为活动；
+// │        置非活动（false）：自身与镜像一起退出活动
+// │  Why  : 同一个窗口在独立任务栏与主面板任务条各有一个按钮，活动窗口必须在两处同时高亮。
+// │        静态 active 仍只记「主」按钮（setNoActive 靠它找到要回落的那个），调用方只对独立任务栏的
+// │        按钮调 setActive，镜像的亮灭全由这里同步——所以 k1_peer 不能被再次 setActive（否则会把自己
+// │        的镜像当「上一个活动按钮」来回翻转）
+// │  Who  : kPanel::windowActivate（主按钮）、myTaskButton::setNoActive、析构
+// │  When : kwm 的 windowActivate 信号；按钮增删
+// │  How  : 伪代码：若 value：tmp = active；active = this；tmp 非空且不是自己 → tmp->setActive(false)
+// │            → 自身 k1_setActiveVisual(true)；镜像存在 → 镜像 k1_setActiveVisual(true)
+// │          否则：自身 k1_setActiveVisual(false)；镜像存在 → 镜像 k1_setActiveVisual(false) */
 void myTaskButton::setActive(bool value){
   if (value){
     myTaskButton* tmp = active;
     active = this;
     if (tmp && tmp != this)
       tmp->setActive(false);
-    never_flat = false;
-    flat = !(rect().contains(mapFromGlobal(QCursor::pos()), true));
-    repaint();
+    k1_setActiveVisual(true);
+    if (k1_peer)
+      k1_peer->k1_setActiveVisual(true);
   }
   else {
-    never_flat = true;
-    flat = !(rect().contains(mapFromGlobal(QCursor::pos()), true));
-    repaint();
+    k1_setActiveVisual(false);
+    if (k1_peer)
+      k1_peer->k1_setActiveVisual(false);
   }
 }
 
@@ -295,7 +331,7 @@ void myTaskButton::setNoActive()
   myTaskButton* buttontolower = active;
   active = 0;
   if (buttontolower!=0)
-    buttontolower->setActive(FALSE);
+    buttontolower->setActive(FALSE);   /* [KDE1 Revival 2026] 连带其镜像一起退出活动态 */
 }
 
 void myTaskButton::setText(const char* arg){
@@ -307,7 +343,8 @@ void myTaskButton::setText(const char* arg){
 }
 
 void myTaskButton::drawButtonLabel( QPainter *painter ){
-  if (this == active){
+  /* [KDE1 Revival 2026] 活动态改看每个按钮自己的 k1_active（原为 this == active，镜像按钮画不出高亮） */
+  if (k1_active){
     if (QApplication::style().inherits("TQWindowsStyle"))
       painter->fillRect(rect(), QBrush( white, Dense4Pattern ));
     else
@@ -315,7 +352,9 @@ void myTaskButton::drawButtonLabel( QPainter *painter ){
   }
 
   if ( pixmap() ) {
-    int dx = ( 32 - pixmap()->width() ) / 2;
+    /* [KDE1 Revival 2026] k1_icon_only（竖直面板 / 收窄到下限）：图标在整个按钮里居中，下方不画标题 */
+    int dx = k1_icon_only ? ( width() - pixmap()->width() ) / 2
+                          : ( 32 - pixmap()->width() ) / 2;
     int dy = ( height() - pixmap()->height() ) / 2;
     if ( draw_down && style().inherits("TQWindowsStyle") ) {
       dx++;
@@ -324,7 +363,7 @@ void myTaskButton::drawButtonLabel( QPainter *painter ){
     painter->drawPixmap( dx, dy, *pixmap() );
   }
   painter->setPen(colorGroup().text());
-  if (!s.isNull()){
+  if (!s.isNull() && !k1_icon_only){   /* [KDE1 Revival 2026] icon_only 不画标题（工具提示仍给完整标题） */
     const QFont origFont = painter->font();
 
     // ┌─ [KDE1 Revival 2026] 任务栏中文方块修复：绕开 KCharsetConverter
@@ -497,7 +536,24 @@ int kPanel::show_popup(QPopupMenu* popup, QWidget* button, bool isTaskButton){
       yp = screen_h-ph+button->height();
   }
   else {
-    if (taskbar_position == taskbar_top_left){
+    /* ┌─ [KDE1 Revival 2026] 主面板任务条里的任务按钮（直接挂在面板上，父窗口即面板）：操作菜单按面板的
+    // │  朝向与贴边弹出——水平面板在按钮上/下方、竖直面板在按钮左/右，与面板上其它按钮的菜单同向。
+    // │  Why  : 下方的 1999 年分支只按独立任务栏的 taskbar_position 摆放；面板任务条的按钮若沿用它，
+    // │        任务栏在顶端而面板在底部时菜单会弹到屏幕之外
+    // │  How  : 伪代码：竖直 → 面板贴左：菜单在按钮右侧，贴右：左侧；水平 → 面板贴顶：按钮下方，贴底：上方 */
+    if (button->parentWidget() == this){
+      if (orientation == vertical){
+        yp = button->mapToGlobal(QPoint(0,0)).y();
+        xp = position == top_left ? button->mapToGlobal(QPoint(0,0)).x() + button->width()
+                                  : button->mapToGlobal(QPoint(0,0)).x() - pw;
+      }
+      else {
+        xp = button->mapToGlobal(QPoint(0,0)).x();
+        yp = position == top_left ? button->mapToGlobal(QPoint(0,0)).y() + button->height()
+                                  : button->mapToGlobal(QPoint(0,0)).y() - ph;
+      }
+    }
+    else if (taskbar_position == taskbar_top_left){
       xp = button->mapToGlobal(QPoint(0,0)).x() + button->width();
       yp = button->mapToGlobal(QPoint(0,0)).y();
     }

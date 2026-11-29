@@ -10,6 +10,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include"config.h"
 #endif
@@ -17,7 +20,7 @@
 #ifdef HAVE_LIBJPEG
 
 #include<stdio.h>
-#include<stdlib.h> /* [KDE1 Revival 2026] malloc/free（JPEG 写实现） */
+#include<setjmp.h> /* [KDE1 Revival 2026] setjmp/longjmp：libjpeg 致命错误的统一出口 */
 #include<assert.h>
 #include<sys/types.h>
 
@@ -35,8 +38,43 @@
 typedef short INT16;
 extern "C" {
 #include<jpeglib.h>
+#include<jerror.h> /* [KDE1 Revival 2026] 错误码与 ERREXIT/WARNMS 宏（jpeglib.h 注明应用可包含此头） */
 }
 #undef XMD_H
+
+//////
+// [KDE1 Revival 2026] libjpeg 致命错误处理（读、写共用）
+// ┌─ What : 以 libjpeg 文档推荐的「自定义 error_exit + setjmp/longjmp」模式替换默认 error_exit
+// │         （默认实现是 exit(EXIT_FAILURE)）：致命错误 longjmp 回读写函数的失败出口，由出口统一
+// │         释放 libjpeg 对象并以非零状态返回空图
+// │ Why  : 1999 年原实现只调 jpeg_std_error——kfm/kdehelp/kview/kiconedit 打开任一截断或畸形 JPEG，
+// │         libjpeg 直接 exit() 掉整个进程（桌面图标、帮助窗口随之消失）；QImageIO::read()/write()
+// │         的契约是「失败返回 false、进程继续」
+// │ Who  : kimgio_jpeg_read / kimgio_jpeg_write 共用；调用方为 QImageIO 的 "JPEG" 格式分发
+// │ When : 每次 JPEG 读写；libjpeg 任何 ERREXIT（文件头损坏、截断、不支持的色彩空间、磁盘写满、
+// │         内存不足）触发
+// │ Where: 本文件；错误消息经 tqWarning 输出到 stderr（替代默认处理器的 fprintf）
+// │ How  : ① 在 jpeg_error_mgr 之后附加 jmp_buf 得到扩展错误结构 ② error_exit 用 format_message
+// │         取 libjpeg 标准消息，tqWarning 后 longjmp ③ 读写函数在 jpeg_create_* 之前 setjmp
+// │         （create 本身也可能报错）；longjmp 回来后只调用 jpeg_destroy_*（对未完整初始化的对象
+// │         亦安全：libjpeg 文档明确 mem 为 NULL 时为空操作）并返回。出口之后仍被访问的对象
+// │         （image/s/cinfo/jerr/outfile）都在 setjmp 之前构造、地址逸出给外部函数——必在栈内存
+// │         而非寄存器，不受 longjmp 寄存器恢复的影响；其析构在函数 return 时正常执行（中间帧
+// │         全是 libjpeg 的 C 代码，不存在被跳过的析构）
+struct kimgio_jpeg_error_mgr {
+    struct jpeg_error_mgr pub;   /* libjpeg 公开字段，必须放首位（cinfo->err 指向此处） */
+    jmp_buf setjmp_buffer;       /* error_exit 由这里跳回 */
+};
+
+static void kimgio_jpeg_error_exit( j_common_ptr cinfo )
+{
+    struct kimgio_jpeg_error_mgr *err = (struct kimgio_jpeg_error_mgr *) cinfo->err;
+    char msg[JMSG_LENGTH_MAX];
+
+    (*cinfo->err->format_message)( cinfo, msg );
+    tqWarning( "kimgio JPEG: %s", msg );
+    longjmp( err->setjmp_buffer, 1 );
+}
 
 //////
 // Plug-in source manager for IJG JPEG compression/decompression library
@@ -82,6 +120,14 @@ typedef struct {
 
 void kimgio_jpeg_write(QImageIO * iio)
 {
+    // 伪代码：
+    //   1. 空图或目标文件打不开 → setStatus(1) 返回
+    //   2. 挂接自定义错误管理器并在 jpeg_create_compress 之前 setjmp；libjpeg 致命错误（磁盘写满、
+    //      内存不足）longjmp 回来 → jpeg_destroy_compress、fclose、setStatus(1) 返回
+    //   3. 创建压缩对象、stdio 目标，填宽高/RGB，设默认参数与质量 75，jpeg_start_compress
+    //   4. 从 libjpeg 图像池取一行 RGB 缓冲（随 jpeg_destroy_compress 释放；OOM 时走 error_exit），
+    //      逐行把 QRgb 拆成 R,G,B 喂给 jpeg_write_scanlines
+    //   5. jpeg_finish_compress、jpeg_destroy_compress、fclose、setStatus(0)
     QImage img = iio->image();
     if ( img.isNull() ) {
 	iio->setStatus( 1 );
@@ -95,9 +141,19 @@ void kimgio_jpeg_write(QImageIO * iio)
     }
 
     struct jpeg_compress_struct cinfo;
-    struct jpeg_error_mgr jerr;
+    struct kimgio_jpeg_error_mgr jerr;
 
-    cinfo.err = jpeg_std_error( &jerr );
+    cinfo.err = jpeg_std_error( &jerr.pub );
+    jerr.pub.error_exit = kimgio_jpeg_error_exit;
+
+    if ( setjmp( jerr.setjmp_buffer ) ) {
+	// libjpeg 致命错误的统一出口（见文件头部 kimgio_jpeg_error_mgr 说明）
+	jpeg_destroy_compress( &cinfo );
+	fclose( outfile );
+	iio->setStatus( 1 );
+	return;
+    }
+
     jpeg_create_compress( &cinfo );
     jpeg_stdio_dest( &cinfo, outfile );
 
@@ -111,13 +167,10 @@ void kimgio_jpeg_write(QImageIO * iio)
     jpeg_start_compress( &cinfo, TRUE );
 
     int w = img.width();
-    JSAMPLE *row = (JSAMPLE *) malloc( (size_t) w * 3 );
-    if ( !row ) {
-	jpeg_destroy_compress( &cinfo );
-	fclose( outfile );
-	iio->setStatus( 1 );
-	return;
-    }
+    // [KDE1 Revival 2026] 行缓冲改由 libjpeg 图像池分配（jpeg_destroy_compress 连带释放）：
+    // 原 malloc 的指针要在 longjmp 失败出口里释放，非 volatile 局部变量经 longjmp 后值不确定
+    JSAMPROW row = (JSAMPROW)(*cinfo.mem->alloc_small)( (j_common_ptr)&cinfo, JPOOL_IMAGE,
+							(size_t)w * 3 * sizeof(JSAMPLE) );
 
     while ( cinfo.next_scanline < cinfo.image_height ) {
 	const QRgb *src = (const QRgb *) img.scanLine( cinfo.next_scanline );
@@ -130,7 +183,6 @@ void kimgio_jpeg_write(QImageIO * iio)
 	jpeg_write_scanlines( &cinfo, &rp, 1 );
     }
 
-    free( row );
     jpeg_finish_compress( &cinfo );
     jpeg_destroy_compress( &cinfo );
     fclose( outfile );
@@ -147,6 +199,18 @@ void kimgio_jpeg_write(QImageIO * iio)
 
 void kimgio_jpeg_read(QImageIO * iio)
 {
+    // 伪代码：
+    //   1. 挂接自定义错误管理器，在 jpeg_create_decompress 之前 setjmp：libjpeg 任何致命错误由此回到
+    //      失败出口 → jpeg_destroy_decompress、setStatus(1)、返回空图（QImageIO::read() 即返回 false）
+    //   2. 创建解压对象、挂接 QDataStream 源、读文件头；返回值非 JPEG_HEADER_OK（只剩「仅有表、无图」
+    //      一路，源管理器不挂起故无 SUSPENDED）走同一出口——原实现此处直接 return，泄漏解压对象
+    //   3. 8 位深度显示器且输出为 RGB → 开启量化（调色板输出）；jpeg_start_decompress
+    //   4. 按输出色彩空间三选一 image.create；返回 false（尺寸溢出/内存不足）→ 失败出口——原实现
+    //      不检查返回值，之后 image.scanLine() 为 NULL 仍被写入扫描线
+    //   5. 从 libjpeg 图像池取一行扫描线缓冲（随 jpeg_destroy_decompress 释放——原实现 new[] 后从未
+    //      delete[]），逐行 jpeg_read_scanlines 并展开为调色板索引或 32 位 QRgb
+    //   6. jpeg_finish_decompress（截断文件在此报错 → longjmp → 失败出口）、jpeg_destroy_decompress、
+    //      setImage + setStatus(0)
     QIODevice *d = iio->ioDevice();
     QImage image;
     QDataStream s(d);
@@ -163,15 +227,26 @@ void kimgio_jpeg_read(QImageIO * iio)
     // Init jpeg decompression structures
 
     struct jpeg_decompress_struct cinfo;
-    struct jpeg_error_mgr jerr;
+    struct kimgio_jpeg_error_mgr jerr;
 
-    cinfo.err = jpeg_std_error(&jerr);
+    cinfo.err = jpeg_std_error(&jerr.pub);
+    jerr.pub.error_exit = kimgio_jpeg_error_exit;
+
+    if ( setjmp( jerr.setjmp_buffer ) ) {
+	// libjpeg 致命错误的统一出口（见文件头部 kimgio_jpeg_error_mgr 说明）
+	jpeg_destroy_decompress(&cinfo);
+	iio->setStatus( 1 );
+	return;
+    }
+
     jpeg_create_decompress(&cinfo);
 
     qimageio_jpeg_src(&cinfo, &s);
-    if( jpeg_read_header(&cinfo, (boolean) FALSE ) 
+    if( jpeg_read_header(&cinfo, (boolean) FALSE )
 		!= JPEG_HEADER_OK ) {
-	return; // Header error
+	jpeg_destroy_decompress(&cinfo); // Header error
+	iio->setStatus( 1 );
+	return;
     }
 
 
@@ -188,15 +263,19 @@ void kimgio_jpeg_read(QImageIO * iio)
 
 
 
+    // [KDE1 Revival 2026] image.create 的返回值必须检查：失败时为空图，scanLine() 返回 NULL，
+    // 原实现照常往 NULL 写扫描线（超大尺寸 / 内存不足的 JPEG 即段错误）
+    bool created;
+
     if (cinfo.quantize_colors == TRUE) {
 
-	image.create(cinfo.output_width, cinfo.output_height,
+	created = image.create(cinfo.output_width, cinfo.output_height,
 		     8, cinfo.actual_number_of_colors,
 		      QImage::LittleEndian);
 
 	// Read colourmap
 
-	for ( col = 0; col < (unsigned)cinfo.actual_number_of_colors; 
+	for ( col = 0; created && col < (unsigned)cinfo.actual_number_of_colors;
 			col++ ) {
 	    image.setColor(col, qRgb(cinfo.colormap[0][col],
 				     cinfo.colormap[1][col],
@@ -205,23 +284,35 @@ void kimgio_jpeg_read(QImageIO * iio)
 
     } else if (cinfo.out_color_space == JCS_GRAYSCALE) {
 
-	image.create(cinfo.output_width, cinfo.output_height,
+	created = image.create(cinfo.output_width, cinfo.output_height,
 		      8, 256, QImage::LittleEndian);
 
 	// Read colourmap
 
-	for (col = 0; col < 256; col++) {
+	for (col = 0; created && col < 256; col++) {
 	    image.setColor(col, qRgb(col, col, col));
 	}
     } else {
-	image.create(cinfo.output_width, cinfo.output_height, 32);
+	created = image.create(cinfo.output_width, cinfo.output_height, 32);
+    }
+
+    if ( !created ) {
+	tqWarning( "kimgio JPEG: cannot create %dx%d image for %s",
+		   (int)cinfo.output_width, (int)cinfo.output_height,
+		   iio->fileName().utf8().data() );
+	jpeg_destroy_decompress(&cinfo);
+	iio->setStatus( 1 );
+	return;
     }
 
 
 
 
-    // Alloc one-row buffer for scanline 
-    buffer[0] = new JSAMPLE[cinfo.output_width * cinfo.output_components];
+    // Alloc one-row buffer for scanline
+    // [KDE1 Revival 2026] 改由 libjpeg 图像池分配，随 jpeg_destroy_decompress 释放；内存不足时
+    // alloc_small 自行走 error_exit（longjmp 到上方出口），不会返回 NULL
+    buffer[0] = (JSAMPROW)(*cinfo.mem->alloc_small)( (j_common_ptr)&cinfo, JPOOL_IMAGE,
+			(size_t)cinfo.output_width * cinfo.output_components * sizeof(JSAMPLE) );
 
 
 
@@ -348,11 +439,14 @@ boolean qimageio_fill_input_buffer(j_decompress_ptr cinfo)
     if (nbytes <= 0) {
 
 	if (ptr->start_of_file) {
-	    fprintf(stderr, "error: file empty.\n");
-
-	    return (boolean) FALSE;
+	    /* [KDE1 Revival 2026] 空文件按 libjpeg 约定报致命错误（ERREXIT → error_exit → longjmp 到
+	     * 读取函数的失败出口）。原实现 return FALSE：非挂起源管理器返回 FALSE 违反 libjpeg 约定，
+	     * 会被当作「输入挂起」让 jpeg_read_header 返回 JPEG_SUSPENDED */
+	    ERREXIT(cinfo, JERR_INPUT_EMPTY);
 	}
-	fprintf(stderr, "warning: premature EOF in file.\n");
+	/* [KDE1 Revival 2026] 提前 EOF 的提示改用 libjpeg 标准警告消息（替代原裸 fprintf），
+	 * 之后照旧插入伪造 EOI 让解码宽容地继续 */
+	WARNMS(cinfo, JWRN_JPEG_EOF);
 
 	/* Insert a fake EOI marker */
 	ptr->buffer[0] = (JOCTET) 0xFF;

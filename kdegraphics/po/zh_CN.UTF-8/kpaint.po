@@ -50,18 +50,16 @@ msgid "15 (32k Colours)"
 msgstr "15（32k 色）"
 
 #: depthdialog.cpp:34
-#, fuzzy
 msgid "16 (64k Colours)"
-msgstr "8 (256 色)"
+msgstr "16（64k 色）"
 
 #: depthdialog.cpp:35
 msgid "24 (True Colour)"
 msgstr "24（真彩色）"
 
 #: depthdialog.cpp:36
-#, fuzzy
 msgid "32 (True Colour)"
-msgstr "24 (真彩色)"
+msgstr "32（真彩色）"
 
 #: ellipse.cpp:16 ellipse.cpp:23 manager.cpp:65
 msgid "Ellipse"
@@ -218,7 +216,8 @@ msgstr "保存选项"
 
 #: kpaint.cpp:495
 #, c-format
-msgid "KPaint version %s\n"
+msgid ""
+"KPaint version %s\n"
 "\n"
 "(c) %s\n"
 "\n"
@@ -227,6 +226,13 @@ msgid "KPaint version %s\n"
 "see the online documentation\n"
 "for details."
 msgstr ""
+"KPaint 版本 %s\n"
+"\n"
+"(c) %s\n"
+"\n"
+"KPaint 按\n"
+"GNU 通用公共许可证（GPL）发布，\n"
+"详见在线文档。"
 
 #: kpaint.cpp:508
 msgid "&Image"

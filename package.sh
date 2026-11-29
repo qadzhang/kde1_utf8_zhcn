@@ -18,7 +18,7 @@
 # │  How  : 见下方伪代码
 #
 # 伪代码：
-#   1. 准备：确认 7 模块均构建过（存在 build 标记）→ 否则提示先 ./build.sh；
+#   1. 准备：确认 7 模块均已构建并安装进暂存区（存在 build/installed 标记）→ 否则提示先 ./build.sh；
 #      工作树不得有未提交的改动（源码包取自 git HEAD，须与二进制包出自同一份源码）→ 否则提示先提交
 #   2. 二进制内容树：
 #        core 树 = tqt3+kdelibs+kdebase 以拷贝/DESTDIR 重新收编
@@ -31,7 +31,8 @@
 #   6. kde1 元包：xsessions 会话入口 + /usr/bin/startkde-kde1 环境包装脚本；
 #        Depends core，Recommends 五个应用包与简体中文语言包，Suggests 其余语言包
 #   7. 源码包 sdeb：git archive 导出干净源码为 orig.tar.xz（剔除 debian/）；
-#        debian.tar.xz 收编 debian/ 目录（control / changelog / copyright / rules / clean / source/）
+#        debian.tar.xz 收编 debian/ 目录（control / changelog / copyright / rules / clean / source/，
+#        同样取自 git HEAD——不含 dpkg-buildpackage 残留与 --stage-only 放进来的内容树）
 #        ——成员路径以 debian/ 为根；.dsc 描述文件
 #   8. 校验：dpkg-deb --info 各包；输出清单汇总
 #   --stage-only：只组装各包的内容树并放进 debian/<包名>/（不生成控制文件与 deb），
@@ -50,9 +51,12 @@ STAGE_ONLY=0
 [ "${1:-}" = "--stage-only" ] && STAGE_ONLY=1
 
 # ── 1. 前置检查：7 模块构建标记
+# What/Why：认 installed 而不是 built——build.sh 在 make 成功后就落 built、随后才 make install 到暂存区；
+#        install 失败时 built 已存在，若只查它，下一次 ./package.sh 会拿上一次残留在暂存区的旧产物打包，
+#        新编译的二进制不在包里。installed 只在 make install 成功后落盘，才代表暂存区与构建树一致。
 for i in kdelibs kdebase kdegames kdegraphics kdeutils kdenetwork kdetoys; do
-    if [ ! -f "$i/build/built" ]; then
-        echo "错误：模块 $i 尚未构建，请先执行 ./build.sh" >&2
+    if [ ! -f "$i/build/installed" ]; then
+        echo "错误：模块 $i 尚未构建并安装到暂存区（缺 $i/build/installed），请先执行 ./build.sh" >&2
         exit 1
     fi
 done
@@ -96,9 +100,27 @@ find tqt3-build/include -maxdepth 1 -type l ! -xtype f -delete 2>/dev/null || tr
 # 误打包会让安装后的会话从开发树加载插件，与系统
 # Trinity 目录叠加致输入法等插件重复注册（实测 TQt3
 # 六条搜索路径均被扫描，日志刷“Feature xim already defined”）。
-cp -P "$STAGING/usr/kde1/tqt3/lib/libtqt-mt.so"* "$STAGING/usr/kde1/tqt3/lib/"*.prl "$PKGTMP/core/usr/kde1/tqt3/lib/" 2>/dev/null || true
-# 同步打包后校验：不得含开发树路径
-if strings "$PKGTMP/core/usr/kde1/tqt3/lib/libtqt-mt.so.3.5.0" 2>/dev/null | grep -q "tqt3-build/plugins"; then
+# 伪代码：
+#   1. 暂存区里必须找得到 libtqt-mt 实体库（libtqt-mt.so.<x>.<y>.<z>）→ 找不到即中止
+#      （What/Why：此前 cp 带 || true、后面只做"不含开发树路径"的负向校验，库文件缺失时
+#        strings 失败被 2>/dev/null 吞掉、grep 不命中，照样打出不含 TQt3 的 kde1-core，
+#        装上后整个桌面起不来；soname 不写死，按 glob 取实际文件名）
+#   2. 拷贝 libtqt-mt.so* 与 *.prl，cp 失败即中止（不再吞错）
+#   3. 对拷出的实体库做负向校验：不得含开发树插件路径
+k1_tqtlib=""
+for k1_f in "$STAGING/usr/kde1/tqt3/lib/"libtqt-mt.so.[0-9]*.[0-9]*.[0-9]*; do
+    [ -f "$k1_f" ] || continue
+    case "$k1_f" in *.bak) continue ;; esac
+    k1_tqtlib="$k1_f"; break
+done
+if [ -z "$k1_tqtlib" ]; then
+    echo "错误：暂存区没有 TQt3 实体库（$STAGING/usr/kde1/tqt3/lib/libtqt-mt.so.x.y.z），请先 ./build.sh" >&2
+    exit 1
+fi
+cp -P "$STAGING/usr/kde1/tqt3/lib/libtqt-mt.so"* "$STAGING/usr/kde1/tqt3/lib/"*.prl "$PKGTMP/core/usr/kde1/tqt3/lib/" \
+  || { echo "错误：拷贝 TQt3 运行库到打包树失败（源：$STAGING/usr/kde1/tqt3/lib/）" >&2; exit 1; }
+# 负向校验：不得含开发树路径
+if strings "$PKGTMP/core/usr/kde1/tqt3/lib/$(basename "$k1_tqtlib")" 2>/dev/null | grep -q "tqt3-build/plugins"; then
     echo "错误：打包后的 libtqt-mt 仍指向开发树插件路径" >&2
     exit 1
 fi
@@ -107,15 +129,26 @@ cp -r tqt3-build/plugins/imageformats "$PKGTMP/core/usr/kde1/tqt3/plugins/" 2>/d
 # inputmethods 插件（libqxim.so）必装：XIM 输入法通道依赖（同 build.sh 注释）
 cp -r tqt3-build/plugins/inputmethods "$PKGTMP/core/usr/kde1/tqt3/plugins/" 2>/dev/null || true
 cp -r tqt3-build/mkspecs/* "$PKGTMP/core/usr/kde1/tqt3/mkspecs/" 2>/dev/null || true
+# k1_install_tree 模块 目标树 [额外的 make 变量赋值…]：以 DESTDIR 把该模块 make install 进目标树
+# What/Why：此前七处 install 的输出全部 > /dev/null 2>&1，make 失败时 set -e 直接退出而终端上
+#        只有「=== 组装 … 树」一行，看不出失败位置与原因（章程 §5.1）。改为输出落到
+#        $PKGTMP/install-<模块>.log，失败时报出模块名与日志路径再退出；成功时保持安静
+# How ：( cd 模块/build && make install DESTDIR=目标 … ) 非零 → 报错 exit 1（日志目录在
+#        --stage-only 的成功路径上才整树删除，失败时保留供排查）
+k1_install_tree() {
+    k1_mod="$1"; k1_tree="$2"; shift 2
+    ( cd "$k1_mod/build" && make install DESTDIR="$k1_tree" "$@" > "$PKGTMP/install-$k1_mod.log" 2>&1 ) \
+      || { echo "错误：模块 $k1_mod 的 make install 到 $k1_tree 失败，详见 $PKGTMP/install-$k1_mod.log" >&2; exit 1; }
+}
 for i in kdelibs kdebase; do
-    ( cd "$i/build" && LD_LIBRARY_PATH="$STAGING/usr/kde1/lib:$STAGING/usr/kde1/tqt3/lib" make install DESTDIR="$PKGTMP/core" > /dev/null 2>&1 )
+    k1_install_tree "$i" "$PKGTMP/core" LD_LIBRARY_PATH="$STAGING/usr/kde1/lib:$STAGING/usr/kde1/tqt3/lib"
 done
 echo "=== 组装五个可选应用包树（games/graphics/utils/network/toys 各归各包）"
-( cd kdegames/build  && make install DESTDIR="$PKGTMP/games"   > /dev/null 2>&1 )
-( cd kdegraphics/build && make install DESTDIR="$PKGTMP/graphics" > /dev/null 2>&1 )
-( cd kdeutils/build  && make install DESTDIR="$PKGTMP/utils"   > /dev/null 2>&1 )
-( cd kdenetwork/build && make install DESTDIR="$PKGTMP/network" > /dev/null 2>&1 )
-( cd kdetoys/build   && make install DESTDIR="$PKGTMP/toys"    > /dev/null 2>&1 )
+k1_install_tree kdegames    "$PKGTMP/games"
+k1_install_tree kdegraphics "$PKGTMP/graphics"
+k1_install_tree kdeutils    "$PKGTMP/utils"
+k1_install_tree kdenetwork  "$PKGTMP/network"
+k1_install_tree kdetoys     "$PKGTMP/toys"
 
 # ── 2b. 语言包：把译文从 core 树里拆出来，每种语言一个独立包
 # What : share/locale/kde1/<语言目录>/ 整体搬到 $PKGTMP/l10n/kde1-l10n-<语言>/ 下
@@ -250,8 +283,12 @@ fi
 
 # ── 3. kde1-core
 echo "=== 打包 kde1-core"
+# Depends 与 debian/control 的 kde1-core 同一份（按包内全部 ELF 的 NEEDED 汇总逐库声明，
+# readelf -d + dpkg -S 核实包名）——此前这里缺 libopengl0（kpipes/kspace/kmorph3d 三个屏保
+# 启动即缺库）、libpulse0（maudio）、libpam0g（kdm/kcheckpass/屏保）、libuuid1（libtqt-mt/tqmake）、
+# libsystemd0/libxss1（kde1-screenlockinvoker），且与 control 已分叉（control 有 libxss1 这里没有）
 mkctrl core kde1-core \
-    "libx11-6, libxext6, libxmu6, libxpm4, libsm6, libice6, libxrender1, libxinerama1, libxcursor1, libxi6, libxft2, libfontconfig1, libfreetype6, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgl1, libglu1-mesa, libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g, libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6, libstdc++6, libgcc-s1, libwebkit2gtk-4.1-0" \
+    "libx11-6, libxext6, libxss1, libxmu6, libxpm4, libsm6, libice6, libxrender1, libxinerama1, libxcursor1, libxi6, libxau6, libxdmcp6, libxft2, libfontconfig1, libfreetype6, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgl1, libglx0, libopengl0, libglu1-mesa, libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g, libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6, libpam0g, libsystemd0, libuuid1, libpulse0, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, libstdc++6, libgcc-s1" \
     "fonts-noto-cjk" \
     "KDE 1.2.0 RC1 core desktop (TQt3, kdelibs, kdebase) - restored"
 dpkg-deb --root-owner-group -b "$PKGTMP/core" "$OUTDEB/kde1-core_${VERSION}-${REL}_amd64.deb"
@@ -339,10 +376,15 @@ tar -f "$OUTSRC/kde1_${VERSION}.orig.tar" --delete "kde1_${VERSION}/debian" 2>/d
 xz -f "$OUTSRC/kde1_${VERSION}.orig.tar"
 
 DEBSRC="$PKGTMP/debian-src"
-mkdir -p "$DEBSRC/kde1_${VERSION}-${REL}/debian"
-cp -r "$ROOT/debian/." "$DEBSRC/kde1_${VERSION}-${REL}/debian/"
-# 源码包里只收控制/规则文件：--stage-only 放进来的各包内容树不属于源码包
-rm -rf "$DEBSRC/kde1_${VERSION}-${REL}/debian/"kde1*
+mkdir -p "$DEBSRC/kde1_${VERSION}-${REL}"
+# What/Why：debian/ 与 orig 同源——从 git HEAD 导出，而不是 cp 工作树（上面第 1b 步已保证
+#        已跟踪文件与 HEAD 一致）。直接拷会把本目录里跑过 dpkg-buildpackage 的残留
+#        （.debhelper/、files、*.substvars、debhelper-build-stamp）以及 --stage-only 放进来的
+#        各包内容树一并打进 debian.tar.xz；git archive 只取受控文件，天然不含这些。
+# How ：先导出成 tar 文件再解包——直接接管道时 sh 取的是 tar 的退出码，git 失败会被吞掉
+git archive --format=tar HEAD debian/ > "$PKGTMP/debian.tar" \
+  || { echo "错误：从 git HEAD 导出 debian/ 失败，源码包无从生成" >&2; exit 1; }
+tar -xf "$PKGTMP/debian.tar" -C "$DEBSRC/kde1_${VERSION}-${REL}/"
 # 源码包 3.0 (quilt) 要求 debian.tar.xz 的成员路径以 debian/ 为根（不是 <源码包>-<版本>/debian/）
 tar -cJf "$OUTSRC/kde1_${VERSION}-${REL}.debian.tar.xz" -C "$DEBSRC/kde1_${VERSION}-${REL}" debian
 

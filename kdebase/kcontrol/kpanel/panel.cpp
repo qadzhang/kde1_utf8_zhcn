@@ -25,6 +25,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "panel.h"
 #include "panel.moc"
 #include <qlayout.h>
@@ -92,7 +95,29 @@ KPanelConfig::KPanelConfig( QWidget *parent, const char* name )
     }
 
     connect(task_group, SIGNAL(clicked(int)), SLOT(taskbar_clicked(int)));
+
+    /* ┌─ [KDE1 Revival 2026] 「在面板中显示任务」复选框：任务栏组里的第 5 行（位置单选之下）
+    // │  What : 勾上后主面板本身按「一个窗口一个按钮」列出运行中的任务（kpanel 读 [kpanel] ShowTasksInPanel）
+    // │  Why  : 用户报障「面板无法显示运行的任务信息，只能靠独立的任务栏」；做成开关，缺省关（行为不变）。
+    // │        放在任务栏组里紧挨位置单选：两处都是「任务显示在哪」的设置
+    // │  How  : 伪代码：QCheckBox(i18n("&Show tasks in the panel")) 作为 task_group 的子控件 → resizeEvent 里与
+    // │        单选钮一起手工排位 → 组的最小高度按 5 行算 */
+    tasks_in_panel = new QCheckBox( i18n("&Show tasks in the panel"), task_group );
+    tasks_in_panel->adjustSize();
+    tasks_in_panel->setMinimumSize(tasks_in_panel->size());
+    if (w < tasks_in_panel->width())
+        w = tasks_in_panel->width();
     layout->addWidget(task_group, 0, 1);
+
+    /* 说明文字：任务栏组正下方（网格第 1 行第 1 列，原为空格）。写清两件事：与上面的任务栏位置互不影响；
+       不想再显示独立的任务栏就把位置设为「隐藏」。自动换行、顶对齐 */
+    tasks_in_panel_hint = new QLabel(
+        i18n("Tasks in the panel appear as one button per window, next to the application launchers. "
+             "This does not depend on the taskbar location above; set it to \"Hidden\" "
+             "if you do not want the separate taskbar."), this);
+    tasks_in_panel_hint->setAlignment( WordBreak | AlignTop | AlignLeft );
+    tasks_in_panel_hint->setMinimumWidth( w );
+    layout->addWidget(tasks_in_panel_hint, 1, 1, AlignTop | AlignLeft );
    
 
     style_group = new QButtonGroup(i18n("Style"), this);
@@ -115,7 +140,7 @@ KPanelConfig::KPanelConfig( QWidget *parent, const char* name )
     w = w + 15;
 
     loc_group->setMinimumSize(w, loc_buttons[0]->sizeHint().height() * 4 + 30);
-    task_group->setMinimumSize(w, task_buttons[0]->sizeHint().height() * 4 + 30);
+    task_group->setMinimumSize(w, task_buttons[0]->sizeHint().height() * 5 + 30);  /* [KDE1 Revival 2026] 4 个单选 + 1 个复选 */
     style_group->setMinimumSize(w, style_buttons[0]->sizeHint().height() * 3 + 30);
    
     layout->setRowStretch(0, 10);
@@ -152,10 +177,12 @@ void KPanelConfig::resizeEvent(QResizeEvent *e) {
 
     rect = task_group->contentsRect();
     h = loc_buttons[0]->height();
-    o = (rect.height() - 4*h) / 5;
+    /* [KDE1 Revival 2026] 任务栏组里 5 个控件（4 个单选 + 「在面板中显示任务」复选）：6 段等距间隔 */
+    o = (rect.height() - 5*h) / 6;
     rect.setTop(rect.top() + 5);
     for (i = 0;  i < 4; i++)
 	task_buttons[i]->move(10, 10 + (i+1)*o + i*h);
+    tasks_in_panel->move(10, 10 + 5*o + 4*h);
 
     rect = loc_group->contentsRect();
     h = loc_buttons[0]->height();
@@ -208,6 +235,8 @@ void KPanelConfig::loadSettings() {
     taskbar = static_cast<Taskbar>(i);
     task_buttons[taskbar]->setChecked(true);
 
+    tasks_in_panel->setChecked(config->readEntry("ShowTasksInPanel", "off") == "on");  /* [KDE1 Revival 2026] 缺省关 */
+
     i = 0; t = config->readEntry("Style", styles[0]);
     while (styles[i] && t != styles[i])
 	i++;
@@ -229,6 +258,8 @@ void KPanelConfig::saveSettings() {
     config->setGroup("kpanel");
     config->writeEntry("Position", locations[location]);
     config->writeEntry("TaskbarPosition", taskbar_locations[taskbar]);
+    /* [KDE1 Revival 2026] 与 TaskbarPosition 互不耦合：两个键各写各的，kpanel 各读各的 */
+    config->writeEntry("ShowTasksInPanel", tasks_in_panel->isChecked() ? "on" : "off");
 
     // DF : open ~/.kderc and write icon style depending on panel style
     // so that icons become large or normal

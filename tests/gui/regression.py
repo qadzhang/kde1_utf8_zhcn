@@ -1305,6 +1305,815 @@ def t_kvt_cells(R):
     stop(p, log)
     R.check('鼠标拖选「中文ABC混排123」→ 剪贴板是原样的 UTF-8', got == '中文ABC混排123', f'剪贴板 {got!r}')
     R.check('选区操作后 kvt 仍存活', alive)
+# ──────────────────────── StatusNotifierItem 托盘（kpanel 的 SNI host/watcher） ────────────────────────
+# 这一组是「托盘重做」的永久回归：按现代 StatusNotifierItem / StatusNotifierWatcher / dbusmenu 规范，
+# 用仿 ZCode 形态的假指示器（sni_fake_item.py）验证面板格子的出现、随信号更新、状态显隐、菜单交互、
+# 退出回收、两个 watcher 名、多条目与溢出、XEmbed 路径不回归。判定靠协议级真值（窗口属性、
+# 中心像素颜色、假指示器收到的 DBus 调用日志），不做图像黄金比对。
+
+SNI_ITEM_ATOM = '_KDE1_SNI_ITEM'
+SNI_OVERFLOW_ATOM = '_KDE1_SNI_OVERFLOW'
+
+def _geom_line_re():
+    return re.compile(r'^\s*(0x[0-9a-f]+)\s.*?:\s.*?(\d+)x(\d+)\+[+-]?\d+\+[+-]?\d+\s+\+([+-]?\d+)\+([+-]?\d+)\s*$')
+
+def sni_tray_windows(atom=SNI_ITEM_ATOM, want_size=True):
+    """面板托盘里带指定 X 属性、且已映射的窗口 [(win, x, y, w, h, value)]（x/y 为屏幕绝对坐标）。
+    候选只取 24x24 / 16x16 的窗口（格子尺寸），再逐个 xprop，避免对几百个窗口逐个查属性"""
+    res = []
+    for l in B.sh('xwininfo', '-root', '-tree').stdout.splitlines():
+        m = _geom_line_re().match(l)
+        if not m:
+            continue
+        # 正则分组：1=窗口 2=宽 3=高 4=绝对 x 5=绝对 y。格子高 24 或 16；宽通常等于高，
+        # 带 XAyatanaLabel 文字的条目更宽，所以只限制高度并给宽度一个上限
+        w, h = int(m.group(2)), int(m.group(3))
+        if want_size and (h not in (24, 16) or not (16 <= w <= 400)):
+            continue
+        wid = m.group(1)
+        val = B.sh('xprop', '-id', wid, atom).stdout
+        if '=' not in val:
+            continue
+        state = B.sh('xwininfo', '-id', wid).stdout
+        if 'Map State: IsViewable' not in state:
+            continue
+        res.append((wid, int(m.group(4)), int(m.group(5)), w, h, val.split('=', 1)[1].strip().strip('"')))
+    return res
+
+def sni_fake(name, color=''):
+    return dict(key=name + '/StatusNotifierItem', name=name, color=color)
+
+def sni_dbus(env, dest, method, *args, path='/StatusNotifierItem'):
+    """对假指示器的控制接口 org.kde1.FakeItem 调方法（path：该进程里哪个指示器对象）；返回 dbus-send 的输出"""
+    return B.sh('dbus-send', '--session', '--print-reply', f'--dest={dest}', path,
+                f'org.kde1.FakeItem.{method}', *args, env=env)
+
+def sni_log(env, dest, path='/StatusNotifierItem'):
+    """假指示器某个对象的交互日志 [str]"""
+    out = sni_dbus(env, dest, 'GetLog', path=path).stdout
+    return [s.strip().strip('"') for s in re.findall(r'string "([^"]*)"', out)]
+
+def sni_launch_fake(fid, color, zcode=True, getall=False, extra=()):
+    """启动一个假指示器，等它打印出总线名；返回 (proc, log, dict)。
+    extra：同一进程再导出的 SNI 对象 [(路径, 颜色)]（菜单对象在 <路径>/dbusmenu）"""
+    logname = f'reg_sni_fake_{fid}.log'
+    p, log = launch('python3', os.path.join(HERE, 'sni_fake_item.py'), '--id', str(fid), '--color', color,
+                    *( ['--zcode'] if zcode else [] ), *( ['--getall'] if getall else [] ),
+                    *( [f'--extra={ep}:{c}' for ep, c in extra] ), logname=logname)
+    name = None
+    def got_name():
+        nonlocal name
+        m = re.search(r'(org\.freedesktop\.StatusNotifierItem-\d+-\d+) registered', read(os.path.join(LOG, logname)))
+        if m:
+            name = m.group(1)
+        return bool(m)
+    B.wait_until(got_name, timeout=10)
+    return p, log, sni_fake(name or '', color)
+
+def sni_popup_windows():
+    """当前可见的、类名 kpanel 的小窗口（菜单 / 溢出面板）[(win, x, y, w, h)]——排除面板自身几种固定尺寸的窗口"""
+    res = []
+    for wid in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'kpanel').stdout.split():
+        g = B.sh('xdotool', 'getwindowgeometry', '--shell', wid).stdout
+        d = dict(l.split('=', 1) for l in g.splitlines() if '=' in l)
+        try:
+            x, y, w, h = int(d['X']), int(d['Y']), int(d['WIDTH']), int(d['HEIGHT'])
+        except KeyError:
+            continue
+        if 40 <= w <= 600 and 20 <= h <= 600 and not (w >= B.W // 2) and not (w <= 12):
+            res.append((wid, x, y, w, h))
+    return res
+
+def sni_center_pixel(x, y, w, h):
+    im = Image.open(B.shot('reg_sni_px')).convert('RGB')
+    return im.getpixel((x + w // 2, y + h // 2))
+
+def t_sni_tray(R):
+    """StatusNotifierItem 托盘：kpanel 同时是 watcher（两个总线名）与 host。
+    ┌─ Why  : 原实现只认 ≤256 像素的像素图（Electron 应用只给 1024x1024 → 空格子）、不订阅指示器信号、
+    │        右键在界面线程阻塞、托盘宽度写死只放得下 3 个图标——zcode / workbuddy 不显示的直接原因。
+    │ How  : 伪代码（全部用 wait_until 等画面/协议真值，不赌固定 sleep）——
+    │        ① 注册 → 面板出现带 _KDE1_SNI_ITEM 属性的格子，中心像素 = 假指示器颜色
+    │        ② SetColor → NewIcon → 中心像素变新颜色
+    │        ③ Status=Passive → 格子消失；Active → 恢复
+    │        ④ 右键 → 出现 dbusmenu 生成的菜单；打开期间 PokeMenu（LayoutUpdated / ItemsPropertiesUpdated）
+    │           不崩；Down+Return → 假指示器收到 Event(1,clicked)；Down×3+Right+Down+Return 惰性子菜单 → Event(5)
+    │           禁用项 Down×2+Return 不产生 Event(2)
+    │        ④b 假指示器 AboutToShow/GetLayout 各慢 600ms（SetMenuDelay）；先让 15 个别的格子各挂一个慢会话把分配器里
+    │           会话尺寸的空闲块排空（地址复用才确定），再对目标格子连点两次右键：第二击销毁在途的旧会话 → 其 AboutToShow
+    │           应答不得再触发 GetLayout（日志 GetLayout:0:-1 恰 1 次）、菜单高度与单击相同（条目不翻倍）、
+    │           Down×i+Return 的 Event 序列 == 布局可点条目顺序 [1, 6, 7]
+    │        ⑤ 第二个假指示器走 GetAll 路径也能显示；左/中/滚轮分别到达 Activate/SecondaryActivate/Scroll
+    │        ⑤c 同一进程导出两个 SNI 对象（/StatusNotifierItem=A、/ItemB=B，各带 dbusmenu 对象）：信号按
+    │           （发送者, 对象路径）归属——对 B SetColor/SetStatus/SetLabel 只有 B 的格子变、A 不动；
+    │           右键 B 弹 B 自己的菜单，poke 后选中 → Event 记在 B 的日志（原 host 只按发送者取第一个命中，
+    │           B 的信号全记到 A 头上，B 永不更新）
+    │        ⑥ Quit → 格子消失，kpanel 仍活
+    │        ⑦ 两个 watcher 总线名都由 kpanel 持有；RegisteredStatusNotifierItems 含「服务名/StatusNotifierItem」；
+    │           IsStatusNotifierHostRegistered=true、ProtocolVersion=0
+    │        ⑧ 同时注册 12 个 → 全部可见（各格中心像素=各自颜色）或溢出按钮可用（点开有含其余图标的弹出面板）
+    │        ⑨ XEmbed 不回归：nm-applet（真实 GTK XEmbed 客户端）嵌入面板、退出后槽位回收
+    └────────────────────────────────────────────────────────────────────────────"""
+    B.sync_screen()         # 面板区域的判定要用虚拟屏真实高度
+    env = proc_env_of_session()
+    has_bus = bool(env and env.get('DBUS_SESSION_BUS_ADDRESS'))
+    R.check('前置：沙箱会话的私有 D-Bus 可用', has_bus, '' if has_bus else '沙箱没起来')
+    if not has_bus:
+        return
+    started = []            # 本次启动的 (进程, 日志) 句柄，finally 里统一收场
+    def start(*a, **k):
+        p, log, info = sni_launch_fake(*a, **k)
+        started.append((p, log))
+        return info
+    def win_of(key):
+        hits = [w for w in sni_tray_windows() if w[5] == key]
+        return hits[0] if hits else None
+    try:
+        # ① 注册 → 格子出现、颜色正确（ZCode 形态：GetAll 报错、IconName 报错、仅一张 1024x1024 像素图）
+        a = start(1, 'FF00FF', zcode=True)
+        R.check('① 注册后面板出现该指示器的格子', bool(B.wait_until(lambda: win_of(a['key']), timeout=10)), a['name'])
+        w = win_of(a['key'])
+        if w:
+            R.check('① 格子中心像素 = 假指示器的颜色（1024x1024 像素图缩放合成）',
+                    B.wait_until(lambda: sni_center_pixel(*w[1:5]) == (255, 0, 255), timeout=6),
+                    str(sni_center_pixel(*w[1:5])))
+        # ② NewIcon
+        sni_dbus(env, a['name'], 'SetColor', 'string:00FF00')
+        R.check('② SetColor → NewIcon → 格子随之换色',
+                B.wait_until(lambda: (w := win_of(a['key'])) and sni_center_pixel(*w[1:5]) == (0, 255, 0), timeout=8))
+        # ③ Passive / Active
+        sni_dbus(env, a['name'], 'SetStatus', 'string:Passive')
+        R.check('③ Status=Passive → 格子消失', B.wait_until(lambda: win_of(a['key']) is None, timeout=6))
+        sni_dbus(env, a['name'], 'SetStatus', 'string:Active')
+        R.check('③ Status=Active → 格子恢复', B.wait_until(lambda: win_of(a['key']) is not None, timeout=6))
+        sni_dbus(env, a['name'], 'SetStatus', 'string:NeedsAttention')
+        wa = B.wait_until(lambda: win_of(a['key']), timeout=6)
+        R.check('③ Status=NeedsAttention → 格子仍显示（无 Attention 图时沿用普通图标）',
+                bool(wa) and B.wait_until(lambda: sni_center_pixel(*wa[1:5]) == (0, 255, 0), timeout=4))
+        sni_dbus(env, a['name'], 'SetStatus', 'string:Active')
+        # XAyatanaLabel（Ayatana 扩展）：经 PropertiesChanged 通知，图标右侧画出文字 → 格子变宽；清空后恢复
+        w0 = win_of(a['key'])
+        sni_dbus(env, a['name'], 'SetLabel', 'string:abc')
+        wl = B.wait_until(lambda: (win_of(a['key']) or (0, 0, 0, 0, 0, 0))[3] > w0[3] + 8, timeout=6)
+        R.check('⑤ XAyatanaLabel：PropertiesChanged 后图标右侧画出文字（格子变宽）', bool(wl), str(win_of(a['key'])))
+        sni_dbus(env, a['name'], 'SetLabel', 'string:')
+        R.check('⑤ XAyatanaLabel 清空后格子恢复原宽', B.wait_until(lambda: (win_of(a['key']) or (0, 0, 0, 0, 0, 0))[3] == w0[3], timeout=6))
+        # ④ 右键 → dbusmenu 菜单；打开期间 poke；键盘选中。每一步都等菜单真正出现/消失再按键
+        def popups():
+            return sni_popup_windows()
+        def open_menu():
+            base = set(p[0] for p in popups())
+            w = win_of(a['key'])
+            B.mv(w[1] + w[3] // 2, w[2] + w[4] // 2)
+            B.sh('xdotool', 'click', '3')
+            return B.wait_until(lambda: [p for p in popups() if p[0] not in base and p[3] >= 100 and p[4] >= 60], timeout=8)
+        def keys(seq, dt=0.4):
+            for k in seq:
+                B.sh('xdotool', 'key', k); time.sleep(dt)
+        menu = open_menu()
+        R.check('④ 右键弹出由 DBusMenu 生成的菜单', bool(menu), str(menu))
+        if menu:
+            sni_dbus(env, a['name'], 'PokeMenu')
+            time.sleep(0.5)
+            keys(['Down', 'Return'])
+            R.check('④ 菜单打开期间收到 LayoutUpdated/ItemsPropertiesUpdated 后 Down+Return → Event(1,clicked)',
+                    B.wait_until(lambda: 'Event:1:clicked' in sni_log(env, a['name']), timeout=5), str(sni_log(env, a['name'])[-3:]))
+            R.check('④ 菜单打开期间 kpanel 没崩', len(procs('kpanel')) >= 1)
+            B.wait_until(lambda: not popups(), timeout=4)
+            # 禁用项不可选中：Down×2 到 "Disabled item"，Return 不应产生 Event:2（菜单也不会关，用 Esc 收场）
+            open_menu()
+            keys(['Down', 'Down', 'Return'])
+            time.sleep(0.5)
+            R.check('④ 禁用项（enabled=false）Return 不回发 Event', 'Event:2:clicked' not in sni_log(env, a['name']))
+            B.sh('xdotool', 'key', 'Escape')
+            B.wait_until(lambda: not popups(), timeout=4)
+            # 惰性子菜单：Down×3 到 "Lazy submenu" → 子菜单打开时才 AboutToShow(4)+GetLayout(4,1) 填充 → Right 进入 → Down → Return → Event:5
+            # 根菜单拉取时不带子项（惰性）：高亮到 "Lazy submenu" 时才预取 AboutToShow(4)+GetLayout(4,1)
+            R.check('④ 惰性子菜单的子项不在根菜单拉取时请求', 'GetLayout:4:1' not in sni_log(env, a['name']),
+                    str([x for x in sni_log(env, a['name']) if x.startswith('GetLayout')]))
+            open_menu()
+            keys(['Down', 'Down', 'Down'])
+            lazy_open = B.wait_until(lambda: 'GetLayout:4:1' in sni_log(env, a['name']), timeout=8)
+            R.check('④ 惰性子菜单：高亮/打开时才 AboutToShow(4)+GetLayout(4,1) 填充', lazy_open,
+                    str([x for x in sni_log(env, a['name']) if x.startswith('GetLayout')]))
+            keys(['Right'], 0.8)
+            R.check('④ 惰性子菜单弹出为第二个菜单窗口', B.wait_until(lambda: len(popups()) >= 2, timeout=5), str(popups()))
+            keys(['Down', 'Return'])
+            R.check('④ 选中惰性子菜单的子项 → Event(5,clicked)',
+                    B.wait_until(lambda: 'Event:5:clicked' in sni_log(env, a['name']), timeout=5),
+                    str([x for x in sni_log(env, a['name']) if x.startswith('Event')]))
+            B.sh('xdotool', 'key', 'Escape')
+            B.wait_until(lambda: not popups(), timeout=4)
+        R.check('④ 菜单交互全部结束后 kpanel 仍存活', len(procs('kpanel')) >= 1)
+        # ④b 慢应答 + 连点两次右键：菜单会话销毁必须连带作废它在途的 AboutToShow/GetLayout。
+        #     缺陷形态：假指示器把 AboutToShow/GetLayout 各延迟 600ms；第一击的会话还在等 AboutToShow 应答时第二击
+        #     到来 → 旧会话被删、新会话落在同一堆地址 → 旧应答按地址命中新会话 → GetLayout 发了两次、菜单条目
+        #     翻倍（高度 166→328）。修法：待处理调用按单调递增的会话代号归属，销毁统一走 destroyMenuSession 作废。
+        #     确定性做法：「旧会话的地址被新会话复用」取决于分配器状态（glibc 的 tcache 满不满），单凭两击时有时无
+        #     （沙箱实测未修的 host 约 4 成概率翻倍）。所以先对另外 15 个格子各点一次右键、让 15 个慢会话（延迟 8s，
+        #     超过 host 的 5s 超时，菜单永远不会弹出）都挂着——它们把会话对象那个尺寸级的空闲块占满排空；再对目标
+        #     格子连点两击（间隔 150ms）：第一击的会话释放后必被第二击原址复用，未修的 host 必现翻倍（沙箱实测 4/4）。
+        #     不变量（tail = 自排空起目标对象自己的日志尾部；参照高度取同一延迟下单击右键打开的菜单——相对量，不靠固定坐标）：
+        #       I1 两击都到达：AboutToShow:0 恰 2 条——证明确实形成了「旧会话在途时被销毁」的前置条件，否则本组断言无意义
+        #       I2 只请求一次布局：GetLayout:0:-1 恰 1 条——旧会话的 AboutToShow 应答不得再触发第二次 GetLayout
+        #       I3 条目不翻倍：连点后打开的菜单高度 == 单击参照高度
+        #       I4 逐个触发：键盘「向下 i 次 + 回车」的 Event id 序列 == 布局里可点条目的顺序 [1, 6, 7]
+        #          （2 禁用、3 分隔线、4 惰性子菜单不可「点」；TQt3 键盘导航跳过分隔线但不跳过禁用项，落点顺序 1,2,4,6,7）
+        #     注：键盘落点 = (按下次数−1) mod 可聚焦项数，翻倍菜单的可聚焦项数恰为两倍、落点不变——I4 只证明菜单可用
+        #     且顺序正确，翻倍由 I2/I3 判定
+        drain_paths = ['/%s' % chr(ord('B') + i) for i in range(15)]
+        d16 = start(80, 'FF00FF', zcode=True, extra=[(p, '00FF00') for p in drain_paths])
+        tgt = d16['key']                                     # 目标格子：主对象 /StatusNotifierItem
+        drains = [d16['name'] + p for p in drain_paths]
+        R.check('④b 前置：16 个格子的假指示器全部出现',
+                bool(B.wait_until(lambda: {w[5] for w in sni_tray_windows()} >= {tgt, *drains}, timeout=15)), d16['name'])
+        def cell(key):
+            hits = [w for w in sni_tray_windows() if w[5] == key]
+            return (hits[0][1] + hits[0][3] // 2, hits[0][2] + hits[0][4] // 2) if hits else None
+        def rclick(key, repeat=1, delay=None):
+            c = cell(key)
+            if not c:
+                return False
+            B.mv(*c, t=0.05)
+            B.sh('xdotool', 'click', *(['--repeat', str(repeat)] + (['--delay', str(delay)] if delay else [])), '3')
+            return True
+        def tgt_log():
+            return sni_log(env, d16['name'])
+        def events_in(tail):
+            return [int(s.split(':')[1]) for s in tail if s.startswith('Event:') and s.endswith(':clicked')]
+        def menu_open():
+            return [p for p in popups() if p[3] >= 100 and p[4] >= 60]
+        for p in drain_paths:
+            sni_dbus(env, d16['name'], 'SetMenuDelay', 'int32:8000', path=p)
+        sni_dbus(env, d16['name'], 'SetMenuDelay', 'int32:600')      # 目标对象慢 600ms
+        try:
+            # 参照：单击一次目标格子（同样慢应答）
+            rclick(tgt)
+            ref = B.wait_until(menu_open, timeout=8)
+            h_ref = ref[0][4] if ref else None
+            B.sh('xdotool', 'key', 'Escape'); B.wait_until(lambda: not popups(), timeout=4); time.sleep(0.5)
+            # 排空：15 个别的格子各点一次（会话都挂着等应答），紧接着对目标格子连点两击（间隔 150ms ≪ 600ms 应答延迟）
+            n1 = len(tgt_log())
+            for k in drains:
+                rclick(k); time.sleep(0.04)
+            rclick(tgt, repeat=2, delay=150)
+            dbl = B.wait_until(menu_open, timeout=8)
+            tail = tgt_log()[n1:]
+            R.check('④b 连点两次右键：两击都到达假指示器（AboutToShow:0 ×2，前置条件成立）',
+                    tail.count('AboutToShow:0') == 2, str(tail))
+            R.check('④b 连点两次右键：只请求一次布局（GetLayout:0:-1 ×1——旧会话的应答未错路由进新会话）',
+                    bool(dbl) and tail.count('GetLayout:0:-1') == 1, f'{dbl} 日志 {tail}')
+            # 高度要在第二份布局（若有）填进来之后再量：菜单刚出现时只有第一份，TQt3 把可见弹出菜单的改尺寸推到下一轮事件循环
+            time.sleep(1.0)
+            dbl2 = menu_open()
+            R.check('④b 连点两次右键：菜单高度与单击参照相同（条目不翻倍）',
+                    bool(dbl2) and h_ref is not None and dbl2[0][4] == h_ref,
+                    f'单击高 {h_ref} 连点高 {dbl2[0][4] if dbl2 else None}')
+            # I4：连点打开的菜单上 Down+Return → 1；再单击两次分别 Down×4+Return → 6、Down×5+Return → 7
+            seq = []
+            n_ev = len(tgt_log())
+            keys(['Down', 'Return'])
+            B.wait_until(lambda: not popups(), timeout=4)
+            seq += events_in(tgt_log()[n_ev:])
+            for downs in (4, 5):
+                rclick(tgt)
+                B.wait_until(menu_open, timeout=8)
+                n_ev = len(tgt_log())
+                keys(['Down'] * downs)
+                keys(['Return'])
+                B.wait_until(lambda: not popups(), timeout=4)
+                seq += events_in(tgt_log()[n_ev:])
+            R.check('④b 连点后的菜单可用：向下 i 次 + 回车的 Event 序列 == 布局可点条目顺序 [1, 6, 7]（无重复）',
+                    seq == [1, 6, 7], str(seq))
+        finally:
+            sni_dbus(env, d16['name'], 'Quit')
+            B.sh('xdotool', 'key', 'Escape'); time.sleep(0.3)
+            B.wait_until(lambda: not popups(), timeout=4)
+            B.wait_until(lambda: not [w for w in sni_tray_windows() if w[5] in [tgt] + drains], timeout=8)
+        # ⑤ GetAll 路径的第二个指示器 + 左/中/滚轮
+        b = start(2, '00FFFF', zcode=False, getall=True)
+        R.check('⑤ GetAll 路径的指示器也出现格子', bool(B.wait_until(lambda: win_of(b['key']), timeout=10)), b['name'])
+        wb = win_of(b['key'])
+        if wb:
+            R.check('⑤ 其中心像素 = 自身颜色', B.wait_until(lambda: sni_center_pixel(*wb[1:5]) == (0, 255, 255), timeout=6))
+            cx, cy = wb[1] + wb[3] // 2, wb[2] + wb[4] // 2
+            B.mv(cx, cy); B.sh('xdotool', 'click', '1'); time.sleep(0.5)
+            B.sh('xdotool', 'click', '2'); time.sleep(0.5)
+            B.mv(cx, cy); B.sh('xdotool', 'click', '4'); time.sleep(0.6)
+            lg = sni_log(env, b['name'])
+            act = [s for s in lg if s.startswith('Activate:')]
+            R.check('⑤ 左键 → Activate(x,y)（根坐标）', bool(act) and all(abs(int(v) - c) <= 3 for v, c in zip(act[-1].split(':')[1:], (cx, cy))), str(lg[-3:]))
+            R.check('⑤ 中键 → SecondaryActivate(x,y)', any(s.startswith('SecondaryActivate:') for s in lg), str(lg[-3:]))
+            R.check('⑤ 滚轮 → Scroll(delta,"vertical")', any(s.startswith('Scroll:') and s.endswith(':vertical') for s in lg), str(lg[-3:]))
+            # 工具提示：悬停出现（ToolTip 的标题/描述），移开消失
+            base = set(p[0] for p in sni_popup_windows())
+            # TQt3 的工具提示靠无按键的 MouseMove 唤醒：先进去再微动一下
+            B.mv(cx, cy, t=0.3); B.mv(cx + 1, cy + 1, t=0.3); B.mv(cx, cy, t=0.3)
+            tip = B.wait_until(lambda: [p for p in sni_popup_windows() if p[0] not in base], timeout=8)
+            R.check('⑤ 悬停显示工具提示', bool(tip), str(tip))
+            B.mv(B.W // 2, B.H // 2, t=0.3)
+            R.check('⑤ 移开后工具提示消失', B.wait_until(lambda: not [p for p in sni_popup_windows() if p[0] not in base], timeout=8))
+        # ⑤c 同一进程导出两个 SNI 对象（/StatusNotifierItem=A 红、/ItemB=B 蓝，各带自己的 dbusmenu 对象）：
+        #     信号必须按（发送者, 对象路径）归属。原 host 只按发送者取第一个命中——B 的 NewIcon/NewStatus/
+        #     PropertiesChanged 全被记到 A 头上，对 B 换色后 host 去重取的是 A 的属性，B 永远不更新
+        d = start(3, 'FF0000', zcode=True, extra=[('/ItemB', '0000FF')])
+        kb = d['name'] + '/ItemB'
+        R.check('⑤c 同一进程的第二个对象（/ItemB）也出现格子', bool(B.wait_until(lambda: win_of(kb), timeout=10)), kb)
+        wd, wb2 = win_of(d['key']), win_of(kb)
+        if wd and wb2:
+            R.check('⑤c 第二个格子的中心像素 = 其自身颜色（蓝）',
+                    B.wait_until(lambda: (w := win_of(kb)) and sni_center_pixel(*w[1:5]) == (0, 0, 255), timeout=6),
+                    str(sni_center_pixel(*wb2[1:5])))
+            sni_dbus(env, d['name'], 'SetColor', 'string:00FF00', path='/ItemB')
+            R.check('⑤c 对第二个对象 SetColor → NewIcon → 第二个格子换色（不串到第一个）',
+                    B.wait_until(lambda: (w := win_of(kb)) and sni_center_pixel(*w[1:5]) == (0, 255, 0), timeout=8),
+                    str(sni_center_pixel(*win_of(kb)[1:5])))
+            R.check('⑤c 第一个格子不受影响（仍是红色）', sni_center_pixel(*wd[1:5]) == (255, 0, 0),
+                    str(sni_center_pixel(*wd[1:5])))
+            sni_dbus(env, d['name'], 'SetStatus', 'string:Passive', path='/ItemB')
+            R.check('⑤c 第二个对象 NewStatus=Passive → 第二个格子消失', B.wait_until(lambda: win_of(kb) is None, timeout=6))
+            R.check('⑤c 第一个格子仍在', win_of(d['key']) is not None)
+            sni_dbus(env, d['name'], 'SetStatus', 'string:Active', path='/ItemB')
+            R.check('⑤c 第二个对象 NewStatus=Active → 第二个格子恢复', B.wait_until(lambda: win_of(kb) is not None, timeout=6))
+            # PropertiesChanged 同样按路径归属：对 B 设标签 → 只有 B 的格子变宽
+            wa_, wb3 = win_of(d['key']), win_of(kb)
+            sni_dbus(env, d['name'], 'SetLabel', 'string:xyz', path='/ItemB')
+            def only_b_widened():
+                fa, fb = win_of(d['key']), win_of(kb)
+                return bool(fa and fb and fb[3] > wb3[3] + 8 and fa[3] == wa_[3])
+            R.check('⑤c 第二个对象 PropertiesChanged → 只有第二个格子变宽', B.wait_until(only_b_widened, timeout=6),
+                    f'A={win_of(d["key"])} B={win_of(kb)}')
+            sni_dbus(env, d['name'], 'SetLabel', 'string:', path='/ItemB')
+            B.wait_until(lambda: (w := win_of(kb)) and w[3] == wb3[3], timeout=6)
+            # 菜单：B 有自己的 dbusmenu 对象（/ItemB/dbusmenu）——右键 B 弹菜单，打开期间对 B PokeMenu
+            # （LayoutUpdated/ItemsPropertiesUpdated 从 B 的菜单路径发出）不崩，选中项的 Event 回到 B 的日志
+            def open_menu_of(key):
+                base = set(p[0] for p in popups())
+                w = win_of(key)
+                B.mv(w[1] + w[3] // 2, w[2] + w[4] // 2)
+                B.sh('xdotool', 'click', '3')
+                return B.wait_until(lambda: [p for p in popups() if p[0] not in base and p[3] >= 100 and p[4] >= 60], timeout=8)
+            menu_b = open_menu_of(kb)
+            R.check('⑤c 右键第二个格子弹出它自己的 dbusmenu 菜单', bool(menu_b), str(menu_b))
+            if menu_b:
+                sni_dbus(env, d['name'], 'PokeMenu', path='/ItemB')
+                time.sleep(0.5)
+                keys(['Down', 'Return'])
+                R.check('⑤c 第二个对象的菜单：poke 后选中 → Event(1,clicked) 记在 B 的日志里，kpanel 仍活',
+                        B.wait_until(lambda: 'Event:1:clicked' in sni_log(env, d['name'], path='/ItemB'), timeout=5)
+                        and len(procs('kpanel')) >= 1, str(sni_log(env, d['name'], path='/ItemB')[-3:]))
+                B.wait_until(lambda: not popups(), timeout=4)
+        sni_dbus(env, d['name'], 'Quit')
+        R.check('⑤c 进程退出后两个格子都消失',
+                B.wait_until(lambda: win_of(kb) is None and win_of(d['key']) is None, timeout=8))
+        # ⑥ 退出 → 格子消失
+        sni_dbus(env, b['name'], 'Quit')
+        R.check('⑥ 指示器退出后格子消失', B.wait_until(lambda: win_of(b['key']) is None, timeout=8))
+        R.check('⑥ 指示器退出后 kpanel 仍存活', len(procs('kpanel')) >= 1)
+        # ⑦ watcher 名与属性
+        for n in ('org.kde.StatusNotifierWatcher', 'org.freedesktop.StatusNotifierWatcher'):
+            out = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus',
+                       'org.freedesktop.DBus.GetNameOwner', f'string:{n}', env=env).stdout
+            owner = re.search(r'string "(:1\.\d+)"', out)
+            pid_out = ''
+            if owner:
+                pid_out = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.DBus', '/org/freedesktop/DBus',
+                               'org.freedesktop.DBus.GetConnectionUnixProcessID', f'string:{owner.group(1)}', env=env).stdout
+            m = re.search(r'uint32 (\d+)', pid_out)
+            R.check(f'⑦ watcher 总线名 {n.split(".")[1]} 由 kpanel 持有', bool(m) and int(m.group(1)) in procs('kpanel'),
+                    pid_out.strip().splitlines()[-1] if pid_out.strip() else '无属主')
+        out = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.StatusNotifierWatcher', '/StatusNotifierWatcher',
+                   'org.freedesktop.DBus.Properties.Get', 'string:org.kde.StatusNotifierWatcher', 'string:RegisteredStatusNotifierItems', env=env).stdout
+        R.check('⑦ RegisteredStatusNotifierItems 含「服务名/StatusNotifierItem」', a['key'] in out, out[-200:])
+        out = B.sh('dbus-send', '--session', '--print-reply', '--dest=org.freedesktop.StatusNotifierWatcher', '/StatusNotifierWatcher',
+                   'org.freedesktop.DBus.Properties.GetAll', 'string:org.kde.StatusNotifierWatcher', env=env).stdout
+        R.check('⑦ IsStatusNotifierHostRegistered=true、ProtocolVersion=0',
+                'IsStatusNotifierHostRegistered' in out and 'boolean true' in out and 'ProtocolVersion' in out and re.search(r'int32 0\b', out) is not None)
+        # ⑧ 12 个同时注册
+        many = [start(10 + i, '%02X%02X%02X' % (200, i * 20, 255 - i * 20), zcode=(i % 2 == 0), getall=(i % 2 == 1)) for i in range(12)]
+        def all_present():
+            wins = sni_tray_windows()
+            return all(any(w[5] == f['key'] for w in wins) for f in many)
+        ob = lambda: [w for w in sni_tray_windows(SNI_OVERFLOW_ATOM, want_size=False) if w[2] >= B.H - 60]
+        visible = B.wait_until(all_present, timeout=20)
+        R.check('⑧ 同时注册 12 个：全部可见，或溢出按钮可用', visible or bool(ob()), f'可见={visible} 溢出按钮={bool(ob())}')
+        wins = sni_tray_windows()
+        bykey = {w[5]: w for w in wins}
+        colors_ok = all(sni_center_pixel(*bykey[f['key']][1:5]) == tuple(int(f['color'][i:i + 2], 16) for i in (0, 2, 4))
+                        for f in many if f['key'] in bykey)
+        R.check('⑧ 面板上每个格子的中心像素都是各自指示器的颜色', colors_ok,
+                str([(f['key'][-2:], sni_center_pixel(*bykey[f['key']][1:5])) for f in many if f['key'] in bykey][:4]))
+        if ob():
+            obw = ob()[0]
+            base = set(p[0] for p in sni_popup_windows())
+            B.mv(obw[1] + obw[3] // 2, obw[2] + obw[4] // 2); B.sh('xdotool', 'click', '1'); time.sleep(1.0)
+            popup = [p for p in sni_popup_windows() if p[0] not in base]
+            inx = [w for w in sni_tray_windows() if w[5] in {f['key'] for f in many} and not (w[2] >= B.H - 60)]
+            R.check('⑧ 点击溢出按钮弹出含其余图标的面板', bool(popup) and len(inx) >= 1, f'弹窗={popup} 其中条目={len(inx)}')
+            B.sh('xdotool', 'key', 'Escape'); time.sleep(0.5)
+        R.check('⑧ 12 个条目下 kpanel 仍存活', len(procs('kpanel')) >= 1)
+        # ⑨ XEmbed：nm-applet 是真实的 GTK XEmbed 托盘客户端
+        nm = None
+        for pid in procs('nm-applet'):
+            try: os.kill(pid, signal.SIGKILL)
+            except Exception: pass
+        # GApplication 单实例：上一个实例（沙箱里遗留的）彻底退出后再启动，否则新进程只是激活旧实例
+        B.wait_until(lambda: not procs('nm-applet'), timeout=5)
+        if os.path.exists('/usr/bin/nm-applet'):
+            nm, nmlog = launch('nm-applet', logname='reg_sni_nmapplet.log')
+            started.append((nm, nmlog))
+            def docked():
+                for l in B.sh('xwininfo', '-root', '-tree').stdout.splitlines():
+                    m = _geom_line_re().match(l)
+                    if m and 'nm-applet' in l and int(m.group(3)) <= 64 and int(m.group(5)) >= B.H - 60:
+                        return (m.group(1), int(m.group(4)), int(m.group(5)), int(m.group(2)), int(m.group(3)))
+                return None
+            dw = B.wait_until(docked, timeout=20)
+            R.check('⑨ XEmbed 客户端（nm-applet）嵌入面板托盘', bool(dw), str(dw))
+            if dw:
+                state = B.sh('xwininfo', '-id', dw[0]).stdout
+                R.check('⑨ 嵌入的 XEmbed 窗口已映射可见', 'Map State: IsViewable' in state)
+                stop(nm, nmlog)
+                started.remove((nm, nmlog))
+                R.check('⑨ XEmbed 客户端退出后槽位回收（DestroyNotify）', B.wait_until(lambda: not docked(), timeout=8))
+                R.check('⑨ XEmbed 客户端退出后 SNI 条目一个不少', all_present())
+                R.check('⑨ XEmbed 客户端退出后 kpanel 仍存活', len(procs('kpanel')) >= 1)
+        else:
+            R.check('⑨ XEmbed 路径：沙箱所在系统没有 nm-applet，未测（说明）', True, '缺少 XEmbed 客户端')
+    finally:
+        for p, log in started:
+            stop(p, log)
+        B.sh('xdotool', 'key', 'Escape')
+        time.sleep(0.5)
+
+# ──────────────── 主面板任务条（[kpanel] ShowTasksInPanel） ────────────────
+PTASK_ATOM = '_KDE1_PANEL_TASK'   # 主面板里每个任务按钮的窗口挂此属性，值 = 任务窗口 id 的十进制
+PMORE_ATOM = '_KDE1_TASK_MORE'    # 「更多任务」按钮（只在有任务放不下时映射）
+
+def panel_children(win):
+    """某窗口的直接子窗 [(id, x, y, w, h)]（屏幕绝对坐标）。xwininfo -tree 把直接子窗与 "N children:" 行画成
+    同一缩进（5 个空格），x_tree_children 的深度口径由此浅一级（它只记「有孩子的窗」→ 其孩子），所以这里单独解析；
+    输出的首行是窗口自身，按 id 跳过"""
+    res = []
+    for l in B.sh('xwininfo', '-id', str(win), '-tree').stdout.splitlines():
+        if not l.startswith('     0x') or l.startswith('      '):
+            continue
+        m = _geom_line_re().match(l)
+        if not m:
+            continue
+        wid = int(m.group(1), 16)
+        if wid == win:
+            continue
+        res.append((wid, int(m.group(4)), int(m.group(5)), int(m.group(2)), int(m.group(3))))
+    return res
+
+def panel_main_window():
+    """主面板顶层窗 id：直接子窗里有「更多任务」按钮（_KDE1_TASK_MORE，kpanel 启动时无条件创建、平时不映射）的
+    可见 kpanel 类窗口——独立任务栏在任务多时会增高成多行，按「最高的 kpanel 窗口」认主面板会认错；没有则 None"""
+    for wid in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'kpanel').stdout.split():
+        for c in panel_children(int(wid)):
+            if '=' in B.sh('xprop', '-id', str(c[0]), PMORE_ATOM).stdout:
+                return int(wid)
+    return None
+
+def panel_task_strip():
+    """主面板任务条：{任务窗口 id(str): (按钮窗 id, x, y, w, h, 已映射)}，坐标为屏幕绝对坐标。
+    按钮经 _KDE1_PANEL_TASK 属性定位（xwininfo 子窗树 + xprop），不靠固定坐标"""
+    main = panel_main_window()
+    if main is None:
+        return {}
+    res = {}
+    for wid, x, y, w, h in panel_children(main):
+        v = B.sh('xprop', '-id', str(wid), PTASK_ATOM).stdout
+        if '=' not in v:
+            continue
+        vis = 'Map State: IsViewable' in B.sh('xwininfo', '-id', str(wid)).stdout
+        res[v.split('=', 1)[1].strip().strip('"')] = (wid, x, y, w, h, vis)
+    return res
+
+def panel_more_button():
+    """主面板任务条末尾的「更多任务」按钮 (x, y, w, h, 已映射, 按钮窗 id)；没有则 None"""
+    main = panel_main_window()
+    if main is None:
+        return None
+    for wid, x, y, w, h in panel_children(main):
+        if '=' in B.sh('xprop', '-id', str(wid), PMORE_ATOM).stdout:
+            return (x, y, w, h, 'Map State: IsViewable' in B.sh('xwininfo', '-id', str(wid)).stdout, wid)
+    return None
+
+def panel_dock_area():
+    """主面板托盘区（kpanel 的 dock_area）(窗 id, x, y, w, h)，屏幕绝对坐标，下标与任务按钮条目一致（x=[1] y=[2] w=[3] h=[4]）；
+    托盘为空（dock_area 隐藏）则 None。
+    ┌─ What : 取托盘区的 X 几何，作为「任务条右缘不得越过」的锚点——不靠固定坐标
+    │  Why  : 任务条右缘锚在 dock_area->x()（竖直为 y()）；dock_area 是 TQFrame 子控件，托盘里有 SNI 条目时
+    │        它必然是原生窗口（条目控件是它的子窗口、各挂 _KDE1_SNI_ITEM），于是「主面板直接子窗里的、某个条目
+    │        窗口的父窗」就是它。几何沿用 panel_children 的 xwininfo 绝对坐标解析：本机 xdotool
+    │        getwindowgeometry 对子窗口会把偏移算两遍（dock_area 在 1805 报成 3610），不能用
+    │  How  : 伪代码：主面板直接子窗表 → 对每个已映射条目用 xwininfo -tree 读其父窗 id → 父窗在子窗表里的
+    │        即 dock_area（溢出面板里的条目父窗不是主面板子窗，自然排除）→ 返回其 (id, x, y, w, h)"""
+    main = panel_main_window()
+    if main is None:
+        return None
+    kids = {k[0]: k for k in panel_children(main)}
+    for it in sni_tray_windows():
+        m = re.search(r'Parent window id: (0x[0-9a-f]+)', B.sh('xwininfo', '-id', it[0], '-tree').stdout)
+        if m and int(m.group(1), 16) in kids:
+            return kids[int(m.group(1), 16)]
+    return None
+
+def kwm_active_window():
+    """kwm 当前活动窗口 id（根窗 KWM_ACTIVE_WINDOW）；没有则 None"""
+    m = re.search(r'= 0x([0-9a-f]+)', B.sh('xprop', '-root', 'KWM_ACTIVE_WINDOW').stdout)
+    return str(int(m.group(1), 16)) if m else None
+
+def wm_state(wid):
+    """窗口的 WM_STATE（Normal / Iconic）；读不到则 None"""
+    m = re.search(r'window state: (\w+)', B.sh('xprop', '-id', str(wid), 'WM_STATE').stdout)
+    return m.group(1) if m else None
+
+def set_panel_tasks_config(value):
+    """把 HOME 副本 kpanelrc 的 [kpanel] ShowTasksInPanel 改成 value（on/off）；返回原值（没有键则 None）。
+    按字节逐行改写：kpanelrc 里有历史 Latin-1 / UTF-8 混杂的内容，不能解码后重存"""
+    rc = os.path.join(ROOT, 'home', '.kde', 'share', 'config', 'kpanelrc')
+    old = None
+    out = []
+    in_group = False
+    inserted = False
+    for line in open(rc, 'rb').read().split(b'\n'):
+        if line.startswith(b'['):
+            if in_group and old is None and not inserted:
+                out.append(b'ShowTasksInPanel=' + value.encode()); inserted = True
+            in_group = (line == b'[kpanel]')
+        elif in_group and line.startswith(b'ShowTasksInPanel='):
+            old = line.split(b'=', 1)[1].decode()
+            line = b'ShowTasksInPanel=' + value.encode()
+            inserted = True
+        out.append(line)
+    if old is None and not inserted:
+        out.insert(0, b'[kpanel]', b'ShowTasksInPanel=' + value.encode())
+    open(rc, 'wb').write(b'\n'.join(out))
+    return old
+
+def restart_kpanel(logname='reg_pt_kwmcom.log'):
+    """让沙箱里的 kpanel 重启（kwmcom kpanel:restart——设置模块「应用」走的就是这条命令）。
+    等到新面板起来的凭据之一：主面板换了新的顶层窗，或会话日志里又出现一行托盘上线（setupSystemTray 的输出）；
+    返回是否等到"""
+    before = panel_main_window()
+    marker = 'kpanel: system tray manager online'
+    n0 = read(os.path.join(LOG, 'session.log')).count(marker)
+    p, l = launch('kwmcom', 'kpanel:restart', logname=logname)
+    try:
+        p.wait(timeout=10)
+    except Exception:
+        pass
+    l.close()
+    return B.wait_until(lambda: panel_main_window() not in (None, before)
+                        or read(os.path.join(LOG, 'session.log')).count(marker) > n0, timeout=25)
+
+def xterm_windows(prefix):
+    """标题以 prefix 开头的可见 xterm：[(窗口 id, 标题)]"""
+    res = []
+    for wid in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'xterm').stdout.split():
+        name = B.sh('xdotool', 'getwindowname', wid).stdout.strip()
+        if name.startswith(prefix):
+            res.append((str(int(wid)), name))
+    return res
+
+def pt_popup_at(more, horiz):
+    """从「更多任务」按钮弹出的列表：可见的 kpanel 类窗口里贴着按钮弹出的那个 → (win, x, y, w, h)；没有则 None。
+    水平面板：下缘贴着按钮顶（菜单在上方）且横向与按钮重叠；竖直面板：左缘贴着按钮右且纵向重叠。
+    不要求左缘对齐——菜单比屏幕剩余空间宽时 TQt3 会把它整体挪回屏内（实测右缘贴住屏幕右缘、左缘离开按钮）；
+    也不靠尺寸猜：悬停时的工具提示也是 kpanel 类小窗"""
+    for wid in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'kpanel').stdout.split():
+        g = B.sh('xdotool', 'getwindowgeometry', '--shell', wid).stdout
+        d = dict(l.split('=', 1) for l in g.splitlines() if '=' in l)
+        try:
+            x, y, w, h = int(d['X']), int(d['Y']), int(d['WIDTH']), int(d['HEIGHT'])
+        except KeyError:
+            continue
+        if w >= B.W // 2 or w <= 12 or h < 15:
+            continue
+        if horiz and abs((y + h) - more[1]) <= 3 and x <= more[0] + more[2] and x + w >= more[0]:
+            return (int(wid), x, y, w, h)
+        if not horiz and abs(x - (more[0] + more[2])) <= 3 and y <= more[1] + more[3] and y + h >= more[1]:
+            return (int(wid), x, y, w, h)
+    return None
+
+def t_panel_tasks(R):
+    """主面板任务条（面板设置「在面板中显示任务」，[kpanel] ShowTasksInPanel）。
+    ┌─ Why  : 用户报障「面板无法显示运行的任务信息，只能靠独立的任务栏显示」。做成开关，缺省关（行为不变）；
+    │        打开后主面板里一个窗口一个按钮，位于启动器之后、托盘/时钟之前；放不下的进「更多任务」按钮，不得丢失。
+    │ How  : 伪代码（定位全靠按钮窗口上的 X 属性与 xwininfo 子窗树的绝对坐标，水平/竖直面板都按主轴判断）——
+    │        ① 关闭态：改 HOME 副本 kpanelrc 为 off → kwmcom kpanel:restart → 主面板里没有任务按钮、没有「更多」，
+    │           独立任务栏（若显示）的按钮照旧
+    │        ② 打开：改 on → 重启 → 开 N 个 xterm → 出现 N 个按钮且宽度相等、不重叠、全部位于启动器之后、右侧区段之前
+    │           → 点非活动窗口的按钮 → 它成为活动窗口 → 再点 → 最小化 → 再点 → 恢复并成为活动窗口 → 关窗 → 按钮消失
+    │        ②b 任务挤满：长标题（自然宽度远大于可用宽度/任务数）+ 任务数 K ∈ {1, 2, 5, 7, 9} → 任务条最右像素（含「更多」）
+    │           严格在托盘区左缘之左（max(x+w) ≤ dock_area.x，托盘几何经 SNI 条目窗口的父窗取）；K = 7、9 另核对按钮
+    │           宽 == (avail − (K−1)) / K，证明确实落在「按钮填满」区间——原排布 w = avail/n 在此区间末按钮压托盘 1..n−1 像素
+    │        ③ 开窗口直到「更多任务」按钮出现（上限 60 个）→ 被收起的任务 > 0 且测试窗口一个不少 → 点「更多」→ 弹出列表 →
+    │           选第一项 → 活动窗口正是某个被收起的任务（它的按钮没有映射）→ 菜单关闭；显示出来的按钮仍等宽；
+    │           「更多」按钮末端 ≤ 托盘区左缘
+    │        ④ 全程会话进程一个没死；收尾：关掉全部测试窗口，kpanelrc 改回原值，重启 kpanel
+    └────────────────────────────────────────────────────────────────────────────"""
+    B.sync_screen()
+    term = B.sh('which', 'xterm').stdout.strip()
+    R.check('前置：沙箱里有 xterm', bool(term))
+    if not term:
+        return
+    for w, _ in xterm_windows('PTask'):          # 上一轮异常退出留下的窗口
+        B.sh('xdotool', 'windowclose', w)
+    original = None
+    procs_ = []
+    try:
+        # ① 关闭态
+        original = set_panel_tasks_config('off')
+        R.check('① 关闭：kpanel 重启成功', restart_kpanel())
+        time.sleep(1.5)
+        R.check('① 关闭：主面板里没有任务按钮', panel_task_strip() == {}, str(panel_task_strip())[:120])
+        more = panel_more_button()
+        R.check('① 关闭：主面板里没有「更多任务」按钮或它未映射', more is None or not more[4], str(more))
+        # 独立任务栏照旧：任务栏顶层窗（kpanel 类、34 像素高）里的按钮组仍有子窗（恢复的 kvt）
+        tb = [int(w) for w in B.sh('xdotool', 'search', '--onlyvisible', '--class', 'kpanel').stdout.split()
+              if 'HEIGHT=34' in B.sh('xdotool', 'getwindowgeometry', '--shell', w).stdout]
+        tb_ok = False
+        for t in tb:
+            kids = x_tree_children(t)
+            tb_ok = tb_ok or any(len(v) > 0 for pid, v in kids.items() if pid != t)
+        R.check('① 关闭：独立任务栏（若显示）里仍有任务按钮', (not tb) or tb_ok, f'任务栏窗 {tb}，按钮组有子窗 {tb_ok}')
+
+        # ② 打开
+        set_panel_tasks_config('on')
+        R.check('② 打开：kpanel 重启成功', restart_kpanel())
+        time.sleep(1.5)
+        more = panel_more_button()
+        R.check('② 打开：「更多任务」按钮存在，但任务放得下时不显示', more is not None and not more[4], str(more))
+        N = 5
+        for i in range(N):
+            p, l = launch(term, '-title', f'PTask {i:02d}', '-geometry', f'+{300 + i * 40}+{160 + i * 30}',
+                          logname=f'reg_pt_xterm_{i}.log')
+            procs_.append((p, l))
+        got = B.wait_until(lambda: len([w for w in xterm_windows('PTask') if w[0] in panel_task_strip()]) >= N, timeout=15)
+        strip = panel_task_strip()
+        xt = xterm_windows('PTask')
+        R.check(f'② 打开：{N} 个窗口 → 主面板里出现它们的 {N} 个任务按钮',
+                got and len(xt) == N and all(w[0] in strip for w in xt), f'按钮 {len(strip)}，xterm {len(xt)}')
+        R.check('② 打开：任务按钮全部已映射', all(v[5] for v in strip.values()), str({k: v[5] for k, v in strip.items()}))
+        # 面板朝向：主面板宽 > 高即水平；主轴位置/尺寸随之取 x/w 或 y/h
+        main = panel_main_window()
+        mg = dict(l.split('=', 1) for l in B.sh('xdotool', 'getwindowgeometry', '--shell', str(main)).stdout.splitlines() if '=' in l)
+        mw, mh = int(mg['WIDTH']), int(mg['HEIGHT'])
+        mx, my = int(mg['X']), int(mg['Y'])
+        horiz = mw > mh
+        pos = lambda g: g[1] if horiz else g[2]
+        size = lambda g: g[3] if horiz else g[4]
+        kids = panel_children(main)
+        more = panel_more_button()
+        task_ids = {v[0] for v in strip.values()} | ({more[5]} if more else set())
+        # 启动器按钮：紧贴面板内沿（cross 轴离面板边 1 像素）、cross 轴尺寸 = 面板 cross − 2；右侧区段（托盘/时钟）cross 尺寸 = 面板 cross − 6
+        launchers = [k for k in kids if k[0] not in task_ids and
+                     ((k[2] - my == 1 and k[4] == mh - 2) if horiz else (k[1] - mx == 1 and k[3] == mw - 2))]
+        right = [k for k in kids if k[0] not in task_ids and ((k[4] == mh - 6) if horiz else (k[3] == mw - 6))]
+        widths = {size(v) for v in strip.values()}
+        R.check('② 打开：任务按钮等宽', len(widths) == 1, f'宽度集合 {sorted(widths)}')
+        ps_ = sorted(pos(v) for v in strip.values())
+        sz = size(next(iter(strip.values()))) if strip else 0
+        R.check('② 打开：任务按钮沿主轴不重叠、间距 1 像素',
+                len(ps_) >= 2 and all(ps_[i + 1] - ps_[i] == sz + 1 for i in range(len(ps_) - 1)), f'位置 {ps_} 宽 {sz}')
+        R.check('② 打开：任务按钮都在启动器之后', bool(launchers) and min(ps_) >= max(pos(k) + size(k) for k in launchers),
+                f'启动器末端 {max((pos(k) + size(k) for k in launchers), default=None)}，任务起点 {min(ps_) if ps_ else None}')
+        R.check('② 打开：任务按钮都在右侧区段（托盘/时钟）之前',
+                bool(right) and max(ps_) + sz <= min(pos(k) for k in right),
+                f'右侧区段起点 {min((pos(k) for k in right), default=None)}，任务终点 {max(ps_) + sz if ps_ else None}')
+        # 点击：激活 → 最小化 → 恢复 → 关窗
+        def btn_of(wid):
+            return panel_task_strip().get(wid)
+        def click_btn(wid):
+            b = btn_of(wid)
+            if not b:
+                return False
+            B.mv(b[1] + b[3] // 2, b[2] + b[4] // 2)
+            B.click()
+            return True
+        target = None
+        for wid, _ in xterm_windows('PTask'):
+            if wid != kwm_active_window():
+                target = wid
+                break
+        R.check('② 点击：有一个非活动的测试窗口可点', target is not None, f'活动 {kwm_active_window()}')
+        if target:
+            click_btn(target)
+            R.check('② 点击：点非活动窗口的按钮 → 它成为活动窗口',
+                    B.wait_until(lambda: kwm_active_window() == target, timeout=4), f'活动 {kwm_active_window()} 目标 {target}')
+            click_btn(target)
+            R.check('② 点击：再点 → 最小化', B.wait_until(lambda: wm_state(target) == 'Iconic', timeout=4), str(wm_state(target)))
+            R.check('② 点击：最小化后按钮仍在', btn_of(target) is not None and btn_of(target)[5], str(btn_of(target)))
+            click_btn(target)
+            R.check('② 点击：再点 → 恢复并成为活动窗口',
+                    B.wait_until(lambda: wm_state(target) == 'Normal' and kwm_active_window() == target, timeout=4),
+                    f'{wm_state(target)} 活动 {kwm_active_window()}')
+            B.sh('xdotool', 'windowclose', target)
+            R.check('② 关窗 → 对应按钮消失', B.wait_until(lambda: btn_of(target) is None, timeout=5), str(btn_of(target)))
+
+        # ②b 任务挤满时任务条右缘不压托盘。缺陷形态：原排布 w = avail / n 把 n−1 个 1 像素间距也分进了宽度，
+        #     任务挤满（w 未被 natural 封顶）时末按钮右缘 = edge + (n−1) − (avail mod n)，压在托盘上 1..n−1 像素；
+        #     修法先扣间距再均分 w = (avail − (n−1)) / n。
+        #     不变量（任务数 K ∈ {1, 2, 5, 7, 9}，全部长标题使 natural 远大于 avail/K）：任务条最右像素严格在托盘区
+        #     左缘之左，即 max(x + w)（含「更多」按钮，若映射）≤ dock_area.x；托盘由一个假 SNI 条目钉住，
+        #     dock_area 必然可见、几何经其子窗口（条目）的父窗取——不靠固定坐标。K = 7、9 另核对确实落在
+        #     「按钮填满任务条」区间：按钮宽 == (avail − (K−1)) / K（若被 natural 封顶则宽更小、测不到该区间）
+        fp, flog, finfo = sni_launch_fake(90, '0000FF', zcode=True)
+        procs_.append((fp, flog))
+        R.check('②b 前置：托盘里有一个 SNI 条目（钉住托盘区）',
+                bool(B.wait_until(lambda: [w for w in sni_tray_windows() if w[5] == finfo['key']], timeout=10)), finfo['name'])
+        for w_, _ in xterm_windows('PTask'):
+            B.sh('xdotool', 'windowclose', w_)
+        B.wait_until(lambda: not [w for w in xterm_windows('PTask') if w[0] in panel_task_strip()], timeout=8)
+        time.sleep(0.5)
+        LONG = 'PTask Long-title window for the squeezed-taskbar regression check '
+        for K in (1, 2, 5, 7, 9):
+            n0 = len(panel_task_strip())            # 含会话恢复的 kvt 等非测试任务
+            for j in range(K - n0):
+                p, l = launch(term, '-title', f'{LONG}{K}-{j} ' + 'W' * 60,
+                              '-geometry', f'+{400 + (j % 8) * 30}+{200 + (j % 5) * 30}', logname=f'reg_pt_xlong_{K}_{j}.log')
+                procs_.append((p, l))
+                B.wait_until(lambda: len(panel_task_strip()) == n0 + j + 1, timeout=6)
+            time.sleep(0.5)                           # 结算：窗口映射后的标题 / 几何稳定
+            strip = panel_task_strip()
+            more = panel_more_button()
+            dock = panel_dock_area()
+            vis = [v for v in strip.values() if v[5]]
+            ends = [pos(v) + size(v) for v in vis]
+            if more and more[4]:
+                ends.append(pos(more) + size(more))
+            strip_end = max(ends) if ends else None
+            R.check(f'②b K={K}：任务条最右像素在托盘区左缘之左（末端 {strip_end} ≤ 托盘起点 {pos(dock) if dock else None}）',
+                    dock is not None and strip_end is not None and strip_end <= pos(dock),
+                    f'按钮 {len(vis)}（总 {len(strip)}） 更多 {bool(more and more[4])} 托盘 {dock}')
+            if K in (7, 9):
+                w_ = size(vis[0]) if vis else 0
+                avail = (pos(dock) - min(pos(v) for v in vis)) if (dock and vis) else 0
+                R.check(f'②b K={K}：按钮填满任务条（宽 {w_} == (avail − (K−1)) / K = {(avail - (K - 1)) // K}，未被标题自然宽度封顶）',
+                        len(vis) == K and w_ == (avail - (K - 1)) // K, f'avail {avail} 宽 {w_} 显示 {len(vis)}')
+        # 收尾：关掉长标题窗口，③ 从头开窗（假 SNI 条目留到 finally——③ 还要用托盘几何）
+        for w_, _ in xterm_windows('PTask'):
+            B.sh('xdotool', 'windowclose', w_)
+        B.wait_until(lambda: not [w for w in xterm_windows('PTask') if w[0] in panel_task_strip()], timeout=8)
+
+        # ③ 溢出：一直开窗口直到「更多任务」出现
+        more = panel_more_button()
+        for i in range(60):
+            if more and more[4]:
+                break
+            n = len(xterm_windows('PTask'))
+            p, l = launch(term, '-title', f'PTask {100 + i}', '-geometry', f'+{200 + (i % 10) * 30}+{120 + (i % 7) * 30}',
+                          logname=f'reg_pt_xterm_{i}.log')
+            procs_.append((p, l))
+            B.wait_until(lambda: len(xterm_windows('PTask')) > n, timeout=4)
+            more = panel_more_button()
+        strip = panel_task_strip()
+        visible = [k for k, v in strip.items() if v[5]]
+        hidden = [k for k, v in strip.items() if not v[5]]
+        xt = xterm_windows('PTask')
+        R.check('③ 溢出：窗口够多时出现「更多任务」按钮', more is not None and more[4], f'窗口 {len(xt)}，更多 {more}')
+        R.check('③ 溢出：任务分成「显示出来的」和「收进更多的」两组，测试窗口一个不少',
+                more is not None and more[4] and len(hidden) > 0 and len(visible) > 0 and all(w[0] in strip for w in xt),
+                f'显示 {len(visible)} 收起 {len(hidden)} 测试窗口 {len(xt)}')
+        # 溢出分支同样不得越过托盘：「更多」按钮是任务条最右的控件，其末端 ≤ dock_area 起点（②b 不变量的收不下的那一半）
+        dock3 = panel_dock_area()
+        R.check('③ 溢出：「更多任务」按钮末端在托盘区左缘之左',
+                dock3 is not None and pos(more) + size(more) <= pos(dock3),
+                f'更多末端 {pos(more) + size(more) if more else None} 托盘起点 {pos(dock3) if dock3 else None}')
+        if more and more[4]:
+            B.mv(more[0] + more[2] // 2, more[1] + more[3] // 2)
+            B.click()
+            popup = B.wait_until(lambda: pt_popup_at(more, horiz), timeout=5)
+            R.check('③ 溢出：点「更多任务」→ 贴着按钮弹出列表', popup is not None, str(popup))
+            if popup:
+                B.shot('reg_pt_more')
+                _, x, y, ww, hh = popup
+                B.mv(x + ww // 2, y + hh // 4)       # 第一项（菜单项高约 25 像素）
+                B.click()
+                act = kwm_active_window()
+                R.check('③ 溢出：选列表里的一项 → 活动窗口正是某个被收起的任务',
+                        act in hidden and wm_state(act) == 'Normal', f'活动 {act} 收起 {hidden}')
+                R.check('③ 溢出：选完菜单关闭', pt_popup_at(more, horiz) is None, str(pt_popup_at(more, horiz)))
+        widths = {size(v) for k, v in strip.items() if v[5]}
+        R.check('③ 溢出：显示出来的按钮仍等宽', len(widths) == 1, str(sorted(widths)))
+
+        # ④
+        alive = {n: len(procs(n)) for n in ('kpanel', 'kwm', 'kfm')}
+        R.check('④ 全程会话进程一个没死', alive['kwm'] >= 1 and alive['kfm'] >= 1 and alive['kpanel'] >= 1, str(alive))
+    finally:
+        for w, _ in xterm_windows('PTask'):
+            B.sh('xdotool', 'windowclose', w)
+        for p, l in procs_:
+            stop(p, l)
+        time.sleep(0.8)
+        set_panel_tasks_config(original if original is not None else 'off')
+        restart_kpanel(logname='reg_pt_kwmcom_end.log')
+        time.sleep(1.0)
+
 def t_sandbox_isolation(R):
     """沙箱与真机的隔离：提示音进空输出设备（用户的音频服务器上挂的 module-null-sink）、打印命令是
     只落盘的桩、HOME 副本里没有指向真机路径的书签/最近文档——冒烟巡检的随机点击不能波及真机"""
@@ -1359,7 +2168,7 @@ def t_all(R, names):
              t_i18n_multibyte, t_language, t_kcmlocale,
              t_kspectacle_cli, t_kspectacle_gui, t_kspectacle_dbus, t_kspectacle_print,
              t_kvt_parser, t_kvt_keys, t_kvt_color, t_kvt_paste, t_kvt_mouse, t_kvt_cells,
-             t_sandbox_isolation, t_session_restore]
+             t_sandbox_isolation, t_session_restore, t_sni_tray, t_panel_tasks]
     for t in tests:
         if names and not any(n in t.__name__ for n in names): continue
         print(f'-- {t.__name__}', flush=True)

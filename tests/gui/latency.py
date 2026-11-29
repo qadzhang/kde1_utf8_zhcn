@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # tests/gui/latency.py — 交互延迟基准门禁（仅 :95）：从「输入」到「画面上看得见」的时间
 # Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+# Modifications written with GLM-5.4 (Z.ai)（2026-11-29：像素探针改为握手就位，不再靠固定 60 毫秒）
 #
 # ┌─ What : 对三个最基本的交互计时——K 菜单弹出、桌面右键菜单弹出、程序窗口出现——
 # │        每个都量两个时刻：① 窗口被映射（xdotool 轮询可见窗口数）② 画面上真的出现了
@@ -24,14 +25,16 @@
 # │        这种量级的退化，不是做毫秒级调优；调优请看合成器统计行。
 # │ How  : 伪代码（每个交互）：
 # │            记下基准：可见的同类窗口数 n0
-# │            启动探针 xprobe wait（先读到起始像素后才开始轮询），稍等它就位
+# │            启动探针 xprobe wait，等它的握手行 ready <t0>（读到起始像素后才打印）——就位才发输入
 # │            发出输入，t_click = 现在
 # │            轮询直到窗口数 > n0 → t_map
 # │            探针报告「启动时刻 + 到像素改变的毫秒数」→ 换算成 t_paint（用户看到）；
-# │              变化早于点击（差值为负）说明探针看到的是别的画面变化，这一测量作废
+# │              变化早于点击（差值为负）说明探针看到的是别的画面变化，这一测量作废；
+# │              探针启动时刻晚于点击同样作废
 # │            收尾（Esc / 关窗），等画面恢复
 # └────────────────────────────────────────────────────────────────────────────
 import os
+import select
 import subprocess
 import sys
 import time
@@ -77,22 +80,45 @@ def wait_count(classname, n0, t0, limit, more=True):
     return None
 
 
-def start_probe(x, y, timeout_ms):
-    """启动像素探针并等它就位（连上显示、读到起始像素），返回 (进程, 探针启动时刻)"""
+def start_probe(x, y, timeout_ms, ready_limit=3.0):
+    """启动像素探针并等它就位（连上显示、读到起始像素），返回 (进程, 探针启动时刻 t0)；就位失败返回 (None, None)。
+    ┌─ What : 读到探针的握手行「ready <t0>」才返回——t0 是探针读到起始像素的 CLOCK_MONOTONIC 毫秒时刻
+    │  Why  : [KDE1 Revival 2026-11] 以前只睡固定的 60 毫秒就当探针就位、接着发输入。机器繁忙时探针可能在
+    │         点击之后才读到起始像素：菜单已画出则「没有变化」→ 超时 → 该样本 None → 整项 FAIL（误报）；
+    │         恰在画到一半时启动则测得偏小（误判通过）。握手让「探针先于输入就位」成为事实而不是假设
+    │  When : 每次测量前；How  : 伪代码：Popen 探针 → select 等 stdout 可读（至多 ready_limit 秒）→ 读一行，
+    │         形如「ready <整数>」→ 返回 (进程, 整数/1000)；进程提前退出 / 超时 / 格式不对 → (None, None)
+    └────────────────────────────────────────────────────────────────────────"""
     pr = subprocess.Popen([XPROBE, 'wait', str(x), str(y), str(timeout_ms)],
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    time.sleep(0.06)
-    return pr
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    deadline = now() + ready_limit
+    line = None
+    while now() < deadline:
+        r, _, _ = select.select([pr.stdout], [], [], 0.05)
+        if r:
+            line = pr.stdout.readline()
+            break
+        if pr.poll() is not None:
+            break
+    if not line:
+        pr.kill()
+        return None, None
+    parts = line.split()
+    if len(parts) != 2 or parts[0] != 'ready' or not parts[1].lstrip('-').isdigit():
+        pr.kill()
+        return None, None
+    return pr, int(parts[1]) / 1000.0
 
 
-def probe_result(pr, t_click):
+def probe_result(pr, t_click, t_probe):
     """读探针输出，换算为「自 t_click 起到像素改变的秒数」；超时或测量无效返回 None。
     探针在点击之前就启动了：它若在点击之前看到像素变化（指针掠过、光标闪烁），差值是负数——
-    那不是这次交互的画面，不能当成「0 毫秒」算通过"""
+    那不是这次交互的画面，不能当成「0 毫秒」算通过；探针启动时刻晚于点击（t_probe > t_click）
+    同样作废——它读到的起始像素可能已经是点击后的画面"""
     out = pr.communicate(timeout=12)[0].split()
-    if len(out) == 2:
-        t = (int(out[0]) + int(out[1])) / 1000.0 - t_click
-        return t if t >= -0.005 else None
+    if len(out) == 1 and out[0].lstrip('-').isdigit():
+        t = t_probe + int(out[0]) / 1000.0 - t_click
+        return t if -0.005 <= t and t_probe <= t_click else None
     return None
 
 
@@ -101,11 +127,13 @@ def measure_menu(name, button, x, y, probe, classname, results):
     B.sync_screen()
     B.key('Escape'); B.mv(B.W - 60, B.H // 2); time.sleep(0.5)
     n0 = visible(classname)
-    pr = start_probe(probe[0], probe[1], 3000)
+    pr, tp = start_probe(probe[0], probe[1], 3000)
+    if pr is None:
+        print('   像素探针没有就位（%s）：本次测量作废' % name)
     t0 = now()
     B.sh('xdotool', 'mousemove', str(x), str(y), 'click', button)
     t_map = wait_count(classname, n0, t0, 3.0)
-    results.append((name, t_map, probe_result(pr, t0)))
+    results.append((name, t_map, probe_result(pr, t0, tp) if pr is not None else None))
     B.key('Escape')
     wait_count(classname, n0, now(), 3.0, more=False)
     B.mv(B.W - 60, B.H // 2); time.sleep(0.3)
@@ -177,12 +205,14 @@ def main():
     if center:
         for i in range(3):
             B.mv(B.W - 60, B.H // 2); time.sleep(0.5)
-            pr = start_probe(center[0], center[1], 8000)
+            pr, tp = start_probe(center[0], center[1], 8000)
+            if pr is None:
+                print('   像素探针没有就位（程序窗口）：本次测量作废')
             t0 = now()
             p = launch_kcalc()
             runs += 1
             t_map = wait_count('kcalc1', 0, t0, 8.0)
-            t_paint = probe_result(pr, t0)
+            t_paint = probe_result(pr, t0, tp) if pr is not None else None
             if t_paint is not None:
                 gaps.append(t_paint)         # 启动 → 画面出现（t_map 受轮询进程启动开销影响，不作基准）
             close_kcalc(p)

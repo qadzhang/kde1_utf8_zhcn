@@ -18,7 +18,9 @@
 #   5. 输出仍缺失清单（应用特有词条，留人工）
 # Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
 # Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
-#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找错目录）
+#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找错目录；
+#     2026-11-29：术语提炼只读 zh_CN po（原来读全部 35 种语言，--apply 会把德/法文写进 zh_CN）；
+#     删除两版废弃解析器与死变量；APPS 的 ksnapshot 换成 kspectacle；反转义改单遍）
 # ────────────────────────────────────────────────────────────────────
 import re, os, glob, sys
 from collections import Counter, defaultdict
@@ -26,78 +28,9 @@ from collections import Counter, defaultdict
 # 仓库根 = 本脚本所在目录（tools/）的上一级：与仓库放在哪个路径无关
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# ── 1. 解析 po（简单状态机：msgid/msgstr 可多行，fuzzy 检测） ──
-def parse_po(path):
-    entries = []  # (msgid, msgstr, fuzzy)
-    msgid = msgstr = None
-    fuzzy = False
-    def flush():
-        nonlocal msgid, msgstr
-        if msgid is not None:
-            entries.append((msgid, msgstr, fuzzy))
-    def unq(s):
-        return re.findall(r'"((?:[^"\\]|\\.)*)"', s)
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if line.startswith('#,') and 'fuzzy' in line:
-                fuzzy = True
-            elif line.startswith('msgid '):
-                flush(); msgid = ''.join(unq(line)); msgstr = ''
-            elif line.startswith('msgstr '):
-                msgstr = ''.join(unq(line))
-            elif line.startswith('"') and msgstr != '' or (line.startswith('"') and msgid is not None and msgstr is not None and msgstr == ''):
-                if msgid is not None and msgstr is not None:
-                    if line.startswith('"'):
-                        # 归属判断：msgstr 已开（非 None 且非 ''）则续 msgstr，否则续 msgid
-                        if msgstr_open[0]:
-                            msgstr += ''.join(unq(line))
-                        else:
-                            msgid += ''.join(unq(line))
-            if line.startswith('msgstr'):
-                msgstr_open[0] = True
-            elif line.startswith('msgid'):
-                msgstr_open[0] = False
-    flush()
-    return entries
-
-msgstr_open = [False]
-
-# 为状态机正确性重写解析（上面逻辑绕，这里直接用清晰实现）
-def parse_po2(path):
-    entries = []
-    cur_id = []; cur_str = []; mode = None; fuzzy = False
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if line.startswith('#'):
-                if 'fuzzy' in line: fuzzy = True
-                continue
-            m = re.match(r'msgid\s+(.*)', line)
-            if m:
-                if cur_id and cur_str is not None and mode == 'str':
-                    entries.append((''.join(cur_id), ''.join(cur_str), fuzzy))
-                    cur_id, cur_str, fuzzy = [], [], False
-                mode = 'id'; cur_id = [m.group(1)]; continue
-            m = re.match(r'msgstr\s+(.*)', line)
-            if m:
-                mode = 'str'; cur_str = [m.group(1)]; continue
-            if line.startswith('"'):
-                if mode == 'id': cur_id.append(line)
-                elif mode == 'str': cur_str.append(line)
-    if cur_id and cur_str:
-        entries.append((''.join(cur_id), ''.join(cur_str), fuzzy))
-    def unqs(parts):
-        s = ''
-        for p in parts:
-            s += ''.join(re.findall(r'"((?:[^"\\]|\\.)*)"', p))
-        return s.replace('\\n','\n').replace('\\"','"').replace('\\\\','\\')
-    return [(unqs([i]) if False else unqs(i_parts), unqs(s_parts), fz)
-            for i_parts, s_parts, fz in
-            [( [x] if isinstance(x,str) else x for x in e) for e in []]] or \
-           [(unqs([c if isinstance(c,str) else ''.join(c) for c in [e[0]]]), unqs([e[1]]), e[2]) for e in entries]
-
-# 上面的通用化太绕——直接用数组收集原始字符串行
+# ── 1. 解析 po ──
+# [KDE1 Revival 2026-11] 只保留实际生效的 parse_po3：此前文件里并列三版解析器（parse_po / parse_po2 /
+# parse_po3），读者得逐版辨别哪版在用；parse_po2 里还有「unqs([i]) if False else …」这类空转表达式
 def parse_po3(path):
     entries = []
     blocks = []
@@ -121,13 +54,18 @@ def parse_po3(path):
         out = ''
         for p in parts:
             out += ''.join(re.findall(r'"((?:[^"\\]|\\.)*)"', p + '"'))
-        return out.replace('\\n', '\n').replace('\\"', '"').replace('\\\\', '\\')
+        return po_unescape(out)
     for b in blocks:
         entries.append((join(b['id']), join(b['str']), b['fuzzy']))
     return entries
 
 def po_escape(s):
     return s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+
+def po_unescape(s):
+    """po 字符串 → 原文：单遍、左到右（与 po-surgery.py 同一实现）。顺序替换是错的：
+    先把「\\n」换成换行，会把字面「反斜杠 + n」（po 里写作两个反斜杠后接 n）也换成换行"""
+    return re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}.get(m.group(1), m.group(1)), s)
 
 # ── 2. 建术语表：仓库已有译法（频次） + KDE6 权威兜底 ──
 AUTHORITY = {
@@ -165,9 +103,22 @@ AUTHORITY = {
     'Malformed URL': 'URL 格式错误',
 }
 
+# zh_CN 译文文件：各模块 po/zh_CN.UTF-8/*.po，外加 kde 回退目录 kdelibs/po/zh_CN.UTF-8.po
+def zh_po_files():
+    return (glob.glob(f'{ROOT}/*/po/zh_CN.UTF-8/**/*.po', recursive=True)
+            + [f'{ROOT}/kdelibs/po/zh_CN.UTF-8.po'])
+
+def has_cjk(s):
+    return any('\u4e00' <= ch <= '\u9fff' for ch in s)
+
 def build_term_map():
+    """从 zh_CN 已有译文提炼术语（频次加权）+ 权威表覆盖。
+    What : 只读 zh_CN 的 po；同 msgid 至少两个应用同译法才采纳
+    Why  : [KDE1 Revival 2026-11] 原实现 glob 的是全部 35 种语言的 po（kdebase 下 943 个文件里 zh_CN 只有 32 个）——
+           某 msgid 在 ≥2 个应用里都缺译且不在权威表时，每种语言各得 ≥2 票，Counter.most_common 对并列取先遍历到的
+           语言（br/de… 排在 zh_CN.UTF-8 之前），--apply 就会把德语/法语串写进 zh_CN 的 po"""
     votes = defaultdict(Counter)
-    for po in glob.glob(f'{ROOT}/*/po/**/*.po', recursive=True) + glob.glob(f'{ROOT}/kdelibs/po/*.po'):
+    for po in zh_po_files():
         try:
             for mid, mstr, fuzzy in parse_po3(po):
                 if not mstr or mstr == mid or fuzzy: continue
@@ -184,10 +135,8 @@ def build_term_map():
     return tmap
 
 # ── 3. 源码 i18n 提取（含相邻字符串字面量拼接） ──
-CALL_RE = re.compile(r'\b(?:i18n|_\()\s*\(')
 def extract_src_strings(paths):
     found = set()
-    strlit = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
     for p in paths:
         try:
             src = open(p, encoding='utf-8', errors='replace').read()
@@ -215,14 +164,13 @@ def extract_src_strings(paths):
                         m2 = re.match(r'\s*("(?:[^"\\\n]|\\.)*")', rest)
                         if m2:
                             lits.append(m2.group(1)[1:-1]); pos = tok.end() + m2.end()
-                            seg = seg[:pos] + seg[pos:]
                             continue
                         break
                     if ch == ')': break
                     if ch: break
             s = ''.join(lits)
             if s:
-                s = s.replace('\\n','\n').replace('\\"','"').replace('\\\\','\\')
+                s = po_unescape(s)
                 if '\x00' not in s:
                     found.add(s)
     return found
@@ -274,7 +222,7 @@ APPS = [
     ('kghostview', ['kdegraphics/kghostview/*.cpp'],               'kdegraphics/po/zh_CN.UTF-8/kghostview.po'),
     ('kiconedit',  ['kdegraphics/kiconedit/*.cpp'],                'kdegraphics/po/zh_CN.UTF-8/kiconedit.po'),
     ('kpaint',     ['kdegraphics/kpaint/*.cpp'],                   'kdegraphics/po/zh_CN.UTF-8/kpaint.po'),
-    ('ksnapshot',  ['kdegraphics/ksnapshot/*.cpp'],                'kdegraphics/po/zh_CN.UTF-8/ksnapshot.po'),
+    ('kspectacle', ['kdebase/kspectacle/*.cpp'],                   'kdebase/po/zh_CN.UTF-8/kspectacle.po'),
     ('kview',      ['kdegraphics/kview/*.cpp'],                    'kdegraphics/po/zh_CN.UTF-8/kview.po'),
     ('karchie',    ['kdenetwork/karchie/*.cpp'],                   'kdenetwork/po/zh_CN.UTF-8/karchie.po'),
     ('kbiff',      ['kdenetwork/kbiff/*.cpp'],                     'kdenetwork/po/zh_CN.UTF-8/kbiff.po'),
@@ -316,8 +264,12 @@ def main():
         add = sorted(s for s in missing if s in tmap)
         rem  = sorted(s for s in missing if s not in tmap)
         fixempty = sorted(set(empty_ids) & set(tmap))
+        # 写前守卫：译文要么含汉字、要么与原文相同（纯符号/单位/标识符直抄）；否则一律拒绝并报告——
+        # 这是防止非中文译文混进 zh_CN po 的最后一道闸（术语表只从 zh_CN 提炼，正常不会触发）
+        rejected = sorted(s for s in add if not has_cjk(tmap[s]) and tmap[s] != s)
+        add = [s for s in add if s not in rejected]
         manual[app] = {'rem': rem, 'empty': [e for e in empty_ids if e not in tmap],
-                       'fuzzy': fuzzy_ids}
+                       'fuzzy': fuzzy_ids, 'rejected': rejected}
         if apply and add:
             with open(popath, 'a', encoding='utf-8') as f:
                 f.write('\n# [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）\n')
@@ -327,11 +279,12 @@ def main():
     # 人工清单输出
     with open('/tmp/po-manual-remaining.txt', 'w', encoding='utf-8') as f:
         for app, d in manual.items():
-            if d['rem'] or d['empty'] or d['fuzzy']:
+            if d['rem'] or d['empty'] or d['fuzzy'] or d['rejected']:
                 f.write(f"===== {app} =====\n")
                 for s in d['rem']: f.write(f"  MISSING: {s!r}\n")
                 for s in d['empty']: f.write(f"  EMPTY:   {s!r}\n")
                 for s in d['fuzzy']: f.write(f"  FUZZY:   {s!r}\n")
+                for s in d['rejected']: f.write(f"  REJECTED(译文无汉字且异于原文): {s!r} -> {tmap[s]!r}\n")
     print("人工剩余清单: /tmp/po-manual-remaining.txt")
 
 if __name__ == '__main__':

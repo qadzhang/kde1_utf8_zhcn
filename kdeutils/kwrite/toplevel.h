@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _TOPLEVEL_H_
 #define _TOPLEVEL_H_
 
@@ -46,6 +49,7 @@ class TopLevel : public KTMainWindow {
 
     KWrite *kWrite;
     int menuUndo, menuRedo;
+    int menuAgain; // "Find Again" (F3)：做过一次查找/替换之后才可用
     int menuVertical, menuShowTB, menuShowSB;
 //    int statusID, toolID, verticalID, indentID;
 //    QPopupMenu *file, *edit, *options, *help;
@@ -72,6 +76,7 @@ class TopLevel : public KTMainWindow {
 
     void newCurPos();
     void newStatus();
+    void newSearch();
     void statusMsg(const char *);
     void timeout();
     void newCaption();

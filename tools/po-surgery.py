@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # ────────────────────────────────────────────────────────────────────
 # Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
+# Modifications written with GLM-5.4 (Z.ai)（2026-11-29：po_unescape 改为单遍左到右的反转义）
 # [KDE1 Revival 2026-08-31] po 修复手术：去重 + 原位翻译替换 + fuzzy 清理
 # What : ① 修复标准词批补脚本造成的重复 msgid（EMPTY 条目被追加而非替换）
 #        ② 应用人工翻译表（应用特有词条/长句）——原位改写、顺带清 fuzzy
@@ -19,9 +20,19 @@ import re, sys
 def po_escape(s):
     return s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
 
+# po 字符串转义序列 → 字符。未登记的转义按 gettext 惯例原样保留（反斜杠加该字符）
+_PO_ESC = {'n': '\n', 't': '\t', 'r': '\r', 'a': '\a', 'b': '\b', 'f': '\f', 'v': '\v', '"': '"', '\\': '\\', "'": "'"}
+
 def po_unescape(s):
-    # 先换行、再引号、最后反斜杠（与转义顺序互逆）
-    return s.replace('\\n', '\n').replace('\\"', '"').replace('\\t','\t').replace('\\\\', '\\')
+    """po 字符串 → 原文：单遍、从左到右扫描。
+    What : 用一个正则一次性匹配每个「反斜杠 + 下一字符」，按表替换
+    Why  : [KDE1 Revival 2026-11] 原实现是四次顺序 replace（先 \\n 再 \\" 再 \\t 最后 \\\\）——顺序替换互不
+           感知：po 里写字面「反斜杠 + n」要写成两个反斜杠后接 n，第一步会把其中的「反斜杠 n」换成换行，
+           得到「反斜杠 + 换行」这种错误键；人工表（apply-manual-translations.py）与去重都按 mid() 匹配，
+           键错了就匹配不到 / 误判重复。po_escape 先加倍反斜杠再替换换行，顺序本来就对——解码必须
+           与之对称：从左到右一遍，转义对儿一次消费掉
+    How  : re.sub(r'\\\\(.)', 查表替换, s)；表里没有的组合（反斜杠加该字符）原样保留"""
+    return re.sub(r'\\(.)', lambda m: _PO_ESC.get(m.group(1), m.group(0)), s)
 
 LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
 

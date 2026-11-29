@@ -115,6 +115,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "drag.h"
 
 #include <stdio.h>
@@ -586,8 +589,8 @@ void KDNDWidget::rootDropEvent( int _x, int _y )
 {
   Window root;
   Window parent;
-  Window *children;
-  unsigned int cchildren;
+  Window *children = 0L; /* [KDE1 Revival 2026] 供下方 XFree(children) 判空：XQueryTree 失败时不被误释放 */
+  unsigned int cchildren = 0;
     
 //   printf("Root Window\n");
   root = DefaultRootWindow( kapp->getDisplay() );
@@ -625,10 +628,14 @@ void KDNDWidget::rootDropEvent( int _x, int _y )
 	  Event.xclient.data.l[3]         = _x;
 	  Event.xclient.data.l[4]         = _y;
 	  XSendEvent( kapp->getDisplay(), children[ i ], True, NoEventMask, &Event);
-	  XSync( kapp->getDisplay(), FALSE );	
-      }
+	  /* [KDE1 Revival 2026] XSync 移出循环：原先每向一个根子窗投递一次就同步一次（每次一个
+	   * 服务器往返），根子窗上百时一次松手要等数十至上百毫秒；XSendEvent 的 BadWindow 错误
+	   * 会在循环后的这一次 XSync 统一送交上面的友好错误处理器，语义不变 */
+	  }
   }
-    
+  XSync( kapp->getDisplay(), FALSE );	
+  if (children)
+    XFree(children); /* [KDE1 Revival 2026] XQueryTree 返回的子窗列表原从不释放，每次桌面拖放泄漏一份 */
   (void)XSetErrorHandler(oldErrorHandler);
   oldErrorHandler = 0L;
 //   printf("Done\n");
