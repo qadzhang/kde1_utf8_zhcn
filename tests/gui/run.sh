@@ -1,11 +1,18 @@
 #!/bin/bash
 # tests/gui/run.sh — 在沙箱会话环境里执行一条命令（仅 :95）
+# Written with GLM-5.4 (Z.ai) for the KDE1 Revival Project
+#
 # ┌─ What : 给「单独启动某个 KDE1 程序做复现/调试」准备与沙箱会话相同的环境
 # │ Why  : 必须与沙箱会话同环境：同一 HOME 副本、同一私有 dbus、显示强制 :95；
 # │        绝不继承调用方（真机会话）的 DISPLAY/DBUS
+# │ Who  : 维护者与代理在开发 shell 里手工执行；被启动的程序继承本脚本导出的整套环境
+# │ When : 沙箱会话已启动（sim.sh start 之后）时；此时没有沙箱会话则拿不到私有总线地址
+# │        （DBUS 变量被清除），语言退回 K1T_LANG / zh_CN.UTF-8
+# │ Where: 仓库 tests/gui/；工作目录切到沙箱 HOME 副本（$K1T_ROOT/home），
+# │        程序落在里面的文件不碰真机目录
 # │ How  : 从沙箱 kpanel 进程的 environ 取私有总线地址；其余变量在此重设。
 # │        与 sim.sh 同样的两道对外隔离：打印走沙箱打印桩（$ROOT/bin 排在 PATH 最前）、
-#        音频流进沙箱的空输出设备（PULSE_SINK 取 sim.sh 记下的设备名）
+# │        音频流进沙箱的空输出设备（PULSE_SINK 取 sim.sh 记下的设备名）
 # └──────────────────────────────────────────────────────────────────────────
 # 用法：run.sh <命令> [参数...]        K1T_PREFIX=<前缀> 时改用该安装树
 set -u

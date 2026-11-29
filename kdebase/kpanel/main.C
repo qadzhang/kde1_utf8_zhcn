@@ -8,6 +8,9 @@
 //   Modifications written with GLM-5.3 (Z.ai)
 //   [2026-08-29] 试验过 show() 前登记 KWM_DOCKWINDOW 求贴边，因主窗口整体
 //   消失已回退；面板贴边问题已定位待续（详见 show() 处标注）
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 
 #include "kpanel.h"
 #include "snitray.h"

@@ -16,11 +16,14 @@
 #      → missing = 源码有 po 无
 #   4. missing ∩ term_map → 按 po 格式追加（带 KDE1 Revival 标记注释）
 #   5. 输出仍缺失清单（应用特有词条，留人工）
+# Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
+#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找错目录）
 # ────────────────────────────────────────────────────────────────────
 import re, os, glob, sys
 from collections import Counter, defaultdict
 
-ROOT = '/home/user/debain_deb/kde1'
+# 仓库根 = 本脚本所在目录（tools/）的上一级：与仓库放在哪个路径无关
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ── 1. 解析 po（简单状态机：msgid/msgstr 可多行，fuzzy 检测） ──
 def parse_po(path):

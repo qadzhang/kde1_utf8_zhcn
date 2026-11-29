@@ -5,6 +5,9 @@
 //
 // (C) 1999 Leon Widdershoven
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef MAIN_H
 #define MAIN_H
 

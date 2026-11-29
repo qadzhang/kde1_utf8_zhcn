@@ -874,31 +874,64 @@ def kvt_probe(tag, seq, extra_env=None):
     return dict(pos=(int(m.group(1)), int(m.group(2))) if m else None, alive=alive, got=got,
                 geom=w[1:] if w else None, raw=data, log=read(os.path.join(LOG, 'reg_kvtparser.log')))
 
-def kvt_raw_input(tag, setup, actions, wait=3.0):
+def end_raw_reader(pidf):
+    """结束 kvt_raw_input 的读取进程：按 <tag>.pid 里记下的进程号发 SIGTERM（timeout 会把信号转给它
+    带的 cat）。发之前核对 /proc 里确实是 timeout——进程号是子进程 shell 刚写下的，核对只为防万一
+    它已经退出、进程号被别的进程复用。返回是否发出了信号"""
+    try:
+        pid = int(open(pidf).read().strip())
+        comm = open(f'/proc/{pid}/comm').read().strip()
+    except (OSError, ValueError):
+        return False
+    if comm != 'timeout':
+        return False
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return False
+    return True
+
+def kvt_raw_input(tag, setup, actions, cap=60):
     """开一个 kvt：子进程按 setup（发给终端的转义序列）设置模式后进入 raw 读（把收到的原始输入
     写进文件）；actions(win, geom) 里用 xdotool 发键盘/鼠标。返回 (收到的字节, 子进程写出的附注文件
-    内容字典, 进程是否存活, 日志文本)"""
+    内容字典, 进程是否存活, 日志文本)。
+    ┌─ What : 「输入发完 → 结束读取 → 落完成标记」靠标记同步，不靠定时：读取进程带 60 秒兜底上限
+    │        （cap）启动，并把自己的进程号写进 <tag>.pid；actions() 返回后由本函数结束它，再等
+    │        子进程落地的 <tag>.done
+    │  Why  : 此前是「固定读 3 秒」——13 个按键发完本身就要 2.5 秒左右，机器一忙最后一个键就落在
+    │        窗口之外，断言收到的字节序列被截断（2026-11-29 实测，回归电池因此偶发失败）
+    │  How  : 伪代码：清掉本标签的旧文件 → 子进程 shell：发 setup → stty raw → 写附注文件
+    │          → 后台起「timeout --foreground cap cat > 文件」并把 $! 写进 <tag>.pid → 等它结束
+    │          → 落完成标记 <tag>.done → sleep（终端保持活着，等测试收场）
+    │          本函数：等窗口出现 → 等读取进程就位 → 发输入 → 结束读取进程 → 等 <tag>.done
+    │          → 读收到的字节
+    └─────────────────────────────────────────────────────────────────"""
     d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
-    outf = os.path.join(d, tag + '.in')
+    base = os.path.join(d, tag)
+    outf, pidf, done, notef = base + '.in', base + '.pid', base + '.done', base + '.note'
     for f in os.listdir(d):
         if f.startswith(tag + '.'):
             os.unlink(os.path.join(d, f))
-    # 附注文件：setup 之后、进入 raw 读之前把 TERM 等写出来（<tag>.note）
-    # timeout 必须加 --foreground：缺省它把 cat 放进后台进程组，cat 一读终端就拿到 EIO 退出，什么也收不到
-    body = ("printf '%s'; stty raw -echo; printf '%%s' \"$TERM\" > '%s.note'; timeout --foreground %d cat > '%s'; : > '%s.done'; sleep 60"
-            % (setup, os.path.join(d, tag), int(wait), outf, os.path.join(d, tag)))
+    # 附注文件：setup 之后、进入 raw 读之前把 TERM 等写出来
+    # timeout 必须加 --foreground：缺省它把 cat 放进后台进程组，cat 一读终端就拿到 EIO 退出，什么也收不到。
+    # 读取进程作为后台作业启动，stdin 必须显式接回 /dev/tty——不开作业控制的 shell 给后台作业的
+    # 标准输入是 /dev/null（POSIX 规定），不接回来 cat 立刻读到文件尾退出。这里的 sh -c 不开作业控制，
+    # 后台起的 timeout/cat 仍在终端的前台进程组里，读取正常。
+    body = ("printf '%s'; stty raw -echo; printf '%%s' \"$TERM\" > '%s'; "
+            "timeout --foreground %d cat < /dev/tty > '%s' & echo $! > '%s'; wait \"$(cat '%s')\"; : > '%s'; sleep 60"
+            % (setup, notef, int(cap), outf, pidf, pidf, done))
     p, log = launch(os.path.join(PREFIX, 'bin', 'kvt'), '-T', 'kvtreg', '-e', 'sh', '-c', body, logname='reg_kvtinput.log')
     w = kvt_win_of(p.pid)
     if w:
         win, x, y, ww, hh = w
         B.mv(x + ww // 2, y + hh // 2, 0.15)
         B.sh('xdotool', 'windowfocus', '--sync', win)
-        time.sleep(0.5)                       # 让子进程先进到 raw 读
+        wait_file(pidf, 5)        # 读取进程已就位；比它早到的输入也留在终端的原始输入缓冲里，不会丢
         actions(win, (x, y, ww, hh))
-    done = os.path.join(d, tag + '.done')
-    got_done = wait_file(done, wait + 8)
+    end_raw_reader(pidf)          # 输入发完：结束读取，子进程随即落完成标记
+    got_done = wait_file(done, 10)
     data = open(outf, 'rb').read() if os.path.exists(outf) else b''
-    note = read(os.path.join(d, tag + '.note'))
+    note = read(notef)
     alive = p.poll() is None
     stop(p, log)
     return data, note, alive and got_done, read(os.path.join(LOG, 'reg_kvtinput.log'))
@@ -1150,8 +1183,10 @@ def t_sandbox_isolation(R):
     R.check('HOME 副本里没有「最近文档」目录', not recent, str(recent[:3]))
 def t_session_restore(R):
     """会话恢复：kwm 按 kwmrc 里的任务清单拉起的 kvt（命令行带 -restore）必须有一个合理的窗口尺寸。
-    HOME 副本的 kwmrc 里存着一份清单、却没有对应的 kvtrc.<会话号>（用户没走正常注销时的常见状态）：
-    kvt 原实现只要是「恢复」就跳过缺省尺寸，摆出一个 160×32767 的窗口，每次登录都冒出一根细高条"""
+    前提由沙箱铺好（sim.sh 的 seed_session_tasks）：HOME 副本的 kwmrc 里固定有一条 kvt 恢复任务、却没有
+    对应的 kvtrc.<会话号>（用户没走正常注销时的常见状态）。kvt 原实现只要是「恢复」就跳过缺省尺寸，
+    摆出一个 160×32767 的窗口，每次登录都冒出一根细高条。前提不能靠照搬真机的清单——真机上注销一次
+    没开终端的会话，清单里就没有 kvt 了（2026-11-29 实测，本测试因此误报失败）"""
     found = 0
     for pid in procs('kvt'):
         try:

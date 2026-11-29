@@ -10,6 +10,9 @@
 //   Modifications written with GLM-5.3 (Z.ai)
 //   [2026-08-29] 试验过 dock 分支补 XMapWindow 放行映射，因 kbgndwm/kikbd
 //   的隐身模块窗口被误照亮已回退；dock 分支保持原样（详见分支内注释）
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 
 
 #include "manager.moc"

@@ -605,7 +605,7 @@ void FloppyData::errslot(){
   if(errstring.contains("ioctl(FDFMTBEG)")){
 
     QString str;
-    str.sprintf("%s", 
+    str.sprintf("%s",
 		i18n(
 		"Cannot access floppy or floppy drive\n"\
 		"Please insert a floppy and make sure that you\n"
@@ -732,7 +732,7 @@ void FloppyData::fserrslot(){
   if(fserrstring.contains("No such device")){
 
     QString str;
-    str.sprintf("%s", 
+    str.sprintf("%s",
 		i18n(
 		"Cannot access floppy or floppy drive\n"\
 		"Please insert a floppy and make sure that you\n"

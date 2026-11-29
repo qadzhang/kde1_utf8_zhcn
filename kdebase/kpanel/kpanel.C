@@ -8,6 +8,9 @@
 //   Modifications written with GLM-5.3 (Z.ai)
 //   [2026-08-29] 试验过 taskbar_frame 登记 KWM_DOCKWINDOW 求贴边，因主窗口
 //   整体消失已回退；面板贴边（kwm 智能摆位抬高一个自身高度）问题已定位待续
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 
 #include "kpanel.h"
 #include <qapp.h>

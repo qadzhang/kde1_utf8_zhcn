@@ -7,6 +7,9 @@
  * he guarantee anything whatsoever.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef SCREEN_H
 #define SCREEN_H
 
@@ -57,7 +60,7 @@ typedef struct _screen_info
    * less / vim / cat 看中文时全部提前折行，光标按列定位也对不上（光标位置探针实测：
    * 打印 2 个汉字后光标在第 7 列而不是第 5 列）。现在每格是一列，汉字占 2 格，
    * 与 wcwidth 和全屏程序的列算法一致。 */
-  KVT_CELL *text; 
+  KVT_CELL *text;
   /* renditions, using flags defined later */
 #ifdef COLOR
   unsigned int *rendition;

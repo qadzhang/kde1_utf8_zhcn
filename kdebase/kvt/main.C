@@ -1694,7 +1694,7 @@ int main(int argc, char **argv)
   if (!init_display(argc, argv)) {
     fprintf(stderr, KVT_VERSION);
     fprintf(stderr, "\n\n");
-    fprintf(stderr,"%s", 
+    fprintf(stderr,"%s",
 	    i18n("Copyright(C) 1996, 1997 Matthias Ettrich\n"
 		 "Copyright(C) 1997 M G Berberich\n"
 		 "Terminal emulation for the KDE Desktop Environment\n"

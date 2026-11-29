@@ -43,7 +43,7 @@ public:
   KLanguageCombo(QWidget *parent=0, const char *name=0);
   ~KLanguageCombo();
 
-  void insertLanguage(const QString &lang);  
+  void insertLanguage(const QString &lang);
 
   QString tag(const char *lang);   
   QString language(const char *lang);

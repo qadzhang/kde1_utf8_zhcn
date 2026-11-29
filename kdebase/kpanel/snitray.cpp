@@ -26,6 +26,10 @@
 /* [KDE1 Revival 2026] TQt3 头必须先于 snitray.h 里的 X11/Xlib.h 解析——
    X11 的宏（Bool/Status/None/Unsorted 等 X.h 宏）会击穿 TQt3 枚举
    （项目既有约定，见 CHANGELOG 2026-08-30「X11 宏污染连锁根治」） */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfile.h>
 #include <qdir.h>
 #include <qstringlist.h>

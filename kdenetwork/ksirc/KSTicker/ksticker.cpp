@@ -191,11 +191,11 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
       char buf[3];
       memset(buf, 0, sizeof(char)*3);
       
-      if((TICKCH(step) >= '0') && 
+      if((TICKCH(step) >= '0') &&
 	 (TICKCH(step) <= '9')) {
 	buf[0] = TICKCH(step);
 	step++;
-	if((TICKCH(step) >= '0') && 
+	if((TICKCH(step) >= '0') &&
 	   (TICKCH(step) <= '9')) {
 	  buf[1] = TICKCH(step);
 	  step++;
@@ -208,11 +208,11 @@ void KSTicker::timerEvent(QTimerEvent *e) /*FOLD00*/
 	if(TICKCH(step) == ','){
 	  step++;
 	  memset(buf, 0, sizeof(char)*3);
-	  if((TICKCH(step) >= '0') && 
+	  if((TICKCH(step) >= '0') &&
 	     (TICKCH(step) <= '9')) {
 	    buf[0] = TICKCH(step);
 	    step++;
-	    if((TICKCH(step) >= '0') && 
+	    if((TICKCH(step) >= '0') &&
 	       (TICKCH(step) <= '9')) {
 	      buf[1] = TICKCH(step);
 	      step++;

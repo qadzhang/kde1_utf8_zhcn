@@ -10,7 +10,7 @@
 
 | 文件 | 作用 | 何时跑 |
 |---|---|---|
-| `gui/sim.sh` | 虚拟屏沙箱：Xvfb `:95` + 私有 dbus + HOME 副本 + 一套完整的 KDE1 会话 | 所有 GUI 测试的前置 |
+| `gui/sim.sh` | 虚拟屏沙箱：Xvfb `:95` + 私有 dbus + HOME 副本 + 一套完整的 KDE1 会话（副本的会话任务清单固定为一条 kvt 恢复任务，会话恢复测试的前提不随真机状态变） | 所有 GUI 测试的前置 |
 | `gui/run.sh` | 在沙箱会话环境（同一 HOME、同一语言、同一私有总线、强制 `:95`）里执行一条命令 | 单独启动某个程序复现问题时 |
 | `gui/run_all.sh` | 一条命令跑完全部 GUI 测试（回归电池、冒烟巡检、延迟门禁、终端模糊、合成器差分、带 AddressSanitizer 的终端模糊），逐项打印退出码，任一项失败则退出码为 1 | 发版前；改动 kdelibs/kdeui、kwm、合成器、kvt 或 TQt 补丁之后 |
 | `gui/verify_installed.sh` | 安装树终验：被测对象换成系统里已安装的 `/usr/kde1` 与官方包装脚本 `/usr/bin/startkde-kde1`，跑回归电池、冒烟巡检、延迟门禁后关沙箱 | 每次 dpkg/apt 安装新打的包之后 |

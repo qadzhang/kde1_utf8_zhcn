@@ -10,10 +10,14 @@
 # How  : MANUAL_PER_PO: {po 相对路径: {msgid: 译文}} → 逐文件 surgery()
 # 注：GPL 许可证全文、版权声明行、无意义拟声词（kodo 的 Goosh）按惯例
 #     保持英文不译（KDE 官方 zh_CN 同样如此处理）
+# Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
+#     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找不到文件）
 # ────────────────────────────────────────────────────────────────────
-import sys, importlib.util
+import os, sys, importlib.util
+# 仓库根 = 本脚本所在目录（tools/）的上一级：与仓库放在哪个路径无关
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location(
-    'po_surgery', '/home/user/debain_deb/kde1/tools/po-surgery.py')
+    'po_surgery', os.path.join(ROOT, 'tools', 'po-surgery.py'))
 ps = importlib.util.module_from_spec(spec); spec.loader.exec_module(ps)
 surgery = ps.surgery
 
@@ -274,11 +278,10 @@ M['kdetoys/po/zh_CN.UTF-8/kworldwatch.po'] = {
 }
 
 if __name__ == '__main__':
-    ROOT = '/home/user/debain_deb/kde1/'
     for porel, table in M.items():
         if not table:
             continue
-        path = ROOT + porel
+        path = os.path.join(ROOT, porel)
         ndup, nhit = surgery(path, table)
         # surgery 只原位替换——po 里尚不存在的 MISSING 词条在此追加
         with open(path, encoding='utf-8') as f:

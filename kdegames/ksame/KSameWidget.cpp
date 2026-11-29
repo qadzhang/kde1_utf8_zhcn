@@ -181,7 +181,7 @@ void KSameWidget::m_new() {
 	  
 }
 void KSameWidget::m_load() {
-     tqDebug("%s", i18n("menu load not supported")); 
+     tqDebug("%s", i18n("menu load not supported"));
 }
 void KSameWidget::m_save() {
      tqDebug("%s", i18n("menu save not supported"));

@@ -16,7 +16,8 @@
 # │         2. 起 Xvfb :95 WxHx24 +bs -dpi 96
 # │         3. 灌入与真机等价的 X 资源
 # │         4. 快照真机 ~/.kde ~/.qt ~/桌面 到 $K1T_ROOT/home（之后随便改，不回写真机）；
-# │            并抹掉副本里指向真机路径的入口（书签、帮助历史、「最近文档」）
+# │            并抹掉副本里指向真机路径的入口（书签、帮助历史、「最近文档」）；
+# │            会话任务清单固定成一条 kvt 恢复任务（会话恢复测试的确定性前提，见 seed_session_tasks）
 # │         5. 与真机其它资源的隔离：打印命令换成只落盘的桩（$K1T_ROOT/bin/lpr、lp…）；
 # │            在用户的音频服务器上挂一个空输出设备并把会话的音频流引过去（提示音不出音箱）
 # │         6. 全新环境 + 私有 dbus + im-launch startkde
@@ -35,7 +36,9 @@ set -u
 DISP=:95
 ROOT=${K1T_ROOT:-/tmp/k1sim}
 H=$ROOT/home
-REAL=/home/user
+# 真机主目录：snapshot() 只读地从这里复制 .kde/.qt/XDG 目录布局到沙箱 HOME。取调用方自己的主目录
+# （环境没给时查 passwd），不写死某台机器的用户名——换用户、换机器，沙箱照样沿用那台机器真机的配置
+REAL=${HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}
 GEOM=${K1T_GEOM:-${GEOM:-1920x1080}}
 MODE=${K1T_MODE:-xfce}
 
@@ -70,10 +73,37 @@ killdisp() {
   sleep 1
 }
 
+# 会话恢复的确定性前提。
+# ┌─ What : 把副本 kwmrc 的 [Session] tasks= 固定成一条 kvt 恢复任务，并删掉它对应的会话配置 kvtrc.<号>
+# │ Why  : 回归电池 t_session_restore 断言「kwm 按清单拉起的 kvt 有合理的窗口尺寸」。这份清单以前
+# │        直接照搬真机——真机上注销一次没开终端的会话，清单里就没有 kvt 了，测试随即失败
+# │        （2026-11-29 实测）。沙箱的基线必须与真机当时碰巧的状态无关。
+# │  Who  : snapshot() 调用；读到这份清单的是 kwm 的 restoreSession() 与回归电池的 t_session_restore
+# │  When : 每次沙箱启动、rsync 完真机 .kde 之后（先照搬再改写，所以每次启动的结果一致）
+# │  Where: 只改沙箱 HOME 副本（$K1T_ROOT/home）里的 kwmrc；真机的 kwmrc 只读不动
+# │  How  : 伪代码：kwmrc 里有 [Session] 段 → 原位替换段内的 tasks= 行；没有该段 → 文件末尾追加一段；
+# │          文件不存在 → 新建一份只含该段的。最后删 kvtrc.<数字>（清单在、会话配置不在，
+# │          正是该测试要覆盖的「用户没走正常注销」情形）
+# └────────────────────────────────────────────────────────────────────────────
+seed_session_tasks() {
+  local rc="$H/.kde/share/config/kwmrc" task='tasks=kvt -restore kvtrc.1,'
+  mkdir -p "$H/.kde/share/config"
+  if [ ! -f "$rc" ]; then
+    printf '[Session]\n%s\n' "$task" > "$rc"
+  elif grep -q '^\[Session\]' "$rc"; then
+    awk -v t="$task" 'BEGIN{s=0} /^\[/{s=($0=="[Session]")} { if (s && $0 ~ /^tasks=/) print t; else print }' \
+      "$rc" > "$rc.k1sim" && mv -f "$rc.k1sim" "$rc"
+  else
+    printf '\n[Session]\n%s\n' "$task" >> "$rc"
+  fi
+  rm -f "$H/.kde/share/config/kvtrc."[0-9]*
+}
+
 snapshot() {
   mkdir -p "$H"
   rsync -a --delete "$REAL/.kde/" "$H/.kde/"
   rsync -a --delete "$REAL/.qt/"  "$H/.qt/"
+  seed_session_tasks
   mkdir -p "$H/.config"
   cp -f "$REAL/.config/user-dirs.dirs" "$H/.config/" 2>/dev/null
   cp -f "$REAL/.config/user-dirs.locale" "$H/.config/" 2>/dev/null

@@ -3,9 +3,11 @@
 #  Modified for the KDE1 Revival Project, 2026
 #  Maintainer: <维护者姓名> <邮箱>
 #  Modifications written with GLM-5.3 (Z.ai)
+#  Modifications written with GLM-5.4 (Z.ai)
 #  （本脚本继承自上游 NishiOwO/kde1；2026-08 起改为「构建 + DESTDIR 暂存」模式，
 #    取消 sudo 直接安装——正式安装一律通过 deb 包，见 AGENTS.md §1 目标 5；
-#    2026-08 底座由 Qt 1.45 更换为 TQt3 r14.1.6，构建段见下方 tqt3 部分）
+#    2026-08 底座由 Qt 1.45 更换为 TQt3 r14.1.6，构建段见下方 tqt3 部分；
+#    2026-11 编译标志统一采用 dpkg-buildflags 并按标志变化自动重配）
 #
 # ┌─ What : 一键按序构建 TQt3 底座与 6 个 KDE1 模块，安装结果统一装入 ./staging 暂存区
 # │  Why  : KDE 1 各模块有严格的构建顺序依赖（各模块要用 tqt3 的头文件/库/moc，

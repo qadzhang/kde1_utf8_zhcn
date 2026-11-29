@@ -1212,7 +1212,7 @@ void scr_add_lines(unsigned char *c,int nl_count,int n)
 #endif
 
   if(selected)check_selection(cScreen->row,cScreen->col);
-	      
+
   nl = cScreen->row + nl_count - cScreen->bmargin;
 
   if((nl_count > 0)&&(nl>0))
@@ -2538,7 +2538,7 @@ void screen_refresh()
    /* 光标旧位置标记为「必须重画」：RS_DIRTY 是真实属性不可能带的位（原实现用 255，位布局改动后
       那是合法属性值了） */
    if(d_xcursor < (MyWinInfo.cheight*(MyWinInfo.cwidth+1))) 
-     displayed_rend[d_xcursor] = RS_DIRTY | DEFAULT_RSTYLE; 
+     displayed_rend[d_xcursor] = RS_DIRTY | DEFAULT_RSTYLE;
 
 #ifdef USE_XCOPYAREA
   if((refresh_type != SLOW))

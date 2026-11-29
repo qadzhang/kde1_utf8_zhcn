@@ -1,4 +1,7 @@
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __LJET_DATA__
 #define __LJET_DATA__
 
