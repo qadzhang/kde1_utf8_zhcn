@@ -9,6 +9,9 @@
  * Josef Weidendorfer, 28.8.97
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <qdatetm.h>
 #include <qstrlist.h>
 #include <kapp.h>

@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # ┌─ What : kab(KDE 地址簿)的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入(kabapi_test 为开发期
 #         测试程序,不随交付构建;源清单取自 Makefile.am 的 kab_SOURCES)

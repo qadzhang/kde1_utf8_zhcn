@@ -1,4 +1,6 @@
 #!/bin/bash
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
+#
 # ┌─ What : 生成 port/include/ 下的 Qt1 缩写头转发集（qapp.h → ntqapp.h →
 #           ntqapplication.h）、qkeycode.h 键码映射、qdropsite.h 空 mixin。
 # │  Why  : KDE 1.1.2 源码大量 #include Qt1 缩写头（qpushbt.h 264 处、qapp.h 96 处…），
@@ -30,6 +32,7 @@ rm -f ${OUT}/*.h
 HDR='/*
  * %s — Qt1→TQt3 迁移脚手架转发头（自动生成，勿手改）
  * 由 port/gen_fwheaders.sh 生成；模块显式 TQ 化后随 port/ 脚手架整体拆除。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_%s
 #define Q1FW_%s
@@ -70,6 +73,7 @@ cat > ${OUT}/qtableview.h <<'EOF'
  * qtableview.h — QTableView 转发头（迁移脚手架）
  * TQt3 r14.1.6 已删 attic；实现搬运自 tqt3 r14.0.0 src/attic/（port/src/）。
  * 模块显式化后随 port/ 脚手架拆除。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QTABLEVIEW_H
 #define Q1FW_QTABLEVIEW_H
@@ -85,6 +89,7 @@ cat > ${OUT}/qlist.h <<'EOF'
 /*
  * qlist.h — Qt1 QList → TQt3 TQPtrList 转发头（迁移脚手架）
  * Qt3 里 QList 改名 QPtrList；类名映射见 q1compat_map.h 语义改名段。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QLIST_H
 #define Q1FW_QLIST_H
@@ -94,6 +99,7 @@ EOF
 cat > ${OUT}/qstack.h <<'EOF'
 /*
  * qstack.h — Qt1 QStack → TQt3 TQPtrStack 转发头（迁移脚手架）
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QSTACK_H
 #define Q1FW_QSTACK_H
@@ -103,6 +109,7 @@ EOF
 cat > ${OUT}/qpaintd.h <<'EOF'
 /*
  * qpaintd.h — Qt1 缩写转发（迁移脚手架）
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QPAINTD_H
 #define Q1FW_QPAINTD_H
@@ -112,6 +119,7 @@ EOF
 cat > ${OUT}/qtablevw.h <<'EOF'
 /*
  * qtablevw.h — Qt1 QTableView 短名转发（迁移脚手架，与 qtableview.h 同体）
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QTABLEVW_H
 #define Q1FW_QTABLEVW_H
@@ -125,6 +133,7 @@ EOF
     echo ' * qkeycode.h — Qt1 键码宏 → TQt3 枚举映射（迁移脚手架，自动生成）'
     echo ' * Qt1: #define Key_Escape 0x1000（全局宏）；TQt3: TQt::Key_Escape 枚举。'
     echo ' * 键名与键值 Qt1→Qt3 一脉相承，机械映射；模块显式化后随 port/ 拆除。'
+    echo ' * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project'
     echo ' */'
     echo '#ifndef Q1FW_QKEYCODE_H'
     echo '#define Q1FW_QKEYCODE_H'
@@ -145,6 +154,7 @@ cat > ${OUT}/qdropsite.h <<'EOF'
  * Qt3 起拖放（dragEnterEvent 等）已是 QWidget 原生虚函数，QDropSite 被删除。
  * 此处仅保留空壳补齐多继承语法位，行为全部落到 TQWidget 原生实现上。
  * 模块显式化（源码去掉 QDropSite 继承）后随 port/ 脚手架拆除。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QDROPSITE_H
 #define Q1FW_QDROPSITE_H

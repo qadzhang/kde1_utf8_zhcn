@@ -3,6 +3,9 @@
 // This program is free software. See the file COPYING for details.
 // Author: Mattias Engdeg�rd, 1997
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <stdio.h>
 #include <qframe.h>
 #include <qbrush.h>

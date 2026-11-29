@@ -1,5 +1,8 @@
 // $Id: kpaint.cpp,v 1.30.2.1 1999/04/08 21:23:53 dfaure Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <kdebug.h>
 #include <string.h>
 #include <qwidget.h>

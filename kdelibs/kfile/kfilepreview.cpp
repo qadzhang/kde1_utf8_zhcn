@@ -20,6 +20,9 @@
 
 // $Id: kfilepreview.cpp,v 1.10 1999/01/18 10:57:32 kulow Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "kfilepreview.h"
 #include "kdirlistbox.h"
 #include "kfiledetaillist.h"

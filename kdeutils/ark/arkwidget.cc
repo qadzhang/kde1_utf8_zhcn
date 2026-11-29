@@ -2,6 +2,10 @@
    See main.cc for license details */
 /* Warning:  Uncommented spaghetti code next 500 lines */
 /* This is the main ark window widget */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <stdio.h>

@@ -10,6 +10,9 @@
  * $Revision: 1.10 $
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "StringListEditDialog.h"
 #include "editentry.h"
 #include "widgets.h"

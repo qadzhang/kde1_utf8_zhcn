@@ -4,6 +4,9 @@
  *
  **********************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef KFWIDGETS_H  /* TQt3 迁移：guard 名笔误修正 */
 #define KFWIDGETS_H
 

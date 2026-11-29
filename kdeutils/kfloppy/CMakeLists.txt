@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # FIXME: at least use `uname -r`
 #set(KERNEL_INCLUDE_DIR /usr/src/kernels/4.8.3-300.fc25.x86_64)
 

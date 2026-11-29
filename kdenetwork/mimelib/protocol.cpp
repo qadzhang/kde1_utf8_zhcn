@@ -30,6 +30,9 @@
 //    interrupted by a signal. This behavior is necessary if we want to
 //    be able to timeout a blocked call.
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #define DW_IMPLEMENTATION
 
 #include <mimelib/config.h>

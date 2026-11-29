@@ -11,6 +11,9 @@
  * $Revision: 1.11.4.2 $
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "addressbook.h"
 #ifdef KAB_DEBUG
 #include "debug.h"

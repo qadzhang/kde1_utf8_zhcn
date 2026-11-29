@@ -1,5 +1,8 @@
 // $Id: ksconfig.cpp,v 1.16 1999/01/27 21:04:40 kulow Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <qcheckbox.h>
 #include <qfiledialog.h>
 #include <qlabel.h>

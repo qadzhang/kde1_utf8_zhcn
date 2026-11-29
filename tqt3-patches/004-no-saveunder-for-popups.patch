@@ -24,6 +24,7 @@
 #
 # 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
 #       已有构建树可 (cd tqt3-build && patch -p1 --forward < 本文件) 增量重编。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.3 (Z.ai)
 
 --- a/src/kernel/qwidget_x11.cpp	2026-09-01 11:40:59.614406899 +0800
 +++ b/src/kernel/qwidget_x11.cpp	2026-09-01 11:41:23.304879698 +0800

@@ -56,6 +56,9 @@
 //
 // (C) 1996 Matthias Kalle Dalheimer <mda@stardivision.de>
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef _KCOLORGROUP_H
 #define _KCOLORGROUP_H
 

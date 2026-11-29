@@ -1,5 +1,8 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11] 安装 SIGSEGV 处理：以 128+SIGSEGV 退出，交由 startkde 的守护循环重启（自愈）
 

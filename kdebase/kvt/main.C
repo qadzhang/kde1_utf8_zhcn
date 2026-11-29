@@ -11,6 +11,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11] kvt：XIM 提交（imEndEvent）把输入法上屏的文本写入 pty；TQt3 迁移（inherits/clipboard/text）
 //   [2026-11-28] kvt：「编辑」菜单与右键菜单的复制/粘贴；Home/End/Insert/Delete 键序缺省对齐 xterm；

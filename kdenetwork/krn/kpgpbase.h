@@ -3,6 +3,10 @@
  *
  * @author Lars Knoll <knoll@mpi-hd.mpg.de>
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef KPGPBASE_H
 #define KPGPBASE_H
 

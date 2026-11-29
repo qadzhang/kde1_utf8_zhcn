@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # [KDE1 Revival 2026] SNI 托盘 host 的 DBus 依赖
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DBUS1 REQUIRED dbus-1)

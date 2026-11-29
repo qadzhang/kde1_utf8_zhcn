@@ -11,6 +11,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11-25] 壁纸落地统一发布（_XROOTPMAP_ID + _KDE1_WALLPAPER_SERIAL）供
 //   会话合成器取壁纸；纯色背景改走像素图路径

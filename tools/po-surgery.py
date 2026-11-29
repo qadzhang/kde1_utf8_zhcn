@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # ────────────────────────────────────────────────────────────────────
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
 # [KDE1 Revival 2026-08-31] po 修复手术：去重 + 原位翻译替换 + fuzzy 清理
 # What : ① 修复标准词批补脚本造成的重复 msgid（EMPTY 条目被追加而非替换）
 #        ② 应用人工翻译表（应用特有词条/长句）——原位改写、顺带清 fuzzy

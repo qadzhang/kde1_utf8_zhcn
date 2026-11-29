@@ -16,6 +16,9 @@
 //                                                                          //
 //////////////////////////////////////////////////////////////////////////////
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <iostream>  /* TQt3 迁移:Qt1 头不再传递 iostream,显式引入 */
 using std::cout;
 using std::cerr;

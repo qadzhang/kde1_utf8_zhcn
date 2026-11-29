@@ -10,6 +10,9 @@
 // Notes:
 // We HAVE to delete outrselves, toplevel won't do it.
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "KSCutDialog.h"
 #include <qevent.h>
 #include <iostream>  /* TQt3 迁移:老 C++ 头改标准头 */

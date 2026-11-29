@@ -73,6 +73,9 @@
  * allow them unless you have _really_ good reasons for doing so.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <stdlib.h>
 #include <dirent.h>
 

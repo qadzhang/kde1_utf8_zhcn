@@ -8,6 +8,9 @@
  * This code is based on Torben Weis' KFileEntry
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif

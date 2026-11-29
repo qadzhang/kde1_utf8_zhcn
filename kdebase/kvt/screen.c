@@ -13,6 +13,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11-28] scr_power_on：RIS 一并复位反显与光标可见性（终端模糊测试发现）
 //   [2026-11-28] 颜色：属性字改为 9 位前景 + 9 位背景，支持 xterm 256 色调色板与 ANSI 亮色；

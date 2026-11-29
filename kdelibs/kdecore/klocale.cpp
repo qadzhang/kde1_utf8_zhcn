@@ -21,6 +21,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11] translate() 查找前把非 UTF-8 的 msgid 转 UTF-8；语言值归一（C:C:C → default）；KDE_LANG 空串视同未设
 

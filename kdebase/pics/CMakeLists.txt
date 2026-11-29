@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 add_subdirectory(wallpapers)
 
 # [KDE1 Revival 2026] 五个 kdelnk 引用落空的图标补齐（Help/advanced/

@@ -16,6 +16,7 @@
 #      → missing = 源码有 po 无
 #   4. missing ∩ term_map → 按 po 格式追加（带 KDE1 Revival 标记注释）
 #   5. 输出仍缺失清单（应用特有词条，留人工）
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
 # Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
 #     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找错目录）
 # ────────────────────────────────────────────────────────────────────

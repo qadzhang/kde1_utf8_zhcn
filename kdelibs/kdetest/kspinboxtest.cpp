@@ -2,6 +2,9 @@
 // started: 970607 afo
 // [Last modified: 970717 09:51:29 by afo@fh-zwickau.de (Andre Fornacon)]
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <kapp.h>
 #include <qlabel.h>
 

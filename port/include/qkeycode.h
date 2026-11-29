@@ -2,6 +2,7 @@
  * qkeycode.h — Qt1 键码宏 → TQt3 枚举映射（迁移脚手架，自动生成）
  * Qt1: #define Key_Escape 0x1000（全局宏）；TQt3: TQt::Key_Escape 枚举。
  * 键名与键值 Qt1→Qt3 一脉相承，机械映射；模块显式化后随 port/ 拆除。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1FW_QKEYCODE_H
 #define Q1FW_QKEYCODE_H

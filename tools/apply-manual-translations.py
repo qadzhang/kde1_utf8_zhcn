@@ -10,6 +10,7 @@
 # How  : MANUAL_PER_PO: {po 相对路径: {msgid: 译文}} → 逐文件 surgery()
 # 注：GPL 许可证全文、版权声明行、无意义拟声词（kodo 的 Goosh）按惯例
 #     保持英文不译（KDE 官方 zh_CN 同样如此处理）
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
 # Modifications written with GLM-5.4 (Z.ai)（2026-11：仓库根改由脚本自身位置推导，
 #     不再硬编码某台机器上的绝对路径——仓库搬家后脚本静默找不到文件）
 # ────────────────────────────────────────────────────────────────────

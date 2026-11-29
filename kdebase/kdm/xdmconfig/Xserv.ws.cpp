@@ -1,3 +1,6 @@
+XCOMM   Modified for the KDE1 Revival Project, 2026
+XCOMM   Maintainer: <维护者姓名> <邮箱>
+XCOMM   Modifications written with GLM-5.3 (Z.ai)
 XCOMM $XConsortium: Xserv.ws.cpp,v 1.3 93/09/28 14:30:30 gildea Exp $
 XCOMM $Id: Xserv.ws.cpp,v 1.2 1998/09/30 21:20:28 bieker Exp $
 XCOMM Xservers file, workstation prototype

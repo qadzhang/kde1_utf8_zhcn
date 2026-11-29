@@ -7,6 +7,9 @@
 // Converted to a kcc module by Matthias Hoelzer 1997
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <kprocess.h>
 
 #include <stdio.h>

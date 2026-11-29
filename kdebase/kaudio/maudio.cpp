@@ -13,6 +13,9 @@ extern "C" {
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11-28] 空闲退避：停止播放时主循环休眠由固定 100 微秒改为逐次翻倍至 20 毫秒
 //   （空闲约占 6% CPU → 接近 0；见 USLEEP_IDLE_MAX 处说明）

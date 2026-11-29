@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "kpm_locale.h"  /* TQt3 迁移：kpm 的 TRANS 本地化宏 */
 // scheddlg.C
 //

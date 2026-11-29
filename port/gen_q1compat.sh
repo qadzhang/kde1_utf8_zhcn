@@ -1,4 +1,6 @@
 #!/bin/bash
+# Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
+#
 # ┌─ What : 从 tqt3/ 源码头文件中提取全部 TQ 前缀类名，生成 Q→TQ 类名映射表
 # │         port/q1compat_map.h（q1compat.h 的自动生成部分）。
 # │  Why  : TQt3 把 Qt3 类名全部改为 TQ 前缀（TQString/TQWidget…），KDE 1.1.2 源码
@@ -59,6 +61,7 @@ SPECIAL_MAP=(
   echo ' * 即脱离此表，全部模块摘除完毕后本文件随 port/ 脚手架整体拆除。'
   echo ' * tqt3 快照更新后须重跑生成。黑名单类（QList/QArray 等语义改名者）'
   echo ' * 不在此表，见 q1compat.h 特判段。'
+  echo ' * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project'
   echo ' */'
   echo '#ifndef Q1COMPAT_MAP_H'
   echo '#define Q1COMPAT_MAP_H'

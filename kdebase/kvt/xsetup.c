@@ -23,6 +23,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11] kvt：Xft 统一字体模型（惰性初始化、单元格度量、像素色缓存）
 //   [2026-11-28] kvt：对外终端类型首选 xterm-256color（配合 256 色与 xterm 键序）；像素色缓存改为按需增长

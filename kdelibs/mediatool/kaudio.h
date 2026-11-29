@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef KAUDIO_H
 #define KAUDIO_H "$Id: kaudio.h,v 1.10 1999/01/15 09:32:42 kulow Exp $"
 

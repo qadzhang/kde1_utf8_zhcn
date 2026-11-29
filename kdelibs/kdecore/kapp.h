@@ -19,6 +19,9 @@
 
 // $Id: kapp.h,v 1.61.2.3 1999/09/06 14:11:43 kulow Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef _KAPP_H
 #define _KAPP_H
 

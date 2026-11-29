@@ -1,5 +1,8 @@
 // $Id: kspell.cpp,v 1.17.2.2 1999/05/05 01:38:25 porten Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif

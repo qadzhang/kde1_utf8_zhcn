@@ -8,14 +8,17 @@
 # │          一次改动几十个文件时手工加既费时又容易漏，位置也不统一。
 # │ Who  : 在本仓库工作的代理与维护者；改完代码、提交之前运行。
 # │ When : 任何一批源码修改之后；可重复运行（已有本型号署名的文件不会被重复追加）。
-# │ Where: 只动命令行给出的文件；插入位置 = 文件里第一条预处理指令（#include/#if/#define……）之前，
-# │          没有预处理指令的放在开头的说明注释块之后。统一用 // 风格（C99/GNU C 与 C++ 都接受）。
+# │ Where: 只动命令行给出的文件。C/C++ 源文件的插入位置 = 文件里第一条预处理指令（#include/#if/#define……）
+# │          之前，没有预处理指令的放在开头的说明注释块之后；统一用 // 风格（C99/GNU C 与 C++ 都接受）。
+# │          CMake 文件（CMakeLists.txt / *.cmake）用 # 风格，插在文件第一行。
 # │ How  : 伪代码——
 # │          1. 文件里已有「Modifications written with <本型号>」→ 跳过
-# │          2. 文件里有「Modifications written with <别的型号>」→ 在那一行之后插入本型号的块
-# │          3. 否则：逐行找到第一条以 # 开头的预处理指令行（跳过位于 /* … */ 块注释内部的行），
+# │          2. 文件里有「Modifications written with <别的型号>」→ 在那一块（型号行 + 其后同前缀的说明行）
+# │             之后插入本型号的块
+# │          3. CMake 文件 → 插到文件最前面
+# │          4. 其余：逐行找到第一条以 # 开头的预处理指令行（跳过位于 /* … */ 块注释内部的行），
 # │             在它前面插入（与前一行之间留一个空行）；整份文件没有预处理指令 → 跳过开头的说明注释块后插入
-# │          4. 按字节读写，不改变文件编码；只处理 .c/.cc/.cpp/.C/.h/.H，其它扩展名不碰
+# │          5. 按字节读写，不改变文件编码；只处理 .c/.cc/.cpp/.C/.h/.H 与 CMakeLists.txt/*.cmake，其它不碰
 # 用法：git diff --name-only -- '*.cpp' '*.C' '*.c' '*.h' | python3 tools/add_attribution.py [--model GLM-5.4]
 #       python3 tools/add_attribution.py [--model GLM-5.4] <文件>…
 import os, re, sys
@@ -36,21 +39,29 @@ MARK = re.compile(rb'Modifications written with (\S+) \(Z\.ai\)')
 SRCS = ('.c', '.cc', '.cpp', '.C', '.h', '.H')
 n_add = n_app = n_skip = 0
 for p in files:
-    if not p.endswith(SRCS) or not os.path.isfile(p):
+    is_cmake = os.path.basename(p) == 'CMakeLists.txt' or p.endswith('.cmake')
+    if not (p.endswith(SRCS) or is_cmake) or not os.path.isfile(p):
         continue
     data = open(p, 'rb').read()
     marks = MARK.findall(data)
     if model.encode() in marks:
         n_skip += 1
         continue
-    block = (b'//   Modified for the KDE1 Revival Project, 2026\n'
-             b'//   Maintainer: <\xe7\xbb\xb4\xe6\x8a\xa4\xe8\x80\x85\xe5\xa7\x93\xe5\x90\x8d> <\xe9\x82\xae\xe7\xae\xb1>\n'
-             b'//   Modifications written with ' + model.encode() + b' (Z.ai)\n')
+    pre = b'#' if is_cmake else b'//'
+    block = (pre + b'   Modified for the KDE1 Revival Project, 2026\n'
+             + pre + b'   Maintainer: <\xe7\xbb\xb4\xe6\x8a\xa4\xe8\x80\x85\xe5\xa7\x93\xe5\x90\x8d> <\xe9\x82\xae\xe7\xae\xb1>\n'
+             + pre + b'   Modifications written with ' + model.encode() + b' (Z.ai)\n')
+    ins = block.rstrip(b'\n').split(b'\n')
     lines = data.split(b'\n')
-    if marks:                                     # 已有别的型号的署名块：接在它后面
+    if marks:                                     # 已有别的型号的署名块：接在它那一块之后
         idx = max(i for i, l in enumerate(lines) if MARK.search(l))
-        lines[idx + 1:idx + 1] = block.rstrip(b'\n').split(b'\n')
+        while idx + 1 < len(lines) and lines[idx + 1].startswith(pre + b'   '):
+            idx += 1
+        lines[idx + 1:idx + 1] = ins
         n_app += 1
+    elif is_cmake:                                # CMake 文件：放最前面
+        lines[0:0] = ins
+        n_add += 1
     else:
         in_block = False
         at = None
@@ -70,7 +81,6 @@ for p in files:
             at = 0
             while at < len(lines) and (lines[at].strip() == b'' or lines[at].lstrip().startswith((b'/*', b'*', b'//'))):
                 at += 1
-        ins = block.rstrip(b'\n').split(b'\n')
         if at > 0 and lines[at - 1].strip() != b'':
             ins = [b''] + ins
         lines[at:at] = ins

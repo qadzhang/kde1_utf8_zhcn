@@ -3,6 +3,9 @@
 //
 // $Id: ftp_proxy.cpp,v 1.10.4.1 1999/04/06 21:14:37 dfaure Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

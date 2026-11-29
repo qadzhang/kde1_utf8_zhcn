@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # ┌─ What : ksirc(IRC 客户端)全家桶的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入。ksirc 工程为
 # │         「主程序 + 7 静态子库 + puke 动态库 + pws 密码件 + 独立 ksticker」;

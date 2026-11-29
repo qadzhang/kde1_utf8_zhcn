@@ -22,6 +22,9 @@
 // layout managment added Oct 1997 by Mario Weilguni 
 // <mweilguni@sime.com>
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <stdlib.h>
 #include <qimage.h>
 #include <qpainter.h>

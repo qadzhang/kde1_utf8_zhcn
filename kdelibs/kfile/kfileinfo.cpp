@@ -22,6 +22,9 @@
 
 // $Id: kfileinfo.cpp,v 1.8.4.2 1999/07/20 19:24:34 porten Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "kfileinfo.h"
 
 #include <sys/types.h>

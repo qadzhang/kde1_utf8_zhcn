@@ -24,6 +24,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11-28] 语言选择重做（界面语言成为一种可独立安装、事后可选的资源）：
 //   原实现是「第一/第二/第三选择」三个下拉框，条目照抄 kcmlocale.kdelnk 里写死的

@@ -1,6 +1,9 @@
 // Popup menus for kfm icons. Only the 'New' submenu for the moment.
 // (c) David Faure, 1998
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <qdir.h>
 #include <qtimer.h>		// [KDE1 Revival 2026] 新建对话框 singleShot 延迟
 #include <qmsgbox.h>

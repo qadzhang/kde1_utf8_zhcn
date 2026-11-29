@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 set(GMOFILES
     de.gmo fr.gmo sv.gmo cs.gmo es.gmo ru.gmo
 	hu.gmo da.gmo it.gmo nl.gmo pt.gmo no.gmo pl.gmo

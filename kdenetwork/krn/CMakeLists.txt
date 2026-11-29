@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # ┌─ What : krn(新闻阅读器)的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入(源清单/METASOURCES 取自
 # │         Makefile.am;当年三程序 krn/kdecode/newkrn 中只建主程序 krn——

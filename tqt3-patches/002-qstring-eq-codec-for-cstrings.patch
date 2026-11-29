@@ -19,6 +19,7 @@
 #
 # 操作：build.sh 在建立 tqt3-build/ 时按文件名序自动打入本补丁；
 #       已有构建树可 (cd tqt3-build && patch -p1 --forward < 本文件) 增量重编。
+# 维护：KDE1 Revival Project, 2026 · Written with GLM-5.3 (Z.ai)
 
 --- a/src/tools/qstring.cpp
 +++ b/src/tools/qstring.cpp

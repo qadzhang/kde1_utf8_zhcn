@@ -21,6 +21,9 @@
 
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 //   [2026-11-25] 透明拖拽轮廓的根窗 XOR 画线接入会话合成器协作接口 KComposite
 //   （收笔后请合成器重画扫过的区域，见 kcomposite.h）

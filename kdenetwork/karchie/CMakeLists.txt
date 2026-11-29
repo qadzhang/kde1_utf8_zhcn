@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
 # ┌─ What : karchie(Archie 文件搜索客户端)的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入(源清单取自 Makefile.am;
 # │         其内核为 C 写的 prospero 客户端,与 C++ GUI 混编)

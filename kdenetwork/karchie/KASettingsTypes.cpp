@@ -27,6 +27,9 @@
  *                                                                         *
  ***************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include "KASettingsTypes.h"
 
 #define NICELEVEL_BIAS 10 /* offset of nicelevel recognition is 10 percent */

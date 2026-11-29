@@ -1,3 +1,9 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 # ┌─ What : kdegraphics 的 po 子树接入
 # │  Why  : 2026-08 新纳入构建；只挂 zh_CN.UTF-8（GB2312 旧目录已转码，
 # │         其余语言目录为 Makefile.am 时代产物不接入）

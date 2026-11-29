@@ -6,6 +6,7 @@
  * 即脱离此表，全部模块摘除完毕后本文件随 port/ 脚手架整体拆除。
  * tqt3 快照更新后须重跑生成。黑名单类（QList/QArray 等语义改名者）
  * 不在此表，见 q1compat.h 特判段。
+ * Written with GLM-5.3 (Z.ai) for the KDE1 Revival Project
  */
 #ifndef Q1COMPAT_MAP_H
 #define Q1COMPAT_MAP_H

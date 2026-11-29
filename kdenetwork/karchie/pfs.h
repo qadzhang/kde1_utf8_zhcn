@@ -10,6 +10,10 @@
  * v1.1.2 - bpk 08/30/91 - added VMS support
  * v1.1.1 - bpk 08/20/91 - 4.2 -> 4.2B
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifndef PFS_H
 #define PFS_H
 #include "copyright.h"

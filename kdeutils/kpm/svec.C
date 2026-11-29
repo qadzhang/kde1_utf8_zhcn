@@ -7,6 +7,9 @@
 // An Svec<T> grows automatically (doubles when full), so that adding
 // elements to the end has an amortized cost of O(1).
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <qglobal.h>
 #include "svec.h"
 

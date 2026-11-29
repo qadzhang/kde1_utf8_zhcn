@@ -7,6 +7,9 @@
 //
 // $Id: jpeg.cpp,v 1.4.4.1 1999/06/29 18:27:39 garbanzo Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include"config.h"
 #endif

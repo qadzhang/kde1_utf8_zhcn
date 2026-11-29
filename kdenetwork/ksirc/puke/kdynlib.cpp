@@ -21,6 +21,9 @@
 
 // $Id$
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.3 (Z.ai)
 #include <iostream>  /* TQt3 迁移:老 C++ 头改标准头 */
 
 #ifdef HAVE_CONFIG_H

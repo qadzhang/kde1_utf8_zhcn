@@ -1,5 +1,8 @@
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.3 (Z.ai)（2026-08 TQt3 迁移）
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
 #   Modifications written with GLM-5.4 (Z.ai)（2026-11：会话合成器库 kcomposite 加入源文件清单与安装头文件清单）
 set(KDECORE_SRCS
         kconfig.cpp

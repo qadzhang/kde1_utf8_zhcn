@@ -5,6 +5,7 @@ project (kdebase)
 #   Modified for the KDE1 Revival Project, 2026（TQt3 迁移）
 #   注：源目录内与系统头同名的文件（kcontrol/locale/locale.h 会劫持
 #   <stdio.h> 链上的 <locale.h>）已改名为 klocaleconfig.h 规避
+#   Modifications written with GLM-5.3 (Z.ai)（2026-08 TQt3 迁移）
 #   Modifications written with GLM-5.4 (Z.ai)（2026-11：增建 kcompmgr 会话合成器与 kspectacle 截图工具两个子目录）
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
