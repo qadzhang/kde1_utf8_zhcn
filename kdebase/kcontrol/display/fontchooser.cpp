@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
@@ -84,7 +87,7 @@ KFontChooser::KFontChooser( QWidget *parent, const char *name )
 			cmbFont->setCurrentItem( i );
 	}
 	
-	/* [KDE1 Revival 2026] TQComboBox ä»æ activated(int) ä¿¡å·ï¼æ§½æ¹æç´¢å¼åææ¬ */
+	/* [KDE1 Revival 2026] TQComboBox 仅有 activated(int) 信号，槽改按索引取文本 */
 	connect( cmbFont, SIGNAL( activated( int ) ),
 		SLOT( slotSelectFont( int ) ) );
 		

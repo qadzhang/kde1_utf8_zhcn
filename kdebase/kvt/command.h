@@ -18,12 +18,16 @@
 
 /* @(#)command.h	1.1 14/7/92 (UKC) */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define ESCAPE 1
 #define BIT 2
 
 void tty_set_size(int,int,int);
 void init_command(unsigned char *,unsigned char **);
 void send_string(unsigned char *,int);
+void kvt_flush_pending(void);	/* [KDE1 Revival 2026] 续发 send_string 因 EAGAIN 排队的字节（pty 可写时由 main.C 调用） */
 void cprintf(unsigned char *,...);
 /* get to handle.   Matthias */ 
 void handle_token(unsigned char);

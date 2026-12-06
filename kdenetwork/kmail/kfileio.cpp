@@ -4,6 +4,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include <kapp.h>
 #include <kmsgbox.h>
@@ -83,15 +86,33 @@ QString kFileToString(const char* aFileName, bool aEnsureNL, bool aVerbose)
     return 0;
   }
 
-  result.truncate(len + (int)aEnsureNL + 1);  /* TQt3 迁移 */
-  readLen = file.readBlock(result.data(), len);
-  if (aEnsureNL && result[len-1]!='\n')
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）——与 krn/kfileio.cpp 同款
+   * What : 把文件原始字节读进 TQCString，再经 UTF-8 codec 构成 TQString 返回
+   * Why  : 原 `result.truncate(len+…); readBlock(result.data(),…)` 是 Qt1 字节缓冲惯用法：
+   *        TQt3 的 truncate 对 null 串不分配、data() 返回 NULL → readBlock 失败返回 -1，
+   *        随后 at()/operator[] 把串扩成全 NUL，且 `readLen < len` 因 int/unsigned 比较失真
+   *        不报错 → 「插入文件」/加载签名得到的内容全是 NUL
+   * How  : 伪代码：
+   *          buf = TQCString(len + aEnsureNL + 1)
+   *          rlen = readBlock(buf) → rlen<0 → 报错返回 0；readLen = rlen
+   *          readLen < len（短读）→ 报错返回 0
+   *          aEnsureNL 且末字节非 '\n' → 补 '\n'
+   *          buf[len] = NUL → return TQString(buf)（codecForCStrings=UTF-8） */
+  if (len > 0x7FFFFFF0U)
   {
-    result[len++] = '\n';
-    readLen++;
+    if (aVerbose)
+      msgDialog(i18n("Could not read file:\n%s"), aFileName);
+    return 0;
   }
-  result[len] = '\0';
-
+  TQCString buf((int)len + (int)aEnsureNL + 1);
+  int rlen = file.readBlock(buf.data(), len);
+  if (rlen < 0)
+  {
+    if (aVerbose)
+      msgDialog(i18n("Error while reading file:\n%s"), aFileName);
+    return 0;
+  }
+  readLen = (unsigned int)rlen;
   if (readLen < len)
   {
     TQString msg;  /* TQt3 迁移 */
@@ -100,6 +121,14 @@ QString kFileToString(const char* aFileName, bool aEnsureNL, bool aVerbose)
     msgDialog(msg);
     return 0;
   }
+
+  if (aEnsureNL && buf[(int)len-1]!='\n')
+  {
+    buf[(int)len++] = '\n';
+    readLen++;
+  }
+  buf[(int)len] = '\0';
+  result = TQString(buf);
 
   //tqDebug("kFileToString: %d bytes read", readLen);
   return result;
@@ -168,10 +197,17 @@ bool kStringToFile(const QString aBuffer, const char* aFileName,
     return FALSE;
   }
 
-  len = aBuffer.length() - 1;  /* TQt3 迁移 */
+  /* [2026-11-29] 写盘按 UTF-8 字节数（KDE1 Revival，TQt3 适配）——与 krn/kfileio.cpp 同款
+   * What : 把 aBuffer 的 UTF-8 字节串完整写出（不含 NUL）
+   * Why  : 原 `len = aBuffer.length() - 1` 是 UTF-16 码元数减一，而 writeBlock(aBuffer.data())
+   *        写的是 ascii()/utf8() 字节：ASCII 内容恒丢末字符，中文内容截掉约 2/3 →
+   *        保存邮件/附件得到残缺文件
+   * How  : out = aBuffer.utf8(); len = out.length(); writeBlock(out.data(), len) */
+  TQCString out = aBuffer.utf8();
+  len = out.length();
   // This has to many arguments in format warning so I commented it out (sven)
   //tqDebug("kStringToFile: writing %d bytes", len, aBuffer.length());
-  writeLen = file.writeBlock(aBuffer.data(), len);
+  writeLen = file.writeBlock(out.data(), len);
 
   if (writeLen < 0) 
   {

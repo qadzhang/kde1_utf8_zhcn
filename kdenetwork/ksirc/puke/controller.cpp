@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/uio.h>
@@ -40,9 +43,6 @@ PukeController::PukeController(QString sock, QObject *parent, const char *name) 
   running = FALSE; // Running has to be true before we do any work
   bClosing = FALSE; // we're not trying to close so set this false.
 
-  // Set the umask to something sane that doesn't allow others to take over ksirc
-  prev_umask = umask(0177);
-
   if(sock.length() == 0){
     qsPukeSocket = getenv("HOME");
     if(qsPukeSocket.length() == 0){
@@ -54,10 +54,25 @@ PukeController::PukeController(QString sock, QObject *parent, const char *name) 
     qsPukeSocket = sock.data();
   }
 
+  /* [2026-11-29] 路径长度校验（KDE1 Revival 稳定性修复）
+   * What : socket 路径超过 sockaddr_un::sun_path 容量时拒绝创建并告警返回
+   * Why  : 原 strcpy(sun_path, qsPukeSocket) 无长度检查——$HOME 很长或配置的
+   *        pukeSocket 路径 >107 字节即栈溢出
+   * How  : sizeof(sun_path)-1 为可用上限（保留 NUL 终止位） */
+  if((int)qsPukeSocket.length() >= (int)sizeof(unix_addr.sun_path)){
+    tqWarning("PUKE: Unix Domain Socket path too long (%d >= %d): %s",
+              (int)qsPukeSocket.length(), (int)sizeof(unix_addr.sun_path), qsPukeSocket.data());
+    return;
+  }
+
+  // Set the umask to something sane that doesn't allow others to take over ksirc
+  prev_umask = umask(0177);
+
   unlink(qsPukeSocket);
   iListenFd = socket(AF_UNIX, SOCK_STREAM, 0);
   if(iListenFd < 0){
     perror("PUKE: Unix Domain Socket create failed");
+    umask(prev_umask); // [2026-11-29] 原实现各早退路径均不恢复 umask，整个 ksirc 进程此后创建的文件都是 0600
     return;
   }
   memset(&unix_addr, 0, sizeof(unix_addr));
@@ -66,16 +81,19 @@ PukeController::PukeController(QString sock, QObject *parent, const char *name) 
   len = sizeof(unix_addr.sun_family) + qsPukeSocket.length();
   if( bind(iListenFd, (struct sockaddr *) &unix_addr, len) < 0){
     perror("PUKE: Could not bind to Unix Domain Socket");
+    umask(prev_umask); // [2026-11-29] 同上
     return;
   }
 
   if(listen(iListenFd, 5) < 0){
     perror("PUKE: Could not listen for inbound connections");
+    umask(prev_umask); // [2026-11-29] 同上
     return;
   }
+  umask(prev_umask); // socket 文件已按 0600 建好，立即恢复进程原有 umask
 
   running = TRUE;
-  
+
   fcntl(iListenFd, F_SETFL, O_NONBLOCK);  // Set it non-block so that
                                           // accept() never blocks.
   
@@ -453,9 +471,13 @@ void PukeController::hdlrPukeSetup(int fd, PukeMessage *pm) /*FOLD00*/
   if((strlen(pm->cArg) > 0) && 
      (this->qidConnectFd[fd] != NULL)){
     tqDebug("Fd: %d cArg: %s", fd, pm->cArg);
-    this->qidConnectFd[fd]->server = qstrdup(pm->cArg);
+    this->qidConnectFd[fd]->server = pm->cArg;  /* [2026-11-29] server 是 TQString，原 qstrdup 的副本赋值后即泄漏 */
     pmOut.iWinId = pm->iWinId;
-    pmOut.iArg = sizeof(PukeMessage) - sizeof(char *);
+    /* [2026-11-30] 头部长度按 5 个 int 计（KDE1 Revival，64 位适配）：原 `sizeof(PukeMessage) - sizeof(char *)`
+     * 在 32 位上恰为 20，而 x86-64 的结构体因 8 字节指针对齐多出 4 字节填充、算出 24——perl 端
+     * （puke.pl `$PukeMSize = $ARG{'iArg'}`）拿它做后续每条消息头部的读长度，每条错位 4 字节：
+     * 首条 SETUP_ACK 之后再无一条消息能正确解析，所有部件加载/创建全部失败 */
+    pmOut.iArg = 5 * sizeof(int);
   }
   this->writeBuffer(fd, &pmOut);
 }
@@ -754,7 +776,8 @@ void PukeController::pobjectDestroyed(){
   widgetId *pwi = revWidgetList[key];
 
   if(pwi == NULL){
-    tqDebug("Someone broke the rules for pwi: %d, %d", pwi->fd, pwi->iWinId);
+    /* [2026-11-29] 原在 NULL 检查分支里解引用 pwi 取 fd/iWinId（必段错误），改为打印查不到的 key */
+    tqWarning("PukeController::pobjectDestroyed: no widgetId for key %s", key);
     return;
   }
 
@@ -804,15 +827,17 @@ void PukeController::messageHandler(int fd, PukeMessage *pm) { /*FOLD00*/
     widgetCreate *wC;
 
     if(pm->iTextSize == 0){
-      emit(errorCommandFailed(-pm->iCommand, 1));
-      return;
+      /* [2026-11-30] 上游笔误修正（KDE1 Revival 稳定性修复）：原写法 `emit(errorCommandFailed(…))`——emit 是空宏，
+       * 这句只是构造并丢弃一个临时异常对象，perl 端收不到任何应答、只能等到超时后报莫名的
+       * "Widget Create Failed!"。改为 throw，交 MessageDispatch 的 catch 回 PUKE_WIDGET_LOAD_ACK(iArg=1)，
+       * perl 侧 pframe.pm 等据此打印 "*E* xxx Load failed!" */
+      throw(errorCommandFailed(-pm->iCommand, 1));
     }
 
     // coolo: I concider this a major hack, but KApplication doesn't provide the libpath ;(
     handle = KDynamicLibrary::loadLibrary(kapp->kde_bindir() + "/../lib/ksirc/lib" + QString(pm->cArg), KDynamicLibrary::ResolveLazy);
     if (!handle) {
-      emit(errorCommandFailed(-pm->iCommand, 1));
-      return;
+      throw(errorCommandFailed(-pm->iCommand, 1));  /* [2026-11-30] 同上：加载失败须应答 perl 侧 */
     }
     wc =  (PObject *(*)(CreateArgs &ca) )
         KDynamicLibrary::getSymbol(handle, "createWidget");

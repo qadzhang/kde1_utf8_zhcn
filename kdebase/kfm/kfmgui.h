@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KFMGUI_H
 #define KFMGUI_H
 
@@ -199,6 +202,12 @@ public slots:
     // 新内核导航与状态查询（KfmView::openURL 分流用，见 kfmgui.cpp）
     void webEngineNavigate( const char *url );
     bool webEngineActive();
+    // [KDE1 Revival 2026] 结束新内核子进程（菜单关闭分支与析构共用，见 kfmgui.cpp）
+    void webEngineStop();
+
+    // [KDE1 Revival 2026] XEmbed 嵌入方职责：webview 的 plug 重绘进 socket 后，由 kfm 负责映射、
+    // 通知嵌入并按 socket 尺寸定位（客户端自己不会 XMapWindow，见 kfmgui.cpp 块注释）
+    void slotWebEngineAdoptPlug();
 
     /**
      * Menu "File->*"
@@ -548,6 +557,11 @@ protected:
      */
     virtual void closeEvent( QCloseEvent *e );
 
+    // [KDE1 Revival 2026] 窗口尺寸变化后让新内核的 XEmbed socket 与子窗口跟随 view
+    // 尺寸（基类 KTMainWindow::resizeEvent 只重排 Qt 自己的部件，裸 X 窗口不会自动跟随）。
+    // 注意：本类历史代码多处直接调用 resizeEvent(0L)，实现里不得解引用 e。
+    virtual void resizeEvent( QResizeEvent *e );
+
     /**
      * Initializes the GUI.
      * Calls a list of functions that fo the job. So you can for
@@ -681,6 +695,7 @@ protected:
     int  webEngineIn;
     unsigned long webEngineSocket;
     bool webEngineOn;
+    int  webEngineAdoptCount;	// [KDE1 Revival 2026] 采用 plug 的定时查询次数（上限见 kfmgui.cpp）
 
     /**
      * The Find text dialog

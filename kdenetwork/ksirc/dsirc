@@ -44,9 +44,14 @@ push(@INC, $libdir, $ENV{"HOME"});
 
 $|=1;
 
-if (!eval "require 'getopts.pl';") {
+# [KDE1 Revival 2026-11-29] getopts.pl 是 Perl 4 时代的库文件，Perl 5.16 起已从核心发行
+# 中移除（Debian 12 的 perl 5.36 不再自带），原 `require 'getopts.pl'` 在此直接退出，
+# ksirc 随之显示 "DSIRC IS DEAD"。改用核心模块 Getopt::Std——getopts.pl 本就是它的
+# 封装，&Getopts(…) 换成 &getopts(…)，选项串与语义不变。
+eval "use Getopt::Std;";
+if ($@ ne '') {
   print "\n\n\
-Your perl interpreter is *really* screwed up: the getopts.pl library is not
+Your perl interpreter is *really* screwed up: the Getopt::Std module is not
 even there! Have you even bothered to run 'install'?\n";
   exit;
 }
@@ -63,7 +68,7 @@ couldn't be found. Have you even bothered to run 'install'?\n";
     exit;
 }
 
-&Getopts('n:s:p:u:i:l:L:H:rqQR78');
+&getopts('n:s:p:u:i:l:L:H:rqQR78');	# [KDE1 Revival 2026-11-29] 原 &Getopts（getopts.pl）
 
 %set=("LOGFILE", "", "LOG", "off", "PRINTUH", "none", "PRINTCHAN", "off",
  	"LOCALHOST", "", "CTCP", "noflood", "SENDAHEAD", 4096,

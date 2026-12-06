@@ -25,6 +25,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define DW_IMPLEMENTATION
 
 #include <mimelib/config.h>
@@ -185,21 +188,36 @@ void DwDateTime::FromUnixTime(DwUint32 aTime)
 void DwDateTime::_FromUnixTime(DwUint32 aTime)
 {
     DwUint32 t = aTime + mZone*60;
+    /* [2026-11-29] gmtime 入参类型修正（KDE1 Revival 稳定性修复）
+     * What : 把 32 位 Unix 时间转成 struct tm 填入年月日时分秒
+     * Why  : 原实现 `*gmtime((time_t*)&t)` 把 4 字节 DwUint32 的地址当 time_t*（x86-64 上
+     *        8 字节）传入——多读 4 字节栈上垃圾，得到的天文数字超出 gmtime 可表示范围时
+     *        返回 NULL，解引用即段错误（kmail 解析任何带 Date: 头的邮件都会走到这里；
+     *        此前 readMsg 读出的是空报文才没触发）。HAVE_GMTIME_R 分支同样把 &t 当 time_t*
+     *        传给 gmtime_r，且两个条件分支的 struct tm 声明缺分号，启用即无法编译
+     * How  : 先转成真正的 time_t 变量再取地址；gmtime 返回 NULL（越界时间）时按 Unix 纪元兜底 */
+    time_t t_time = (time_t) t;
+    struct tm tt;
+    struct tm* ptm;
 #if defined(USE_PORTABLE_GMTIME)
-    struct tm tt
     my_gmtime_r(&t, &tt);
+    ptm = &tt;
 #elif defined(HAVE_GMTIME_R)
-    struct tm tt
-    gmtime_r(&t, &tt);
+    ptm = gmtime_r(&t_time, &tt) ? &tt : 0;
 #else
-    struct tm tt = *gmtime((time_t*)&t);
+    ptm = gmtime(&t_time);
 #endif
-    mYear   = tt.tm_year + 1900;
-    mMonth  = tt.tm_mon + 1;
-    mDay    = tt.tm_mday;
-    mHour   = tt.tm_hour;
-    mMinute = tt.tm_min;
-    mSecond = tt.tm_sec;
+    if (ptm == 0) {
+        t_time = (time_t) 0;
+        ptm = gmtime(&t_time);
+        if (ptm == 0) return;
+    }
+    mYear   = ptm->tm_year + 1900;
+    mMonth  = ptm->tm_mon + 1;
+    mDay    = ptm->tm_mday;
+    mHour   = ptm->tm_hour;
+    mMinute = ptm->tm_min;
+    mSecond = ptm->tm_sec;
 }
 
 

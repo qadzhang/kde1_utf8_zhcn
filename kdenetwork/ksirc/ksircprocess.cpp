@@ -88,6 +88,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "ksircprocess.h"
 #include "servercontroller.h"
 #include "toplevel.h"
@@ -263,15 +266,20 @@ KSircProcess::~KSircProcess() /*FOLD00*/
   // Do closing down commands, this should release all puke widgets
   QString quit_cmd = "/eval &dohooks(\"quit\");\n";
   proc->writeStdin(quit_cmd.data(), quit_cmd.length());
-  sleep(1);
+  /* [2026-11-29] 去掉两处 sleep(1)（KDE1 Revival 流畅性修复）
+   * What : 写完退出命令后不再阻塞等待，直接 SIGTERM，随后的 delete proc 由 KProcess
+   *        析构补发 SIGKILL 兜底
+   * Why  : 原实现在 GUI 线程 sleep(1) 两次（最长冻结 2 s）——而 ksirc.pl/filters.pl 根本
+   *        没有注册 "quit" 钩子，dohooks("quit") 是空操作，等待毫无收益；
+   *        KProcess::isRunning() 在不跑事件循环时也不会更新，第二次 sleep 同样白等
+   * When : 关闭服务器连接 / 退出 ksirc 时的析构 */
   if(proc->isRunning()){
       proc->kill(SIGTERM);
-      sleep(1);
   }
-  
+
   delete proc;               // Delete process, seems to kill sirc, good.
   delete iocontrol;          // Take out io controller
-  delete server;
+  delete[] server;           // qstrdup 分配的是 new char[]（TQt3），须用 delete[] 释放
 }
 
 bool KSircProcess::eventFilter ( QObject *obj, QEvent *e ){ /*FOLD00*/
@@ -411,10 +419,21 @@ void KSircProcess::close_toplevel(KSircTopLevel *wm, char *name) /*FOLD00*/
   if(is_default == TRUE){
     QDictIterator<KSircMessageReceiver> it(TopList);
     it.toFirst();
-    TQString keyStr = it.currentKey(); const char *key = keyStr.latin1();  /* TQt3 迁移:currentKey 已返回 TQString */
-    if(key[0] == '!')
-      for(;(key[0] == '!') && it.current(); ++it)
-	keyStr = it.currentKey(); key = keyStr.latin1();  /* TQt3 迁移 */
+    /* [2026-11-30] 迁移拆句修复（KDE1 Revival 稳定性修复）
+     * What : 在 TopList 里找第一个名字不以 '!' 开头的窗口（普通频道/私聊窗口）作为新的默认窗口
+     * Why  : 上游 Qt1 代码 `for(;(key[0]=='!') && it.current(); ++it) key = it.currentKey();` 的循环体
+     *        在 TQt3 迁移时被拆成两条语句——`key = keyStr.latin1()` 落到了循环之外，循环内 key 永不
+     *        更新：只要迭代首键以 '!' 开头（TopList 里 !all/!dcc/!lag… 七个控制窗口，哈希序随机），
+     *        循环一路跑到底，it.current() 为空 → 走「NO MORE WINDOWS」分支 /signoff 并 delete this——
+     *        关闭默认窗口会直接断开服务器连接（上游另有一处隐患：迭代器耗尽后 currentKey() 为 0，
+     *        原循环条件先取 key[0] 再查 it.current()，末键为控制窗口即空指针解引用）
+     * How  : 伪代码：从首项起：当前项有效 且 当前键非空 且 首字符为 '!' → 前进；否则停。
+     *        停下的位置即第一个非控制窗口（或迭代器耗尽），交下方 it.current() 判断 */
+    for(; it.current(); ++it){
+      TQString keyStr = it.currentKey();  /* TQt3 迁移:currentKey 已返回 TQString */
+      if(keyStr.length() == 0 || keyStr[0] != '!')
+        break;
+    }
 
     if(it.current())
       TopList.replace("!default", it.current());

@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kbiffmonitor.h"
 
 #include <sys/types.h>
@@ -1205,13 +1208,31 @@ TRACE("An unknown error occured when looking up mail server host name.");
 		memcpy((void *)&sin.sin_addr, (void *)&addr, sizeof(addr));
 
 
-	// Set up non-blocking io if requested
-	if (async)
+	/* [2026-11-29] 连接阶段的有界等待与收发超时（KDE1 Revival 流畅性修复）
+	 * What : ① socket 一律先置 O_NONBLOCK 发起 connect，EINPROGRESS 时用 select 等可写，
+	 *           等到后以 SO_ERROR 核实连接结果；② 非 async 模式随后恢复阻塞语义（readLine 的
+	 *           同步逐字节读法不变）；③ 收/发各设 SO_RCVTIMEO/SO_SNDTIMEO = SOCKET_TIMEOUT
+	 * Why  : 原同步模式直接阻塞 connect()——目标被防火墙 DROP 时冻结 GUI 线程直到内核 SYN 超时
+	 *        （≈2 min）；对端消失无 FIN 时 read 永久阻塞；且 select 的 nfds 没有理由不是 sock+1
+	 * How  : 伪代码：
+	 *          setsockopt(RCVTIMEO/SNDTIMEO) → F_SETFL |= O_NONBLOCK
+	 *          n = connect()；n<0 且 errno!=EINPROGRESS → close, return false
+	 *          n<0 → select(sock+1, 写集, socketTO)（EINTR 重试）≠1 → close, return false
+	 *                   → getsockopt(SO_ERROR)≠0 → close, return false
+	 *          !async → F_SETFL &= ~O_NONBLOCK（恢复阻塞读） */
+	{
+		struct timeval sto;
+		sto.tv_sec = SOCKET_TIMEOUT;
+		sto.tv_usec = 0;
+		setsockopt(socketFD, SOL_SOCKET, SO_RCVTIMEO, &sto, sizeof(sto));
+		setsockopt(socketFD, SOL_SOCKET, SO_SNDTIMEO, &sto, sizeof(sto));
+	}
 	{
 		int flags = fcntl(socketFD, F_GETFL);
 		if (flags < 0 || fcntl(socketFD, F_SETFL, flags | O_NONBLOCK) < 0)
 		{
-			async = false;
+			if (async)
+				async = false;
 TRACE("Cannot use asynchronous mode");
 		} 
 	}
@@ -1234,20 +1255,44 @@ TRACE("Could not issue a connection to host");
 	FD_SET(socketFD, &socketFDS);
 
 	// For non-blocking io, the connection may need time to finish (n = -1)
-	if (n == -1 && async == true)
+	if (n == -1)
 	{
 		struct timeval tv = socketTO;
+		int r;
 
-		// Wait for the connection to come up
-		if (select(socketFD+1, NULL, &socketFDS, NULL, &tv) != 1)
+		// Wait for the connection to come up (restart on signal delivery)
+		while ((r = select(socketFD+1, NULL, &socketFDS, NULL, &tv)) < 0 && errno == EINTR)
+		{
+			FD_ZERO(&socketFDS);
+			FD_SET(socketFD, &socketFDS);
+			tv = socketTO;
+		}
+		if (r != 1)
 		{
 TRACE("Connection timed out");
 			errno = ETIMEDOUT;
 			close();
 			return false;
 		}
-	  
-		// The connection has finished. Catch any error in a call to readLine()
+
+		// The connection has finished: verify it actually succeeded
+		int soerr = 0;
+		socklen_t solen = sizeof(soerr);
+		if (getsockopt(socketFD, SOL_SOCKET, SO_ERROR, &soerr, &solen) < 0 || soerr != 0)
+		{
+TRACE("Connection refused");
+			errno = soerr ? soerr : errno;
+			close();
+			return false;
+		}
+	}
+
+	// Synchronous mode keeps its blocking semantics for the line reads below
+	if (!async)
+	{
+		int flags = fcntl(socketFD, F_GETFL);
+		if (flags >= 0)
+			fcntl(socketFD, F_SETFL, flags & ~O_NONBLOCK);
 	}
 
 
@@ -1323,7 +1368,15 @@ TRACEINIT("KBiffSocket::writeLine()");
 		return -1;
 
 TRACEF("CLIENT> %s", (const char*)line);
-	if ((bytes = ::write(socketFD, line, line.length()-1)) <= 0)  /* TQt3 迁移 */
+	/* [2026-11-29] 写出全部字节（KDE1 Revival 稳定性修复）
+	 * What : 把命令行（含结尾的 "\r\n"）完整写入 socket
+	 * Why  : 原 `::write(socketFD, line, line.length()-1)` 的 length() 在 TQt3 是 UTF-16 码元数
+	 *        （Qt1 的 size() 才含 NUL），减一恰好把命令行结尾的 LF 丢掉——POP3/IMAP/NNTP
+	 *        命令永不终止：同步模式下 readLine() 无超时地阻塞 GUI 线程，异步模式 5 s 超时判
+	 *        NoConn，任何远程邮箱都无法轮询
+	 * How  : TQCString 取 UTF-8 字节，按字节数写出 */
+	TQCString bytes8 = line.utf8();
+	if ((bytes = ::write(socketFD, bytes8.data(), bytes8.length())) <= 0)
 		close();
 
 	return bytes;

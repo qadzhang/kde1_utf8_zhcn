@@ -2,6 +2,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include<stdlib.h>
 
 #include<qstring.h>
@@ -9,6 +12,7 @@
 #include<qpainter.h>
 #include<qcolor.h>
 #include<qapp.h>
+#include<kprocess.h> /* [2026-11-29] runDetached：以 KProcess 取代 system() */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -21,6 +25,20 @@
 #include"kornset.h"
 
 #include"X11/Xlib.h"
+
+/* [2026-11-29] 后台执行用户配置的 shell 命令（KDE1 Revival 流畅性修复）
+ * What : 以 /bin/sh -c <cmd> 启动子进程且不等待其结束
+ * Why  : 原 system() 同步等待——新邮件提示音播放/邮件阅读器运行期间 korn 界面冻结、
+ *        轮询停止；命令是用户在 korn 设置里填的（可含 shell 语法与管道），故保留经 sh
+ *        解释的语义，只去掉「等待」
+ * How  : KProcess 栈对象，DontCare 模式（析构不发 SIGKILL，子进程自成进程组） */
+static void runDetached(const QString &cmd)
+{
+	KProcess proc;
+	proc.setExecutable("/bin/sh");
+	proc << "-c" << cmd.data();
+	proc.start(KProcess::DontCare);
+}
 
 KornButton::KornButton(QWidget *parent, KornSettings *settings)
 	: KButton(parent, "kornbutton")
@@ -90,7 +108,7 @@ void KornButton::setNumber(int num)
 #endif
 	
 	if(num > _lastNum && !_audio->isEmpty() )
-		system( _audio->data() );
+		runDetached( *_audio );  /* [2026-11-29] 原 system()，见 runDetached 注释 */
 		
 	_lastNum = num;
 
@@ -136,7 +154,7 @@ void KornButton::drawButton( QPainter *painter )
 void KornButton::runCommand()
 {
 	if(!_cmd->isEmpty() )
-		system(_cmd->data() );
+		runDetached( *_cmd );  /* [2026-11-29] 原 system()，见 runDetached 注释 */
 }
 
 void KornButton::mouseDoubleClickEvent( QMouseEvent * )

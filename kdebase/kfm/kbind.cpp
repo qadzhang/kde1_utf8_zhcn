@@ -1081,6 +1081,22 @@ static bool kfm_load_ico( QPixmap *pm, const char *path )
     FILE *f = fopen( path, "rb" );
     if ( f == 0 )
 	return false;
+    /* ┌─ [KDE1 Revival 2026] 以文件实际长度约束目录项的偏移/长度字段
+     * │  What : 先量出 .ico 文件长度，目录项里 off+bytes 超出文件范围的直接跳过
+     * │  Why  : 原码只排除 bytes==0 与 bytes>=2^28，伪造的目录项 bytes=2^28-1 会令 kfm 一次
+     * │        new uchar[256MB] 再 fread 失败——桌面 .desktop 指向一个坏 .ico 即可触发内存骤增
+     * │  Who  : 桌面/文件视图的 .ico 图标加载（kfm_load_ico）
+     * │  When : 解析目录项时
+     * │  Where: kdebase/kfm/kbind.cpp
+     * │  How  : fseek/ftell 取长度 → 循环内 off > 文件长 或 bytes > 文件长-off → continue
+     * └─────────────────────────────────────────────────────────────────────────── */
+    unsigned long fileLen = 0;
+    if ( fseek( f, 0, SEEK_END ) == 0 ) {
+	long end = ftell( f );
+	if ( end > 0 )
+	    fileLen = (unsigned long)end;
+	if ( fseek( f, 0, SEEK_SET ) != 0 ) { fclose( f ); return false; }
+    }
     uchar hdr[6];
     if ( fread( hdr, 1, 6, f ) != 6 ) { fclose( f ); return false; }
     int count = hdr[4] | ( hdr[5] << 8 );
@@ -1107,6 +1123,9 @@ static bool kfm_load_ico( QPixmap *pm, const char *path )
 	    | ((unsigned long)e[14] << 16)
 	    | ((unsigned long)e[15] << 24);
 	if ( bytes == 0 || bytes >= (1UL<<28) )
+	    continue;
+	/* [KDE1 Revival 2026] 目录项必须落在文件范围内（说明见函数内块注释） */
+	if ( fileLen > 0 && ( off > fileLen || bytes > fileLen - off ) )
 	    continue;
 	if ( w <= 64 && h <= 64 ) {
 	    if ( (long)w * h > fit_wh ) {
@@ -1492,47 +1511,42 @@ bool KMimeBind::runBinding( const char *_url )
     if ( cmd.find( "%f" ) == -1 && cmd.find( "%u" ) == -1 && cmd.find( "%n" ) == -1 &&
 	 cmd.find( "%d" ) == -1 )
       cmd.append( " %f" );
-    
-    int pos;
-    // Replacing of '%f' is done in openWithOldApplication
-    if ( !b_local_app )
-      while ( ( pos = cmd.find( "%f" )) != -1 )
-	cmd.replace( pos, 2, f.data() );
-    while ( ( pos = cmd.find( "%u" )) != -1 )
-      cmd.replace( pos, 2, ur.data() );
-    while ( ( pos = cmd.find( "%n" )) != -1 )
-      cmd.replace( pos, 2, n.data() );
-    while ( ( pos = cmd.find( "%d" )) != -1 )
-      cmd.replace( pos, 2, d.data() );
 
-    while ( ( pos = cmd.find( "%c" ) ) != -1 )
+    /* ┌─ [KDE1 Revival 2026] 占位符单遍展开（替换文本不回扫）
+     * │  What : 把原 while(find("%x"))+replace 链改为一次自左向右扫描
+     * │  Why  : 原写法每轮都从串首重找，文件名本身含 "%u"/"%c" 等字样时替换文本里的占位符
+     * │        又被命中，字符串指数扩张直至 kfm OOM 卡死（拖一个名为 "%u.txt" 的文件到
+     * │        应用图标即触发）；各占位符串行替换还会把前一轮插入文本里的另一占位符二次替换
+     * │  Who  : 文件拖到应用图标 / 「打开方式」分派（KMimeBind::runBinding）
+     * │  When : 组装命令行时
+     * │  Where: kdebase/kfm/kbind.cpp；展开器本体在 utils.cpp expandExecPlaceholders
+     * │  How  : %c 的替换文本（Name 或 URL 末段）与 %i/%m 的 "-icon "/"-miniicon " 前缀
+     * │        先按 1999 原规则算好，再连同 %f/%u/%n/%d 一起交给单遍展开器；
+     * │        b_local_app 时 %f 仍留给 openWithOldApplication（原语义）
+     * └─────────────────────────────────────────────────────────────────────── */
+    QString cText = name;
+    if ( cText.isEmpty() )
     {
-	if ( !name.isEmpty() )
-	    cmd.replace( pos, 2, name.data() );
-	else
-	{	
-	    QString s = _url;
-	    if ( s.length() > 7 && s.right( 7 ) == ".kdelnk" )
-	    {
-		s = s.left(s.length()-7);
-	    }
-	    int a = s.findRev("/");
-	    if ( a > -1 )
-		s = s.right(s.length()-1-a);
-	    cmd.replace(pos,2,s.data());
-	}
-    }        
+	cText = _url;
+	if ( cText.length() > 7 && cText.right( 7 ) == ".kdelnk" )
+	    cText = cText.left( cText.length() - 7 );
+	int a = cText.findRev( "/" );
+	if ( a > -1 )
+	    cText = cText.right( cText.length() - 1 - a );
+    }
+    QString icon = pixmapFile;
+    if ( !icon.isEmpty() )
+	icon.prepend( "-icon " );
+    QString miniicon = miniPixmapFile;
+    if ( !miniicon.isEmpty() )
+	miniicon.prepend( "-miniicon " );
 
-    QString icon = pixmapFile.data();
-    if (!icon.isEmpty())
-      icon.prepend("-icon ");
-    while ( ( i = cmd.find( "%i" ) ) != -1 )
-      cmd.replace( i, 2, icon.data());
-    QString miniicon = miniPixmapFile.data();
-    if (!miniicon.isEmpty())
-      miniicon.prepend("-miniicon ");
-    while ( ( i = cmd.find( "%m" ) ) != -1 )
-      cmd.replace( i, 2, miniicon.data());
+    // Replacing of '%f' is done in openWithOldApplication
+    static const char *ph_all[]  = { "%f", "%u", "%n", "%d", "%c", "%i", "%m" };
+    static const char *ph_nof[]  = {       "%u", "%n", "%d", "%c", "%i", "%m" };
+    const QString rep[]          = { f, ur, n, d, cText, icon, miniicon };
+    cmd = expandExecPlaceholders( cmd, b_local_app ? ph_nof : ph_all,
+                                  rep + ( b_local_app ? 1 : 0 ), 7 - ( b_local_app ? 1 : 0 ) );
 
     if ( !termOptions.isNull() )
     {
@@ -1595,13 +1609,9 @@ void KMimeBind::runCmd( const char *_exec, QStrList &_args, const char *_workdir
         }
 
 	// Close kfm file descriptors
-        struct rlimit rlp;
-        getrlimit(RLIMIT_NOFILE, &rlp); // getdtablesize() equivalent.
-        int fd = rlp.rlim_cur;
-        while( fd > 2 ) {
-            close( fd );
-            fd--;
-        }
+        /* [KDE1 Revival 2026] 原按 rlim_cur 逐个 close（本机 1048576 次、92ms）改为
+           close_range 一次调用，说明见 utils.cpp kfmCloseFdsFrom */
+        kfmCloseFdsFrom( 3 );
 
         // --- SECURITY WORKAROUND
         // Make sure that child will never accidently get 0,1,2 as fd
@@ -1610,6 +1620,7 @@ void KMimeBind::runCmd( const char *_exec, QStrList &_args, const char *_workdir
         // process has enough rights (i.e. suid root).
         // Dirk A. Mueller <dmuell@gmx.net>, 99/02/20
 
+        int fd;	// [KDE1 Revival 2026] 原声明在上方的逐个 close 循环里，循环已改为 kfmCloseFdsFrom
         for(fd = 0; fd < 3; fd++) {
           if(fcntl(fd, F_GETFL) == -1)
             (void)open("/dev/null", fd ? O_WRONLY : O_RDONLY);
@@ -1686,6 +1697,16 @@ void KMimeBind::runCmd( const char *_cmd, const char *_workdir )
 		else
 		    p2++;
 	    }
+	    /* [KDE1 Revival 2026] 引号未闭合的保护（1999 原生缺陷）：原码照常执行 *p2++ = 0，
+	       p2 与 p 随即越过结尾 NUL 指到缓冲区之外，其后的 *p 与 strchr(p,' ') 都是越界读
+	       （Exec 以单个 " 结尾的 .kdelnk 即触发）。改为把引号后的剩余部分整体作为一个参数并结束分词 */
+	    if ( *p2 == 0 )
+	    {
+		QString tmp = KIOServer::shellUnquote( p );
+		args.append( tmp.data() );
+		p = p2;
+		break;
+	    }
 	}
 	else // the string is not quoted
 	    p2 = strchr( p, ' ' );
@@ -1706,7 +1727,27 @@ void KMimeBind::runCmd( const char *_cmd, const char *_workdir )
 	QString tmp = KIOServer::shellUnquote( p );
 	args.append( tmp );
     }
-        
+
+    /* ┌─ [KDE1 Revival 2026] 分词结果为空的保护（1999 原生缺陷）
+     * │  What : 分词后一个参数都没有时不执行，告警并返回
+     * │  Why  : 原码直接 strcpy(cmd, args.getFirst())，空表时 getFirst()==0 → strcpy(NULL)
+     * │        桌面进程 kfm 当即 SIGSEGV（startkde 守护拉起、桌面闪断、全部 IPC 失效）；
+     * │        触发条件：Exec 仅为空白，或 Exec 只含占位符而当前没有参数（如从 K 菜单
+     * │        启动 Exec=%u 的条目，占位符替换后成空串）——上层 runAsApplication 只判
+     * │        exec.isEmpty()，空白串与替换后空串都能走到这里
+     * │  Who  : runCmd 字符串版的全部调用方（菜单/双击/拖放/打开方式/终端包装）
+     * │  When : 分词完成、组装 argv 之前
+     * │  Where: kdebase/kfm/kbind.cpp
+     * │  How  : args.isEmpty() → tqWarning 并释放临时缓冲后返回；runAsApplication 同步改为
+     * │        对去空白后的 exec 判空（展开占位符后再判一次），给用户与 Exec 缺失相同的提示
+     * └─────────────────────────────────────────────────────────────────────── */
+    if ( args.isEmpty() )
+    {
+	tqWarning("KMimeBind::runCmd: Exec 分词后没有可执行的命令: '%s'", _cmd);
+	delete [] cmd;
+	return;
+    }
+
     strcpy(cmd, args.getFirst());
     args.removeFirst();
     runCmd(cmd, args, _workdir);
@@ -2082,7 +2123,6 @@ bool KDELnkMimeType::runAsApplication( const char *_url, QStrList *_arguments )
 	}
     }
     
-    int i;
     // ┌─ [KDE1 Revival 2026] 补 %F/%U（多文件/多 URL 形态）占位符替换
     // │  What : 把 Exec 串里的 %F 按单文件、%U 按单 URL 替换（与 %f/%u 同值）
     // │  Why  : 现代 XDG desktop 条目普遍携带 %F/%U（gen-xdg-apps.py 保留），
@@ -2090,53 +2130,43 @@ bool KDELnkMimeType::runAsApplication( const char *_url, QStrList *_arguments )
     // │        （如 mousepad 收到参数 "%U"）。KDE1 无多文件语义，退化为单值
     // │        是最贴近原意的等价行为
     // │  When : runAsApplication 组装命令行时（菜单启动/双击打开全走此路）
-    // └───────────────────────────────────────────────────────────────────
-    while ( ( i = exec.find( "%F" ) ) != -1 )
-	exec.replace( i, 2, f.data() );
-    while ( ( i = exec.find( "%U" ) ) != -1 )
-	exec.replace( i, 2, u.data() );
-    while ( ( i = exec.find( "%f" ) ) != -1 )
-	exec.replace( i, 2, f.data() );
-    while ( ( i = exec.find( "%u" ) ) != -1 )
-	exec.replace( i, 2, u.data() );
-    while ( ( i = exec.find( "%n" ) ) != -1 )
-	exec.replace( i, 2, n.data() );
-    while ( ( i = exec.find( "%d" ) ) != -1 )
-	exec.replace( i, 2, d.data() );
-    while ( ( i = exec.find( "%k" ) ) != -1 )
-	exec.replace( i, 2, _url );
-    while ( ( i = exec.find( "%c" ) ) != -1 )
+    // ├─ [KDE1 Revival 2026] 占位符单遍展开（替换文本不回扫）
+    // │  What : 把原 while(find("%x"))+replace 链改为一次自左向右扫描
+    // │  Why  : 原写法每轮都从串首重找，文件名/条目名本身含 "%u"/"%c" 等字样时替换文本里的
+    // │        占位符又被命中，字符串指数扩张直至 kfm OOM 卡死；各占位符串行替换还会把
+    // │        前一轮插入文本里的另一占位符二次替换。对不含占位符字样的输入结果逐字相同
+    // │  Where: kdebase/kfm/kbind.cpp；展开器本体在 utils.cpp expandExecPlaceholders
+    // │  How  : %c 文本（Name 或 URL 末段）与 %i/%m 的 "-icon "/"-miniicon " 前缀先按
+    // │        1999 原规则算好，再与其余占位符一起交给单遍展开器
+    // └───────────────────────────────────────────────────────────────────────
+    QString cText = name;
+    if ( cText.isEmpty() )
     {
+	cText = _url;
+	if ( cText.length() > 7 && cText.right( 7 ) == ".kdelnk" )
+	    cText = cText.left( cText.length() - 7 );
+	int a = cText.findRev( "/" );
+	if ( a > -1 )
+	    cText = cText.right( cText.length() - 1 - a );
+    }
+    static const char *ph[]  = { "%F", "%U", "%f", "%u", "%n", "%d", "%k", "%c", "%i", "%m" };
+    const QString rep[]      = { f, u, f, u, n, d, QString( _url ), cText,
+                                 icon.isEmpty() ? QString() : "-icon " + icon,
+                                 miniicon.isEmpty() ? QString() : "-miniicon " + miniicon };
+    exec = expandExecPlaceholders( exec, ph, rep, 10 );
 
-	if ( !name.isEmpty() ) 
-	    exec.replace( i, 2, name.data() );
-	else 
-	{
-	    QString s = _url;
-	    if ( s.length() > 7 && s.right( 7 ) == ".kdelnk" )
-	    {
-		s = s.left(s.length()-7);
-	    }
-	    int a = s.findRev("/");
-	    if ( a > -1 )
-		s = s.right(s.length()-1-a);
-	    exec.replace(i,2,s.data());
-	}
-    }     
-    if (!icon.isEmpty()) {
-      icon.prepend("-icon ");
+    /* [KDE1 Revival 2026] 展开后可能为空：Exec 仅为空白，或只含占位符而当前无参数
+       （如 Exec=%u 从 K 菜单启动）——与 Exec 缺失同等对待，避免 runCmd 分词为空 */
+    if ( exec.stripWhiteSpace().isEmpty() )
+    {
+	QMessageBox::critical( 0L, i18n( "KFM Error" ),
+		     i18n( "This file does not contain an\nExec=....\nentry. Edit the Properties\nto solve the problem" ) );
+
+	// Say: Yes we have done the job. That is not quite right, but
+	// we want to stop this here, before KFM tries some stupid things :-)
+	return TRUE;
     }
 
-    while ( ( i = exec.find( "%i" ) ) != -1 ) {
-      exec.replace( i, 2, icon.data());
-    }
-
-    if (!miniicon.isEmpty()) {
-      miniicon.prepend("-miniicon ");
-    } 
-    while ( ( i = exec.find( "%m" ) ) != -1 )
-      exec.replace( i, 2, miniicon.data());
-    
     if ( term == "1" )
     {
 	KConfig *config = KApplication::getKApplication()->getConfig();

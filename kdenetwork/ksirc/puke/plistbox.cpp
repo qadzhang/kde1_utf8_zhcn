@@ -28,7 +28,7 @@ PObject *createWidget(CreateArgs &ca) /*FOLD00*/
 
 
 PListBox::PListBox(PObject *parent) /*FOLD00*/
-  : PTableView(parent)
+  : PFrame(parent)  /* [2026-11-29] 见 plistbox.h 基类变更说明 */
 {
   //  tqDebug("PListBox PListBox called");
   lb = 0;  /* TQt3 迁移 */
@@ -150,7 +150,7 @@ void PListBox::messageHandler(int fd, PukeMessage *pm) /*FOLD00*/
     emit outputMessage(fd, &pmRet);
     break;
   default:
-    PTableView::messageHandler(fd, pm);
+    PFrame::messageHandler(fd, pm);  /* [2026-11-29] 同上 */
   }
 }
 
@@ -166,7 +166,7 @@ void PListBox::setWidget(QObject *_lb) /*FOLD00*/
     connect(lb, SIGNAL(selected(int)),
             this, SLOT(selected(int)));
   }
-  PTableView::setWidget(lb);
+  PFrame::setWidget(lb);  /* [2026-11-29] 同上 */
 
 }
 

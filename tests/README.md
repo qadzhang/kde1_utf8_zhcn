@@ -20,6 +20,7 @@
 | `gui/differential.py` | 差分：合成器开/关两种渲染路径下跑同一批断言，并逐像素比较两种模式的全屏画面 | 改动合成器、kwm、TQt 补丁 004/006/007 之后 |
 | `gui/latency.py` | 延迟门禁：K 菜单、桌面右键菜单、程序窗口「从点击到画面出现」的端到端计时 | 改动合成器、kpanel、kwm、TQt 事件/绘制路径之后 |
 | `gui/xprobe.c` | 延迟门禁的像素探针（Xlib 取根窗 1×1，不抓服务器）；`latency.py` 现场编译 | 随 `latency.py` |
+| `gui/xgrab.c` | 键盘抓取辅助程序的源码：`xgrab <秒数>` 对根窗 XGrabKeyboard 并持有指定秒数，用来模拟「别的客户抢到键盘期间」（回归电池 `t_kwm_grab_retry` 用；`regression.py` 的 `ensure_xgrab` 现场编译到 `$ROOT/tools/`） | 随 `regression.py` |
 | `gui/kvt_fuzz.py` | 终端模糊：向 kvt 灌随机转义序列与畸形 UTF-8，之后 reset、清屏打印的同一行文字画面，以及键入一行后的标记行画面，都必须与干净启动时一致（`K1T_FUZZ_N` 语料份数，缺省 24；`K1T_FUZZ_SEED` 随机种子） | 改动 kvt 的 screen.c / xsetup.c / command.c 之后 |
 | `gui/i18nprobe.cpp` | 译文查找探针：用固定 msgid 直接探「选某种语言时出什么译文」 | 随 `regression.py` |
 | `gui/sni_fake_item.py` | 仿 ZCode 形态的假 StatusNotifierItem（PyGObject/Gio.DBus）：well-known 名注册、IconName 等读取报错、仅一张 1024x1024 像素图、Title 为空、带 ToolTip、菜单走 com.canonical.dbusmenu（含惰性子菜单）；另给控制接口换色/切状态/读交互日志（含 `AboutToShow:id` / `GetLayout:parent:depth`）/`SetMenuDelay(ms)` 把 AboutToShow/GetLayout 的应答各推迟这么多毫秒（仿慢指示器；日志仍在收到请求时记） | 随 `regression.py` 的 `t_sni_tray` |
@@ -77,6 +78,8 @@ tests/gui/verify_installed.sh
 - **名字存在**（`qt3_signal_slot_scan.py`）：`SIGNAL()/SLOT()` 字符串里的名字必须在 KDE1 或 TQt3 的 signals/slots 段里有声明。
 - **译文存在**（`i18n_coverage.py`）：按运行时真实的查找链（程序目录 → kde 回退目录）核对。
 
+- **一格一字**（`regression.py` 的 `t_kvt_grid_render`）：制表符、中文标点、替换符、希腊字母、DEC 图形字符、汉字之后的绿标记与纯 ASCII 行在同一列，且每一格都有墨迹；Unicode 制表符与 DEC 图形字符集画的方框横竖线都连贯；反显之下留一个孤立的 ESC 再发 reset，反显被关掉；一屏乱码之后 reset + 清屏，文字区与「只印这一行」的参考画面逐像素相同。绿标记用「█0123456789█」——█ 由终端自己画、占满整格，格子的左右上下缘、列宽、行高都由它精确量出，不在截图里搜索暗像素（窗口边框与光标会干扰）。
+
 ## 豁免表
 
 三个静态门禁各有一张已甄别的豁免表（`known_issues*.txt`），每项带理由。**真缺陷不进豁免表——直接修**；只有确认是误报（文本模式「形似而实非」）或本就不该翻译的字符串才登记。两条防「一张表把新发现整体合法化」的规矩：
@@ -84,6 +87,7 @@ tests/gui/verify_installed.sh
 - 语义扫描的豁免按出现次数对账：同一条目（规则|文件|片段）在同文件里出现 N 次，表里就要有 N 行，每行只豁免一次出现——把一行已豁免的写法复制到同文件另一处不会自动豁免。`--emit-known` 重生成时，表里已有具体理由的条目原样保留，本次新出现的发现只写「TODO 待甄别」占位，扫描器把 TODO 理由视同未豁免（退出码 1），直到人工把理由写明。
 - 信号/槽扫描的豁免键是「引用所在相对路径|名字」：登记 kdvi.cpp 的宏参数 `s`，不等于放过任何文件里叫 `s` 的信号/槽；不带文件的名字级豁免会被拒绝。`--emit-known` 同样对新发现只写 TODO 占位。扫描器抹掉 `#if 0 … #endif` 时只抹 `#if 0` 的那一支，`#else`/`#elif` 分支是活代码、照常检查。
 - 翻译覆盖率的豁免表（`known_issues_i18n.txt`）里理由以 TODO 开头的条目同样视同未豁免：门禁退出码仍是 1，只是把这些「已知、已指派但尚未补译」的串单独标为【待办】并带上理由（谁、改哪个 po、建议译文），补上译文后删掉该行。源码提取按文件真实编码给 `xgettext --from-code`（能按 UTF-8 解码用 UTF-8，否则 ISO-8859-1）——写死的 `latin1` 不是合法编码名，曾让全部带中文注释的源文件（56 个、1735 条界面串）在门禁眼里不存在。
+- 翻译覆盖率门禁（2026-12 起）对**可执行目标的源文件**按该程序运行时真实加载的翻译目录核对，不再按与 .pot 的交集归类；译文与英文原文去首尾空白后一字不差的条目**不算已翻译**，除非在 `known_issues_i18n.txt` 里登记并写明理由（豁免表的键就是去首尾空白的源串，po 转义写法；以 `#` 开头的键写成「#<TAB>理由」，不会被当成注释）；译文里出现替换符 U+FFFD 直接判损坏。`--full` 让缺译条目完整输出不截断，补译时照抄 msgid 用。
 
 ## `tools/` 下的手工测试工具
 

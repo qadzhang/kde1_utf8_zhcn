@@ -71,6 +71,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -386,8 +389,8 @@ void KFontExplorer::setFont( const QFont& aFont){
 }  
 
 
-/* [KDE1 Revival 2026] TQComboBox ä» activated(int) ä¿¡å·ï¼const QString&
-   çä¸å­å¨ï¼ï¼æ§½æ¹æç´¢å¼åå½åææ¬ */
+/* [KDE1 Revival 2026] TQComboBox 仅 activated(int) 信号（const QString&
+   版不存在），槽改按索引取当前文本 */
 void KFontExplorer::family_chosen_slot(int index){
 
   selFont.setFamily(family_combo->text(index));

@@ -187,7 +187,9 @@ echo "=== 语言包（$(echo $L10N_PKGS | wc -w) 种）：$(echo $L10N_PKGS | tr
 # 1999 年个别脚本被 install 成 005（属主无读权，如 kfmsu2），统一修复属主读写位
 chmod -R u+rwX "$PKGTMP/core" "$PKGTMP/games" "$PKGTMP/graphics" "$PKGTMP/utils" "$PKGTMP/network" "$PKGTMP/toys" "$PKGTMP/l10n"
 
-# ── 控制文件公共生成函数：$1=内容树目录名 $2=包名 $3=依赖 $4=推荐 $5=描述
+# ── 控制文件公共生成函数：$1=内容树目录名 $2=包名 $3=依赖 $4=推荐（可空）$5=描述 $6=建议（可空）
+# 推荐为空时不写 Recommends 行——空值的字段（「Recommends: 」）在 dpkg 语义上是缺软件包名，
+# 与下方元包 Suggests 同一处理
 mkctrl() {
     local d="$PKGTMP/$1/DEBIAN"
     mkdir -p "$d"
@@ -199,7 +201,10 @@ Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
 Section: x11
 Priority: optional
 Depends: $3
-Recommends: $4
+EOF
+    [ -n "$4" ] && echo "Recommends: $4" >> "$d/control"
+    [ -n "$6" ] && echo "Suggests: $6" >> "$d/control"
+    cat >> "$d/control" << EOF
 Description: $5
  The classic KDE 1.1.2 desktop (1999), restored to run natively on
  Debian 12 with full multibyte (UTF-8) support: fontconfig/Xft
@@ -301,22 +306,28 @@ mkctrl games kde1-games \
     "KDE 1.2.0 RC1 games (kdegames) - restored"
 dpkg-deb --root-owner-group -b "$PKGTMP/games" "$OUTDEB/kde1-games_${VERSION}-${REL}_amd64.deb"
 
+# 应用包调用的外部工具与 debian/control 同一份声明（改一处必须同步另一处）：
+#   graphics：kghostview 经 execvp 调 gs        → Recommends ghostscript
+#   utils   ：klpq 用 cups-bsd 的 lpq/lprm/lpc  → Recommends cups-bsd
+#   network ：ksirc 的引擎 dsirc 是 perl 脚本    → Depends perl-base；
+#             kppp → pppd、kmail → 本机 MTA、knu → ping/traceroute/host/finger → Suggests
 mkctrl graphics kde1-graphics \
     "kde1-core (= ${VERSION}-${REL})" \
-    "" \
+    "ghostscript" \
     "KDE 1.2.0 RC1 graphics applications (kdegraphics) - restored"
 dpkg-deb --root-owner-group -b "$PKGTMP/graphics" "$OUTDEB/kde1-graphics_${VERSION}-${REL}_amd64.deb"
 
 mkctrl utils kde1-utils \
     "kde1-core (= ${VERSION}-${REL})" \
-    "" \
+    "cups-bsd" \
     "KDE 1.2.0 RC1 utilities (kdeutils) - restored"
 dpkg-deb --root-owner-group -b "$PKGTMP/utils" "$OUTDEB/kde1-utils_${VERSION}-${REL}_amd64.deb"
 
 mkctrl network kde1-network \
-    "kde1-core (= ${VERSION}-${REL})" \
+    "kde1-core (= ${VERSION}-${REL}), perl-base" \
     "" \
-    "KDE 1.2.0 RC1 network applications (kdenetwork) - restored"
+    "KDE 1.2.0 RC1 network applications (kdenetwork) - restored" \
+    "ppp, mail-transport-agent, iputils-ping, traceroute, bind9-dnsutils, finger"
 dpkg-deb --root-owner-group -b "$PKGTMP/network" "$OUTDEB/kde1-network_${VERSION}-${REL}_amd64.deb"
 
 mkctrl toys kde1-toys \

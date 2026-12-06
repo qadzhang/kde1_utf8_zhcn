@@ -6,6 +6,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define ALLOW_GUI 1
 
 #include "kmmessage.h"
@@ -231,25 +234,33 @@ const QString KMMessage::headerAsString(void)
 //-----------------------------------------------------------------------------
 void KMMessage::fromString(const QString aStr, bool aSetStatus)
 {
-  int i, j, len;
-
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）
+   * What : 把报文 aStr 的字节形式喂给 mimelib（DwMessage::FromString），顺手丢弃过时的控制字符
+   * Why  : 上一版迁移逐字符 `TQChar::latin1()` 取码——TQt3 的 latin1() 对 > U+00FF 的字符
+   *        返回 0/'?'，中文文章/邮件正文读入即整体变 '?'（违反 UTF-8 融合目标）
+   * How  : 伪代码：
+   *          src = aStr.utf8()                    // UTF-8 字节串（codecForCStrings 全局语义）
+   *          filtered = 新建 TQCString(src 长度+1)
+   *          逐字节扫描 src（unsigned 语义，>=0x80 的字节原样保留）：
+   *            可打印 / 制表 / 换行 → 复制；其余控制字符 → 丢弃
+   *          末尾补 NUL → DwMessage::FromString(filtered) → Parse
+   * Who  : krn/artdlg.cpp（打开文章）、krn/kmsender.cpp（发件箱重发）、krn/kmreaderwin.cpp
+   * When : 每次把原始报文装进 KMMessage 时 */
   if (mMsg) delete mMsg;
   mMsg = new DwMessage;
 
   // copy string and throw out obsolete control characters
-  /* TQt3 迁移:原实现直接把 QString 当字节缓冲(且 result 未声明,拷贝损坏);
-   * 改 TQCString 字节缓冲,逐字符经 latin1() 取码 */
-  len = aStr.length();
-  TQCString result(len + 2);
-  for (i=0,j=0; i<len; i++)
+  TQCString src = aStr.utf8();
+  TQCString filtered(src.length() + 1);
+  int j = 0;
+  for (const char* p = src.data(); p && *p; p++)
   {
-    TQChar ch = aStr.at(i);
-    char c = (ch.latin1() != -1 ? ch.latin1() : '?');
-    if (c>=' ' || c=='\t' || c=='\n' || c=='\0')
-      result[j++] = c;
+    unsigned char c = (unsigned char)*p;
+    if (c>=' ' || c=='\t' || c=='\n')
+      filtered[j++] = (char)c;
   }
-  result[j++] = '\0'; // terminate zero for casting
-  mMsg->FromString((const char*)result);
+  filtered[j] = '\0'; // terminate zero for casting
+  mMsg->FromString((const char*)filtered);
   mMsg->Parse();
 
   if (aSetStatus)

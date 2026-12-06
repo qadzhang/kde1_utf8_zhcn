@@ -37,6 +37,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include "MtrDlg.h"
 #include "MtrDlg.moc"
@@ -257,9 +260,14 @@ MtrDlg::slotCmdStdout(KProcess *, char *buffer, int buflen)
   }
   //  tqDebug("stdout> %s", (char *)*receivedLine);
 
+  /* [2026-11-29] 行缓冲改用 TQCString 副本（KDE1 Revival，TQt3 适配）：原 receivedLine->data()
+   * 指向 TQString 的 ASCII 缓存，随后 *q=0 与 strtok 就地改写它——写 TQString 的字节缓存属
+   * 未定义用法（UTF-16 视图与缓存失步）；副本经 utf8() 取字节，行内容仍按 UTF-8 解码显示 */
+  TQCString text = receivedLine->utf8();
+
   // Split incoming data by line
   //  p = malloc(receivedLine.length());
-  p = receivedLine->data();
+  p = text.data();
   while ((p != 0) && (*p != 0)) {
     line = p;
     q = p;
@@ -276,24 +284,38 @@ tqDebug("This line is not complete.");
     // Ok, now we have the current line in line.
     hop = atoi(line);
     //tqDebug("HOP = %d; numberOfLines=%d", hop, numberOfLines);
+    /* [2026-11-29] 越界防护（KDE1 Revival 稳定性修复）：lines[] 固定 256 项——
+     * hop 直接来自 mtr 输出，原代码不查范围：hop>256 时 lines[hop-1] 越界写；
+     * 负分支 -hop>numberOfLines 时 lines[-hop-1] 为负下标/空指针仍被 setText；
+     * 非数字行累计 >256 时 lines[numberOfLines-1] 亦越界写。超出表容量的行一律忽略。 */
     if (hop < 0) {
+      if (hop < -256) {
+        continue;  // 先按 hop 判断，避免对 INT_MIN 取负溢出
+      }
+      int idx = -hop - 1;
+      if (idx >= numberOfLines || lines[idx] == 0) {
+        continue;
+      }
       // We have to remove this line
-      if (-hop == numberOfLines) {
+      if (idx + 1 == numberOfLines) {
 tqDebug("deleting a line");
-	delete lines[-hop-1];
-	lines[-hop-1] = 0;
+	delete lines[idx];
+	lines[idx] = 0;
 	numberOfLines--;
       } else {
 tqDebug("deleting a line not at end");
-        // do not remove column #0 : it's the sort key. 
-        lines[-hop-1]->setText(1, ""); 
-        lines[-hop-1]->setText(2, ""); 
-        lines[-hop-1]->setText(3, ""); 
-        lines[-hop-1]->setText(4, ""); 
-        lines[-hop-1]->setText(5, ""); 
-        lines[-hop-1]->setText(6, ""); 
-        lines[-hop-1]->setText(7, ""); 
+        // do not remove column #0 : it's the sort key.
+        lines[idx]->setText(1, "");
+        lines[idx]->setText(2, "");
+        lines[idx]->setText(3, "");
+        lines[idx]->setText(4, "");
+        lines[idx]->setText(5, "");
+        lines[idx]->setText(6, "");
+        lines[idx]->setText(7, "");
       }
+    } else if (hop > 256) {
+      // hop 序号超出表容量，忽略该行（见上）
+      continue;
     } else if (hop != 0) {
       if (numberOfLines < hop) {
 	// Add lines
@@ -336,6 +358,9 @@ tqDebug("deleting a line not at end");
       // it was not a correct line. error?
       // TBD
       char s[10];
+      if (numberOfLines >= 256) {
+        continue;  // [2026-11-29] 表已满，见上方越界防护说明
+      }
       numberOfLines++;
       lines[numberOfLines-1] = new QListViewItem(lv);
       CHECK_PTR(lines[numberOfLines-1]);

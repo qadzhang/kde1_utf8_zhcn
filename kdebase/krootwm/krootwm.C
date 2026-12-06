@@ -933,31 +933,42 @@ void KRootWm::slotNewFileDialog()
 	}
 	else
 	{
-          QString cmd( "cp \"" ); // using kfmclient1 copy here causes
-          // problems with kfmclient1 openProperties coming next
-          // (depending on machine's speed)
-	    cmd += templatePath + p.data();
-	    cmd += "\" \"";
-	    cmd += desktopPath.data();
-	    if ( cmd.right( 1 ) != "/" )
-	        cmd += "/";
-	    cmd += name.data();
-	    cmd += "\"";
-	    execute( cmd );
+          /* ┌─ What : 由模板复制出新文件，再弹出它的属性对话框
+           * │  Why  : 原实现把用户输入的文件名拼进 sh -c 的双引号串交给 KShellProcess：
+           * │        名字含 " 、$ 或反引号时引号被提前闭合、$(...) 被 shell 展开执行
+           * │        （以用户身份跑任意命令 / 复制到意外路径），或复制静默失败；随后
+           * │        固定 sleep(1) 等复制完成又冻结 krootwm（桌面根窗的事件处理）一秒，
+           * │        慢机器上一秒还未必够。cp 与 kfmclient1 都不需要 shell：改经
+           * │        KProcess 直传参数表（名字原样作为一个参数）；cp 用 Block 模式等它
+           * │        真正结束（毫秒级），既不再冻结一秒，也不再依赖机器速度
+           * │  Who  : 「新建」对话框确认后的模板文件分支
+           * │  When : 用户在桌面菜单选模板并输入名字、对话框 accept 之后
+           * │  Where: krootwm.C
+           * │  How  : 伪代码：
+           *            dst = desktopPath（末尾无 "/" 则补）+ name
+           *            KProcess ["cp", templatePath+p, dst] → start(Block)   // 等复制完成
+           *            KProcess ["kfmclient1", "openProperties", dst] → start(DontCare)
+           *            KFM::refreshDesktop()                                    // 原逻辑保留 */
+          QString dst( desktopPath.data() );
+          if ( dst.right( 1 ) != "/" )
+              dst += "/";
+          dst += name.data();
 
-            sleep( 1 );
+          {
+            QString src = templatePath + p.data();
+            KProcess cp;
+            cp << "cp" << src.data() << dst.data();
+            cp.start( KProcess::Block );
+          }
+          {
+            KProcess opc;
+            opc << "kfmclient1" << "openProperties" << dst.data();
+            opc.start( KProcess::DontCare );
+          }
 
-            cmd = "kfmclient1 openProperties \"" ;
-	    cmd += desktopPath.data();
-	    if ( cmd.right( 1 ) != "/" )
-	        cmd += "/";
-	    cmd += name.data();
-	    cmd += "\"";
-	    execute( cmd );
-
-            KFM* kfm = new KFM;
-            kfm->refreshDesktop();
-            delete kfm;
+          KFM* kfm = new KFM;
+          kfm->refreshDesktop();
+          delete kfm;
 	}
     }
 }

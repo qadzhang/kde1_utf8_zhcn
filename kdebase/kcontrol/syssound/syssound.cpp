@@ -267,7 +267,7 @@ KSoundWidget::KSoundWidget(QWidget *parent, const char *name):
   readConfig();
 
   connect(eventlist, SIGNAL(highlighted(int)), this, SLOT(eventSelected(int)));
-  /* [KDE1 Revival 2026] TQListBox ä» highlighted(int) ä¿¡å·ï¼æ§½æ¹æç´¢å¼åææ¬ */
+  /* [KDE1 Revival 2026] TQListBox 仅 highlighted(int) 信号，槽改按索引取文本 */
   connect(soundlist, SIGNAL(highlighted(int)), 
 	  this, SLOT(soundSelected(int)));
   connect(btn_test, SIGNAL(clicked()), this, SLOT(playCurrentSound()));
@@ -372,7 +372,7 @@ void KSoundWidget::eventSelected(int index){
 
 }
 
-/* [KDE1 Revival 2026] TQListBox ä» highlighted(int) ä¿¡å·ï¼æ§½æ¹æç´¢å¼åææ¬ */
+/* [KDE1 Revival 2026] TQListBox 仅 highlighted(int) 信号，槽改按索引取文本 */
 void KSoundWidget::soundSelected(int index) 
 {
   QString *snd;

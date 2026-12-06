@@ -24,6 +24,7 @@
 #include <qtstream.h>
 
 #include <stdlib.h>
+#include <unistd.h>
 #include <time.h>
 
 #include <kapp.h>
@@ -288,16 +289,30 @@ int main( int argc, char ** argv )
 	
 	QString propString;
 
-	time_t timestamp;
-	::time( &timestamp );
-
-	QString tmpFile;
-	tmpFile.sprintf("/tmp/krdb1.%ld", timestamp);
+	/* ┌─ [KDE1 Revival 2026] 安全临时文件（原 /tmp/krdb1.<秒级时间戳>）
+	 * │  What : mkstemp 以随机名、O_EXCL、0600 创建并独占打开，再以该 fd 构造 QFile 写入
+	 * │  Why  : 原文件名可预测且 QFile::open 不带 O_EXCL——本地攻击者预先把该名字做成指向
+	 * │        受害者文件的符号链接，应用显示设置时 krdb1 即截断写入目标文件；
+	 * │        同一秒内两次调用也会互相覆盖
+	 * │  Who  : kdisplay 各模块经 KProcess 调用 krdb1 合并 X 资源
+	 * │  When : 每次运行 krdb1 一次
+	 * │  Where: kdebase/kcontrol/display/ad/krdb.cpp main
+	 * │  How  : mkstemp 创建 → QFile::open(fd, IO_WriteOnly) 接管 fd → xrdb -merge 该文件 → 删除；
+	 * │        QFile 对外部 fd 只 flush 不 close，故 close() 之后还要 ::close(fd)
+	 * └──── */
+	char tmpFileBuf[] = "/tmp/krdb1.XXXXXX";
+	int tmpFd = ::mkstemp( tmpFileBuf );
+	if ( tmpFd < 0 ) {
+		tqDebug("Couldn't open temp file");
+		exit(0);
+	}
+	QString tmpFile( tmpFileBuf );
 	
-	QFile tmp( tmpFile );
-	if ( tmp.open( IO_WriteOnly ) ) {
+	QFile tmp;
+	if ( tmp.open( tmpFd, IO_WriteOnly ) ) {
 			tmp.writeBlock( preproc.data(), preproc.length() );
 	} else {
+		::close( tmpFd );
 		tqDebug("Couldn't open temp file");
 		exit(0);
 	}
@@ -381,6 +396,7 @@ int main( int argc, char ** argv )
         }
         
 	tmp.close();
+	::close( tmpFd );
 
 	KProcess proc;
 

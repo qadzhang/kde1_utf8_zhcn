@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "chanparser.h"
 #include "estring.h"
 #include "alistbox.h"
@@ -123,7 +126,8 @@ void ChannelParser::parseSSFEStatus(QString string) /*fold00*/
   /* TQt3 迁移:原 &string[8] 直接取内部字符指针;改经 latin1 字节串,
    * 以具名局部保住生命周期供 sscanf 使用 */
   TQString statusStr = string.mid(8);
-  const char *status = statusStr.latin1();
+  TQCString status8 = statusStr.utf8();  /* [2026-11-29] latin1() 把中文昵称/频道名打成 '?'，改 utf8 字节 */
+  const char *status = status8.data();
   if(string.length() < 8)
     throw(parseError("", "Unable to parse status string"));
   char nick[101], modes[101], chan[101], chanmode[101];
@@ -323,7 +327,10 @@ void ChannelParser::parseINFONicks(QString in_string) /*fold00*/
   
   // Get the channel name portion of the string
   // Search for the first space, since : can be embeded into channel names.
-  count = sscanf(string.latin1(), "*!* Users on %100[^ ]", channel_name);  /* TQt3 迁移 */
+  /* [2026-11-29] latin1() 把中文频道名打成 '?'，与 top->channel_name 比对必然失配 →
+   * NAMES 回复被当普通信息显示而不更新昵称列表；改 utf8 字节串比对 */
+  TQCString string8 = string.utf8();
+  count = sscanf(string8.data(), "*!* Users on %100[^ ]", channel_name);  /* TQt3 迁移 */
   if(count < 1){
     throw(parseError(string, QString("Could not find channel name")));
   }
@@ -350,7 +357,15 @@ void ChannelParser::parseINFONicks(QString in_string) /*fold00*/
       throw(parseError(string, QString("Could not find start of nicks")));
   }
   
-  place_holder = (char*)string.mid(start + 2).latin1();  /* TQt3 迁移:原裸指针算术 */
+  /* [2026-11-29] 昵称列表字节串（KDE1 Revival，TQt3 适配）
+   * What : 把 ":" 之后的昵称列表以 UTF-8 字节串交给 strtok 切分
+   * Why  : 原写法 `(char*)string.mid(start+2).latin1()`——mid() 的返回值是临时 TQString，
+   *        本语句结束即析构，latin1() 指向的缓存随之 delete[]，strtok 在已释放内存上
+   *        写入（glibc tcache 会覆写块首 16 字节 → 首个昵称乱码 / 堆损坏）；且 latin1()
+   *        把 > U+00FF 的字符（中文昵称）一律打成 '?'
+   * How  : 具名 TQCString 保活到整个切分循环结束；utf8() 取字节（codecForCStrings 语义） */
+  TQCString rest = string.mid(start + 2).utf8();
+  place_holder = rest.data();
   nick = strtok(place_holder, " ");
   
   while(nick != 0x0){                     // While there's nick to go...

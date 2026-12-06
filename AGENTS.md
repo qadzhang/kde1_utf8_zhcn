@@ -221,12 +221,15 @@ int qt_mb_text_width( const char *s, int len )
 - [x] **界面语言独立化**：中文不写死在程序里，译文从核心包拆出为各语言包（35 个 `kde1-l10n-*`）；控制中心「区域设置」只列出已安装的语言、缺省跟随登录语言、英文显式可选；登录语言为英文时整桌面英文（见 §1 目标 4）
 - [x] 截图工具：以 KDE Spectacle 6.8.3 的 KDE 1 移植 kspectacle 取代 ksnapshot（模式/命令行/DBus 接口/命名规则/术语全部对齐；Print 键全局快捷键）
 - [x] 测试体系 tests/：虚拟屏沙箱上的回归电池、冒烟巡检（含随机交互）、合成器开/关差分、延迟门禁、终端模糊，以及三道静态门禁（语义扫描、信号/槽名核对、翻译覆盖率）
-- [ ] 界面全面中文化：界面字符串（菜单/对话框/提示/消息，7443 条 msgid——门禁按文件真实编码提取后的口径）与菜单项名称的 zh_CN 译文已全部到位，仅余 4 条登记待办（全在 kdebase/po：kcmkeys「Screenshot」、kcontrol/kfind 关于框的 msgid 被历史转码损坏、kspectacle 覆盖确认框；补齐前翻译覆盖率门禁退出码为 1）；译法须上网核实通行译法并与当今 KDE 6 的 zh_CN 官方术语一致。**尚未完成**：帮助浏览器里的 HTML 帮助正文（约 420 页英文）仍为英文（见 §1 目标 4）
+- [x] 界面字符串全面中文化：菜单、对话框、提示、消息与菜单项名称的 zh_CN 译文全部到位（579 个源文件、7535 条送交翻译的字符串，门禁 `tests/static/i18n_coverage.py` 退出码 0）；译文独立成各语言包，译法对齐当今 KDE 6 的 zh_CN 官方术语。门禁按程序运行时真实加载的翻译目录核对覆盖；译文照抄英文的条目（中英同形的须登记并写明理由）与含替换符的条目一律不算已翻译（2026-12）
+- [ ] 帮助正文中文化：帮助浏览器里的 HTML 帮助正文（约 420 页英文）仍为英文（见 §1 目标 4）
 - [x] **会话合成器 kcompmgr**（2026-11）：KDE1 会话自带 X11 合成管理器——窗口画面由服务器存于离屏像素图、屏幕统一由合成器绘制，不再依赖 X 服务器经典的暴露重填路径（用户真机 VirtualBox VMSVGA 上该路径不可靠：菜单关后背景不刷新、拖窗留影；XFCE 靠 xfwm4 合成器绕开）。startkde 拉起并守护，服务器无 COMPOSITE 扩展时自动回退经典重绘（tqt3-patches 004/006/007 为该回退模式的确定性保障）（见 §1 目标 1）
 - [x] 打印接入 CUPS：经 cups-bsd 兼容层打通 Qt1 的 lpr 打印路径，deb 依赖声明，实测打印任务进入 CUPS 队列（见 §1 目标 7）
 - [x] XDG 用户目录兼容：KFMPaths 默认值改为经 ~/.config/user-dirs.dirs 解析（桌面=~/桌面、模板=~/模板），Autostart 挪至 ~/.kde/share/autostart，回收站对齐 ~/.local/share/Trash/files；实测 KDE1 桌面与 XFCE 共用 ~/桌面 且不再创建 ~/Desktop（见 §1 目标 6）
 - [x] Debian 打包：按模块拆分核心包与可选包，产出源码包与二进制 .deb 包并分目录存放（dist/src/ 与 dist/deb/）；.deb 开箱即用——含 xsessions 会话入口、startkde 环境包装脚本（PATH/LD_LIBRARY_PATH/KDEDIR 自动设置）、TQt3 运行库、运行时依赖声明；apt install 即装、lightdm 即现、apt remove 干净移除（见 §1 目标 5）
 - [x] **托盘现代化 + 面板任务选项**（2026-11）：kpanel 托盘按 StatusNotifierItem / StatusNotifierWatcher / dbusmenu 规范重做——同时是 `org.kde` 与 `org.freedesktop` 两个 watcher 总线名的 host，fcitx5 5.x、zcode / workbuddy 等 Electron 应用的指示器直接显示、右键出应用菜单、悬停出工具提示，图标多时先缩小格子再进溢出按钮，XEmbed 客户端退出即回收槽位；面板设置新增「在面板中显示任务」（`[kpanel] ShowTasksInPanel`，缺省关）——主面板里一个窗口一个按钮、放不下的进「更多任务」按钮，独立任务栏仍由任务栏位置独立控制；回归电池 `t_sni_tray` / `t_panel_tasks` 守护（见 §1 目标 1、6；§6 第 7 条）
+- [x] **终端 kvt 逐格对齐渲染**（2026-12）：DEC 特殊图形字符集（ncurses 类全屏程序画框用的）换成 Unicode 等价字符，框线不再显示成缺字符方框；制表符、方块元素不用字体、由终端直接画满整格；每个窄字符落在自己的格子起点上，主字体画不成单格宽的（「…」「“」、希腊字母、替换符）改用拉丁等宽字体——中文系统上 fontconfig 的泛型名「monospace」解析到的就是中文字体，须从它的候选列表里逐个挑；字形一律裁进网格，整屏擦除后全量重画；「ESC ESC」按「前一个序列作废、重新起序列」解析（半个 ESC 之后紧跟的 reset 不再丢失）。回归用例 `t_kvt_grid_render` 守护（见 §1 目标 1、4、8）
+- [x] **翻译门禁按真实目录核对**（2026-12）：属于可执行目标的源文件，按该程序运行时实际加载的翻译目录判定覆盖（原先按与 .pot 的 msgid 交集归类，会被通用词带偏：kpmdocked、kcmkonsole、kfmexec、kfmwarn 四个自 1999 年起没有任何翻译的程序被算成已翻译）；kpm 的 `TRANS` 宏纳入提取关键字（见 §1 目标 4）
 
 **暂缓项（明确延后，不纳入当前验收）：**
 

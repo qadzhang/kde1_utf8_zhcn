@@ -1,6 +1,9 @@
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
 #   Modifications written with GLM-5.3 (Z.ai)
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 # ┌─ What : ksirc(IRC 客户端)全家桶的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入。ksirc 工程为
 # │         「主程序 + 7 静态子库 + puke 动态库 + pws 密码件 + 独立 ksticker」;
@@ -94,12 +97,37 @@ set_target_properties(puke PROPERTIES VERSION 0.1.0 SOVERSION 0)
 # puke 反向引用主程序符号(objFinder 等,运行期经主程序 -rdynamic 导出解析),
 # 豁免模块级 --no-undefined(追加在后,覆盖全局)
 set_target_properties(puke PROPERTIES LINK_FLAGS "-Wl,--allow-shlib-undefined")
+# [2026-11-30] kdynlib.cpp 按 HAVE_DLFCN_H 选实现：缺此宏时 KDynamicLibrary::loadLibrary 编译成
+# 不做任何事的空桩（返回 0），perl 脚本的每个 PUKE_WIDGET_LOAD 都失败、部件永远建不出来
+# （上游 autoconf 的 config.h 有此定义，迁移 CMake 时丢失）。Debian 12 的 glibc 2.36 把 dlopen
+# 并入 libc，无需额外链接 -ldl。
+target_compile_definitions(puke PRIVATE HAVE_DLFCN_H)
 target_link_libraries(puke
     ${TQT3_LIBRARIES}
     ${X11_LIBRARIES}
     ${KDE1_KDECORE}
     ${KDE1_KDEUI})
 install(TARGETS puke LIBRARY DESTINATION ${KDE1_LIBDIR})
+
+# ── puke 部件插件（当年 Makefile.am 的 ksirclib_LTLIBRARIES → $(libdir)/ksirc/）──
+# [2026-11-29] 迁移 CMake 时漏掉：PukeController::messageHandler 收到 PUKE_WIDGET_LOAD 时按
+#   `$KDE_BINDIR/../lib/ksirc/lib<名字>.so` 用 KDynamicLibrary 动态加载并取其 createWidget
+#   符号；没有这些库，perl 脚本（dcc_status.pm 等）创建任何部件都报 "Widget Create Failed!"。
+#   每个 .cpp 自带 #include "<名>.moc"，头文件经 TQT3_WRAP_CPP 生成；基类 PWidget/PObject
+#   的符号由进程内已加载的 libpuke 提供，故豁免模块级 --no-undefined。
+#   plistbox/ppopmenu（及其派生 palistbox/ksirclistbox）原继承 PTableView（包装 port/ 的 Qt1
+#   兼容类 TQtTableView），与 TQt3 的 TQListBox/TQPopupMenu 不构成协变返回——已改挂 PFrame
+#   （见各头文件注释）；palistbox/ksirclistbox 引用主程序符号（objFinder 等），同样靠 -rdynamic 解析。
+set(ksirc_puke_WIDGETS
+    pframe plined pbutton ppushbt pprogress ptablevw plistbox plabel
+    pmenudta ppopmenu palistbox ptabdialog ksirclistbox pkfiledialog pobjfinder)
+foreach(_pw ${ksirc_puke_WIDGETS})
+    TQT3_WRAP_CPP(${_pw}_MOC ${CMAKE_CURRENT_SOURCE_DIR}/puke/${_pw}.h)
+    add_library(${_pw} MODULE puke/${_pw}.cpp ${${_pw}_MOC})
+    set_target_properties(${_pw} PROPERTIES PREFIX "lib" LINK_FLAGS "-Wl,--allow-shlib-undefined")
+    target_link_libraries(${_pw} ${TQT3_LIBRARIES} ${X11_LIBRARIES} ${KDE1_KDECORE} ${KDE1_KDEUI})
+    install(TARGETS ${_pw} LIBRARY DESTINATION ${KDE1_LIBDIR}/ksirc)
+endforeach()
 
 # ── moc:全部 Q_OBJECT 头经 TQT3_WRAP_CPP 生成 .moc;
 #    ${*_MOC} 保留在各目标源列表——CMake 不编译 .moc 后缀,此引用仅作
@@ -191,12 +219,38 @@ target_link_libraries(ksirc
 
 install(TARGETS ksirc RUNTIME DESTINATION ${KDE1_BINDIR})
 
+# ┌─ What : 安装 IRC 协议引擎 dsirc（perl 脚本，ksirc 的「服务端」进程）
+# │  Why  : ksircprocess.cpp 以 `perl $KDE1_BINDIR/dsirc -8 -r -s <server>` 拉起子进程，
+# │         Makefile.am 的 `bin_SCRIPTS = dsirc` 迁移 CMake 时漏掉——未安装则 perl 立即退出，
+# │         ksirc 显示 "DSIRC IS DEAD"，任何服务器都连不上
+# │  How  : install(PROGRAMS) 保留可执行位
+# └─ [2026-11-29] KDE1 Revival 复核补齐
+install(PROGRAMS dsirc DESTINATION ${KDE1_BINDIR})
+
 # [2026-08-31] 运行时数据文件（对应 Makefile.am 的 misc_DATA →
 # $(kde_datadir)/ksirc/）：relnotes（欢迎窗读取，缺失则报
 # "Unable to open release notes file!!"）、ksirc.pl/filters.pl
 # （IRC 功能脚本）、sirc.help.gz（帮助）
-install(FILES relnotes ksirc.pl filters.pl sirc.help.gz
+# [2026-11-29] 补 puke/ 下的 perl 脚本与模块（清单同上游 puke/Makefile.am 的 data_DATA，
+#              同样装进 $(kde_datadir)/ksirc）：ksircprocess.cpp 启动时 /load puke.pl 与
+#              dcc_status.pm，二者又 require 其余 *.pl/*.pm——缺任何一个都报
+#              "*E* xxx: File not found" 并中止加载（puke 是 ksirc 的 perl-Qt 绑定：
+#              servercontroller.cpp 起 PukeController 监听 unix socket，perl 脚本经它
+#              在 ksirc 内创建 Qt 部件），此前整个清单漏装
+set(ksirc_puke_DATA
+    puke/commands-handler.pl puke/commands-perl.pl puke/convert_commands.pl
+    puke/puke.pl puke/small.pl puke/test.pl puke/tester.pl
+    puke/dcc_progress.pm puke/dcc_status.pm puke/ksirclistbox.pm puke/load_all.pm
+    puke/palistbox.pm puke/pbase.pm puke/pboxlayout.pm puke/pbutton.pm puke/pframe.pm
+    puke/pkfiledialog.pm puke/plabel.pm puke/plined.pm puke/plistbox.pm
+    puke/pmenudta.pm puke/ppopmenu.pm puke/pprogress.pm puke/ppushbt.pm
+    puke/ptabdialog.pm puke/ptablevw.pm puke/pwidget.pm puke/pobjfinder.pm)
+install(FILES relnotes ksirc.pl filters.pl sirc.help.gz ${ksirc_puke_DATA}
     DESTINATION ${KDE1_DATADIR}/ksirc)
+
+# [2026-11-29] K 菜单入口（上游 Makefile.am `apps_DATA = ksirc.kdelnk`，
+#              appsdir = $(kde_appsdir)/Internet），迁移 CMake 时漏装
+install(FILES ksirc.kdelnk DESTINATION ${KDE1_APPSDIR}/Internet)
 
 # ── ksticker 独立跑马灯程序(当年 bin_PROGRAMS)──
 TQT3_WRAP_CPP(KSTICKER_MOC ${CMAKE_CURRENT_SOURCE_DIR}/KSTicker/main.h)

@@ -150,18 +150,6 @@ typedef struct _screen_info
 
 #define SEL_SET 1
 
-
-/* [KDE1 Revival 2026] 屏幕缓冲的单元格（布局见 struct screen 的 text 字段说明） */
-typedef unsigned int KVT_CELL;
-#define KVT_WIDE_CONT   0xFFFFu		/* 宽字符第二格的低 16 位：非字符码位，永不绘制 */
-#define KVT_BASE(c)     ((unsigned short)((c) & 0xFFFFu))
-#define KVT_COMB(c)     ((unsigned short)((c) >> 16))
-
-/* [KDE1 Revival 2026] 屏幕缓冲的单元格（布局见 struct screen 的 text 字段说明） */
-typedef unsigned int KVT_CELL;
-#define KVT_WIDE_CONT   0xFFFFu		/* 宽字符第二格的低 16 位：非字符码位，永不绘制 */
-#define KVT_BASE(c)     ((unsigned short)((c) & 0xFFFFu))
-#define KVT_COMB(c)     ((unsigned short)((c) >> 16))
 #define SEL_CLR 0
 
 #define SELDIR_POS 1
@@ -206,8 +194,6 @@ void scr_get_size(int *,int *);
 void scr_focus(int);
 inline void scr_add_character(int c);
 void scr_add_lines(unsigned char *c,int nl_count,int n);
-void scr_utf8_flush(void);	/* 控制字符打断半个多字节字符时，把它作废成 U+FFFD（command.c 调用） */
-void scr_utf8_flush(void);	/* 控制字符打断半个多字节字符时，把它作废成 U+FFFD（command.c 调用） */
 void scr_utf8_flush(void);	/* 控制字符打断半个多字节字符时，把它作废成 U+FFFD（command.c 调用） */
 void scr_move(int,int,int);
 void scr_index(int);

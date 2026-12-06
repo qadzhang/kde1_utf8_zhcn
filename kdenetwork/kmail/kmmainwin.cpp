@@ -39,6 +39,7 @@
 #include <kconfig.h>
 #include <kapp.h>
 #include <kapp.h>
+#include <kprocess.h> /* [2026-11-29] slotUrlClicked 以 KProcess 打开 URL（替代 system） */
 #include <kiconloader.h>
 #include <kstdaccel.h>
 #include <knewpanner.h>
@@ -860,7 +861,16 @@ void KMMainWin::slotUrlClicked(const char* aUrl, int)
 	   !strnicmp(aUrl, "file:", 5))
   {
     statusMsg(i18n("Opening URL..."));
-    system("kfmclient1 openURL \""+QString(aUrl)+"\"");
+    /* [2026-11-29] 打开 URL 改为无 shell 的 KProcess 传参（KDE1 Revival 安全修复）
+     * What : 以参数数组启动 $KDE1_BINDIR/kfmclient1 openURL <url>，后台运行不等待
+     * Why  : 原 `system("kfmclient1 openURL \""+QString(aUrl)+"\"")` 把邮件里不可信的 URL
+     *        拼进 shell 命令串——链接文本含 `"`、`$`、反引号即命令注入；且 system() 同步
+     *        等待子进程，阻塞 GUI 线程
+     * How  : KProcess << 可执行文件 << "openURL" << url；DontCare 模式（析构不杀子进程）；
+     *        可执行文件取 kde_bindir() 全路径，非 KDE1 会话（PATH 不含 /usr/kde1/bin）亦可运行 */
+    KProcess proc;
+    proc << (kapp->kde_bindir() + "/kfmclient1").data() << "openURL" << aUrl;
+    proc.start(KProcess::DontCare);
   }
 }
 

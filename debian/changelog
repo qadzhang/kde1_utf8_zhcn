@@ -1,3 +1,15 @@
+kde1 (1.2.0~rc1-10) unstable; urgency=medium
+
+  * 稳定性与流畅性排查第二批：kwm、kvt、kfm 族与 kdenetwork 共 61 项修复（崩溃、悬空指针、
+    越界、阻塞等待、UTF-8 字节与字符混用、外部命令拼接）。
+  * 终端 kvt：全屏程序的框线（DEC 特殊图形字符集）正常显示；制表符、中文标点、替换符、希腊字母
+    不再让后面的内容错位；清屏之后不留残影；半个 ESC 之后紧跟的 reset 不再丢失。
+  * 翻译：补齐 kcmkonsole、kfmexec、kfmwarn、kpmdocked 四个此前没有任何翻译的程序；屏幕保护程序名等
+    38 条照抄英文的条目补译；翻译门禁按程序真实加载的目录核对，译文照抄英文不算已翻译。
+  * 打包依赖：kde1-network 声明 perl-base；kde1-graphics 推荐 ghostscript；kde1-utils 推荐 cups-bsd。
+
+ -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 06 Dec 2026 16:00:00 +0800
+
 kde1 (1.2.0~rc1-9) unstable; urgency=medium
 
   * 面板的虚拟桌面切换按钮：切到别的桌面后面板与任务栏不再消失（面板向 kwm 声明粘滞）；

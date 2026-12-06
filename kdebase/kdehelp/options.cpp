@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qbttngrp.h>
 #include <qradiobt.h>
 #include <qpushbt.h>
@@ -64,8 +67,8 @@ KFontOptions::KFontOptions( QWidget *parent, const char *name )
 		if ( !strcmp( stdName, sit.current() ) )
 			cb->setCurrentItem( i );
 	}
-	/* [KDE1 Revival 2026] TQComboBox ä»æ activated(int) ä¿¡å·ï¼æ§½æ¹
-	   æç´¢å¼ç» sender() åå½åææ¬ï¼ä¸åï¼ */
+	/* [KDE1 Revival 2026] TQComboBox 仅有 activated(int) 信号，槽改
+	   按索引经 sender() 取当前文本（下同） */
 	connect( cb, SIGNAL( activated( int ) ),
 		SLOT( slotStandardFont( int ) ) );
 
@@ -188,7 +191,7 @@ void KFontOptions::slotFontSize( int i )
 
 void KFontOptions::slotStandardFont( int index )
 {
-	// [KDE1 Revival 2026] ç» sender() ååä¿¡ comboï¼ä¸¤ä¸ª combo åä¸ºå±é¨åéï¼
+	// [KDE1 Revival 2026] 经 sender() 取发信 combo（两个 combo 同为局部变量）
 	TQComboBox *box = (TQComboBox *)sender();
 	stdName = box->text(index);
 }

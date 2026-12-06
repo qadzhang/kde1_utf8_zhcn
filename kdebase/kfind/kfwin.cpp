@@ -339,8 +339,10 @@ void KfindWindow::deleteFiles()
   {
     QString tmp;
 
+    /* [KDE1 Revival 2026] %s 实参须是 const char*：原码直接传 TQString 对象，经变参取到的是
+       TQString 内部数据块的指针（非字符数据、且为 UTF-16），删除确认框里的文件名显示为乱码 */
     tmp = kde_sprintf(i18n("Do you really want to delete file:\n%s"),
-                lbx->text(lbx->currentItem()));
+                lbx->text(lbx->currentItem()).utf8().data());
     if(KMsgBox::yesNo(parentWidget(),i18n("Delete File"),
                       tmp, KMsgBox::QUESTION | KMsgBox::DB_SECOND) == 1)
       {

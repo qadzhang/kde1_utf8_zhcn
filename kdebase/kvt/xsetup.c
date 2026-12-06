@@ -855,6 +855,7 @@ void NewFont(int direction)
 static XftFont *kvt_xftbold = 0;		/* 当前常规体的粗体变体（惰性） */
 static int kvt_xftbold_tried = 0;
 static XftFont *kvt_xft_cjk = 0;		/* 常规体不含 CJK 字形时，多字节段改用的等宽字体（惰性） */
+void kvt_xft_adv_reset(void);			/* 换字体时清步进缓存、关拉丁等宽字体（定义见本文件尾部） */
 
 /* 字体是否等宽：量 "M" 与 "i" 的步进是否相等（都拿不到字形时视为等宽）。
  * 显式传入 Display：本函数在 kvt_reinit_fonts() 里被调用，那时全局 display 尚未赋值。 */
@@ -883,6 +884,7 @@ void kvt_xft_pick_font(void)
 	XftFontClose(display, kvt_xft_cjk);
 	kvt_xft_cjk = 0;
     }
+    kvt_xft_adv_reset();			/* [2026-11-30] 拉丁等宽字体与字形步进缓存随主字体一并作废 */
 }
 
 /* 多字节段该用哪个字体画：base 自带 CJK 字形就用 base（中西文同一字体）；
@@ -970,6 +972,183 @@ XftFont *kvt_xft_font_for(int rendition)
 				  (void *)0);
     }
     return kvt_xftbold ? kvt_xftbold : kvt_xftfont;
+}
+
+/* ┌─ [KDE1 Revival 2026-11-30] 单格字符的绘制字体与字形步进
+// │  What : 一个占 1 格的字符该用哪个字体画、在该字体里的步进是多少像素
+// │  Why  : 列宽取自主字体的 "M" 步进，但主字体里别的字符步进未必等于列宽。中文系统上 fontconfig 的
+// │         缺省等宽字体是 Noto Sans Mono CJK，在它里面：希腊字母 9 像素（列宽 7）；「…」「—」、
+// │         箭头、制表符这些「东亚宽度：暧昧」的字符是整格宽（2 列）；U+FFFD 根本没有字形，缺字符
+// │         方框也是整格宽。而宽度模型（kvt_char_width，与 wcwidth 一致）算它们 1 列，全屏程序也按
+// │         1 列排版。现代终端（VTE）的做法：宽度不变，给这类字符换一个把它们画成单格宽的字体
+// │  Who  : screen.c 画窄字符的每一格时调用（kvt_xft_draw_piece）
+// │  When : 首次遇到某个「码点 + 字体」组合时量一次步进，之后走缓存；换字体时缓存整体作废
+// │  How  : 伪代码：
+// │          查缓存（码点 + 字体 → 有没有字形、步进多少）：
+// │            主字体有这个字形，且步进 == 列宽          → 用主字体
+// │            否则取「拉丁等宽字体」（惰性打开，见 kvt_xft_latin_font）→ 它有这个字形 → 用它
+// │            都不行                                        → 仍用主字体（调用方按步进把字形裁进格子）
+// └──────────────────────────────────────────────────────────────────────── */
+static XftFont *kvt_xft_latin = 0;		/* 主字体画不成单格宽时，窄字符改用的拉丁等宽字体（惰性） */
+static int kvt_xft_latin_tried = 0;
+
+struct kvt_adv_entry {
+    unsigned int cp;			/* 码点（格子里的基本码元；合成后的码点不进缓存） */
+    XftFont *font;
+    unsigned char adv;			/* 步进（像素）；0 表示空位 */
+    unsigned char exists;		/* 字体里有没有这个字形 */
+};
+#define KVT_ADV_SIZE 2048			/* 2 的幂：下标取哈希的低若干位 */
+static struct kvt_adv_entry kvt_adv_tab[KVT_ADV_SIZE];
+
+/* 量一个码点在某字体里的步进（没有字形时量到的是缺字符方框的步进），结果进缓存 */
+static struct kvt_adv_entry *kvt_adv_lookup(XftFont *f, unsigned int cp)
+{
+    unsigned char u8[4];
+    int n = 0;
+    unsigned h = (cp * 2654435761u) & (KVT_ADV_SIZE - 1);
+    struct kvt_adv_entry *e = &kvt_adv_tab[h];
+    XGlyphInfo g;
+
+    if (e->adv && e->cp == cp && e->font == f)
+	return e;
+    if (cp < 0x80) {
+	u8[n++] = (unsigned char)cp;
+    } else if (cp < 0x800) {
+	u8[n++] = (unsigned char)(0xC0 | (cp >> 6));
+	u8[n++] = (unsigned char)(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+	u8[n++] = (unsigned char)(0xE0 | (cp >> 12));
+	u8[n++] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+	u8[n++] = (unsigned char)(0x80 | (cp & 0x3F));
+    } else {
+	u8[n++] = (unsigned char)(0xF0 | (cp >> 18));
+	u8[n++] = (unsigned char)(0x80 | ((cp >> 12) & 0x3F));
+	u8[n++] = (unsigned char)(0x80 | ((cp >> 6) & 0x3F));
+	u8[n++] = (unsigned char)(0x80 | (cp & 0x3F));
+    }
+    XftTextExtentsUtf8(display, f, u8, n, &g);
+    e->cp = cp;
+    e->font = f;
+    e->adv = (g.xOff > 0 && g.xOff < 255) ? (unsigned char)g.xOff : 255;
+    e->exists = (XftCharIndex(display, f, cp) != 0);
+    return e;
+}
+
+/* 拉丁等宽字体：主字体把某些单格字符画成两格宽时，窄字符改用的字体（惰性打开，打不开返回空）。
+   ┌─ What : 从 fontconfig 的等宽候选里挑一个把「“」（U+201C）画成与 "M" 同宽的字体，字号取 "M" 步进 == 列宽的
+   │  Why  : 不能只开泛型名「monospace」——中文系统上 fontconfig 把它（加 lang=en 也一样）固定解析到
+   │        Noto Sans Mono CJK，等于没换字体：全角标点居中在两格宽的字形里，被裁进一格后正好裁没了
+   │        （实测「“」整个不见，「·」「…」「→」只剩左半截）。fontconfig 的候选列表按系统语言排序，
+   │        CJK 字体排在前面、拉丁等宽字体（DejaVu / Liberation / Noto Sans Mono…）在后面，所以要逐个看
+   │  When : 首次需要时的那一次；How  : 伪代码：
+   │          对 p in 附近的几个像素字号：
+   │            候选 = fontconfig 对「等宽 + 该字号」的排序列表；逐个取字族（跳过主字体自己）：
+   │              打开 → 量 "M" 与「“」的步进：不相同（全角字形）→ 关掉，看下一个
+   │              相同 → 打分：步进 == 列宽最好；字高不超过行高太多；同分取字号大的 → 留着得分最高的 */
+static XftFont *kvt_xft_latin_font(void)
+{
+    if (!kvt_xft_latin_tried) {
+	int fw = MyWinInfo.fwidth, fh = MyWinInfo.fheight;
+	int best_score = 0x7fffffff, p, p0;
+	FcChar8 *base_fam = 0;
+	kvt_xft_latin_tried = 1;
+	if (kvt_xftfont)
+	    FcPatternGetString(kvt_xftfont->pattern, FC_FAMILY, 0, &base_fam);
+	p0 = (fw * 5 + 2) / 3;		/* 西文等宽字体的步进约 0.6 倍像素字号：从最接近的字号向两侧各试一个 */
+	for (p = p0 - 1; p <= p0 + 1; p++) {
+	    FcPattern *pat;
+	    FcFontSet *set;
+	    FcResult res = FcResultMatch;
+	    int i, tried = 0;
+	    if (p < 6)
+		continue;
+	    pat = FcPatternBuild(NULL, FC_FAMILY, FcTypeString, "monospace",
+				 FC_PIXEL_SIZE, FcTypeDouble, (double)p,
+				 FC_SPACING, FcTypeInteger, FC_MONO, (void *)0);
+	    if (!pat)
+		break;
+	    FcConfigSubstitute(NULL, pat, FcMatchPattern);
+	    FcDefaultSubstitute(pat);
+	    set = FcFontSort(NULL, pat, FcTrue, NULL, &res);
+	    if (!set) {
+		FcPatternDestroy(pat);
+		break;
+	    }
+	    for (i = 0; i < set->nfont && tried < 16; i++) {
+		FcChar8 *fam = 0;
+		XftFont *f;
+		XGlyphInfo gm, gi, gq;
+		int adv, score;
+		if (FcPatternGetString(set->fonts[i], FC_FAMILY, 0, &fam) != FcResultMatch)
+		    continue;
+		if (base_fam && !strcmp((const char *)fam, (const char *)base_fam))
+		    continue;			/* 主字体自己（中文系统上泛型名解析到的就是它） */
+		f = XftFontOpen(display, screen, XFT_FAMILY, XftTypeString, (char *)fam,
+				XFT_PIXEL_SIZE, XftTypeDouble, (double)p, (void *)0);
+		if (!f)
+		    continue;
+		tried++;
+		XftTextExtentsUtf8(display, f, (XftChar8 *)"M", 1, &gm);
+		XftTextExtentsUtf8(display, f, (XftChar8 *)"i", 1, &gi);
+		XftTextExtentsUtf8(display, f, (XftChar8 *)"\xe2\x80\x9c", 3, &gq);	/* “ */
+		adv = gm.xOff;
+		if (adv <= 0 || gi.xOff != adv			/* 比例字体（fontconfig 排在后面的兜底候选） */
+		    || gq.xOff != adv) {				/* 全角字形：这个字体不合用 */
+		    XftFontClose(display, f);
+		    continue;
+		}
+		/* 评分：步进等于列宽最好；偏 1 像素加 1000，偏宽（画不进格子）再多 500；字高超出格子太多
+		   再加 300。同分保留先到的——fontconfig 的排序本身就把质量更好的字体排在前面 */
+		score = (adv == fw) ? 0 : (adv > fw ? 1500 : 1000) + (adv > fw ? adv - fw : fw - adv);
+		if (f->ascent + f->descent > fh + 2)
+		    score += 300;
+		if (score < best_score) {
+		    if (kvt_xft_latin)
+			XftFontClose(display, kvt_xft_latin);
+		    kvt_xft_latin = f;
+		    best_score = score;
+		} else {
+		    XftFontClose(display, f);
+		}
+	    }
+	    FcFontSetDestroy(set);
+	    FcPatternDestroy(pat);
+	}
+    }
+    return kvt_xft_latin;
+}
+
+XftFont *kvt_xft_narrow_font(XftFont *base, unsigned int cp, int *advance)
+{
+    struct kvt_adv_entry *e = kvt_adv_lookup(base, cp);
+    if (e->exists && e->adv == MyWinInfo.fwidth) {
+	*advance = e->adv;
+	return base;
+    }
+    {
+	XftFont *lat = kvt_xft_latin_font();
+	if (lat && lat != base) {
+	    struct kvt_adv_entry *e2 = kvt_adv_lookup(lat, cp);
+	    if (e2->exists) {
+		*advance = e2->adv;
+		return lat;
+	    }
+	}
+    }
+    *advance = e->adv;
+    return base;
+}
+
+/* 换字体（档位切换、字体对话框）：拉丁等宽字体与步进缓存一并作废 */
+void kvt_xft_adv_reset(void)
+{
+    memset(kvt_adv_tab, 0, sizeof(kvt_adv_tab));
+    if (kvt_xft_latin) {
+	XftFontClose(display, kvt_xft_latin);
+	kvt_xft_latin = 0;
+    }
+    kvt_xft_latin_tried = 0;
 }
 
 /* 像素值 → XftColor 的缓存：终端里出现的颜色有限（ANSI 16 色 + 自定义前后景 + 256 色调色板里

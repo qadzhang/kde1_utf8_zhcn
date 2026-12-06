@@ -2323,10 +2323,14 @@ void Manager::withdraw(Client* c){
       return;
   }
 
-  unsigned int i, nwins;
-  Window dw1, dw2, *wins;
+  unsigned int i, nwins = 0;
+  Window dw1, dw2, *wins = 0;
+  /* [KDE1 Revival 2026] XQueryTree 返回值检查 + 变量初始化：框架窗在 withdraw 前
+   * 已被销毁的极端时序下查询失败，原 wins/nwins 未初始化——下方循环按垃圾计数
+   * 读野指针、XFree 野指针即崩溃。失败时 wins 保持 0、nwins 为 0，循环自然跳过
+   * （视为「已不再管理」），直接走后续的 removeClient；XFree(NULL) 为空操作 */
   XQueryTree(qt_xdisplay(), c->winId(), &dw1, &dw2, &wins, &nwins);
-  for (i = 0; i < nwins; i++) {
+  for (i = 0; wins && i < nwins; i++) {
       if (wins[i] == c->window){
 	  // we still manage it => do reparenting
 	  DEBUG_EVENTS2("widthdraw we still manage => do reparenting", c,c->window)
@@ -2511,17 +2515,28 @@ void Manager::raiseClient(Client* c){
   // │  静默失败（问题6：堆叠永远等于打开顺序的根因）。
   // └───────────────────────────────────────────────────────────────────
   if ( !ignore_stays_on_top_windows ) {
+    /* [KDE1 Revival 2026] 根子窗集合只查一次：原实现对 top_windows 里每个固定件各做
+     * 一次 XQueryTree(固定件) 往返问它的父窗（面板 5 窗 + 菜单栏 + kpager ≈ 7 次），
+     * 而一次 XQueryTree(root) 即可得到全部根子窗，成员判定在本地做。语义不变：
+     * 不是根子窗（已被 reparent 走或已销毁）的固定件照样跳过，顺序照样是
+     * top_windows 自尾向头（表尾在前 = 在 new_stack 中更靠上）。查询失败则一个
+     * 都不收（与原先逐个查询失败即跳过一致）。 */
+    Window root_ret, parent_ret, *children_ret = 0; unsigned int nchild = 0;
+    bool have_root_children =
+      XQueryTree(qt_xdisplay(), qt_xrootwin(), &root_ret, &parent_ret,
+		 &children_ret, &nchild) != 0;
     for (Window* w = top_windows.last(); w; w = top_windows.prev() ) {
-      Window root_ret, parent_ret, *children_ret; unsigned int nchild;
-      if ( !XQueryTree(qt_xdisplay(), *w, &root_ret, &parent_ret,
-		       &children_ret, &nchild) )
-	continue;
-      if (children_ret) XFree(children_ret);
-      if (parent_ret != qt_xrootwin())
+      bool is_root_child = false;
+      if ( have_root_children ) {
+	for (unsigned int k = 0; k < nchild; k++)
+	  if (children_ret[k] == *w) { is_root_child = true; break; }
+      }
+      if ( !is_root_child )
 	continue;
       new_stack[i] = *w;
       i++;
     }
+    if (children_ret) XFree(children_ret);
   }
   // take care about the gimmick: this should be always on top!
   if (options.GimmickMode && tmp.first() == current() && Client::gimmickWindow() != None){
@@ -2549,8 +2564,10 @@ void Manager::lowerClient(Client* c){
   sendToModules(module_win_lower, c);
 
   // also lower the root icons
-  unsigned int i, nwins;
-  Window dw1, dw2, *wins;
+  unsigned int i, nwins = 0;
+  Window dw1, dw2, *wins = 0;
+  /* [KDE1 Revival 2026] XQueryTree 返回值检查 + 变量初始化：查询失败（连接异常）时
+   * 原 wins/nwins 未初始化，下方循环会读野指针并 XFree 野指针 */
   XQueryTree(qt_xdisplay(), qt_xrootwin(), &dw1, &dw2, &wins, &nwins);
 
   // X Semantics are somewhat cryptic
@@ -2582,6 +2599,9 @@ void Manager::lowerClient(Client* c){
   for (i=0; i<nh; i++)
     XMapWindow(qt_xdisplay(), hide_stack[i]);
   delete [] new_stack;
+  /* [KDE1 Revival 2026] hide_stack 原先从不释放——每次「降低窗口」泄漏
+   * (根子窗数+2)×sizeof(Window) 字节 */
+  delete [] hide_stack;
   XFree((void *) wins);
 
 }

@@ -17,7 +17,7 @@ PObject *createWidget(CreateArgs &ca)
   if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
     le = new  QLineEdit((QWidget *) ca.parent->widget());
   else
-    le = new  QLineEdit();
+    le = new  QLineEdit(0);  /* [2026-11-29] TQt3 的 TQLineEdit 无默认构造（须给 parent） */
   pw->setWidget(le);
   pw->setWidgetId(ca.pwI);
   return pw;

@@ -19,6 +19,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <iostream>  /* TQt3 迁移:Qt1 头不再传递 iostream,显式引入 */
 using std::cout;
 using std::cerr;
@@ -38,6 +41,7 @@ using std::endl;
 #include <qapp.h>
 #include <qregexp.h>
 #include <qdict.h>
+#include <qstringlist.h> /* [2026-11-30] groupList 组名去重用 TQStringList（原 system 管道） */
 
 #include "kalarmtimer.h"
 
@@ -517,11 +521,47 @@ void NNTP::groupList(bool fromserver)
         if (QFile::exists(ac.data()))
             tstr=kFileToString(ac.data());
         tstr+=mTextResponse.c_str();
-        if(kStringToFile(tstr,ac.data(),false,true))
+        /* [2026-11-30] 组名去重改在进程内完成（KDE1 Revival 流畅性/稳定性修复）
+         * What : 旧 active 文件与服务器新列表合并后，每行只保留首个字段（组名），去重、排序后写回
+         * Why  : 原先先把合并结果写盘，再 system("cat ac | cut -d\" \" -f1 | sort | uniq > ac1; mv ac1 ac")
+         *        ——同步等待 shell 跑完才继续（万级组列表时 GUI 卡顿），且 ac 路径含空格等字符时
+         *        （krnpath 取自 $KDE/share/apps/krn/，用户目录名可含空格）shell 命令直接失效，
+         *        active 文件停留在未去重的合并结果
+         * How  : 伪代码（与 cut|sort|uniq 等价）：
+         *          lines = tstr 按 '\n' 切分（空行丢弃）
+         *          每行：去掉末尾 '\r'；截到首个空格之前（无空格则整行）→ 空串丢弃
+         *          lines 排序 → 只保留与前一行的不同者（排序后重复项相邻）
+         *          每行后补 '\n' 拼接 → kStringToFile 写回 ac
+         * Who  : NNTP::groupList(true)（从服务器拉取组列表后的收尾）
+         * When : 用户刷新组列表时；随后的 groupList(false) 逐行读回，顺序无关（进 QDict） */
         {
-            QString command="cat ";
-            command=command+ac+"| cut -d\" \" -f1 |sort|uniq >"+ac+"1; mv "+ac+"1 "+ac;
-            system (command.data());
+            TQStringList lines = TQStringList::split('\n', tstr);
+            TQStringList out;
+            TQString prev;
+            for (TQStringList::Iterator it = lines.begin(); it != lines.end(); ++it)
+            {
+                TQString s = *it;
+                if (s.length() && s[(int)s.length()-1] == '\r')
+                    s.truncate(s.length()-1);
+                int sp = s.find(' ');
+                if (sp >= 0)
+                    s.truncate(sp);
+                if (s.isEmpty())
+                    continue;
+                out.append(s);
+            }
+            out.sort();
+            tstr = "";
+            prev = TQString::null;
+            for (TQStringList::Iterator it = out.begin(); it != out.end(); ++it)
+            {
+                if (*it == prev)
+                    continue;
+                prev = *it;
+                tstr += prev;
+                tstr += "\n";
+            }
+            kStringToFile(tstr,ac.data(),false,true);
         }
         mTextResponse.clear();
         groupList(false);

@@ -5,6 +5,9 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef PUKE_CONTROLLER_H
 #define PUKE_CONTROLLER_H
 
@@ -148,7 +151,11 @@ private:
   QIntDict<QIntDict<WidgetS> > WidgetList;
   // I use a char * key that's the %p (hex address) of the pwidget
   QDict<widgetId> revWidgetList;
-  enum { keySize = 10 };
+  /* [2026-11-29] keySize 10 → 32（KDE1 Revival 稳定性修复）：key 存 "%p" 格式的指针文本，
+   * 32 位平台 "0x5555556" 恰好 10 字节；x86-64 上是 14 字节（"0x5555559e2490"），
+   * insertPObject/pobjectDestroyed 的 sprintf 溢出栈缓冲——puke.pl 一连上控制器即被
+   * glibc 的 _FORTIFY_SOURCE 检测中止（*** buffer overflow detected ***） */
+  enum { keySize = 32 };
 
   // Funtions used to create new widget
   QIntDict<widgetCreate> widgetCF; // widgetCreatingFuntion List

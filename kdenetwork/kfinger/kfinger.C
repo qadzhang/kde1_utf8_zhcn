@@ -23,6 +23,10 @@
 #include "kiconloader.h"
 #include <kstdaccel.h>
 #include <qdatetime.h>
+#include <kprocess.h> /* [2026-11-29] Talk::runtalk 以 KProcess 取代 fork/execl */
+
+/* [2026-11-29] finger 输出缓冲容量（字节）：main() 分配 sstr1 与 FingerProtocol 封顶共用同一常量 */
+#define FINGER_BUFSIZE 8000
 
 NetutilView::NetutilView(const char *name )
     : KTopLevelWidget( name )
@@ -150,9 +154,50 @@ int va;
       
 }
 
+/* [2026-11-29] 按用户配置的格式从 finger 输出行解析一个字段（KDE1 Revival 稳定性修复）
+ * What : 用 [FoUser]/[FoServer] 组的 O1/F1/F2/Out/Param 规则把一行文本变成用户名/服务器名
+ * Why  : 原 talk() 里 sscanf(行, F1, (const char*)sstr2) 把结果直接写进 TQString 的 ASCII
+ *        缓存——缓存大小随串内容变化且无上限：默认配置 F1="%s"、sstr2 为空时 ascii()
+ *        返回 NULL，sscanf 写 NULL 即段错误；sstr2 有内容时是堆溢出
+ * How  : 伪代码：
+ *          line = 输入行的 UTF-8 字节副本；tok = TQCString(line 长度+1)
+ *          （"%s" 类转换最多复制整段输入，容量按输入封顶，格式串里写不进更多字符）
+ *          l1 = line 去掉前 O1 个字符 → sscanf(l1, F1, tok)；l2 = line 去掉前 O2 个字符 → sscanf(l2, F2, &intvar)
+ *          按 Param 把 tok / intvar 代入 Out 格式串（TQString::sprintf 自行扩展缓冲）
+ * Who  : NetutilView::talk（「Talk...」菜单/工具按钮，kfingerrc 默认 SelectUser=1 即走此路径）
+ * When : 每次点击 Talk 时，对 le 中的每一行调用 */
+static QString talkParseLine(const QString &textLine, const char *group, KConfig *config)
+{
+	config->setGroup(group);
+	int o1 = config->readNumEntry("O1");
+	int o2 = config->readNumEntry("O2");
+	int param = config->readNumEntry("Param");
+	TQCString f1 = config->readEntry("F1").utf8();
+	TQCString f2 = config->readEntry("F2").utf8();
+	TQCString out = config->readEntry("Out").utf8();
+
+	TQCString line = textLine.utf8();
+	TQCString tok(line.length() + 1);
+	int intvar = 0;
+	TQCString l1 = (o1 > 0) ? ((o1 < (int)line.length()) ? line.mid(o1) : TQCString()) : line;
+	TQCString l2 = (o2 > 0) ? ((o2 < (int)line.length()) ? line.mid(o2) : TQCString()) : line;
+	sscanf(l1.data(), f1.data(), tok.data());
+	sscanf(l2.data(), f2.data(), &intvar);
+
+	QString result;
+	switch (param)
+	{
+	case 2:  result.sprintf(out.data(), tok.data(), intvar); break;
+	case 3:  result.sprintf(out.data(), intvar); break;
+	case 4:  result.sprintf(out.data(), intvar, tok.data()); break;
+	default: result.sprintf(out.data(), tok.data()); break;  // 1 及其它
+	}
+	return result;
+}
+
 void NetutilView::talk()
 {
-int i,intvar;
+int i;
 QString sstr3;
 QString sstr2;
 QString user,server;
@@ -164,25 +209,16 @@ config->setGroup("Talk");
 Talk *ta= new Talk(this,"Talk...",config->readEntry("TalkCom"));
 for(i=config->readNumEntry("StartLine");i<le->numLines()-2;i++){
 if(config->readNumEntry("SelectUser")==1) {
-config->setGroup("FoUser");
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O1"));
-     	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O2"));
-     	sscanf(sstr3,config->readEntry("F2"),&intvar);
-
-	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char*)sstr2);
-	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char*)sstr2,intvar);
-	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char*)sstr2);
-	user=sstr3;
-
-config->setGroup("Talk");
-     }  
+	/* [2026-11-29] 原地对行做 remove(0,O1)/sscanf 写 TQString 缓存的解析改为 talkParseLine
+	 * （见其块注释）；group 切换后回到 [Talk] 保持后续 readNumEntry 读取的组不变 */
+	user=talkParseLine(le->textLine(i), "FoUser", config);
+	config->setGroup("Talk");
+     }
 if(config->readNumEntry("SelectUser")==2)
 	{
-	  user.sprintf("%s",(ed3Combo->currentText()).utf8().data());
+	  /* [2026-11-29] 原 user.sprintf("%s", 临时 utf8().data())——临时 TQCString 在参数
+	   * 求值后即析构（悬垂指针）；直接赋值即可 */
+	  user=ed3Combo->currentText();
 
 	} 
 if(config->readNumEntry("SelectUser")==3) {
@@ -191,57 +227,15 @@ if(config->readNumEntry("SelectUser")==3) {
 
 
 if(config->readNumEntry("SelectServer")==1) {
-config->setGroup("FoServer");
-	sstr2.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr2.remove(0,config->readNumEntry("O1"));
-     	sscanf(sstr2,config->readEntry("F1"),(const char*)sstr3);
-	sstr2.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr2.remove(0,config->readNumEntry("O2"));
-     	sscanf(sstr2,config->readEntry("F2"),&intvar);
-
-	if(config->readNumEntry("Param")==1)sstr2.sprintf(config->readEntry("Out"),(const char*)sstr3);
-	if(config->readNumEntry("Param")==2)sstr2.sprintf(config->readEntry("Out"),(const char*)sstr3,intvar);
-	if(config->readNumEntry("Param")==3)sstr2.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr2.sprintf(config->readEntry("Out"),intvar,(const char*)sstr3);
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O1"));
-     	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O2"));
-     	sscanf(sstr3,config->readEntry("F2"),&intvar);
-
-	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2);
-	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2,intvar);
-	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O1"));
-     	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O2"));
-     	sscanf(sstr3,config->readEntry("F2"),&intvar);
-
-	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2);
-	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2,intvar);
-	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O1"));
-     	sscanf(sstr3,config->readEntry("F1"),(const char*)sstr2);
-	sstr3.sprintf("%s",(le->textLine(i)).utf8().data());
-	sstr3.remove(0,config->readNumEntry("O2"));
-     	sscanf(sstr3,config->readEntry("F2"),&intvar);
-
-	if(config->readNumEntry("Param")==1)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2);
-	if(config->readNumEntry("Param")==2)sstr3.sprintf(config->readEntry("Out"),(const char *)sstr2,intvar);
-	if(config->readNumEntry("Param")==3)sstr3.sprintf(config->readEntry("Out"),intvar);
-	if(config->readNumEntry("Param")==4)sstr3.sprintf(config->readEntry("Out"),intvar,(const char *)sstr2);	
-
-	server=sstr3;
-config->setGroup("Talk");
+	/* [2026-11-29] 同上；上游此处把同一段解析复制粘贴了 4 遍（结果层层覆盖），净效果就是
+	 * 解析一次，此处只做一次 */
+	server=talkParseLine(le->textLine(i), "FoServer", config);
+	config->setGroup("Talk");
 
      }
 if(config->readNumEntry("SelectServer")==2)
 	{
-	  server.sprintf("%s",(ed2Combo->currentText()).utf8().data());
+	  server=ed2Combo->currentText();  /* [2026-11-29] 同上，去掉悬垂的 utf8().data() */
 	}
 if(config->readNumEntry("SelectServer")==3)    {
       server=config->readEntry("ServerName"); }
@@ -271,13 +265,18 @@ void NetutilView::button1Clicked()
   sstr.sprintf("%s\n\r",(ed3Combo->currentText()).utf8().data()); //user name
   
   if (sstr[0]==0) sstr[0]=' ';
-  protocol=new FingerProtocol( sstr1);  
+  protocol=new FingerProtocol( sstr1, FINGER_BUFSIZE);  /* [2026-11-29] 把缓冲容量交给协议对象，readBuff 据此封顶 */
   
   connect(protocol,SIGNAL(finish()),this,SLOT(stopIt()));
   connect(protocol,SIGNAL(update()),this,SLOT(writeIt()));
  if (!protocol->connection((const char *)sstr2,79)) // 79 : finger port
   {
-    sstr2.sprintf(klocale->translate("Error on server : %s"),ed2Combo->currentText());
+    /* [2026-11-29] %s 实参原样传 TQString 对象（非 POD 经可变参数传递 → 读到的是对象头而非字符），
+     * 状态栏显示乱码/崩溃；改传 utf8 字节（具名 TQCString 保活）
+     * [2026-11-30] 译文格式串改走 kde_sprintf：TQString::sprintf 把格式串按字节 Latin-1 升位，
+     * zh_CN 译文（"服务器错误 : %s"）会显示成逐字节假字符（项目约定，见 port/q1compat.h） */
+    TQCString errHost8 = ed2Combo->currentText().utf8();
+    sstr2 = kde_sprintf(klocale->translate("Error on server : %s"), errHost8.data());
     statusBar->changeItem((const char*)sstr2,1);
       if(protocol!=NULL)
 	    delete protocol;
@@ -286,10 +285,11 @@ void NetutilView::button1Clicked()
     toolBar->setItemEnabled(0,TRUE);
   } else {
     sstr2.sprintf("%s\n\r",(ed3Combo->currentText()).utf8().data());
-    if( protocol->writeString(sstr2)==111) 
+    if( protocol->writeString(sstr2)==111)
     {
-    
-    sstr2.sprintf(klocale->translate("Connection refused by  %s"),ed2Combo->currentText());
+    /* [2026-11-29] 同上 */
+    TQCString refHost8 = ed2Combo->currentText().utf8();  /* [2026-11-30] 同上：kde_sprintf + 具名字节串 */
+    sstr2 = kde_sprintf(klocale->translate("Connection refused by  %s"), refHost8.data());
     statusBar->changeItem((const char*)sstr2,1);
     
     }
@@ -301,7 +301,13 @@ void NetutilView::writeIt()
 {
  QString sstr;
  le->setText(sstr1);
- sstr.sprintf(klocale->translate("Finger  %s@%s   --   %s"),ed3Combo->currentText(),ed2Combo->currentText(),(const char *)(QDateTime::currentDateTime()).toString());
+ /* [2026-11-29] 三个 %s 实参原为 TQString 对象/临时串的 ascii() 指针（乱码）；改传 utf8 字节，
+  * 具名 TQCString 保活到 sprintf 结束
+  * [2026-11-30] 译文格式串改走 kde_sprintf（见 button1Clicked 处说明） */
+ TQCString user8 = ed3Combo->currentText().utf8();
+ TQCString host8 = ed2Combo->currentText().utf8();
+ TQCString now8 = QDateTime::currentDateTime().toString().utf8();
+ sstr = kde_sprintf(klocale->translate("Finger  %s@%s   --   %s"),user8.data(),host8.data(),now8.data());
  statusBar->changeItem(sstr,1);
 }
 
@@ -482,7 +488,7 @@ QString sstr;
 	
 		FingerTime->setFont( font );
 	
-	sstr.sprintf(klocale->translate("Finger wait: %d\""),(va+1)*6);
+	sstr = kde_sprintf(klocale->translate("Finger wait: %d\""),(va+1)*6);  /* [2026-11-30] 译文格式串走 kde_sprintf，见 button1Clicked 处说明 */
         FingerTime->setText(sstr );
 
 	QLabel *tmpLabel = new QLabel( w, "Label_4" );
@@ -669,7 +675,7 @@ close();
 void Setup::value(int valu)
 {
 QString sstr;
-sstr.sprintf(klocale->translate("Finger wait: %d\""),(valu+1)*6);
+sstr = kde_sprintf(klocale->translate("Finger wait: %d\""),(valu+1)*6);  /* [2026-11-30] 译文格式串走 kde_sprintf，见 button1Clicked 处说明 */
 FingerTime->setText(sstr);
 }
 void Setup::Add()
@@ -749,13 +755,18 @@ TalkLineEdit->setText(usrQListBox->text(a) );
 
 void Talk::runtalk()
 {
-sprintf(sstr1,theCommand+" %s",TalkLineEdit->text());
- if ((fork())==0) {
-execl("/bin/sh", "sh", "-c",sstr1, NULL);
-
-      _exit(127);
-    } 
-
+  /* [2026-11-29] 重写（KDE1 Revival 稳定性修复）
+   * What : 以后台子进程执行 TalkCom 配置的命令并带上用户@主机参数
+   * Why  : 原 sprintf(sstr1, theCommand+" %s", TalkLineEdit->text()) 把 TQString 对象经 %s
+   *        可变参数传入（读到的是对象头而非字符，命令串为乱码），且借用 finger 输出缓冲 sstr1；
+   *        fork 后不 waitpid，每次留下僵尸进程
+   * How  : KProcess 以 /bin/sh -c "<TalkCom> <text>" 启动，DontCare 模式不等待、由 init 收养；
+   *        命令串本身来自用户自己的配置与输入，经 sh 解释的原有语义不变 */
+  TQString cmd = theCommand + " " + TalkLineEdit->text();
+  KProcess proc;
+  proc.setExecutable("/bin/sh");
+  proc << "-c" << cmd.utf8().data();
+  proc.start(KProcess::DontCare);
 }
 void Talk::quit()
 {
@@ -926,7 +937,7 @@ close();
 
 int main( int argc, char **argv )
 {
-    sstr1=(char *) malloc(8000);  // Try to change it if you recieve a segmentation fault
+    sstr1=(char *) malloc(FINGER_BUFSIZE);  // Try to change it if you recieve a segmentation fault
     KApplication *a=new KApplication(argc,argv,QString("kfinger"));
     NetutilView  *w = new NetutilView;
     a->setMainWidget( w );

@@ -5,8 +5,15 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <errno.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
+
+/* [KDE1 Revival 2026] 单条 IPC 消息 body 的长度上限（kfm/kioserver 共用同一数值） */
+#define KFM_IPC_MAX_BODY (16 * 1024 * 1024)
 
 #include "kioserver_ipc.h"
 #include "utils.h"
@@ -99,15 +106,31 @@ void KIOSlaveIPC::readEvent( KSocket * )
 	    cHeader = 0;
 	    bodyLen = atoi( headerBuffer );
 	    cBody = 0;
-	    if ( bodyLen <= 0 )
+	    /* ┌─ [KDE1 Revival 2026] IPC 长度上限与分配检查（1999 原生缺陷）
+	     * │  What : bodyLen 超过 KFM_IPC_MAX_BODY 直接断开；malloc 失败也断开
+	     * │  Why  : bodyLen 来自对端，原码对最多 10 位数字直接 malloc(bodyLen+1) 且不查结果——
+	     * │        本地客户端发一个 "999999999 " 就令桌面进程申请 1GB；分配失败时 pBody 为 NULL，
+	     * │        随后 read(NULL) 仅报错
+	     * │  Who  : 本类的全部连接；kfmserver_ipc.cpp / kioserver_ipc.cpp 同族同步修
+	     * │  When : 解析完消息头时
+	     * │  Where: kdebase/kfm/kioserver_ipc.cpp（由 ipcc.pl 生成后手工维护）
+	     * │  How  : 上限 16MB（最大的合法消息是成百上千个路径的 copy/move，远低于此）
+	     * └──── */
+	    if ( bodyLen <= 0 || bodyLen > KFM_IPC_MAX_BODY )
 	    {
-		fprintf( stderr, "ERROR: Invalid header\n");
-		deleteLater();
-		return;
+	    	tqWarning("KIOSlaveIPC::readEvent: Invalid header (bodyLen=%d)", bodyLen);
+	    	deleteLater();
+	    	return;
 	    }
 	    if ( pBody != 0L )
-		free( pBody );
+	    	free( pBody );
 	    pBody = (char*)malloc( bodyLen + 1 );
+	    if ( pBody == 0L )
+	    {
+	    	tqWarning("KIOSlaveIPC::readEvent: malloc(%d) failed", bodyLen + 1);
+	    	deleteLater();
+	    	return;
+	    }
 	}
 	else if ( cHeader + n == 10 )
 	  {
@@ -130,14 +153,24 @@ void KIOSlaveIPC::readEvent( KSocket * )
     }
 	
     int n;
-next2:
-    if ( ( n = read( data_sock->socket(), pBody + cBody, bodyLen - cBody ) ) < 0 )
+    /* [KDE1 Revival 2026] 只读 socket 里已到达的字节（FIONREAD），没有就返回等下一次 readEvent：
+       原码 read(fd, pBody, 剩余长度) 在对端只发了消息头时会阻塞 GUI 线程直到对端再写或关闭；
+       body 分多次 readEvent 续读，cBody 记录进度（原逻辑已有，只是从未真正走到） */
+    for (;;)
     {
-      if ( errno == EINTR )
-	goto next2;
-      fprintf( stderr, "ERROR: KIOSlaveIPC::readEvent\n");
-      deleteLater();
-      return;
+    	long avail = 0;
+    	if ( ioctl( data_sock->socket(), FIONREAD, &avail ) < 0 || avail <= 0 )
+    	    return;
+    	if ( avail > (long)( bodyLen - cBody ) )
+    	    avail = bodyLen - cBody;
+    	if ( ( n = read( data_sock->socket(), pBody + cBody, (size_t)avail ) ) >= 0 || errno != EINTR )
+    	    break;
+    }
+    if ( n < 0 )
+    {
+    	tqWarning("KIOSlaveIPC::readEvent: body read failed");
+    	deleteLater();
+    	return;
     }
 
     if ( n + cBody == bodyLen )

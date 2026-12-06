@@ -318,11 +318,39 @@ bool focus_grabbed(){
   return minicli?minicli->isVisible():False || kwarning?kwarning->isVisible():False;
 }
 
+/* ┌─ What : 对话框键盘抓取（do_grabbing）的带安全阀重试
+ * │  Why  : 四个对话框的 do_grabbing 在 XGrabKeyboard 返回非 GrabSuccess（典型为
+ * │        AlreadyGrabbed：别的客户刚松开抓取而 XUngrabKeyboard 尚在服务器队列里，
+ * │        或 VNC/XTEST 注入场景）时返回 False。minicli / 警告框 / 任务管理器原本
+ * │        用无限 while 重试且不休眠 → kwm 自旋烧满 CPU、整个桌面全瘫（showLogout
+ * │        已在第二十八批加上限，此处补齐其余三处，策略与之相同）
+ * │  Who  : showMinicli / showWarning / showTask
+ * │  When : 对话框弹出时同步执行；上限 50 次 × 10ms（约 0.5 秒）
+ * │  Where: main.C
+ * │  How  : 伪代码：
+ *            循环：do_grabbing() 成功 → 结束
+ *                  失败 → 计数 +1；超过 50 → 告警并放弃抓取（对话框已 show、照常
+ *                        可用，仅缺键盘模态）→ 结束；否则 usleep 10ms 后重试 */
+template <class Dialog>
+static bool kwmGrabDialogWithRetry(Dialog *dlg)
+{
+  int retry = 0;
+  while (!dlg->do_grabbing()) {
+    if (++retry > 50) {
+      tqWarning("kwm: 对话框键盘 grab 重试超限，放弃抓取继续显示");
+      return false;
+    }
+    usleep(10000);
+  }
+  return true;
+}
+
 void showMinicli(){
   if (!minicli){
     minicli = new Minicli(0, 0, WStyle_Customize | WStyle_NoBorder | WStyle_Tool);
   }
-  while (!minicli->do_grabbing());
+  /* [KDE1 Revival 2026] 原为无限 while 自旋重试，改为带上限的 kwmGrabDialogWithRetry */
+  kwmGrabDialogWithRetry(minicli);
 }
 
 void showWarning(const char* text, bool with_button = true){
@@ -334,7 +362,8 @@ void showWarning(const char* text, bool with_button = true){
   manager->timeStamp();
   while (XCheckMaskEvent(qt_xdisplay(), EnterWindowMask, &ev));
   myapp->processEvents();
-  while (!kwarning->do_grabbing());
+  /* [KDE1 Revival 2026] 原为无限 while 自旋重试，改为带上限的 kwmGrabDialogWithRetry */
+  kwmGrabDialogWithRetry(kwarning);
 }
 
 static void setStringProperty(const char* atomname, const char* value){
@@ -420,7 +449,8 @@ void showTask(){
   }
   ktask->prepareToShow(liste, active);
   delete liste;
-  while (!ktask->do_grabbing());
+  /* [KDE1 Revival 2026] 原为无限 while 自旋重试，改为带上限的 kwmGrabDialogWithRetry */
+  kwmGrabDialogWithRetry(ktask);
 }
 
 QRect &stringToRect(QString s, QRect *q){
@@ -1641,20 +1671,57 @@ bool MyApp::handleKeyPress(XKeyEvent key){
   return False;
 }
 
+/* ┌─ What : 修饰键映射表缓存——判断某 keycode 是否挂在做修饰键位（Alt / Ctrl）上
+ * │  Why  : 原 Alt+Tab / Ctrl+Tab 的键释放判定每次都 XGetModifierMapping（一次服务器
+ * │        往返），且从不 XFreeModifiermap（每次键释放泄漏一张映射表）。映射表只在
+ * │        键盘映射变化（MappingNotify，服务器广播给全部客户）时才会变，缓存一份、
+ * │        收到通知时作废即可
+ * │  Who  : MyApp::handleKeyRelease（Alt / Ctrl 释放判定）
+ * │  When : 首次查询时取；MappingNotify 到达时作废、下次查询重取；进程退出随进程释放
+ * │  Where: 本文件静态状态
+ * │  How  : 伪代码：
+ *            缓存为空 → XGetModifierMapping 取一次；仍为空（连接异常）→ 返回 false
+ *            顺序扫描 map_index 对应修饰键位的 max_keypermod 个 keycode，
+ *            有与 keycode 相等者 → true，否则 false */
+static XModifierKeymap* kwm_modmap = 0;
+
+static void kwmInvalidateModmap()
+{
+  if (kwm_modmap) {
+    XFreeModifiermap(kwm_modmap);
+    kwm_modmap = 0;
+  }
+}
+
+static bool kwmKeycodeIsModifier(int keycode, int map_index)
+{
+  if (!kwm_modmap)
+    kwm_modmap = XGetModifierMapping(qt_xdisplay());
+  if (!kwm_modmap)
+    return false;
+  for (int i = 0; i < kwm_modmap->max_keypermod; i++)
+    if (kwm_modmap->modifiermap[kwm_modmap->max_keypermod * map_index + i]
+	== keycode)
+      return true;
+  return false;
+}
+
 void MyApp::handleKeyRelease(XKeyEvent key){
-  int i;
   if (tab_grab){
-    XModifierKeymap* xmk = XGetModifierMapping(qt_xdisplay());
-    for (i=0; i<xmk->max_keypermod; i++)
-      if (xmk->modifiermap[xmk->max_keypermod * Mod1MapIndex + i]
-	  == key.keycode){
+    /* [KDE1 Revival 2026] 改用缓存的修饰键映射（kwmKeycodeIsModifier），不再每次键
+     * 释放做 XGetModifierMapping 往返并泄漏返回的 XModifierKeymap */
+    if (kwmKeycodeIsModifier(key.keycode, Mod1MapIndex)){
 	XUngrabKeyboard(qt_xdisplay(), CurrentTime);
 	hideInfoBox();
 	tab_grab = false;
-	if (infoBoxClient){
+	/* [KDE1 Revival 2026] 悬垂防护：Alt 按住期间被高亮的窗口可能已自行销毁
+	 * （Manager::removeClient 已 delete 该 Client，而本文件的静态 infoBoxClient
+	 * 无从得知）。先用 hasClient 做纯指针比对确认它仍在受管链表里再解引用；
+	 * 已销毁则什么都不切换（已无可切换的对象）。 */
+	if (infoBoxClient && manager->hasClient(infoBoxClient)){
 	  if (!infoBoxClient->isOnDesktop(manager->currentDesktop()))
 	    manager->switchDesktop(infoBoxClient->desktop);
-	
+
 	  if (infoBoxClient->state == NormalState){
 	    switchActivateClient(infoBoxClient);
 	  }
@@ -1665,10 +1732,8 @@ void MyApp::handleKeyRelease(XKeyEvent key){
       }
   }
   if (control_grab){
-    XModifierKeymap* xmk = XGetModifierMapping(qt_xdisplay());
-    for (i=0; i<xmk->max_keypermod; i++)
-      if (xmk->modifiermap[xmk->max_keypermod * ControlMapIndex + i]
-	  == key.keycode){
+    /* [KDE1 Revival 2026] 同上：改用缓存的修饰键映射 */
+    if (kwmKeycodeIsModifier(key.keycode, ControlMapIndex)){
 	XUngrabKeyboard(qt_xdisplay(), CurrentTime);
 	hideInfoBox();
 	control_grab = False;
@@ -2159,6 +2224,9 @@ bool MyApp::x11EventFilter( XEvent * ev){
 
     break;
   case MappingNotify:
+    /* [KDE1 Revival 2026] 键盘映射已变：作废缓存的修饰键映射表，下次键释放判定重取
+     * （原先此处空处理；TQt3 在本过滤器返回后自行 XRefreshKeyboardMapping） */
+    kwmInvalidateModmap();
     break;
   default:
     if (manager->shape && ev->type == manager->shape_event)

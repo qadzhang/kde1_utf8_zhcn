@@ -35,6 +35,14 @@
 //                 ST 结尾的 OSC 会把其后所有输出吞进标题串，连 reset 都救不回（终端模糊测试发现）
 //   [2026-11-28] 对齐现代 xterm：ANSI 亮色与 256 色/真彩色 SGR、SGR 鼠标、备用屏 1047/1048/1049、
 //                 括号粘贴、F1–F4 与 Home/End/Insert/Delete 键序列；CSI 参数饱和计数；pty 置 IUTF8
+//   [2026-11-29] 转义序列不再在 GUI 线程里等数据：序列完整（kvt_sequence_complete 空扫判定）才解析，
+//                 半个序列留在缓冲区等下一块接上再从头解析（原来缓冲区一空就 select 最长 1 秒，
+//                 ESC G T 1;2;3;4;999 可冻 17 分钟）；超过 KVT_SEQ_MAX 仍没到头的半个 OSC 改为默默跳到
+//                 终止符（kvt_skip_osc_tail，大段 base64 不上屏）；pty 从属端全部关闭（read 返回 0/EIO）
+//                 按挂断处理直接退出（原来带着 GCC_NULL 进 read_string 读到缓冲区之前，并在 POLLHUP 下空转）；
+//                 send_string 对非阻塞 pty 的 EAGAIN/EIO：剩余字节排队、pty 可写时续发（原来死循环，窗口冻结 CPU 100%）
+//   [2026-11-30] 超长 OSC 跳过模式漏了一块：半个 OSC 刚超限被丢弃的那次 kvt_fill_com_buf 调用里紧接着读入的下一块，
+//                 原被当成正文上屏（OSC 52 / imgcat 超大负载的尾巴刷屏）；get_token 填充后重判 kvt_skip_osc
 
 #include <stdarg.h>
 #include <X11/Xlib.h>
@@ -50,6 +58,7 @@
 #include <sys/time.h>
 #include <utime.h>
 #include <ctype.h>
+#include <errno.h>
 #include <langinfo.h>
 #include "debug.h"
 
@@ -142,6 +151,10 @@ int mouse_rep = 0;	/* allow mouse reporting */
 
 #define KBUFSIZE	256	/* size of keyboard mapping buffer */
 #define COM_BUF_SIZE   2048	/* size of buffer used to read from command */
+/* [KDE1 Revival 2026] 允许留在缓冲区里等后续数据的「半个转义序列」上限（字节）：超过即视为垃圾丢弃；
+   若是 OSC（ESC ] 开头）则改为「跳过」模式默默读到终止符（kvt_skip_osc_tail，与原实现一致），其余序列
+   丢弃后的内容按普通文本解析。xterm 的 OSC 52（剪贴板）负载上限是 100000 字节，取整留余量 */
+#define KVT_SEQ_MAX    (100*1024)
 #define STRING_MAX      512
 #define ARGS_MAX         20     /* maximum # of args for esc sequences */
 
@@ -297,8 +310,13 @@ static struct termios ttmode;
 
 /*  Variables used for buffered command input.
  */
-static unsigned char com_buf[COM_BUF_SIZE];
+/* [KDE1 Revival 2026] 缓冲区在原 2048 字节的读块之外，再加一段容纳「跨块等待的半个转义序列」
+   （见 kvt_fill_com_buf / kvt_sequence_complete） */
+static unsigned char com_buf[COM_BUF_SIZE + KVT_SEQ_MAX];
 static unsigned char *com_buf_next, *com_buf_top;
+/* [KDE1 Revival 2026] 「超长 OSC 跳过」模式：半个 OSC 超过 KVT_SEQ_MAX 被丢弃后置位，之后到达的字节只找
+   终止符（BEL / ST / CAN / SUB / 另起的 ESC），找到前一律不解析（见 kvt_skip_osc_tail） */
+static int kvt_skip_osc = 0;
 unsigned int mask = 0x00ff;
 
 static void catch_child(int);
@@ -1160,17 +1178,140 @@ static unsigned char *lookup_key(XEvent *ev,int *pcount, unsigned char qt_c)
  *  condition, and stop output. (VMS does this).
  */
 
-/* made this global since we use it in handle_X_event, too. Matthias */ 
+/* made this global since we use it in handle_X_event, too. Matthias */
 static int refreshed = 0;
+
+/* [KDE1 Revival 2026] 从 pty 读一块数据，接在缓冲区里尚未消费的字节之后；返回新读到的字节数。
+ * ┌─ What : 把 [com_buf_next, com_buf_top) 这段没消费的字节（跨块等待的半个转义序列）挪到缓冲区
+ * │         开头，再把新数据读进它后面的空间；每次最多读 COM_BUF_SIZE 字节、读到缓冲区至少半满为止
+ * │         （与原 get_com_char 里的读循环一致）。
+ * │  Why  : 原来 get_com_char 一读就重置 com_buf_next/com_buf_top，缓冲区里留着半个序列时没法把
+ * │         后续数据接上；现在「半个序列 + 后续数据」必须连成一段才能从头解析（见 kvt_sequence_complete）。
+ * │         半个序列超过 KVT_SEQ_MAX 仍没到头：OSC（ESC ] 开头）转「跳过」模式续读到终止符（kvt_skip_osc_tail，
+ * │         与原实现「默默读完」一致，imgcat / OSC 52 的大段 base64 不会吐到屏幕上）；其余当垃圾丢弃，
+ * │         其后内容按文本解析。
+ * │  Who  : get_com_char 的阻塞分支（get_token 开头缓冲区为空时）；get_token 开头缓冲区里留着半个序列时。
+ * │  When : 读通知到达、需要更多字节时。
+ * │  Where: command.c 内部。
+ * │  How  : 伪代码：先让「保留段」落在缓冲区开头——未消费段 > 0 且不在开头 → memmove 到开头；
+ * │         未消费段 == 0 → 读写指针都回到开头（否则每读完一块，写指针就停在这块的末尾，下一块从那里
+ * │         继续写，几十块后爬出缓冲区）；未消费段 > KVT_SEQ_MAX → 是 OSC 则置跳过模式，整段丢弃；
+ * │         可读空间 = min(COM_BUF_SIZE, 容量 - 保留段)；循环 read 直到剩余空间 ≤ COM_BUF_SIZE/2 或 read 返回
+ * │         EAGAIN（暂时没数据）；read 返回 0/EIO = pty 挂断 → clean_exit(0)；返回读到的字节数 */
+static int kvt_fill_com_buf(void)
+{
+  int count, total, got = 0;
+  int keep = (int)(com_buf_top - com_buf_next);
+
+  /* 不变量：从这里起 com_buf_top == com_buf + keep，下面按「容量 - keep」算可读空间才成立 */
+  if (keep > 0)
+    {
+      if (com_buf_next != com_buf)
+	{
+	  memmove(com_buf, com_buf_next, (size_t)keep);
+	  com_buf_next = com_buf;
+	  com_buf_top = com_buf + keep;
+	}
+    }
+  else
+    com_buf_next = com_buf_top = com_buf;
+  if (keep > KVT_SEQ_MAX)
+    {
+      /* [KDE1 Revival 2026] 超限的是 OSC（ESC ] 开头：imgcat / OSC 52 的大段 base64 之类）→ 不把尾巴当文本吐到
+         屏幕上，改走「跳到终止符」模式续读（kvt_skip_osc_tail）；原实现本来就是默默读到终止符为止。
+         丢弃后两个指针都要回到缓冲区开头：只动 com_buf_next 的话，下面的 read 会从原来的 com_buf_top
+         （已经在缓冲区末尾）继续往后写 2048 字节，越界写进相邻的全局变量（ASan global-buffer-overflow） */
+      kvt_skip_osc = (keep >= 2 && com_buf[0] == ESC && com_buf[1] == ']');
+      com_buf_next = com_buf_top = com_buf;
+      keep = 0;
+    }
+  total = COM_BUF_SIZE;
+  if (total > (int)sizeof(com_buf) - keep)
+    total = (int)sizeof(com_buf) - keep;
+  while (total > COM_BUF_SIZE/2)
+    {
+      count = (int)read(comm_fd, com_buf_top, (size_t)total);
+      if (count > 0)
+	{
+	  com_buf_top += count;
+	  total -= count;
+	  got += count;
+	  continue;
+	}
+      if (count < 0 && errno == EINTR)
+	continue;
+      /* [KDE1 Revival 2026] read 返回 0 或 EIO：pty 从属端已经没有任何进程持有（子进程关掉了全部 pty 描述符，
+         或已退出）——这是终端的挂断，与 xterm 一致直接退出（原代码 get_token 里也有「case EOF: clean_exit(0)」
+         的意图，但 get_com_char 的返回值被掩成 8 位，永远到不了那里）。原实现把它当成「没数据」：get_token 带着
+         GCC_NULL 进 read_string，读指针被退到缓冲区之前读一字节（ASan global-buffer-overflow）；而且 POLLHUP 让
+         读通知不停地触发，GUI 线程空转。pty 在从属端被打开之前 read 只会返回 EAGAIN，不会误判 */
+      if (count == 0 || (errno != EAGAIN && errno != EWOULDBLOCK))
+	{
+	  clean_exit(0);
+	  break;
+	}
+      break;				/* EAGAIN：暂时没有数据 */
+    }
+  return got;
+}
+
+/* [KDE1 Revival 2026] 「超长 OSC 跳过」模式：把 OSC 剩余的串内容丢到终止符为止。
+ * ┌─ What : 缓冲区里没有待处理字节就先读一块；然后从头扫描，丢弃到下面任一情况为止——
+ * │         BEL / CAN / SUB → 丢弃它，结束跳过模式；ESC \（ST）→ 丢弃两字节，结束跳过模式；
+ * │         ESC + 其它字节 → OSC 取消，不丢这个 ESC，结束跳过模式（get_token 从它起正常解析另一个
+ * │         转义序列——与 process_xterm_sequence 的取消规则相同）；ESC 后一字节还没到 → 留着 ESC 等下一块。
+ * │  Why  : 超过 KVT_SEQ_MAX 的半个 OSC 已经被 kvt_fill_com_buf 丢掉了开头，之后的字节若按普通文本解析，
+ * │         大段 base64 的尾巴会刷满屏幕；原实现是默默读到终止符为止，这里保持同样的效果。
+ * │  Who  : get_token 开头（kvt_skip_osc 置位期间每次读通知）。
+ * │  When : kvt_skip_osc 为真时，先于一切解析。
+ * │  Where: command.c 内部。
+ * │  How  : 伪代码：先读一块（非阻塞；跳过模式下留下的至多一个 ESC 会先挪到开头），没读到任何字节 → 返回「还要等」；
+ * │           逐字节扫描：BEL/CAN/SUB → 消费并结束；ESC → 看下一字节（没到 → 保留 ESC、返回等；'\\' → 消费并结束；
+ *                                                            其它 → 不消费、结束，交给正常解析）；其它 → 丢弃 */
+static int kvt_skip_osc_tail(void)
+{
+  unsigned char *p, *end;
+
+  kvt_fill_com_buf();			/* 非阻塞读：每次读通知都把新到的字节接进来（剩下的 ESC 会被挪到缓冲区开头） */
+  if (com_buf_next >= com_buf_top)
+    return -1;
+  p = com_buf_next;
+  end = com_buf_top;
+  while (p < end)
+    {
+      if (*p == 7 || *p == 0x18 || *p == 0x1a)
+	{
+	  com_buf_next = p + 1;
+	  kvt_skip_osc = 0;
+	  return 0;
+	}
+      if (*p == ESC)
+	{
+	  if (p + 1 >= end)
+	    {
+	      com_buf_next = p;		/* ESC 后一字节还没到：留着，下一块再判 */
+	      return -1;
+	    }
+	  if (p[1] == '\\')
+	    com_buf_next = p + 2;	/* ST：OSC 结束 */
+	  else
+	    com_buf_next = p;		/* OSC 被取消：从这个 ESC 起正常解析 */
+	  kvt_skip_osc = 0;
+	  return 0;
+	}
+      p++;
+    }
+  com_buf_next = end;			/* 整块都在 OSC 串里：全部丢弃 */
+  return -1;
+}
 
 static unsigned int get_com_char(int flags)
 {
   fd_set in_fdset;
-  int count,retval;
+  int retval;
   unsigned char val;
   struct itimerval value;
 /*   static int refreshed = 0; */
-  int total;
 
   /* If there have been a lot of new lines, then update the screen */
   /* What the heck I'll cheat and only refresh less than every page-full.
@@ -1253,26 +1394,15 @@ static unsigned int get_com_char(int flags)
 
 
      /* See if we can read from the application */
-       if(FD_ISSET(comm_fd,&in_fdset)) 
+       if(FD_ISSET(comm_fd,&in_fdset))
 	{
-	  count = 1;
-	  com_buf_next = com_buf;
-	  com_buf_top = com_buf;
-	  total = COM_BUF_SIZE;
-	  while((count > 0)&&(total>COM_BUF_SIZE/2))
-	    {
-	      count = read(comm_fd,com_buf_top,total);
-	      if(count > 0)
-		{
-		  com_buf_top += count;
-		  total -= count;
-		}
-	    }
-	  if (com_buf_top > com_buf_next)
+	  /* [KDE1 Revival 2026] 读循环挪进 kvt_fill_com_buf：新数据接在未消费的半个序列之后，
+	     不再重置 com_buf_next / com_buf_top（读法与原循环相同） */
+	  if (kvt_fill_com_buf() > 0)
 	    {
 	      val = *com_buf_next++;
 	      refreshed = 0;
-	      return((unsigned int) (val & mask));	  
+	      return((unsigned int) (val & mask));
 	    }
 	}
       /* If the select statement timed out, we better update the screen */
@@ -1495,28 +1625,133 @@ int handle_X_event(XEvent event, unsigned char qt_c)
 
 
 
+/* [KDE1 Revival 2026] 发往子进程的「待发队列」与 pty 可写监视。
+ * ┌─ What : send_string 写 pty 遇 EAGAIN（tty 输入队列满）时不再原地重试，把剩余字节排进队列、
+ * │         打开 QSocketNotifier::Write（main.C 的 kvt_watch_pty_write），pty 可写时由 kVt::pty_writable
+ * │         调 kvt_flush_pending 续发；队列空了就关监视。
+ * │  Why  : comm_fd 以 O_NDELAY 打开，原实现对 write 返回 -1 既不 break 也不等待——往暂时不读 stdin 的
+ * │         子进程粘贴大段带换行的文本（shell 正忙、vim 里 :!sleep、ssh 网络停顿）或 raw 模式程序不读时，
+ * │         tty 输入队列（4096 字节）满后 write 恒返回 EAGAIN，GUI 线程在 while 里死循环：窗口冻结、
+ * │         CPU 100%、无法取消（实测 100 KB 多行文本粘到 sh -c 'sleep 60' 即复现）。子进程退出后 write
+ * │         返回 EIO，同样死循环。xterm 的做法就是把发不出去的数据缓存起来、等 pty 可写再发。
+ * │  Who  : send_string（键盘、粘贴、鼠标上报、cprintf 应答）→ kvt_pending_append / kvt_flush_pending。
+ * │  When : 每次 send_string；pty 可写（事件循环回调）；队列上限 8 MB，超过即丢弃并报错一次。
+ * │  Where: command.c（本处）；监视对象在 main.C main() 里创建。
+ * │  How  : 伪代码：
+ * │           发送(buf, n)：队列非空 → 追加到队列后尝试冲刷（保持顺序），返回
+ * │                            否则直接写；写满（EAGAIN / 返回 0）→ 剩余入队、开监视；EINTR 重试；
+ * │                            其它错误（EIO 等）→ 丢弃；写完返回
+ * │           冲刷()：循环写队列头部；EAGAIN 停；致命错误整队丢弃；剩余前移；按「队列是否非空」开关监视 */
+static unsigned char *kvt_pending = NULL;
+static int kvt_pending_len = 0;
+static int kvt_pending_cap = 0;
+#define KVT_PENDING_MAX	(8*1024*1024)
+
+extern void kvt_watch_pty_write(int on);	/* main.C */
+void kvt_flush_pending(void);
+
+static void kvt_pending_append(const unsigned char *p, int n)
+{
+  if (n <= 0)
+    return;
+  if (kvt_pending_len + n > KVT_PENDING_MAX)
+    {
+      static int reported = 0;
+      if (!reported)
+	{
+	  error("pty output queue full, dropping %d bytes", n);
+	  reported = 1;
+	}
+      return;
+    }
+  if (kvt_pending_len + n > kvt_pending_cap)
+    {
+      int cap = kvt_pending_cap ? kvt_pending_cap : 4096;
+      unsigned char *nb;
+      while (cap < kvt_pending_len + n)
+	cap *= 2;
+      nb = (unsigned char *)realloc(kvt_pending, (size_t)cap);
+      if (!nb)
+	{
+	  error("out of memory, dropping %d bytes for the pty", n);
+	  return;
+	}
+      kvt_pending = nb;
+      kvt_pending_cap = cap;
+    }
+  memcpy(kvt_pending + kvt_pending_len, p, (size_t)n);
+  kvt_pending_len += n;
+}
+
+void kvt_flush_pending(void)
+{
+  int off = 0;
+
+  if (kvt_pending_len <= 0)
+    {
+      kvt_watch_pty_write(0);
+      return;
+    }
+  while (off < kvt_pending_len)
+    {
+      int w = (int)write(comm_fd, kvt_pending + off, (size_t)(kvt_pending_len - off));
+      if (w > 0)
+	{
+	  off += w;
+	  continue;
+	}
+      if (w < 0 && errno == EINTR)
+	continue;
+      if (w < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
+	{
+	  /* EIO 等：子进程已关闭 pty 这一端，队列里的内容没有去处了 */
+	  off = kvt_pending_len;
+	  break;
+	}
+      break;			/* EAGAIN / 0：等下一次可写 */
+    }
+  if (off > 0)
+    {
+      memmove(kvt_pending, kvt_pending + off, (size_t)(kvt_pending_len - off));
+      kvt_pending_len -= off;
+    }
+  kvt_watch_pty_write(kvt_pending_len > 0);
+}
+
 /*  Send count characters directly to the command.
  */
 void send_string(unsigned char *buf,int count)
 {
-  int i, write_bytes, wrote;
-  
+  int i;
+
   if (count <= 0)
     return;
-  
-  i = 0;
-  write_bytes = count;
 
+  /* 队列里还有没发完的：新内容接在后面一起发（先到的先到） */
+  if (kvt_pending_len > 0)
+    {
+      kvt_pending_append(buf, count);
+      kvt_flush_pending();
+      return;
+    }
+
+  i = 0;
   while(i < count)
     {
-      wrote = write(comm_fd, buf, write_bytes);
-      
-      if(wrote >0)
+      int w = (int)write(comm_fd, buf + i, (size_t)(count - i));
+      if(w > 0)
 	{
-	  i += wrote;
-	  write_bytes -= wrote;
-	  buf += wrote;
+	  i += w;
+	  continue;
 	}
+      if (w < 0 && errno == EINTR)
+	continue;
+      if (w < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
+	break;			/* EIO 等：子进程已关闭 pty，丢弃 */
+      /* EAGAIN（或返回 0 = 流控停止）：剩余字节排队，等 pty 可写再发 */
+      kvt_pending_append(buf + i, count - i);
+      kvt_watch_pty_write(1);
+      return;
     }
 }
 
@@ -1583,20 +1818,235 @@ void read_string()
 }
 
 
+/* [KDE1 Revival 2026] 判断缓冲区里从 com_buf_next 起（刚读走的 ESC 之后）的转义序列是否已经完整到达。
+ * ┌─ What : 按各解析器（process_escape_sequence_after / process_csi_sequence / process_xterm_sequence /
+ * │         process_robs_sequence / process_print_pipe）的读法逐字节向前「空扫」，不消费字节、无副作用，
+ * │         回答「解析器读完这个序列所需的字节都在缓冲区里了吗」。
+ * │  Why  : 解析器内部原来用 get_com_char(0) 读后续字节，缓冲区一空就在 GUI 线程里 select 最长 1 秒：
+ * │         程序停在半个序列上（ESC G T 1;2;3;4;N 要再读 N 个字节：实测 N=5 冻 6 秒，N=999 冻 17 分钟），
+ * │         任何 CSI / OSC 跨块到达都顿一下。现在 get_token 只在序列完整时才调用解析器：不完整就把 ESC
+ * │         退回缓冲区，下一块到达后接在后面从头解析——解析器永远不必等。解析器在读完 final 字节之前
+ * │         没有副作用（CSI 中间夹的 C0 也只在真正解析时执行一次），所以「空扫一遍再从头解析」与
+ * │         一次读完结果相同。
+ * │  Who  : get_token 的 ESC 分支。
+ * │  When : 每次读到 ESC 之后、调用 process_escape_sequence 之前。
+ * │  Where: 只看 com_buf[com_buf_next, com_buf_top)。
+ * │  How  : 伪代码（状态机；字节先 & mask，与 get_com_char 的返回值一致；任何一步缓冲区用尽 → 返回 0）：
+ * │           ESC 之后的那一字节：'[' → CSI；']' → OSC；'(' ')' '#' → 再读 1 字节即完整；'G' → ROBS；
+ * │                              其它 → 完整；又是 ESC → 前一个序列作废，留在「ESC 之后」再等一字节
+ * │                              （ESC ESC c 必须扫成 3 字节的完整序列，解析器才会执行里面的 reset）
+ * │           CSI：CAN/SUB → 完整；ESC → 回到「ESC 之后」；C0 → 跳过；数字 → 记进首个参数（饱和计数同解析器）；
+ * │                紧跟 '[' 的私有前缀 < = > ? → 跳过；其它 0x20–0x3F → 首个参数到此为止，继续；
+ * │                ≥ 0x40 是 final：'i' 且首个参数 == 5 → 进入打印块；否则 → 完整
+ * │           打印块（ESC [ 5 i）：按 process_print_pipe 的匹配法找 4 字节终止符 ESC [ 4 i
+ * │                （已匹配前缀遇到不符字节就清零、该字节不重新当开头），匹配满 4 字节 → 完整
+ * │           OSC：BEL / CAN / SUB → 完整；ESC → 再读 1 字节：'\\' → 完整，否则回到「ESC 之后」
+ * │                以这字节另起序列继续扫（这字节也是 ESC 就照上条规则再等一字节）；
+ * │                其它字节 → 继续
+ * │           ROBS：读 1 字节 c1；然后读参数：数字与 '-' 累值（'-' 同时翻转负号标志，与解析器同式），
+ * │                ';' 结束本参数继续，其它字节结束参数并结束序列，参数最多 999 个；
+ * │                结束后 c1 == 'T' 且参数 ≥ 5 个 → 再读 min(末参数, 999) 字节才完整（末参数 ≤ 0 则不读）
+ * └──────────────────────────────────────────────────────────────────────────── */
+enum { KVT_ST_ESC, KVT_ST_ONE, KVT_ST_CSI, KVT_ST_PRINT, KVT_ST_OSC, KVT_ST_OSC_ESC,
+       KVT_ST_ROBS_C1, KVT_ST_ROBS_ARGS, KVT_ST_ROBS_TEXT };
+
+/* ESC 之后的那一个字节决定序列种类；返回后续状态，-1 = 序列到此为止 */
+static int kvt_esc_next_state(int c)
+{
+  switch (c) {
+  case '[': return KVT_ST_CSI;
+  case ']': return KVT_ST_OSC;
+  case '(': case ')': case '#': return KVT_ST_ONE;
+  case 'G': return KVT_ST_ROBS_C1;
+  default: return -1;
+  }
+}
+
+static int kvt_sequence_complete(void)
+{
+  unsigned char *p = com_buf_next, *end = com_buf_top;
+  int state = KVT_ST_ESC, c, c1 = 0;
+  int first_open = 1, csi_first = 0;	/* CSI 首个参数 */
+  long first = 0;
+  int pm = 0;				/* 打印块终止符已匹配的字节数 */
+  int nargs = 0, negative = 0, remaining = 0;	/* ROBS 参数 */
+  long val = 0, last = 0;
+  static const char print_end[4] = "\033[4i";
+
+#define KVT_SCAN_NEXT() (c = (p < end) ? (int)(*p++ & mask) : -1)
+  for (;;)
+    {
+      if (KVT_SCAN_NEXT() < 0)
+	return 0;			/* 缓冲区用尽：半个序列 */
+      switch (state)
+	{
+	case KVT_ST_ESC:
+	case KVT_ST_OSC_ESC:
+	  if (state == KVT_ST_OSC_ESC && c == '\\')
+	    return 1;			/* ST：OSC 结束 */
+	  /* [KDE1 Revival 2026-11-30] ESC 后面又是 ESC：前一个序列到此作废，这个 ESC 才是下一个序列的
+	     开头（DEC / ECMA-48 的取消规则，xterm 同）——所以序列还没到头，要等它后面的字节 */
+	  if (c == ESC)
+	    {
+	      state = KVT_ST_ESC;
+	      continue;
+	    }
+	  state = kvt_esc_next_state(c);
+	  if (state < 0)
+	    return 1;
+	  if (state == KVT_ST_CSI)
+	    {
+	      first = 0;
+	      first_open = 1;
+	      csi_first = 1;
+	    }
+	  else if (state == KVT_ST_ROBS_C1)
+	    {
+	      nargs = 0;
+	      negative = 0;
+	      val = 0;
+	    }
+	  continue;
+
+	case KVT_ST_ONE:
+	  return 1;
+
+	case KVT_ST_CSI:
+	  if (csi_first)
+	    {
+	      csi_first = 0;
+	      if (c >= '<' && c <= '?')
+		continue;		/* 紧跟 '[' 的私有前缀：解析器不记参数 */
+	    }
+	  if (c == 0x18 || c == 0x1a)
+	    return 1;			/* CAN/SUB：解析器取消序列 */
+	  if (c == ESC)
+	    {
+	      state = KVT_ST_ESC;	/* 解析器另起一个转义序列 */
+	      continue;
+	    }
+	  if (c >= '0' && c <= '9')
+	    {
+	      if (first_open)
+		first = (first > 6553) ? 65535 : first * 10 + (c - '0');
+	      continue;
+	    }
+	  if (c < ' ')
+	    continue;			/* C0：解析器执行后继续读，不记参数 */
+	  first_open = 0;
+	  if (c >= 0x40)			/* final 字节 */
+	    {
+	      if (c == 'i' && first == 5)
+		{
+		  state = KVT_ST_PRINT;	/* ESC [ 5 i：开始打印块 */
+		  pm = 0;
+		  continue;
+		}
+	      return 1;
+	    }
+	  continue;			/* 0x20–0x3F：参数分隔 / 中间字节 */
+
+	case KVT_ST_PRINT:
+	  if (c == (int)(unsigned char)print_end[pm])
+	    {
+	      if (++pm == 4)
+		return 1;
+	      continue;
+	    }
+	  pm = 0;
+	  continue;
+
+	case KVT_ST_OSC:
+	  if (c == 7 || c == 0x18 || c == 0x1a)
+	    return 1;			/* BEL 结束 / CAN、SUB 取消 */
+	  if (c == ESC)
+	    state = KVT_ST_OSC_ESC;
+	  continue;
+
+	case KVT_ST_ROBS_C1:
+	  c1 = c;
+	  state = KVT_ST_ROBS_ARGS;
+	  continue;
+
+	case KVT_ST_ROBS_ARGS:
+	  if ((c >= '0' && c <= '9') || c == '-')
+	    {
+	      if (c == '-')
+		negative = 1 - negative;
+	      if (val < 100000000000000000L)
+		val = val * 10 + (c - '0');
+	      continue;
+	    }
+	  last = negative ? -val : val;
+	  nargs++;
+	  val = 0;
+	  if (c == ';' && nargs < 999)
+	    continue;
+	  if (c1 == 'T' && nargs >= 5 && last > 0)
+	    {
+	      remaining = (last > 999) ? 999 : (int)last;
+	      if (remaining > 0)
+		{
+		  state = KVT_ST_ROBS_TEXT;
+		  continue;
+		}
+	    }
+	  return 1;
+
+	case KVT_ST_ROBS_TEXT:
+	  if (--remaining <= 0)
+	    return 1;
+	  continue;
+	}
+    }
+#undef KVT_SCAN_NEXT
+}
+
 /***************************************************************************
  * Read and process output from the application
  ***************************************************************************/
 void get_token()
 {
-   unsigned int c;	/* magic token GCC_NULL is 0x100 so need an int*/ 
+   unsigned int c;	/* magic token GCC_NULL is 0x100 so need an int*/
 
 
-   /* somewhat changed. Matthias */ 
+   /* somewhat changed. Matthias */
    /* Wait for something to do! */
+
+   /* [KDE1 Revival 2026] 上一块尾部留着半个转义序列（见下方 ESC 分支与 kvt_sequence_complete）：
+      先把新到的数据接在它后面再重新解析；没有新数据就直接回去等下一次通知。
+      「超长 OSC 跳过」模式（见 kvt_skip_osc_tail）优先：丢弃到终止符为止，剩下的字节照常解析。
+      伪代码：
+        若已在跳过模式 → 跳到终止符，没到头就回去等通知
+        否则若缓冲区里留着半个序列 → 续读一块；没读到新字节就回去等通知
+        续读这一步里标志可能刚翻转（见下）→ 再判一次跳过模式，是则跳到终止符，没到头就回去等通知
+        照常取字符解析 */
+   if (kvt_skip_osc)
+     {
+       if (kvt_skip_osc_tail() < 0)
+	 return;
+     }
+   else if (com_buf_next < com_buf_top && kvt_fill_com_buf() <= 0)
+     return;
+   /* [KDE1 Revival 2026] 标志可能在 kvt_fill_com_buf 内翻转：留着的那半个序列这次刚好超过 KVT_SEQ_MAX，
+      kvt_fill_com_buf 把它丢弃并置 kvt_skip_osc，接着又在同一次调用里读了下一块——若不在这里重判，
+      这一块（OSC 串的后续内容）会被当成正文上屏（超大 OSC 52 / imgcat 负载的尾巴刷满屏幕）。
+      填充过程中刚进入跳过模式的，这一块也交给 kvt_skip_osc_tail 丢弃 */
+   if (kvt_skip_osc)
+     {
+       if (kvt_skip_osc_tail() < 0)
+	 return;
+     }
+
    c = get_com_char(0);
+   /* [KDE1 Revival 2026] 缓冲区本来是空的、select 又被信号打断（EINTR）而没读到数据：没有东西可解析，直接回去
+      等下一次通知。原来会带着 GCC_NULL（0x100 ≥ ' '）进 read_string()，它一进来就把读指针退一格——
+      轻则屏幕上多出一个上一块末尾的字节，重则退到缓冲区之前读一字节（ASan global-buffer-overflow） */
+   if (c == (unsigned int) GCC_NULL)
+     return;
    do {
      /* Got a character. Figure out what to do with it. */
-      if(c>=' ' || c == '\n' || c == '\r' || c == '\t') 
+      if(c>=' ' || c == '\n' || c == '\r' || c == '\t')
 	read_string();
       else
 	{
@@ -1619,6 +2069,19 @@ void get_token()
 	      break;
 	    case ESC:
 	      scr_utf8_flush();	/* [KDE1 Revival 2026] 半个多字节字符不可能再完整：按替换符上屏 */
+	      /* [KDE1 Revival 2026] 序列没到头（缓冲区里没有解析器读完它所需的全部字节）：不让解析器去等——
+	         做一遍块结束的刷新整理，把 ESC 退回缓冲区，等下一块到达后从头解析整个序列
+	         （见 kvt_sequence_complete） */
+	      if (!kvt_sequence_complete())
+		{
+		  /* 空扫不消费字节：先假装缓冲区已读尽，借 get_com_char(BUF_ONLY) 做块结束的
+		     刷新整理（它只在缓冲区非空时才会消费字节），再把 ESC 退回 */
+		  unsigned char *after_esc = com_buf_next;
+		  com_buf_next = com_buf_top;
+		  (void)get_com_char(BUF_ONLY);
+		  com_buf_next = after_esc - 1;
+		  return;
+		}
 	      process_escape_sequence();
 	      break;
 	    case '\b' :
@@ -1714,9 +2177,33 @@ void process_print_pipe()
 
 #endif
   
+/* ┌─ [KDE1 Revival 2026-11-30] 刚读到一个 ESC，它后面紧跟的又是 ESC：连续的 ESC 一律作废前一个序列，
+// │  最后那个 ESC 才是真正的序列开头。读到非 ESC 的字节交给转义序列处理。
+// │  What : 「ESC ESC x」按「ESC x」执行
+// │  Why  : 语料末尾留着一个没写完的 ESC、后面紧接 reset（ESC c）时，原来把第二个 ESC 当成
+// │        「ESC 之后的那一个字节」直接丢弃，随后的 c 成了普通字符——整个 reset 丢失，终端
+// │        被乱码留下的反显、滚动区、边距状态全都救不回（终端模糊测试第 20 份语料，24 份里 1 份）。
+// │        同一解析器在 CSI、OSC 里遇 ESC 都是「另起序列、不丢这个 ESC」，这里必须同一规则
+// │  Who  : process_escape_sequence（主循环 ESC 分支）、process_xterm_sequence（OSC 被 ESC 取消）
+// │  When : ESC 的下一个字节也是 ESC 时
+// │  How  : 伪代码：循环 { 读下一个字节 } 只要它还是 ESC；第一个非 ESC 字节 → process_escape_sequence_after。
+// │        kvt_sequence_complete 保证走到这里时「ESC ESC」之后至少还有一个字节，不会读空 */
+static void kvt_escape_after_esc(void)
+{
+  int c;
+  do
+    c = get_com_char(0);
+  while (c == ESC);
+  process_escape_sequence_after(c);
+}
+
 void process_escape_sequence()
 {
-  process_escape_sequence_after(get_com_char(0));
+  int c = get_com_char(0);
+  if (c == ESC)
+    kvt_escape_after_esc();
+  else
+    process_escape_sequence_after(c);
 }
 
 /* [KDE1 Revival 2026] 处理「ESC 之后已读到的那一个字节」。从 OSC 字符串里被取消出来时，
@@ -2049,7 +2536,10 @@ void process_xterm_sequence()
 	  c = get_com_char(0);
 	  if (c == '\\' || c == GCC_NULL)
 	    break;		/* ST，或数据读尽：执行 */
-	  process_escape_sequence_after(c);	/* 取消本 OSC，转义序列照常处理 */
+	  if (c == ESC)
+	    kvt_escape_after_esc();	/* [2026-11-30] ESC 后又是 ESC：从这个 ESC 起另起序列 */
+	  else
+	    process_escape_sequence_after(c);	/* 取消本 OSC，转义序列照常处理 */
 	  return;
 	}
       if (c >= ' ')

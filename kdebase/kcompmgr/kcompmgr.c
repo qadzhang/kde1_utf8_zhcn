@@ -92,6 +92,10 @@
  * 反而留下反色条。为此 kdelibs 提供 kcompositeRepairRoot()：XOR 交互收笔后通知
  * 本进程重绘对应区域，残余反色条即刻清除。
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
@@ -306,9 +310,17 @@ static void query_shape(win *w)
     w->opaque = !w->shaped && !w->has_alpha && w->depth == root_depth;
 }
 
-/* 释放窗口的图片/损伤对象与结构体本体（不动链表） */
+/* 释放窗口的图片/损伤对象与结构体本体（不动链表）
+ * ┌─ [KDE1 Revival 2026] 曾做手动重定向的窗口须在此撤销
+ * │  Why  : free_win 的两个调用点（forget_win、restack 对账）处理的都是「已离开根层」
+ * │        的窗口——被 reparent 进面板/框架（托盘嵌入、kwm 把客户收进框架、kwm 重启
+ * │        时把客户先退回根层再收回框架）或已销毁而事件未到。不撤销则它在新父窗内仍处
+ * │        Manual 重定向：像素画进无人合成的高屏像素图，父窗像素图里该区域空白
+ * │        （托盘图标区空白、kwm 重启后客户区空白），合成器也不再跟踪它。
+ * │  When : 窗口离开根层树时。已销毁的窗口报 BadWindow，由 run_xerror 忽略 */
 static void free_win(win *w)
 {
+    if (w->manual) XCompositeUnredirectWindow(dpy, w->id, CompositeRedirectManual);
     if (w->breg) XDestroyRegion(w->breg);
     if (w->pic) XRenderFreePicture(dpy, w->pic);
     if (w->dmg) XDamageDestroy(dpy, w->dmg);
@@ -1335,6 +1347,14 @@ int main(int argc, char **argv)
         if (data) XFree(data);
     }
     if (!have_pmap) take_snapshot();
+    /* [KDE1 Revival 2026] 快照阶段的 X 错误（超大屏幕内存不足致 XCreatePixmap/XPutImage
+     * 失败等）不代表重定向失败：此处清零，让下面的判定只反映 XSelectInput /
+     * XCompositeRedirectSubwindows 的结果；否则会把「重定向成功」误报成「重定向失败」
+     * 并让会话无谓退回经典重绘模式 */
+    if (init_error) {
+        fprintf(stderr, "kcompmgr: 根窗快照失败（X 错误 %d），背景可能显示异常，继续合成\n", init_error);
+        init_error = 0;
+    }
 
     /* 先订阅结构事件再扫描现存窗口：两者之间发生的映射不会漏 */
     XSelectInput(dpy, root, SubstructureNotifyMask | PropertyChangeMask | StructureNotifyMask);

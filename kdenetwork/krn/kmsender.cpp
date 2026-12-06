@@ -21,6 +21,7 @@
 #include <kconfig.h>
 #include <kapp.h>
 #include <kprocess.h>
+#include <string.h>
 #include <kapp.h>
 #include <qregexp.h>
 
@@ -506,7 +507,9 @@ bool KMSendSendmail::send(KMMessage* aMsg)
     return FALSE;
   }
   mMsgPos  = mMsgStr.data();
-  mMsgRest = mMsgStr.length();
+  /* [2026-11-29] 剩余字节数按 data()（UTF-8 字节缓存）的实际长度计——原用 length()
+   * 是 UTF-16 码元数，中文正文会被 wroteStdin 只发出前 1/3（KDE1 Revival，TQt3 适配） */
+  mMsgRest = mMsgPos ? strlen(mMsgPos) : 0;
   wroteStdin(mMailerProc);
 
   return TRUE;

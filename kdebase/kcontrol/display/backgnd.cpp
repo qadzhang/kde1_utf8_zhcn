@@ -12,6 +12,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG
 #include <config.h>
 #endif
@@ -1541,7 +1544,7 @@ KBPatternDlg::KBPatternDlg( QColor col1, QColor col2, uint *p, int *orient,
   grid->addWidget( lName, 0, 2 );
 	
   listBox = new QListBox( this );
-  /* [KDE1 Revival 2026] TQListBox ä» highlighted(int) ä¿¡å·ï¼æ§½æ¹æç´¢å¼åææ¬ */
+  /* [KDE1 Revival 2026] TQListBox 仅 highlighted(int) 信号，槽改按索引取文本 */
   connect(listBox, SIGNAL(highlighted(int)), 
 	  SLOT(selected(int)));
     
@@ -1672,7 +1675,7 @@ int KBPatternDlg::savePatterns() {
 
 void KBPatternDlg::selected( int index )
 {
-  // [KDE1 Revival 2026] æç´¢å¼åéä¸­é¡¹ææ¬ï¼æ¯å¯¹é»è¾ä¸å
+  // [KDE1 Revival 2026] 按索引取选中项文本，比对逻辑不变
   const char *selected = listBox->text(index);
   for ( PatternEntry *item=list.first(); item != 0; item=list.next() )
     if (*item == selected) {

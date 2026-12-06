@@ -450,7 +450,23 @@ sub cmd_exec { #FOLD00
        "EXEC -MSG <nickname> <shell commands>]\n" .
        "EXEC -NOTICE <nickname> <shell commands>]\n" );
 
+use Encode;  # [KDE1 Revival 2026-11-30] hook_fixcolours 用来判断文本是否合法 UTF-8（perl 核心模块）
+
 sub hook_fixcolours { #fold00
+  # [KDE1 Revival 2026-11-30] 发送文本的 Latin-1 控制码映射（下方 tr）在 UTF-8 下会破坏中文。
+  # What : 把 Latin-1 的 ÿÜŸ©¤ 五个高位字符译成 IRC 格式控制码（[加粗/下划线/反显/颜色）
+  # Why  : 原实现对整段文本无条件 tr，而 UTF-8 汉字的续字节就是 0x80-0xBF：
+  #        「大」=E5 A4 A7、「头」=E5 A4 B4、「完」=E5 AE A9…——含 A4/A9/9F/DC/DF 的字全部被当成控制码
+  #        破坏（实测「大家好」发到服务器变成 U+FFFD x U+FFFD 家好），违反目标 8（中文不损坏）
+  # How  : 文本是合法 UTF-8（含任何多字节字符即为真，纯 ASCII 也是）→原样不动；
+  #        不是合法 UTF-8（即真正的 Latin-1 高位字节，孤立的 A4 等）→沿用 1999 年的映射，
+  #        Latin-1 用户仍能用 ¤ 等字符打出格式码。Encode 为 perl 核心模块
+  # Who  : ksirc 启动时 /load ksirc.pl 注册的 send_text 钩子，作用于所有外发文本
+  # When : 每次发送聊天文本
+  # （注意：Encode::decode 对以变量传入的原文会就地清空，$_[1] 又是调用方文本的别名，
+  #   故必须用副本做判断，否则中文消息发出去变成空串）
+  my $utf8_probe = $_[1];
+  return if eval { Encode::decode('UTF-8', $utf8_probe, Encode::FB_CROAK); 1 };
   $_[1] =~ tr/[\337\334\237\251\244]/\[\002\037\026\003\170]/;
 }
 

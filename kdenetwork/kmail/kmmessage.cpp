@@ -6,6 +6,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define ALLOW_GUI 1
 
 #include "kmmessage.h"
@@ -233,26 +236,38 @@ const QString KMMessage::headerAsString(void) const
 //-----------------------------------------------------------------------------
 void KMMessage::fromString(const QString aStr, bool aSetStatus)
 {
-  int len;
-  const char* strPos;
-  char* resultPos;
-  char ch;
-
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）
+   * What : 把报文 aStr 的字节形式喂给 mimelib（DwMessage::FromString），顺手丢弃过时的控制字符
+   * Why  : 原实现是 Qt1「truncate 预分配 + data() 可写缓冲」惯用法——TQt3 的 TQString::truncate
+   *        只截不扩（qstring.cpp:1880）；文件级 static result 首次为 null，data()（即 ascii()）
+   *        对 null 串返回 NULL → `*resultPos='\0'` 空指针写（打开任意本地邮件即段错误）；若
+   *        result 已被 asString() 填过，则 UTF-8 字节数（中文≈3×UTF-16 长度）远超旧缓存容量
+   *        → 堆溢出。同族惯用法已在 kmmsgpart.cpp（setBodyEncoded/bodyDecoded）重写，此处漏改
+   * How  : 伪代码：
+   *          src = aStr.utf8()                 // 取 UTF-8 字节串（codecForCStrings 全局语义）
+   *          result = 新建 TQCString(src 长度+1)  // 按字节数分配
+   *          逐字节扫描 src（unsigned 语义，>=0x80 的续字节原样保留）：
+   *            可打印 / 制表 / 换行 → 复制；其余控制字符 → 丢弃
+   *          result 末尾补 NUL → DwMessage::FromString(result) → Parse
+   * Who  : kmfolder.cpp readMsg（本地文件夹读信）、kmacctpop.cpp（POP3 收信）、
+   *        kmreaderwin.cpp（查看 message/rfc822 附件）、kmheaders.cpp（复制/转发）
+   * When : 每次把原始报文装进 KMMessage 时 */
   if (mMsg) delete mMsg;
   mMsg = new DwMessage;
 
   // copy string and throw out obsolete control characters
-  len = aStr.length();
-  result.truncate(len+1);  /* TQt3 迁移 */
-  strPos = aStr.data();
-  resultPos = (char*)result.data();
-  if (strPos) for (; (ch=*strPos)!='\0'; strPos++)
+  TQCString src = aStr.utf8();
+  TQCString filtered(src.length() + 1);
+  const char* strPos = src.data();
+  char* resultPos = filtered.data();
+  if (strPos) for (unsigned char ch; (ch=(unsigned char)*strPos)!='\0'; strPos++)
   {
-    if (ch>=' ' || ch=='\t' || ch=='\n' || ch<='\0')
-      *resultPos++ = ch;
+    // 原条件 `ch<='\0'` 在 signed char 下即「>=0x80 的字节」——中文 UTF-8 续字节靠它放行
+    if (ch>=' ' || ch=='\t' || ch=='\n')
+      *resultPos++ = (char)ch;
   }
   *resultPos = '\0'; // terminate zero for casting
-  mMsg->FromString((const char*)result);
+  mMsg->FromString((const char*)filtered);
   mMsg->Parse();
 
   if (aSetStatus)

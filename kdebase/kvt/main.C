@@ -18,6 +18,8 @@
 //   [2026-11] kvt：XIM 提交（imEndEvent）把输入法上屏的文本写入 pty；TQt3 迁移（inherits/clipboard/text）
 //   [2026-11-28] kvt：「编辑」菜单与右键菜单的复制/粘贴；Home/End/Insert/Delete 键序缺省对齐 xterm；
 //                 Backspace 缺省发 DEL（与 pty 擦除符一致）；会话恢复拿不到可用几何时按缺省尺寸
+//   [2026-11-29] kvt：空剪贴板粘贴不再段错误（text().ascii() 对空串返回 0）；拖放路径按 UTF-8 字节数发送；
+//                 pty 可写监视（QSocketNotifier::Write）续发 send_string 排队的字节
 
 #include <config.h>
 #endif
@@ -229,8 +231,13 @@ void kvt_set_selection(char* s){
   QApplication::clipboard()->setText(s);
 }
 
+/* [KDE1 Revival 2026] 取剪贴板文本（UTF-8 字节的 strdup 副本；调用方 free）。
+ * 剪贴板没有属主时（新登录尚未复制过、复制源程序已退出）TQClipboard::text() 返回空的 TQString，
+ * 其 ascii() 对空串返回 0——原实现把它直接交给 strdup(NULL)，Shift+Insert / Ctrl+Shift+V / 中键
+ * 粘贴一律段错误、终端窗口消失。改走 utf8()（对空串返回非 NULL 缓冲），并再兜一层空指针。 */
 char* kvt_get_selection(){
-  return strdup( TQApplication::clipboard()->text().ascii() );  /* TQt3 迁移：text() 返回 QString */
+  QCString u = TQApplication::clipboard()->text().utf8();
+  return strdup( u.data() ? u.data() : "" );
 }
 
 int kvt_find_font(const char *name, int ptsz, char *ret)
@@ -1064,6 +1071,21 @@ void kVt::application_signal(){
   get_token();
 }
 
+/* [KDE1 Revival 2026] pty 可写监视的回调：续发 send_string 排队的字节（command.c kvt_flush_pending，
+   队列空了它会自己把监视关掉）。What/Why 见 command.c send_string 上方的说明 */
+void kVt::pty_writable(){
+  kvt_flush_pending();
+}
+
+/* [KDE1 Revival 2026] 供 C 代码（command.c）开关 pty 可写监视的入口；监视对象在 main() 里创建。
+   伪代码：监视对象存在 → 按参数启用/禁用（TQt 约定：写监视只在有数据待发时启用） */
+static QSocketNotifier *kvt_write_notifier = 0;
+extern "C" void kvt_watch_pty_write(int on)
+{
+  if (kvt_write_notifier)
+    kvt_write_notifier->setEnabled(on != 0);
+}
+
 void kVt::ResizeToDimen(int width, int height)
 {
   MyWinInfo.cwidth = sizehints.width = width;
@@ -1429,7 +1451,11 @@ void kVt::onDrop( KDNDDropZone* _zone )
       delete url;
       p = strlist.next();
     }
-    send_string((unsigned char *)str.data(), str.length());
+    /* [KDE1 Revival 2026] 长度按字节计：TQString::data() 给出的是 UTF-8 字节，而 length() 数的是
+       UTF-16 码元——中文名文件的路径会被截到前 length() 个字节，汉字切成残缺的 UTF-8 交给 shell。
+       与上面 imEndEvent 同一写法（utf8() 的 TQCString 长度即字节数） */
+    QCString u = str.utf8();
+    send_string((unsigned char *)u.data(), u.length());
   }
 }
 
@@ -1743,6 +1769,13 @@ int main(int argc, char **argv)
   QSocketNotifier sn( comm_fd, QSocketNotifier::Read );
   QObject::connect( &sn, SIGNAL(activated(int)),
 		    kvt, SLOT(application_signal()) );
+
+  /* [KDE1 Revival 2026] pty 可写监视：平时关着，send_string 遇 EAGAIN 排队后由 kvt_watch_pty_write 打开，
+     可写时续发（见 command.c send_string 上方说明）。TQt 要求同一 socket 的读/写各建一个监视 */
+  kvt_write_notifier = new QSocketNotifier( comm_fd, QSocketNotifier::Write, kvt );
+  kvt_write_notifier->setEnabled( FALSE );
+  QObject::connect( kvt_write_notifier, SIGNAL(activated(int)),
+		    kvt, SLOT(pty_writable()) );
 
   /* 没在恢复会话，或者恢复时拿不到可用的几何尺寸 → 按终端缺省尺寸（见 kVt 构造函数里的说明） */
   if (!a.isRestored() || !kvt->restoredGeometry())

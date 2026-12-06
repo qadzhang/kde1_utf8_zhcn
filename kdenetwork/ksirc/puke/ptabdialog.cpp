@@ -45,9 +45,9 @@ PTabDialog::~PTabDialog()
   //  tqDebug("PObject: in destructor");
   /*
   delete widget();
-  tab = 0;  /* TQt3 迁移 */
+  tab = 0;
   setWidget(0);
-  */
+  */  /* [2026-11-29] 原外层注释里又嵌了一对 TQt3 迁移注释标记，内层的结束标记提前关闭了注释导致语法错误，已去掉内层标记 */
 }
 
 void PTabDialog::messageHandler(int fd, PukeMessage *pm)

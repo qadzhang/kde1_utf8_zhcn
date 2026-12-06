@@ -49,6 +49,7 @@ void PButton::messageHandler(int fd, PukeMessage *pm)
   PukeMessage pmRet;
   switch(pm->iCommand){
     case PUKE_BUTTON_SET_TEXT:
+    {  /* [2026-11-29] case 内声明 text8，加花括号避免 crosses initialization */
     if(checkWidget() == FALSE)
       return;
 
@@ -56,9 +57,13 @@ void PButton::messageHandler(int fd, PukeMessage *pm)
 
     pmRet.iCommand = - pm->iCommand;// Create ack
     pmRet.iWinId = pm->iWinId;
-    pmRet.cArg = (char *) widget()->text(); // It's const, but we don't mess with it anyways
+    /* [2026-11-29] TQt3 的 text() 按值返回 TQString，原 (char*) 强转指向临时串的缓存（语句末即悬垂），
+     * 且 writeBuffer 在 emit 时才 memcpy——改为具名 UTF-8 字节串保活到 emit 结束 */
+    TQCString text8 = widget()->text().utf8();
+    pmRet.cArg = text8.data(); // It's const, but we don't mess with it anyways
     pmRet.iTextSize = strlen(pmRet.cArg);
     emit outputMessage(fd, &pmRet);
+    }
     break;
   case PUKE_BUTTON_SET_PIXMAP:
     if(checkWidget() == FALSE)

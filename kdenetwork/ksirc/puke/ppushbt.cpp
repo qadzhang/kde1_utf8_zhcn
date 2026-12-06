@@ -17,7 +17,7 @@ PObject *createWidget(CreateArgs &ca)
   if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
     qb = new  QPushButton((QWidget *) ca.parent->widget());
   else
-    qb = new  QPushButton();
+    qb = new  QPushButton(0);  /* [2026-11-29] TQt3 的 TQPushButton 无默认构造（须给 parent） */
   pb->setWidget(qb);
   pb->setWidgetId(ca.pwI);
   return pb;

@@ -28,7 +28,7 @@ PObject *createWidget(CreateArgs &ca)
 
 
 PPopupMenu::PPopupMenu(PObject *parent)
-  : PTableView(parent)
+  : PFrame(parent)  /* [2026-11-29] 见 ppopmenu.h 基类变更说明 */
 {
   //  tqDebug("PLineEdit PLineEdit called");
   menu = 0;  /* TQt3 迁移 */
@@ -80,7 +80,7 @@ void PPopupMenu::messageHandler(int fd, PukeMessage *pm)
 
   default:
     if(pmd->menuMessageHandler(fd, pm) == FALSE) // Call pmd's even filter
-      PTableView::messageHandler(fd, pm);
+      PFrame::messageHandler(fd, pm);  /* [2026-11-29] 同上 */
   }
 }
 
@@ -94,7 +94,7 @@ void PPopupMenu::setWidget(QObject *_menu)
     connect(menu, SIGNAL(activated(int)),
             this, SLOT(got_activated(int)));
   }
-  PTableView::setWidget(menu);
+  PFrame::setWidget(menu);  /* [2026-11-29] 同上 */
 }
 
 

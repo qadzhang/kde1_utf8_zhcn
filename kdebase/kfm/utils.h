@@ -3,6 +3,9 @@
  * almost every purpose.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _utils_h
 #define _utils_h
 
@@ -27,6 +30,19 @@
  * contain "%f" somewhere.
  */
 void openWithOldApplication( const char *_cmd, QStrList& _urlList, const char *_workdir=0L );
+
+/**
+ * [KDE1 Revival 2026] fork 子进程里关闭所有 >= lowfd 的描述符（close_range 一次系统调用，
+ * 老内核回落到逐个 close）。供 KMimeBind::runCmd 与 KfmGui::slotWebEngine 的子进程使用。
+ */
+void kfmCloseFdsFrom( int lowfd );
+
+/**
+ * [KDE1 Revival 2026] Exec 占位符单遍展开：ph[i] 为两字符占位符（如 "%u"），rep[i] 为其替换文本；
+ * 只处理 cmd 原始串里的占位符，替换进去的文本不再回扫（原 while(find)+replace 在文件名含
+ * "%u" 等字样时无限扩张）。表外的 '%' 序列原样保留。
+ */
+QString expandExecPlaceholders( const QString &cmd, const char **ph, const QString *rep, int n );
 
 QString displayName();
 

@@ -30,6 +30,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <unistd.h>
 #include <qtimer.h>
@@ -418,8 +421,9 @@ KAQuery::doQuery()
 
   bProcessQuery = FALSE;
 
-  delete cHostname;
-  delete cSearch;
+  /* [2026-11-29] qstrdup 在 TQt3 下为 new char[]，须配对 delete[]（原标量 delete 属未定义行为） */
+  delete[] cHostname;
+  delete[] cSearch;
   if ( queryresult ) {
     processed_matches = packetCounter; // save the number of returned entries
     return TRUE;

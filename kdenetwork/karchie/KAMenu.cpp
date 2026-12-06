@@ -30,6 +30,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "KAMenu.h"
 #include "KAMenu.moc"
 
@@ -171,8 +174,10 @@ KAMenu::KAMenu( QWidget *parent, const char *name )
   QString aboutText;
   aboutText += i18n("KArchie ver. ");
   aboutText += KARCHIE_VERSION;
+  /* [KDE1 Revival 2026-11-30] 作者名还原为 Jörg：历史转码把 ö 变成了 U+FFFD，
+   * 关于框显示坏字符、译文目录对不上（karchie.pot 与其余 15 种语言的 po 都是 Jörg） */
   aboutText += i18n("\n\n"
-		    "by J�rg Habenicht <j.habenicht@europemail.com>\n\n"
+		    "by Jörg Habenicht <j.habenicht@europemail.com>\n\n"
 		    "based on the work of:\n"
 		    "  - archie prospero client by\n"
 		    "      Clifford Neuman and\n"

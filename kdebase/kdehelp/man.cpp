@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -369,16 +372,43 @@ int cMan::instance = 0;
 // ----------------------------------------------------------------------------
 // contructor
 //
+/* ┌─ [KDE1 Revival 2026] 在 PATH 里查找可执行文件
+ * │  What : 逐个目录拼 name 做 access(X_OK)，找到返回绝对路径，否则返回空串
+ * │  Why  : Debian 的 rman 装在 /usr/bin，不在 KDE 的安装树里；kdelibs 1.1.2 没有 which 类工具函数
+ * │  Who  : cMan::ReadLocation 组装 man|rman 命令时
+ * │  When : 每次打开 man 页
+ * │  Where: kdebase/kdehelp/man.cpp
+ * │  How  : 伪代码：PATH 为空 → 用 /usr/bin:/bin；strtok 按 ':' 切目录，逐个 access(X_OK)
+ * └──── */
+static QString khelp_findInPath( const char *name )
+{
+	const char *path = getenv( "PATH" );
+	if ( !path || !*path )
+		path = "/usr/bin:/bin";
+	char *copy = strdup( path );
+	QString result;
+	for ( char *dir = strtok( copy, ":" ); dir; dir = strtok( 0, ":" ) )
+	{
+		QString cand = *dir ? QString( dir ) + "/" + name : QString( name );
+		if ( access( cand.data(), X_OK ) == 0 )
+		{
+			result = cand;
+			break;
+		}
+	}
+	free( copy );
+	return result;
+}
+
 cMan::cMan() : cHelpFormatBase()
 {
 	char sectList[80];
 	
 	char *sects = getenv( "MANSECT" );
 	
-	if ( sects )
-		strcpy( sectList, sects );
-	else
-		strcpy( sectList, MAN_SECTIONS );
+	/* [KDE1 Revival 2026] 限长拷贝：原 strcpy 对超过 79 字符的 MANSECT 栈溢出；下方还要在
+	   strlen+1 处写第二个 '\0'，故最多拷到 78 字符（78 + 结尾 NUL + 额外 NUL = 80） */
+	snprintf( sectList, sizeof( sectList ) - 1, "%s", sects ? sects : MAN_SECTIONS );
 
 	sectList[ strlen( sectList ) + 1 ] = '\0';
 
@@ -395,7 +425,8 @@ cMan::cMan() : cHelpFormatBase()
 		// constructor (strtok annoys me).
 		char *s = sectList;
 		char *e = strchr(sectList, ':');
-		while (*s != '\0')
+		/* [KDE1 Revival 2026] 段数上限检查：MANSECT 含超过 MAN_MAXSECTIONS 个段时原码写越界 */
+		while (*s != '\0' && numSections < MAN_MAXSECTIONS)
 		{
 			if (e) *e = '\0';
 			sections[numSections++] = new cManSection(s);
@@ -469,20 +500,33 @@ int cMan::ReadLocation(const char *name)
 	{
 		char stdFile[256];
 		char errFile[256];
-		char sysCmd[256];
+		char sysCmd[1024];	// [KDE1 Revival 2026] 256 不够装 man|rman 命令 + 两个路径，扩到 1024
 		char rmanCmd[256];
 		char *ptr;
 
         sysCmd[0] = '\0';
 
+		/* [KDE1 Revival 2026] mkstemp 代替 mktemp：原 mktemp 只生成名字、不建文件，随后由 shell
+		   重定向创建——/tmp 下可预测的名字可被符号链接抢占而覆写任意可写文件；mkstemp 以
+		   O_EXCL+0600 创建后再交给重定向截断写入 */
 		sprintf(stdFile, "%s/khelpXXXXXX", _PATH_TMP);	// temp file
-		mktemp(stdFile);
+		{ int fd = mkstemp(stdFile); if (fd >= 0) close(fd); }
 
 		sprintf(errFile, "%s/khelpXXXXXX", _PATH_TMP);	// temp file
-		mktemp(errFile);
+		{ int fd = mkstemp(errFile); if (fd >= 0) close(fd); }
 
-		sprintf(rmanCmd, "%s/rman -f HTML",
-			(const char *)KApplication::kde_bindir());
+		/* [KDE1 Revival 2026] rman 定位：安装树 $KDEBINDIR/rman 不存在时用 PATH 里的
+		   /usr/bin/rman（Debian 的 rman 包）——此前未随包安装也未声明依赖，所有 man 页都显示
+		   错误文本。无 rman 时直接读 man 的原始输出（roff 原文，聊胜于无） */
+		{
+			QString rmanPath = KApplication::kde_bindir() + "/rman";
+			if ( access( rmanPath.data(), X_OK ) != 0 )
+				rmanPath = khelp_findInPath( "rman" );
+			if ( !rmanPath.isEmpty() )
+				sprintf( rmanCmd, "'%s' -f HTML", rmanPath.data() );
+			else
+				strcpy( rmanCmd, "cat" );
+		}
 
 		// create the system cmd to read the man page
 		if ( (ptr = strchr(tmpName, '(')) )

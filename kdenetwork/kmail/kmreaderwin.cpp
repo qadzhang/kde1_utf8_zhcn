@@ -592,7 +592,15 @@ void KMReaderWin::writeBodyStr(const QString aStr)
 QString KMReaderWin::quotedHTML(char * pos)
 {
   QString htmlStr, line;
-  char ch, *beg;
+  /* [2026-11-30] 字节比较改 unsigned 语义（KDE1 Revival，UTF-8 适配）
+   * What : 正文逐行转 HTML 时，先跳过开头空行、再识别行首引用符（'>'/'|'）
+   * Why  : 原 `char ch` 与 `*pos<=' '` 在 x86 上按带符号 char 比较——UTF-8 高位字节（≥0x80）为负数，
+   *        恒「≤ 空格」：首行以中文开头的正文被整行当作空白跳过，直到遇到 ASCII 字符才停
+   *        （读信窗口看不到正文第一行）；行首检测 `ch > ' '` 对中文恒假，atStart 永不复位，
+   *        行内任意位置的 '>'/'|' 都会把整行误标为引用
+   * How  : ch 用 unsigned char，空行跳过按 (unsigned char)*pos 比较 */
+  unsigned char ch;
+  char *beg;
   bool quoted = FALSE;
   bool lastQuoted = FALSE;
   bool atStart = TRUE;
@@ -600,7 +608,7 @@ QString KMReaderWin::quotedHTML(char * pos)
   htmlStr = "";
 
   // skip leading empty lines
-  for (beg=pos; *pos && *pos<=' '; pos++)
+  for (beg=pos; *pos && (unsigned char)*pos<=' '; pos++)
   {
     if (*pos=='\n') beg = pos+1;
   }

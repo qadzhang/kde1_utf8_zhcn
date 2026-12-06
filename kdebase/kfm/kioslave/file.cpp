@@ -254,7 +254,25 @@ int KProtocolFILE::OpenDir( KURL *url )
 
 	int stat_ret = stat( fname, &buff );
 	struct stat lbuff;
-	/* int lstat_ret = */ lstat( fname, &lbuff );
+	/* int lstat_ret = */
+	int lstat_ret = lstat( fname, &lbuff );
+	/* ┌─ [KDE1 Revival 2026] stat/lstat 失败保护（1999 原生缺陷）
+	 * │  What : lstat 失败的目录项跳过；stat 失败而 lstat 成功（悬空链接）时权限/属主
+	 * │        按链接本身显示；localtime 结果判空
+	 * │  Why  : 原码丢弃两个返回值：目录可读但不可进入（r--）时 readdir 成功而每一项
+	 * │        stat 都 EACCES，struct stat 是栈垃圾；枚举中文件被删同理。随后
+	 * │        localtime(&垃圾) 可能返回 NULL，t->tm_hour 空指针解引用——kioslave 崩溃、
+	 * │        列表失败；S_ISDIR(垃圾) 还会把普通项标成目录
+	 * │  Who  : 目录列举（kfm 文件视图/树视图/查找结果的全部列表来源）
+	 * │  When : readdir 循环内每一项
+	 * │  Where: kdebase/kfm/kioslave/file.cpp
+	 * │  How  : lstat 失败 → continue（尚未分配 _de）；stat 失败 → buff = lbuff；
+	 * │        t == NULL → 日期按 1970-01-01 00:00 填
+	 * └─────────────────────────────────────────────────────────────────────────── */
+	if ( lstat_ret == -1 )
+	    continue;
+	if ( stat_ret == -1 )
+	    buff = lbuff;
 	struct tm *t = localtime( &lbuff.st_mtime );
 
 	char buffer[1024];
@@ -348,7 +366,11 @@ int KProtocolFILE::OpenDir( KURL *url )
         }
 
 	QString d;
-	d.sprintf("%02i:%02i %02i.%02i.%4i", t->tm_hour,t->tm_min,t->tm_mday,t->tm_mon + 1, 1900 + t->tm_year );
+	/* [KDE1 Revival 2026] localtime 对越界时间值返回 NULL，判空后按 1970-01-01 00:00 填 */
+	if ( t )
+	    d.sprintf("%02i:%02i %02i.%02i.%4i", t->tm_hour,t->tm_min,t->tm_mday,t->tm_mon + 1, 1900 + t->tm_year );
+	else
+	    d = "00:00 01.01.1970";
 	_de->date = d.data();
 	if ( _de->isdir )
 	    _de->name += "/";

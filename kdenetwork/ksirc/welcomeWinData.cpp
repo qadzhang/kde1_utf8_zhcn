@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "welcomeWinData.h"
 
 #define Inherited QDialog
@@ -24,7 +27,11 @@ welcomeWinData::welcomeWinData
 	const char* name
 )
 	:
-	Inherited( parent, name, TRUE, 643072 )
+	/* [2026-11-29] 窗口旗标改用 TQt3 枚举（KDE1 Revival 稳定性修复）：原 643072 是 Qt1 的数值
+	 * （Title|SysMenu|Minimize|Tool），位布局与 TQt3 不同——在 TQt3 下 0x10000 恰是 WDestructiveClose，
+	 * 而本对话框在 ksirc.cpp 里是栈对象，exec() 末尾的 delete this 对栈地址调用 free →
+	 * "double free or corruption"，首次运行关闭欢迎窗即崩溃（之后 LastRunRelease 未写回，每次都崩） */
+	Inherited( parent, name, TRUE, WStyle_Title | WStyle_SysMenu | WStyle_Minimize | WStyle_Tool )
 {
 	DisplayDialog = new  KSircListBox( this, "Dispay dialog" );
 	DisplayDialog->setGeometry( 10, 10, 580, 490 );

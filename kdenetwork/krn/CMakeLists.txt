@@ -1,6 +1,9 @@
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
 #   Modifications written with GLM-5.3 (Z.ai)
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 # ┌─ What : krn(新闻阅读器)的 CMake 构建定义——2026-08 翻译自 Makefile.am
 # │  Why  : 迁移 CMake 时未跟进被上层注释,现补齐接入(源清单/METASOURCES 取自
 # │         Makefile.am;当年三程序 krn/kdecode/newkrn 中只建主程序 krn——
@@ -133,3 +136,10 @@ target_link_libraries(krn
 )
 
 install(TARGETS krn RUNTIME DESTINATION ${KDE1_BINDIR})
+
+# [2026-11-29] K 菜单入口与图标（上游 Makefile.am：kde_icon_DATA=krn.xpm、
+#              install-data-local 装 mini-krn.xpm→$(MINIDIR)/krn.xpm 与 Krn.kdelnk→$(APPSDIR)），
+#              迁移 CMake 时漏装——安装 kde1-network 后「互联网」菜单里没有新闻阅读器。
+#              install_icon 单参形式：krn.xpm → $KDE1_ICONDIR，mini-krn.xpm → $KDE1_MINIDIR
+install_icon(krn.xpm)
+install(FILES Krn.kdelnk DESTINATION ${KDE1_APPSDIR}/Internet)

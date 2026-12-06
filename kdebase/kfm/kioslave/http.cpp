@@ -207,10 +207,25 @@ int KProtocolHTTP::openStream() {
 
 char *KProtocolHTTP::_gets (char *s, int size)
 {
+  /* ┌─ [KDE1 Revival 2026] 行读入越界与 EOF 死循环修复（1999 原生缺陷）
+   * │  What : ① 循环上限改为 size-1；② _read 返回 <=0（EOF/出错）立即停止
+   * │  Why  : ① 原码 len 走到 size 后 buf==s+size，*buf=0 写到 s[size]——ProcessHeader 传的是
+   * │           4096 字节栈缓冲，服务器发一行 >=4096 字节且不含换行的响应头即破坏相邻栈变量；
+   *           与 fgets(s,size) 最多写 size-1 字符+NUL 的契约对齐
+   * │        ② 原码不查 _read 返回值：连接被服务器中途关闭后 mybuf 沿用上一字节，把缓冲区
+   * │           填满并返回"一行"，ProcessHeader 的 while(len && _gets()) 永不终止
+   * │  Who  : ProcessHeader 逐行解析 HTTP 响应头
+   * │  When : 每读一行响应头
+   * │  Where: kdebase/kfm/kioslave/http.cpp
+   * │  How  : 循环前 size<=0 直接返回空串；每字节读前检查返回值；换行照旧被 NUL 覆盖
+   * └─────────────────────────────────────────────────────────────────────────── */
   int len=0;
   char *buf=s, mybuf[2]={0,0};
-  while (len < size) {
-    _read(mybuf, 1);
+  if ( size <= 0 )
+    return 0;			// 无缓冲区可写：按失败返回，调用方循环随即终止
+  while (len < size - 1) {
+    if ( _read(mybuf, 1) <= 0 )
+      break;
     memcpy(buf, mybuf, 1);
     if (*buf == '\n')
       break;

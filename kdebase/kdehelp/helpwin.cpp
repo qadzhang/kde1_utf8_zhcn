@@ -8,7 +8,12 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <iostream>
+#include <stdlib.h>
+#include <unistd.h>
 #include <qapp.h>
 #include <qaccel.h>
 #include <qlabel.h>
@@ -843,7 +848,11 @@ int KHelpWindow::runCGI( const char *_url )
 
 	char filename[256];
 	sprintf( filename, "%s/kdehelpXXXXXX", _PATH_TMP );
-	mktemp( filename );
+	/* [KDE1 Revival 2026] mkstemp 代替 mktemp：以 O_EXCL+0600 真正创建文件，防 /tmp 符号链接抢占。
+	   关闭描述符必须写 ::close——本函数是 TQWidget 派生类的成员，不带作用域的 close(fd) 按名字查找
+	   命中的是 TQWidget::close(bool)：实为「关闭并 delete 本窗口」（Xvfb 隔离实测：打开 cgi-bin
+	   URL 时帮助窗口当场自毁，回到 openURL 继续在已释放对象上拼接 currentURL → SIGSEGV） */
+	{ int fd = mkstemp( filename ); if (fd >= 0) ::close(fd); }
 	localFile.sprintf( "file:%s", filename );
 
 	CGIServer->get( _url, localFile, "Get" );
@@ -876,10 +885,11 @@ KHelpWindow::FileType KHelpWindow::detectFileType( const QString &fileName )
 
 		if ( strstr( fileName, ".gz" ) )
 		{
-			char sysCmd[256];
+			char sysCmd[1024];	// [KDE1 Revival 2026] 256 装不下两个 255 字符路径 + 引号，扩到 1024
 			sprintf( fname, "%s/khelpXXXXXX", _PATH_TMP );
-			mktemp( fname );
-			sprintf(sysCmd, "gzip -cd %s > %s", (const char *)fileName, fname);
+			/* [KDE1 Revival 2026] mkstemp 代替 mktemp（同 runCGI；::close 的原因亦同，本函数同为成员函数） */
+			{ int fd = mkstemp( fname ); if (fd >= 0) ::close(fd); }
+			sprintf(sysCmd, "gzip -cd '%s' > '%s'", (const char *)fileName, fname);
             if ( safeCommand( fileName ) )
                 system( sysCmd );
 		}

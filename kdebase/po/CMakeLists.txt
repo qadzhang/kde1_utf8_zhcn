@@ -46,6 +46,7 @@ install(FILES
     kcmdisplay.pot
     kcminfo.pot
     kcminput.pot
+    kcmkonsole.pot
     kcmkeys.pot
     kcmkfm.pot
     kcmkpanel.pot
@@ -60,6 +61,8 @@ install(FILES
     kdm.pot
     kfind.pot
     kfm.pot
+    kfmexec.pot
+    kfmwarn.pot
     kfontmanager.pot
     kikbd.pot
     klock.pot

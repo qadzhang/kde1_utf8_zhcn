@@ -8,6 +8,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include "kpm_locale.h"  /* TQt3 迁移：TRANS 宏 */
 #include <stdio.h>
@@ -196,11 +199,13 @@ Qps::Qps(QWidget *parent, const char *name)
 
   QString s;
   s.sprintf("kpm %sk%s", QPS_VERSION, KPM_VERSION);
+  /* [KDE1 Revival 2026-11-30] 版权符与作者名还原为 ©、Engdegård：历史转码把它们变成了 U+FFFD，
+   * 关于框显示坏字符、译文目录对不上（kpm.pot 与其余 25 种语言的 po 都是这个写法） */
   s += TRANS(" - A Visual Process Manager (KDE Version)\n\n"
-	     "� 1997 Mattias Engdeg�rd (f91-men@nada.kth.se)\n"
-	     "� 1998 Mario Weilguni (mweilguni@kde.org)\n\n"
+	     "© 1997 Mattias Engdegård (f91-men@nada.kth.se)\n"
+	     "© 1998 Mario Weilguni (mweilguni@kde.org)\n\n"
 	     "kpm is the KDE version of qps, written by Matthias\n"
-	     "Engdeg�rd. The port to KDE was done by Mario\n"
+	     "Engdegård. The port to KDE was done by Mario\n"
 	     "Weilguni. If you are interested on the original\n"
 	     "qps, you can find it at the following location:\n"
 	     "    ftp://sunsite.unc.edu/pub/linux/system/status\n\n"

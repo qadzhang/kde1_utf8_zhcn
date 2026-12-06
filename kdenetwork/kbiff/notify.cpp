@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "notify.h"
 
 #include "Trace.h"
@@ -125,7 +128,12 @@ TRACEINIT("KBiffNotify::launchMailClient()");
 	KProcess process;
 	int index, beg;
 	char param[60];
-	const char *pom=(const char *)mailClient;
+	/* [2026-11-30] 以 unsigned char 逐字节扫描命令串（KDE1 Revival，UTF-8 适配；与 kbiff.cpp executeCommand 同款）
+	 * What : 把邮件阅读器命令串按空白切成参数
+	 * Why  : 带符号 char 下 UTF-8 高位字节为负数，`while(pom[index] && pom[index]>' ')` 立即为假，
+	 *        外层循环的 index 不再前进——命令含任何中文即 GUI 线程无限循环挂死
+	 * How  : 指针改 unsigned char 语义，所有比较按 0..255 的字节值进行 */
+	const unsigned char *pom=(const unsigned char *)(const char *)mailClient;
 	index=0;
 	while(pom[index])
 	{
@@ -147,9 +155,13 @@ TRACEINIT("KBiffNotify::launchMailClient()");
 					beg++;
 				}
 				index++;
-			}  
+			}
+			/* [2026-11-30] 引号未闭合时循环因串尾终止，此处不能再 index++ 越过 NUL
+			 * （与 kbiff.cpp executeCommand 同款越界读修复） */
+			if (!pom[index])
+				break;
 			index++;
-		}	
+		}
 		else
 		{
 			while(pom[index] && pom[index]>' ')

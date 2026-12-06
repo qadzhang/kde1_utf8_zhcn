@@ -56,6 +56,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <errno.h>
 #include <ctype.h>
 
@@ -432,7 +435,6 @@ void
 CommandDlg::slotCmdStdout(KProcess *, char *buffer, int buflen)
 {
   int  line, col;
-  char *p;
   QString *receivedLine;
   
   if (buflen <= 0) {
@@ -445,11 +447,12 @@ CommandDlg::slotCmdStdout(KProcess *, char *buffer, int buflen)
 
   // goto end of data
   line = QMAX(commandTextArea->numLines() - 1, 0);
-  p = (char*)commandTextArea->textLine(line).ascii();  /* TQt3 迁移 */
-  col = 0;  /* TQt3 迁移 */
-  if (p != NULL) {
-    col = strlen(p);
-  }
+  /* [2026-11-29] 末行长度按字符数取（KDE1 Revival，TQt3 适配）：原 textLine(line).ascii()
+   * 取的是临时 TQString 的缓存指针，临时在语句末析构后 strlen 读已释放内存；
+   * 且 ascii() 是 UTF-8 字节数，而 setCursorPosition/insertAt 的列号是 TQString 字符数，
+   * 中文输出行会把光标定位到行尾之外 */
+  QString lastLine = commandTextArea->textLine(line);
+  col = lastLine.length();
   commandTextArea->setCursorPosition(line, col);
   
   // and insert text here

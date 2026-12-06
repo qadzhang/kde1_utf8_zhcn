@@ -12,7 +12,7 @@
 
 把 KDE 1 系列的最终版本 **KDE 1.1.2**（1999 年 9 月 13 日发布）在 2026 年的 Debian 12 (bookworm) 上跑起来；在此基础上实施**路线乙（UTF-8 现代化补丁）**，使这个 27 年前的桌面在现代系统上流畅、稳定地运行完整的简体中文（zh-CN）环境。
 
-> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-9`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准）。
+> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-10`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准）。
 
 **总体目标（验收标准，详见 `AGENTS.md` §1）：**
 
@@ -97,7 +97,7 @@ sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
 
 构建顺序：tqt3 → kdelibs → kdebase → kdegames / kdegraphics / kdeutils / kdenetwork / kdetoys（脚本自动完成）。`build.sh` 只做编译，并把安装结果经 DESTDIR 重定向到仓库内 `./staging` 暂存区——零提权、不写入任何系统目录；需要干净重建时，先执行 `./clean.sh` 清理各模块构建产物（`build/` 目录）与暂存区，再重新运行 `./build.sh`。
 
-编译标志与 Debian 打包是同一套：`build.sh` 统一采用 `dpkg-buildflags` 给出的标志（`-O2`、栈保护、`_FORTIFY_SOURCE`、`-Wformat -Werror=format-security`、relro 链接；KDE1 模块另加 `-fno-strict-aliasing`），非 Debian 环境没有这个工具时不加任何标志。因此开发期构建出的二进制与从源码包构建出的完全一致；源码包的标准构建路径是解包 `dist/src/` 里的 `.dsc` 后执行 `dpkg-buildpackage -us -uc -b`（`debian/rules` 依次调用 `./build.sh` 与 `./package.sh --stage-only`，与直接出 deb 共用同一套拆包逻辑）。
+编译标志与 Debian 打包是同一套：`build.sh` 统一采用 `dpkg-buildflags` 给出的标志（`-O2`、栈保护、`_FORTIFY_SOURCE`、`-Wformat -Werror=format-security`、relro 链接；KDE1 模块另加 `-fno-strict-aliasing`），非 Debian 环境没有这个工具时不加任何标志。TQt3 是例外：它走自己的 configure，不带这组加固标志，并且关闭了 XRandr（`-no-xrandr`）。因此开发期构建出的二进制与从源码包构建出的完全一致；源码包的标准构建路径是解包 `dist/src/` 里的 `.dsc` 后执行 `dpkg-buildpackage -us -uc -b`（`debian/rules` 依次调用 `./build.sh` 与 `./package.sh --stage-only`，与直接出 deb 共用同一套拆包逻辑）。
 
 开发期运行（不安装，直接从暂存区起；`~/.xinitrc` 末行 `exec startkde` 后执行 `startx`）：
 
@@ -142,6 +142,7 @@ KDE 1 安装于独立前缀，与本机 Qt5 / Qt6 应用互不干扰。
 
 桌面终端 kvt（Konsole 的前身）对齐现代 xterm 的通行行为，现代命令行程序（`ls --color`、vim、htop、tmux、bash 5 的括号粘贴）在里面按预期工作：
 
+- **逐格对齐渲染**：制表符与方块元素由终端直接画满整格（上下左右与邻格无缝），ncurses 类全屏程序画框用的 DEC 特殊图形字符集同样正常显示；「…」「—」「“”」、希腊字母、替换符这类主字体画不成单格宽的字符改用拉丁等宽字体，后面的内容不会错位；清屏之后网格之内不留残影。
 - **终端类型**：kvt 自己给子进程声明 `TERM=xterm-256color`（系统没有这一项 terminfo 时退回 `xterm`），不再指望从登录环境继承。
 - **颜色**：256 色调色板（`ESC[38;5;Nm`）与 ANSI 亮色（90–97 / 100–107）；真彩色（`ESC[38;2;R;G;Bm`）按最接近的调色板色显示。
 - **键序列**与 terminfo 一致：F1–F12、Home/End、Insert/Delete、翻页键、方向键的应用模式；「选项 → 终端…」里仍可换别的键序集。

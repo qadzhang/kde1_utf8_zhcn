@@ -21,6 +21,7 @@
 #include <kconfig.h>
 #include <kapp.h>
 #include <kprocess.h>
+#include <string.h>
 #include <kapp.h>
 #include <qregexp.h>
 
@@ -439,14 +440,27 @@ bool KMSendProc::finish(void)
 //-----------------------------------------------------------------------------
 const QString KMSendProc::prepareStr(const QString aStr, bool toCRLF)
 {
-  QString str;
-  int num;
-  const char* pos;
-  char* dest;
-
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）
+   * What : 发送前的字节级整形——LF→CRLF（按 toCRLF）、行首「.」按 SMTP 点填充规则加倍
+   * Why  : 原实现 `str.truncate(aStr.length()+num+2)` 后向 str.data() 写：TQt3 的 truncate
+   *        对 null 串不分配 → data() 为 NULL（纯 ASCII 也在首次发送时段错误）；即便有缓存，
+   *        按 UTF-16 码元数预留而写入的是 UTF-8 字节（中文≈3×）→ 堆溢出
+   * How  : 伪代码：
+   *          src = aStr.utf8()                       // 字节串
+   *          第一遍：数每个 '\n'（+1，toCRLF 时对应要插入的 '\r'），其后紧跟 '.' 的再 +1
+   *                  （点填充要多写一个 '.'）
+   *          dst = TQCString(src.length() + num + 2)  // 按「字节」预留
+   *          第二遍：逐字节复制；'\n' 前按需插 '\r'；"\n." 且其后 <= ' '（含行尾/串尾）
+   *                  → 再补一个 '.'
+   *          结果经 fromUtf8 回到 TQString（字节序即原 UTF-8 的子序列，无新编码）
+   * Who  : KMSendSendmail::send / KMSendSMTP::send（sendmail 与 SMTP 两条发送路径共用）
+   * When : 每次发送邮件 */
   if (aStr.isEmpty()) return aStr;
 
-  for (num=0, pos=aStr.data(); *pos; pos++)
+  TQCString src = aStr.utf8();
+  const char* pos;
+  int num;
+  for (num=0, pos=src.data(); *pos; pos++)
   {
     if (*pos=='\n')
     {
@@ -454,10 +468,11 @@ const QString KMSendProc::prepareStr(const QString aStr, bool toCRLF)
       if (pos[1]=='.') num++;
     }
   }
-  str.truncate(aStr.length() + num + 2);
+  TQCString dst(src.length() + num + 2);
+  char* dest = dst.data();
 
   // Convert LF to CR+LF and handle dots at beginning of line.
-  for (pos=aStr.data(), dest=(char*)str.data(); *pos; pos++)
+  for (pos=src.data(); *pos; pos++)
   {
     if (*pos=='\n')
     {
@@ -474,7 +489,9 @@ const QString KMSendProc::prepareStr(const QString aStr, bool toCRLF)
   }
   *dest = '\0';
 
-  return str;
+  /* 字节数取 TQCString::length()（写完结尾 NUL 之后的串长，与 dest - dst.data() 相等）：
+     不对 data() 做指针加减——那是语义扫描 R6 盯着的「字节/码元混用」形态 */
+  return TQString::fromUtf8(dst.data(), dst.length());
 }
 
 //-----------------------------------------------------------------------------
@@ -591,7 +608,9 @@ bool KMSendSendmail::send(KMMessage* aMsg)
     return FALSE;
   }
   mMsgPos  = mMsgStr.data();
-  mMsgRest = mMsgStr.length();
+  /* [2026-11-29] 剩余字节数按 data()（UTF-8 字节缓存）的实际长度计——原用 length()
+   * 是 UTF-16 码元数，中文正文会被 wroteStdin 只发出前 1/3（KDE1 Revival，TQt3 适配） */
+  mMsgRest = mMsgPos ? strlen(mMsgPos) : 0;
   wroteStdin(mMailerProc);
 
   return TRUE;

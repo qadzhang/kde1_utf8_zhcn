@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <kapp.h>
 #include <kiconloader.h>
@@ -178,7 +181,9 @@ void KfindTop::menuInit()
     //_optionMenu->insertItem("Configure key bindings",this,SIGNAL(keys()));
 
     QString tmp;
-    tmp = kde_sprintf(i18n("KFind %s\nFrontend to find utility\nMiroslav Fl�dr <flidr@kky.zcu.cz>\n\nSpecial thanks to Stephan Kulow\n<coolo@kde.org>"),
+    /* [KDE1 Revival 2026-11-30] 作者名还原为 Flídr：历史转码把 í 变成了替换符 U+FFFD，
+     * 关于框里人名显示成坏字符、译文目录也永远对不上（其余 25 种语言的 po 与 kfind.pot 都是 Flídr） */
+    tmp = kde_sprintf(i18n("KFind %s\nFrontend to find utility\nMiroslav Flídr <flidr@kky.zcu.cz>\n\nSpecial thanks to Stephan Kulow\n<coolo@kde.org>"),
                 KFIND_VERSION);
     _helpMenu=kapp->getHelpMenu( true, tmp );    
 

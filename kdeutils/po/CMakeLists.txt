@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 # ┌─ What : kdeutils 的 po 子树接入（此前被上层注释、翻译从未安装）
 # │  Why  : kdeutils 十余个应用的 zh_CN 翻译长期未随构建进入 staging/deb，
 # │         与其它模块（kdegames/kdenetwork/kdetoys 均已接入）不一致
@@ -22,7 +25,9 @@ install(FILES
     kljettool.pot
     klpq.pot
     knotes.pot
+    kpmdocked.pot
     kpm.pot
     ktop.pot
     kwrite.pot
 DESTINATION ${KDE1_LOCALE})
+# kpmdocked.pot 是 2026-11-30 补建的：kpm 的托盘程序 kpmdocked 自 1999 年起没有任何语言的翻译

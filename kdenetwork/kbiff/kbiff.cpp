@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kbiff.h"
 
 #include "Trace.h"
@@ -721,7 +724,14 @@ TRACEINIT("KBiff::executeCommand()");
 	KProcess process;
 	int index, beg;
 	char param[60];
-	const char *pom=(const char *)command;
+	/* [2026-11-30] 以 unsigned char 逐字节扫描命令串（KDE1 Revival，UTF-8 适配）
+	 * What : 把用户配置的命令串按空白切成参数
+	 * Why  : 原 `const char *pom` 在 x86 上是带符号 char——UTF-8 高位字节（≥0x80）为负数，
+	 *        下方 `while(pom[index] && pom[index]>' ')` 立即为假：记号在中文字符处被截断，
+	 *        随后外层循环的空白跳过与记号切分都不再前进 index，while(pom[index]) 永不退出——
+	 *        新邮件命令串含任何中文（如 ~/桌面/... 路径）即 GUI 线程无限循环挂死
+	 * How  : 指针改 unsigned char 语义，所有比较按 0..255 的字节值进行 */
+	const unsigned char *pom=(const unsigned char *)(const char *)command;
 	index=0;
 	while(pom[index])
 	{
@@ -744,6 +754,10 @@ TRACEINIT("KBiff::executeCommand()");
 				}
 				index++;
 			}  
+			/* [2026-11-29] 引号未闭合时循环因串尾终止，此处不能再 index++ 越过 NUL
+			 * （随后 while(pom[index]) 会越过字符串末尾继续读）；原实现在命令串以 " 结尾时越界读 */
+			if (!pom[index])
+				break;
 			index++;
 		}	
 		else

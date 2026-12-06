@@ -376,9 +376,11 @@ int runTests() {
     }
 
     if(!access) {
+      /* [KDE1 Revival 2026-11-30] 还原 1999 年原文的 ´（带重音符的撇号，kppp.pot 与其余 28 种语言的
+       * msgid 都是这个写法）：历史转码把它变成了 U+FFFD，各语言译文在运行时全部对不上 */
       QMessageBox::warning(0,
 		 i18n("Error"),
-		 i18n("You�re not allowed to dial out with "
+		 i18n("You´re not allowed to dial out with "
 				    "kppp.\nContact your system administrator."
 				    ));
       shutDown(1);

@@ -72,6 +72,11 @@ KBackground::KBackground()
 
 KBackground::~KBackground()
 {
+  /* [KDE1 Revival 2026] 析构原为空：渲染结果 bgPixmap 若尚未被 timerEvent 应用
+   * （startTimer(0) 已排、尚未触发）就随对象销毁而泄漏 */
+  if ( bgPixmap )
+    delete bgPixmap;
+  bgPixmap = 0;
 }
 
 
@@ -876,6 +881,10 @@ void KBackground::cancel()
   killTimers();
   if ( bgPixmap )
     delete bgPixmap;
+  /* [KDE1 Revival 2026] 删后置空（与 timerEvent / apply 一致）：原实现留下悬垂
+   * 指针，下次 cancel()/析构若在 apply() 重赋值之前到来即二次删除；渲染被取消
+   * 后也不该再被当作「有未应用的渲染结果」 */
+  bgPixmap = 0;
 }
 
 void KBackground::timerEvent( QTimerEvent * )

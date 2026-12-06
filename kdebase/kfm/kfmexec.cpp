@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <string.h>
 #include <qlist.h>
 #include <qmsgbox.h>
@@ -347,7 +350,9 @@ void KFMExec::slotMimeType( const char *_type )
 	// We are a zombie now
 	prepareToDie();
     }
-    delete typestr;
+    /* [KDE1 Revival 2026] new char[] 须用 delete[]（原 delete 为未定义行为：
+       glibc 下通常无害，ASAN/其它分配器报 alloc-dealloc-mismatch） */
+    delete [] typestr;
 }
 
 QString KFMExec::openLocalURL( const char *_url )

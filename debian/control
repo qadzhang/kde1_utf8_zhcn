@@ -50,18 +50,27 @@ Description: KDE 1.2.0 RC1 games (kdegames) - restored
 Package: kde1-graphics
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
+# 应用调用的外部工具（缺了对应程序就不能用）：kghostview 经 execvp 调 gs 渲染；
+# 打印（QPrinter → lpr）由元包 kde1 的 Recommends cups-bsd 覆盖
+Recommends: ghostscript
 Description: KDE 1.2.0 RC1 graphics applications (kdegraphics) - restored
  Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-utils
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
+# klpq 经 cups-bsd 提供的 lpq/lprm/lpc 管理 CUPS 队列，各编辑器的打印（QPrinter → lpr）同源
+Recommends: cups-bsd
 Description: KDE 1.2.0 RC1 utilities (kdeutils) - restored
  Optional application module of the KDE 1.2.0 RC1 desktop.
 
 Package: kde1-network
 Architecture: amd64
-Depends: kde1-core (= ${binary:Version})
+# perl-base：ksirc 的 IRC 引擎 dsirc 是 perl 脚本（ksircprocess.cpp 以 `perl dsirc` 拉起），
+# 只用核心 Perl；perl-base 是 Debian 必备包，显式声明是为了把这项需求写在包元数据里
+Depends: kde1-core (= ${binary:Version}), perl-base
+# 各应用的可选外部工具：kppp → pppd、kmail → 本机邮件传输代理、knu → ping/traceroute/host/finger
+Suggests: ppp, mail-transport-agent, iputils-ping, traceroute, bind9-dnsutils, finger
 Description: KDE 1.2.0 RC1 network applications (kdenetwork) - restored
  Optional application module of the KDE 1.2.0 RC1 desktop.
 

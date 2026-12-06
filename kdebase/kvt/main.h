@@ -59,6 +59,8 @@ public slots:
   void select_foreground_color();
   void select_background_color();
   void application_signal();
+  /* [KDE1 Revival 2026] pty 可写：把 send_string 因 EAGAIN 排队的剩余字节续发出去（command.c kvt_flush_pending） */
+  void pty_writable();
   void options_menu_activated( int );
   void scrollbar_menu_activated( int );
   void size_menu_activated( int );

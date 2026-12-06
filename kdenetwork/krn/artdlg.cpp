@@ -19,6 +19,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "artdlg.h"
 
 
@@ -1351,7 +1354,13 @@ void Artdlg::saveArt (QString id)
                         QFile fi(f);
                         if (fi.open(IO_WriteOnly | IO_Append))
                         {
-                            fi.writeBlock(s->data(),s->length());
+                            {
+                            /* [2026-11-29] 写盘按 UTF-8 字节数（KDE1 Revival，TQt3 适配）：
+                             * s->length() 是 UTF-16 码元数，而 writeBlock 写的是 utf8() 字节，
+                             * 中文文章会被截掉约 2/3 */
+                            TQCString bytes = s->utf8();
+                            fi.writeBlock(bytes.data(), bytes.length());
+                        }
                             fi.close();
                         }
                         else
@@ -1414,7 +1423,13 @@ void Artdlg::multiSaveArt (QString id)
                     QFile fi(f);
                     if (fi.open(IO_WriteOnly | IO_Append))
                     {
-                        fi.writeBlock(s->data(),s->length());
+                        {
+                            /* [2026-11-29] 写盘按 UTF-8 字节数（KDE1 Revival，TQt3 适配）：
+                             * s->length() 是 UTF-16 码元数，而 writeBlock 写的是 utf8() 字节，
+                             * 中文文章会被截掉约 2/3 */
+                            TQCString bytes = s->utf8();
+                            fi.writeBlock(bytes.data(), bytes.length());
+                        }
                         fi.close();
                     }
                     else

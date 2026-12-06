@@ -17,12 +17,17 @@
  * │        不在移植范围（KDE 1 没有对应管线）：录屏、OCR、标注编辑器（「编辑」改为调 kpaint）。
  * └────────────────────────────────────────────────────────────────────────────
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <poll.h>
 #include <time.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -39,6 +44,7 @@
 #include <qpixmap.h>
 #include <qimage.h>
 #include <qclipboard.h>
+#include <qtimer.h>
 #include <qdatetime.h>
 #include <qdir.h>
 #include <qfile.h>
@@ -1004,7 +1010,20 @@ bool KSpectacle::waitForTrigger(const KSpecCaptureParams &p)
                 break;
             /* 其余事件原样留在队列里（原先用一个全掩码读取把它们全部丢弃，会吃掉本程序
              * 自己的重绘、退出等事件）；空转时小睡 */
-            sleepUs(20000);
+            /* [KDE1 Revival 2026] 空转等待改为阻塞在 X 连接的可读事件上（原 20ms 轮询：
+               等待期间每秒 50 次唤醒 + 查队列；Xvfb 下 chkt 实测 XCheckTypedEvent 自带
+               从连接读入，队列空时立刻返回，故只需在它返回后 poll 一次）。伪代码：
+                 poll(X 连接 fd, 可读, 无超时) → 出错/EINTR 则重来；有事件到达再回循环查队列 */
+            {
+                struct pollfd pfd;
+                pfd.fd = ConnectionNumber(xdpy());
+                pfd.events = POLLIN;
+                pfd.revents = 0;
+                while (poll(&pfd, 1, -1) < 0 && errno == EINTR)
+                    ;
+                /* 连接上已有数据：显式读入 Xlib 事件队列，保证下一轮 XCheckTypedEvent 能看到 */
+                XEventsQueued(xdpy(), QueuedAfterReading);
+            }
         }
         XUngrabKeyboard(xdpy(), CurrentTime);
         XUngrabPointer(xdpy(), CurrentTime);
@@ -1605,6 +1624,8 @@ int main(int argc, char *argv[])
         p.waitClick = cli.onClick;
         p.releaseToCapture = cli.releaseCapture;
         QString saved, err;
+        /* [KDE1 Revival 2026] 记下复制前的剪贴板属主：复制后属主变了才说明本进程真的接管了剪贴板 */
+        Window prevOwner = XGetSelectionOwner(xdpy(), XInternAtom(xdpy(), "CLIPBOARD", False));
         if (!win->captureBackground(p, cli.output, cli.copyImage, cli.copyPath, !cli.nonotify, true, saved, err)) {
             /* 后台模式不弹对话框： Spectacle 的 showErrorMessage 只在图形界面/DBus 模式才弹框，
              * 后台模式只写 stderr——这里是脚本、快捷键和定时任务的调用路径，模态框会让调用方
@@ -1617,12 +1638,23 @@ int main(int argc, char *argv[])
             fprintf(stdout, "%s\n", (const char *)saved.utf8());
         }
         if (rc == 0 && (cli.copyImage || cli.copyPath)) {
+            /* ┌─ [KDE1 Revival 2026] 事件驱动保活（原 50ms 轮询）
+             * │  What : 进入事件循环，别的程序接管剪贴板时 TQt 发 dataChanged()（SelectionClear）
+             * │        即退出；1 小时无人接管也退出。零轮询
+             * │  Why  : 原写法每 50ms 一次 XGetSelectionOwner 同步往返 + processEvents，持续最多
+             * │        1 小时——Print 键/脚本连按几次就是多个进程各 20 次/秒的 X 往返；
+             * │        且 QTime::secsTo 跨午夜为负，< 3600 恒成立，超时反而失效
+             * │  Who  : 后台模式 -c/-C 的复制路径
+             * │  When : 截图并复制完成之后、进程退出之前
+             * │  Where: kdebase/kspectacle/kspectacle.cpp main
+             * │  How  : 伪代码：连接 clipboard.dataChanged → qApp.quit；singleShot(3600000) → quit；
+             * │        仅当复制后属主确实换成了新属主（即本进程）时才进入事件循环
+             * └─────────────────────────────────────────────────────────────────────────── */
             Window owner = XGetSelectionOwner(xdpy(), XInternAtom(xdpy(), "CLIPBOARD", False));
-            QTime t0 = QTime::currentTime();
-            while (XGetSelectionOwner(xdpy(), XInternAtom(xdpy(), "CLIPBOARD", False)) == owner
-                   && t0.secsTo(QTime::currentTime()) < 3600) {
-                sleepUs(50000);
-                qApp->processEvents();
+            if (owner != None && owner != prevOwner) {
+                QObject::connect(QApplication::clipboard(), SIGNAL(dataChanged()), qApp, SLOT(quit()));
+                QTimer::singleShot(3600 * 1000, qApp, SLOT(quit()));
+                app.exec();
             }
         } else {
             sleepMs(400);                     // 通知小窗已经交给自己删除；这里只等它显示出来 */

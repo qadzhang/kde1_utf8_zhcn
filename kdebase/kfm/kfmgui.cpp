@@ -33,6 +33,7 @@
 #include <qmsgbox.h>
 #include <qtooltip.h>
 #include <qclipbrd.h>
+#include <qtimer.h>		// [KDE1 Revival 2026] 新内核 plug 采用定时器（见 slotWebEngineAdoptPlug）
 
 #include <kconfig.h>
 #include <kapp.h>
@@ -123,6 +124,7 @@ KfmGui::KfmGui( QWidget *, const char *name, const char * _url)
     webEngineIn = -1;
     webEngineSocket = 0;
     webEngineOn = false;
+    webEngineAdoptCount = 0;
 
     showToolbar = true;
     toolbarPos = KToolBar::Top;
@@ -690,8 +692,6 @@ void KfmGui::slotWebEngine()
             return;
         XMapWindow( qt_xdisplay(), (Window)webEngineSocket );
         XFlush( qt_xdisplay() );
-        fprintf(stderr, "[kde1-revival] webview socket=%lu 尺寸 %dx%d\n",
-                webEngineSocket, wa.width, wa.height);
 
         // fork 子进程：stdin 用管道，stdout/stderr 继承
         int fds[2];
@@ -702,25 +702,35 @@ void KfmGui::slotWebEngine()
             webEngineSocket = 0;
             return;
         }
+        /* ┌─ [KDE1 Revival 2026] 本函数内所有关闭描述符一律写 ::close（根因修复）
+         * │  What : KfmGui 是 TQWidget 派生类，成员函数里不带作用域的 close(fd)
+         * │        按名字查找命中的是 TQWidget::close(bool alsoDelete)，不是 ::close(int)
+         * │  Why  : 原码的 close(fds[0]) 实为「关闭本窗口并 delete this」：开启新内核
+         * │        的 500ms 定时器槽里窗口自杀——父进程在已释放对象上继续写
+         * │        webEngineIn、子进程在 fork 副本里走 closeEvent→~KfmGui 把 cookie
+         * │        存盘并向父进程共享的 X 连接发整批 DestroyWindow，父进程随即
+         * │        XCB 序列号断言 SIGABRT（Xvfb :98 隔离复现 100%，strace/gdb 实证；
+         * │        此前被归因为「子进程继承 X 套接字」，fd 卫生术并未根治）。
+         * │        关闭分支与析构里的 close(webEngineIn) 同样是在关窗口而非关管道。
+         * │  Who  : 本槽的开启/关闭两分支与 ~KfmGui
+         * │  When : 每次切换新内核 / 关闭开着新内核的窗口
+         * │  Where: kdebase/kfm/kfmgui.cpp slotWebEngine、~KfmGui
+         * │  How  : 全部改为 ::close(fd)；管道真正关闭后子进程才收得到 EOF
+         * └─────────────────────────────────────────────────────────────────── */
         webEnginePid = fork();
         if ( webEnginePid == 0 ) {
-            close( fds[1] );
+            ::close( fds[1] );
             dup2( fds[0], STDIN_FILENO );
             /* [KDE1 Revival 2026] 关闭全部继承 fd（含 kfm 的 X 连接套接字
              * 与 TQt3-mt 的内部管道）：子进程持有父进程 X 套接字会让
              * libX11 的连接状态在两进程间纠缠（实测切换后偶发 kfm 自身
              * XCB 线程序列断言、整机桌面图标层随 kfm 陪葬）——与
              * KMimeBind::runCmd 的 fork 子进程同款卫生术。stdin(0) 已由
-             * dup2 指向管道，不受影响。 */
-            {
-                struct rlimit rlp;
-                getrlimit( RLIMIT_NOFILE, &rlp );
-                int cfd = (int)rlp.rlim_cur;
-                while ( cfd > 3 ) {
-                    close( cfd );
-                    cfd--;
-                }
-            }
+             * dup2 指向管道，不受影响。
+             * [2026-11-29 更正] 上述「偶发 XCB 断言」的真正根因是本函数里的
+             * close(fds[0]) 被解析成 TQWidget::close（见上方块注释），fd 卫生
+             * 本身仍保留；逐个 close 的循环改为 close_range 一次系统调用。 */
+            kfmCloseFdsFrom( 4 );
             char xidbuf[32], *args[4];
             snprintf( xidbuf, sizeof(xidbuf), "%lu", webEngineSocket );
             args[0] = (char*)"kde1-webview";
@@ -736,15 +746,19 @@ void KfmGui::slotWebEngine()
         }
         if ( webEnginePid < 0 ) {
             /* [2026-08-31] fork 失败同样回滚（原实现照常置 webEngineOn） */
-            close( fds[0] ); close( fds[1] );
+            ::close( fds[0] ); ::close( fds[1] );
             XDestroyWindow( qt_xdisplay(), (Window)webEngineSocket );
             webEngineSocket = 0;
             webEnginePid = -1;
             return;
         }
-        close( fds[0] );
+        ::close( fds[0] );
         webEngineIn = fds[1];
         webEngineOn = true;
+        /* [KDE1 Revival 2026] 开始采用 plug 的定时查询（说明见 slotWebEngineAdoptPlug）：
+           WebKit 冷启动要一两秒，每 100ms 看一次 socket 下有没有子窗口 */
+        webEngineAdoptCount = 0;
+        QTimer::singleShot( 100, this, SLOT(slotWebEngineAdoptPlug()) );
         /* [KDE1 Revival 2026] 弃 view->repaint()：同步 repaint 在
          * slotWebEngine（accel/菜单信号内）实测 SEGV 于
          * QApplication::internalNotify 的 Paint 分发（gdb 栈实证）；
@@ -757,19 +771,149 @@ void KfmGui::slotWebEngine()
          * 处理器（main.cpp sig_handler 的 waitpid(-1, WNOHANG) 循环）——
          * [2026-08-31] 移除 UI 线程内阻塞 waitpid：它与 SIGCHLD 抢收子进程
          * （多数时候返回 ECHILD），且 webview 卡死时 kfm 界面会跟着冻结 */
-        if ( webEngineIn >= 0 ) { close( webEngineIn ); webEngineIn = -1; }
-        webEnginePid = -1;
-        if ( webEngineSocket ) {
-            XDestroyWindow( qt_xdisplay(), (Window)webEngineSocket );
-            webEngineSocket = 0;
-        }
-        webEngineOn = false;
+        webEngineStop();
         /* [KDE1 Revival 2026] 同开启分支：弃同步 repaint()（SEGV 栈同源），
          * socket 销毁 + XClearArea 令服务器发 Expose、view 事件循环重画 */
         XClearArea( qt_xdisplay(), view->winId(), 0, 0, 0, 0, True );
     }
     // 同步菜单勾选态
     mview->setItemChecked( mview->idAt( mview->count() - 1 ), webEngineOn );
+}
+
+/* ┌─ [KDE1 Revival 2026] 结束新内核子进程（关闭分支与析构共用）
+ * │  What : 关管道写端（子进程 stdin EOF 自行退出）→ 销毁 socket → 复位状态；
+ * │        收尸交全局 SIGCHLD 处理器（main.cpp sig_handler 的 waitpid(-1) 循环）
+ * │  Why  : 原 ~KfmGui 用 100x20ms 的 waitpid(WNOHANG) 轮询等子进程：SIGCHLD 处理器
+ * │        总是先收尸，轮询永远等不到 pid——每次关掉开着新内核的窗口 kfm 整体卡 2 秒，
+ * │        随后还向可能已被复用的 pid 发 SIGKILL；且原 close(webEngineIn) 实为
+ * │        TQWidget::close（见 slotWebEngine 块注释），在析构里再向自己投递关闭事件
+ * │  Who  : slotWebEngine 关闭分支、~KfmGui
+ * │  When : 关闭新内核 / 关闭开着新内核的窗口
+ * │  Where: kdebase/kfm/kfmgui.cpp
+ * │  How  : ::close 管道 → XDestroyWindow(socket) → 变量复位；本线程不等待子进程
+ * └─────────────────────────────────────────────────────────────────────────── */
+void KfmGui::webEngineStop()
+{
+    if ( webEngineIn >= 0 ) { ::close( webEngineIn ); webEngineIn = -1; }
+    webEnginePid = -1;
+    if ( webEngineSocket ) {
+        XDestroyWindow( qt_xdisplay(), (Window)webEngineSocket );
+        webEngineSocket = 0;
+    }
+    webEngineOn = false;
+}
+
+/* ┌─ [KDE1 Revival 2026] 采用嵌入的 plug 子窗口（XEmbed 嵌入方职责）
+ * │  What : 开启新内核后每 100ms 查 socket 的子窗口（至多 150 次 = 15 秒）；kde1-webview 的
+ * │        GtkPlug 把自己重绘进 socket 后：读其 _XEMBED_INFO 属性、按 XEMBED_MAPPED 标志映射它、
+ * │        发 XEMBED_EMBEDDED_NOTIFY、按 socket 尺寸定位，然后停止查询
+ * │  Why  : XEmbed 规定客户端窗口由嵌入方负责映射与调整尺寸，客户端自己不会 XMapWindow——
+ * │        kfm 只建了裸 socket，GtkPlug 永远停在未映射状态，视图区域只剩 socket 的白底
+ * │        （Xvfb 隔离实测：开启新内核后视图区纯白、无任何网页内容；由嵌入方 XMapWindow 后
+ * │        plug 才进入 IsViewable）。现代 GtkSocket 做的就是同样三件事
+ * │  Who  : KfmGui::slotWebEngine 开启分支启动；本槽执行
+ * │  When : 开启新内核之后的 15 秒内每 100ms；plug 出现即停；期间关闭新内核则直接结束
+ * │  Where: kdebase/kfm/kfmgui.cpp
+ * │  How  : 伪代码：
+ * │          新内核已关或 socket 没了 → 返回
+ * │          XQueryTree(socket) 无子窗口 → 计数未超 150 → 再排一次 singleShot；超了 → 返回
+ * │          对每个子窗口 w：读 _XEMBED_INFO 的 flags 字；有属性且未置 XEMBED_MAPPED(1) → 不映射，
+ * │            且视为「客户端尚未就绪」继续查询（GtkPlug 在 realize 与 map 之间只差一个 X 请求，
+ * │            首次查询恰好落在这条缝里时不能就此停手，否则 plug 永远不被映射）
+ * │          向 w 发 XEMBED_EMBEDDED_NOTIFY（ClientMessage _XEMBED：version 0、detail 0、embedder=socket）
+ * │          XMoveResizeWindow(w, 0, 0, view 宽, view 高)；XFlush
+ * └─────────────────────────────────────────────────────────────────────────── */
+void KfmGui::slotWebEngineAdoptPlug()
+{
+    if ( !webEngineOn || !webEngineSocket || !view )
+        return;
+    Display *dpy = qt_xdisplay();
+    Window r, p, *children = 0;
+    unsigned int n = 0;
+    if ( !XQueryTree( dpy, (Window)webEngineSocket, &r, &p, &children, &n ) || !children || n == 0 ) {
+        if ( children )
+            XFree( children );
+        if ( ++webEngineAdoptCount < 150 )
+            QTimer::singleShot( 100, this, SLOT(slotWebEngineAdoptPlug()) );
+        return;
+    }
+    unsigned int w = (unsigned int)view->width();
+    unsigned int h = (unsigned int)view->height();
+    Atom info = XInternAtom( dpy, "_XEMBED_INFO", False );
+    Atom xembed = XInternAtom( dpy, "_XEMBED", False );
+    bool pending = false;               // 有 XEmbed 客户端尚未置 XEMBED_MAPPED → 下次再看
+    for ( unsigned int i = 0; i < n; i++ ) {
+        Window plug = children[i];
+        Atom type = None;
+        int fmt = 0;
+        unsigned long nitems = 0, rest = 0;
+        unsigned char *prop = 0;
+        bool wantMap = true;             // 不带 _XEMBED_INFO 的非 XEmbed 客户端：直接映射
+        if ( XGetWindowProperty( dpy, plug, info, 0, 2, False, AnyPropertyType,
+                                 &type, &fmt, &nitems, &rest, &prop ) == Success && prop ) {
+            /* 属性为 32 位数组 [version, flags]；Xlib 以 long 数组交付，flags 位 0 = XEMBED_MAPPED */
+            if ( fmt == 32 && nitems >= 2 ) {
+                wantMap = ( ( (const long *)prop )[1] & 1 ) != 0;
+                pending = pending || !wantMap;
+            }
+            XFree( prop );
+        }
+        XEvent ev;
+        memset( &ev, 0, sizeof( ev ) );
+        ev.xclient.type = ClientMessage;
+        ev.xclient.window = plug;
+        ev.xclient.message_type = xembed;
+        ev.xclient.format = 32;
+        ev.xclient.data.l[0] = 0;                       // XEMBED version
+        ev.xclient.data.l[1] = 0;                       // XEMBED_EMBEDDED_NOTIFY
+        ev.xclient.data.l[2] = 0;
+        ev.xclient.data.l[3] = (long)webEngineSocket;   // embedder window
+        ev.xclient.data.l[4] = 0;
+        XSendEvent( dpy, plug, False, NoEventMask, &ev );
+        XMoveResizeWindow( dpy, plug, 0, 0, w, h );
+        if ( wantMap )
+            XMapWindow( dpy, plug );
+    }
+    XFree( children );
+    XFlush( dpy );
+    if ( pending && ++webEngineAdoptCount < 150 )
+        QTimer::singleShot( 100, this, SLOT(slotWebEngineAdoptPlug()) );
+}
+
+/* ┌─ [KDE1 Revival 2026] resizeEvent：让新内核的 XEmbed socket 及其内嵌子窗口跟随 view
+ * │  What : 先调基类重排 Qt 部件，再把 socket 窗口与 socket 下的子窗口（kde1-webview
+ * │        的 GtkPlug）一并调整为 view 的当前尺寸
+ * │  Why  : socket 是裸 X 子窗口，X11 不会随父窗口变化自动改尺寸；XEmbed 也规定由
+ * │        嵌入方负责调整客户端窗口尺寸（GtkSocket 的做法）——否则拖动边框/最大化后
+ * │        网页被裁切或留白，直到关闭再开启新内核
+ * │  Who  : KfmGui（顶层窗口）→ view → socket → plug
+ * │  When : 窗口管理器改变窗口尺寸、显示/隐藏工具栏等内部布局变化
+ * │  Where: kdebase/kfm/kfmgui.cpp
+ * │  How  : 伪代码：
+ * │          基类 resizeEvent(e)            // 本类历史代码多处直接调 resizeEvent(0L)，
+ * │                                        // 基类只在特定分支解引用 e，这里原样透传
+ * │          若新内核未开或 socket 不存在 → 返回
+ * │          XResizeWindow(socket, view 宽, view 高)
+ * │          XQueryTree(socket) 取子窗口 → 逐个 XMoveResizeWindow 到 (0,0,宽,高)
+ * │          XFlush                          // 拖动边框时即时跟随，不等下一轮事件循环
+ * └─────────────────────────────────────────────────────────────────────────── */
+void KfmGui::resizeEvent( QResizeEvent *e )
+{
+    KTopLevelWidget::resizeEvent( e );
+    if ( !webEngineOn || !webEngineSocket || !view )
+        return;
+    Display *dpy = qt_xdisplay();
+    unsigned w = (unsigned)view->width();
+    unsigned h = (unsigned)view->height();
+    XResizeWindow( dpy, (Window)webEngineSocket, w, h );
+    Window r, p, *children = 0;
+    unsigned int n = 0;
+    if ( XQueryTree( dpy, (Window)webEngineSocket, &r, &p, &children, &n ) && children ) {
+        for ( unsigned int i = 0; i < n; i++ )
+            XMoveResizeWindow( dpy, children[i], 0, 0, w, h );
+        XFree( children );
+    }
+    XFlush( dpy );
 }
 
 // 新内核激活时由 KfmView::openURL 调用：URL 写入子进程 stdin
@@ -1879,7 +2023,8 @@ void KfmGui::showSource ( const char * url )
 void KfmGui::slotSetCharset( int id )
 {
     uint i;
-    printf("chose charset %d,%s\n",id,(mcharset->text(id)).utf8().data());
+    /* [KDE1 Revival 2026] 原 printf 调试输出改为 tqDebug（章程 §5.1 日志规范） */
+    tqDebug("chose charset %d,%s", id, (mcharset->text(id)).utf8().data());
 
     if( id == 0)
 	view->setOverrideCharset();
@@ -2319,32 +2464,10 @@ void KfmGui::setHasLocal (bool aintGotNoProps)
 
 KfmGui::~KfmGui()
 {
-    // [KDE1 Revival 2026] 双内核：退出前结束新内核子进程（复用关闭逻辑）
-    if ( webEngineOn ) {
-        if ( webEngineIn >= 0 ) { close( webEngineIn ); webEngineIn = -1; }
-        /* [2026-08-31] 有界等待替代无限阻塞：EOF 后 webview 自行退出，此处
-           至多等 2 秒（100x20ms 循环），超时 SIGKILL 兜底——原 waitpid(0)
-           无限期阻塞会在 webview 卡死时连 kfm 退出一起冻住 */
-        if ( webEnginePid > 0 ) {
-            for ( int i = 0; i < 100; i++ ) {
-                int st;
-                if ( waitpid( webEnginePid, &st, WNOHANG ) == webEnginePid )
-                    goto reaped;
-                usleep( 20000 );
-            }
-            kill( webEnginePid, SIGKILL );
-            int st;
-            while ( waitpid( webEnginePid, &st, 0 ) < 0 && errno == EINTR )
-                ;
-        }
-      reaped:
-        webEnginePid = -1;
-        if ( webEngineSocket ) {
-            XDestroyWindow( qt_xdisplay(), (Window)webEngineSocket );
-            webEngineSocket = 0;
-        }
-        webEngineOn = false;
-    }
+    // [KDE1 Revival 2026] 双内核：退出前结束新内核子进程——与菜单关闭分支同一实现，
+    // 不再在 GUI 线程轮询等待（原因与数据见 webEngineStop 的块注释）
+    if ( webEngineOn )
+        webEngineStop();
     if ( animatedLogoTimer )
     {
 	animatedLogoTimer->stop();

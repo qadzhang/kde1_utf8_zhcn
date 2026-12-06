@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kpgpbase.h"
 #include "kpgp.h"
 
@@ -138,12 +141,25 @@ KpgpBase::run(const char *cmd, const char *passphrase)
   close(pout[1]);
   close(perr[1]);
 
-  if (!input.isEmpty()) 
-    write(pin[1], input.data(), input.length());
-  else
-    write(pin[1], "\n", 1);
+  /* [2026-11-29] 按 UTF-8 字节数写子进程 stdin（KDE1 Revival，TQt3 适配）
+   * What : 把 input 的字节串完整写入 pin[1]
+   * Why  : 原 `write(pin[1], input.data(), input.length())` 的 length() 是 UTF-16 码元数，
+   *        data() 是 UTF-8 字节——含中文的邮件被截短；且单次 write 对大输入可能部分写入
+   * How  : bytes = input.utf8(); 循环 write 直到写完或出错 */
+  {
+    TQCString bytes = input.utf8();
+    const char* p = bytes.data();
+    ssize_t rest = bytes.length();
+    if (rest == 0) { p = "\n"; rest = 1; }
+    while (rest > 0)
+    {
+      ssize_t n = write(pin[1], p, rest);
+      if (n < 0) { if (errno == EINTR) continue; break; }
+      p += n; rest -= n;
+    }
+  }
   close(pin[1]);
- 
+
   if (pout[0] >= 0)
   {
     while ((len=read(pout[0],str,1023))>0)
@@ -172,9 +188,12 @@ KpgpBase::run(const char *cmd, const char *passphrase)
   //printf("info = %s\n",info.data());
 
   // we don't want a zombie, do we?  ;-)
-  rc = waitpid(0/*child_pid*/, &status, 0);
-  if (rc==-1) printf("waitpid: %s\n", strerror(errno));
-  
+  /* [2026-11-29] 按 pid 等待（KDE1 Revival 稳定性修复）：原 waitpid(0, …) 等待「同进程组
+   * 的任意子进程」——若此刻 sendmail 等 KProcess 子进程先退出，会被这里抢先收割，
+   * KProcessController 自己的 waitpid 得到 ECHILD，processExited 永不触发（发信卡死） */
+  rc = waitpid(child_pid, &status, 0);
+  if (rc==-1) tqWarning("KpgpBase::run: waitpid: %s", strerror(errno));
+
   return OK;
 }
 

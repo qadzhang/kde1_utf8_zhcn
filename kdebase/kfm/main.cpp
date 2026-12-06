@@ -229,7 +229,9 @@ int main( int argc, char ** argv )
 
     QString c;
     // Clean this directory
-    c.sprintf("rm -f %s/share/apps/kfm/tmp/*", kapp->localkdedir().data() );
+    /* [KDE1 Revival 2026] 路径加单引号（与下方安装模板的 cp 同款）：主目录含空格时（现代系统常见的
+       "名 姓" 账户）未引用的路径被 shell 断词，清理落空、桌面图标配置拷贝失败且无任何提示 */
+    c.sprintf("rm -f '%s/share/apps/kfm/tmp/'*", kapp->localkdedir().data() );
     system( c );
 
     FILE *f2;
@@ -239,7 +241,7 @@ int main( int argc, char ** argv )
     if ( f2 == 0L )
     {
 	QString cmd;
-	cmd.sprintf( "cp %s/desktop %s/share/apps/kfm/desktop", kapp->kde_configdir().data(), kapp->localkdedir().data() );
+	cmd.sprintf( "cp '%s/desktop' '%s/share/apps/kfm/desktop'", kapp->kde_configdir().data(), kapp->localkdedir().data() );
 	system( cmd.data() );
     }
     else
@@ -314,8 +316,10 @@ int main( int argc, char ** argv )
            QMessageBox::information( 0, klocale->translate("KFM Information"),
            klocale->translate("Installing Templates") );
         */
+	/* [KDE1 Revival 2026] 路径加单引号：数据目录/模板目录含空格时 cp 断词、模板目录静默为空
+	   （TQt3 的 QString::sprintf 对 %s 实参走 fromUtf8，中文路径本身不乱码） */
 	QString cmd;
-	cmd.sprintf("cp %s/kfm/Desktop/Templates/* %s", 
+	cmd.sprintf("cp '%s/kfm/Desktop/Templates/'* '%s/'",
 		    kapp->kde_datadir().data(), KFMPaths::TemplatesPath().data() );
 	system( cmd.data() );
         KWM::sendKWMCommand("krootwm:refreshNew");
@@ -328,8 +332,8 @@ int main( int argc, char ** argv )
                      i18n("Yes"), i18n("No") );
            if( !btn ) {
              QString cmd;
-	      cmd.sprintf("cp %s/kfm/Desktop/Templates/* %s", 
-	    	          kapp->kde_datadir().data(), 
+	      cmd.sprintf("cp '%s/kfm/Desktop/Templates/'* '%s/'",
+	    	          kapp->kde_datadir().data(),
                          KFMPaths::TemplatesPath().data() );
       	      system( cmd.data() );
               KWM::sendKWMCommand("krootwm:refreshNew");

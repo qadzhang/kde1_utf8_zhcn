@@ -17,6 +17,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <stdlib.h>
+#include <errno.h> /* [2026-11-29] run() 写 stdin 的 EINTR 重试与 waitpid 错误报告 */
  
 KpgpBase::KpgpBase()
 {
@@ -138,10 +139,25 @@ KpgpBase::run(const char *cmd, const char *passphrase)
   close(pout[1]);
   close(perr[1]);
 
-  if (!input.isEmpty()) 
-    write(pin[1], input.data(), input.length());
+  /* [2026-11-29] 按 UTF-8 字节数写子进程 stdin（KDE1 Revival，TQt3 适配）
+   * What : 把 input 的字节串完整写入 pin[1]
+   * Why  : 原 `write(pin[1], input.data(), input.length())` 的 length() 是 UTF-16 码元数，
+   *        data() 是 UTF-8 字节——含中文的文章被截短；且单次 write 对大输入可能部分写入
+   * How  : bytes = input.utf8(); 循环 write 直到写完或出错（空输入写一个换行，同 kmail 版） */
+  {
+    TQCString bytes = input.utf8();
+    const char* p = bytes.data();
+    ssize_t rest = bytes.length();
+    if (rest == 0) { p = "\n"; rest = 1; }
+    while (rest > 0)
+    {
+      ssize_t n = write(pin[1], p, rest);
+      if (n < 0) { if (errno == EINTR) continue; break; }
+      p += n; rest -= n;
+    }
+  }
   close(pin[1]);
- 
+
   if (pout[0] >= 0)
   {
     while ((len=read(pout[0],str,1023))>0)
@@ -151,7 +167,7 @@ KpgpBase::run(const char *cmd, const char *passphrase)
     }
    close(pout[0]);
   }
- 
+
   if (perr[0] >= 0)
   {
     while ((len=read(perr[0],str,1023))>0)
@@ -161,14 +177,22 @@ KpgpBase::run(const char *cmd, const char *passphrase)
     }
     close(perr[0]);
   }
- 
+
   unsetenv("PGPPASSFD");
   if(passphrase)
     close(ppass[0]);
-     
+
+  /* [2026-11-29] 回收子进程（KDE1 Revival 稳定性修复）：原实现不 waitpid，每次 PGP 调用
+   * 留一个僵尸进程；按 child_pid 精确等待，不会误收割 KProcess 的子进程 */
+  {
+    int status = 0;
+    pid_t rc = waitpid(child_pid, &status, 0);
+    if (rc == -1) tqWarning("KpgpBase::run: waitpid: %s", strerror(errno));
+  }
+
   //printf("output = %s\n",output.data());
   //printf("info = %s\n",info.data());
-  
+
   return OK;
 }
 

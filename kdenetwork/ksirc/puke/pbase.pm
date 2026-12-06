@@ -125,8 +125,15 @@ sub fetchWidget {
   }
   my $winid;
   my $cmd;
-  foreach $cmd (%::PUKE_W_HANDLER){
-    foreach $winid (%{$::PUKE_W_HANDLER{$cmd}}){
+  # [KDE1 Revival 2026-11-30] 取回已有部件时把旧的按窗口号注册的处理器搬到新窗口号下。
+  # What : 遍历 %PUKE_W_HANDLER（命令 → {窗口号 → 回调}），把键为旧窗口号的项改键为新窗口号
+  # Why  : 原写法 `foreach $x (%hash)` 让 $cmd/$winid 在「键、值」间交替取值（值是代码引用，数值比较
+  #        得到无意义的数），且在迭代整个哈希的过程中 delete 其元素——perl 5.36 直接致命报错
+  #        "Use of freed value in iteration"（dcc_status.pm 加载即中断）；`keys` 返回键的副本，
+  #        迭代中删除安全，语义即原作者本意
+  # How  : 外层遍历 keys %PUKE_W_HANDLER，内层遍历 keys %{...$cmd}，命中旧窗口号则搬移并删除
+  foreach $cmd (keys %::PUKE_W_HANDLER){
+    foreach $winid (keys %{$::PUKE_W_HANDLER{$cmd}}){
       if($winid == $self->{'iWinId'}){
         $::PUKE_W_HANDLER{$cmd}{$REPLY{iWinId}} = $::PUKE_W_HANDLER{$cmd}{$self->{iWinId}};
         delete $::PUKE_W_HANDLER{$cmd}{$self->{iWinId}};

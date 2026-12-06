@@ -4,6 +4,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfileinf.h>
 
 #include "kmglobal.h"
@@ -690,21 +693,39 @@ KMMessage* KMFolder::readMsg(int idx)
 {
   KMMessage* msg;
   unsigned long msgSize;
-  QString msgText;
   KMMsgInfo* mi = (KMMsgInfo*)mMsgList[idx];
+  size_t got;
 
   assert(mi!=NULL && !mi->isMessage());
   assert(mStream != NULL);
 
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）
+   * What : 按索引记录的偏移/长度把原始报文字节读出来，交给 KMMessage::fromString
+   * Why  : 原实现 `QString msgText; msgText.truncate(size+2); fread(msgText.data(),…)`
+   *        是 Qt1 字节缓冲惯用法——TQt3 的 truncate 对 null 串不分配、data() 返回 NULL，
+   *        fread(NULL) 以 EFAULT 失败 → 读出的报文为空（本地邮件一律打不开）；随后的
+   *        `msgText[msgSize]='\0'` 又把串扩成全 NUL
+   * How  : 伪代码：
+   *          buf = TQCString(msgSize+1)（按字节分配，末位 NUL）
+   *          fseek 到 folderOffset → fread(msgSize 字节) → 实得 got 字节处补 NUL
+   *          → TQString::fromUtf8(buf, got) 构串（codecForCStrings 全局 UTF-8 语义）→ fromString
+   * Who  : KMFolder::getMsg → 本函数（打开本地文件夹中的任意邮件）
+   * When : 某条消息第一次被真正读出时（此前索引里只有 KMMsgInfo） */
   msgSize = mi->msgSize();
-  msgText.truncate(msgSize+2);  /* TQt3 迁移 */
+  if (msgSize > 0x7FFFFFF0UL)
+  {
+    // 索引损坏（长度字段超出 int 可表达范围）时不按该长度分配，按空报文处理
+    tqWarning("KMFolder::readMsg: 索引记录的报文长度 %lu 异常，按空报文处理", msgSize);
+    msgSize = 0;
+  }
+  TQCString buf((int)msgSize + 1);
 
   fseek(mStream, mi->folderOffset(), SEEK_SET);
-  fread(msgText.data(), msgSize, 1, mStream);
-  msgText[msgSize] = '\0';
+  got = fread(buf.data(), 1, msgSize, mStream);
+  buf[got] = '\0';
 
   msg = new KMMessage(*mi);
-  msg->fromString(msgText);
+  msg->fromString(TQString::fromUtf8(buf.data(), got));
 
   mMsgList.set(idx,msg);
 
@@ -776,7 +797,14 @@ int KMFolder::addMsg(KMMessage* aMsg, int* aIndex_ret)
 
   aMsg->setStatusFields();
   msgText = aMsg->asString();
-  len = msgText.length();
+  /* [2026-11-29] 写盘按 UTF-8 字节数（KDE1 Revival，TQt3 适配）
+   * What : 取 msgText 的 UTF-8 字节串及其字节数，供下方 fwrite / 末字符判断使用
+   * Why  : 原 `len = msgText.length()` 是 UTF-16 码元数，而 fwrite(msgText,…) 写的是
+   *        ascii()/utf8() 字节——中文正文 UTF-8 字节数≈3×码元数，只写前 len 字节 →
+   *        存入 outbox/sent/移动文件夹的中文邮件被静默截掉后 2/3
+   * How  : bytes = msgText.utf8(); len = bytes.length()（不含 NUL） */
+  TQCString bytes = msgText.utf8();
+  len = bytes.length();
 
   if (aMsg->status()==KMMsgStatusUnread ||
 	  aMsg->status()==KMMsgStatusNew) {
@@ -808,8 +836,8 @@ int KMFolder::addMsg(KMMessage* aMsg, int* aIndex_ret)
   fseek(mStream,0,SEEK_END); // this is needed on solaris and others
   fwrite("From aaa@aaa Mon Jan 01 00:00:00 1997\n", 38, 1, mStream);
   offs = ftell(mStream);
-  fwrite(msgText, len, 1, mStream);
-  if (msgText[len-1]!='\n') fwrite("\n\n", 1, 2, mStream);
+  fwrite(bytes.data(), len, 1, mStream);
+  if (bytes[(int)len-1]!='\n') fwrite("\n\n", 1, 2, mStream);
   fflush(mStream);
   size = ftell(mStream) - offs;
 
@@ -995,27 +1023,35 @@ int KMFolder::compact(void)
 //-----------------------------------------------------------------------------
 int KMFolder::sync(void)
 {
+  /* [2026-11-30] 脏记录回写改为整文件重写（KDE1 Revival 稳定性修复）
+   * What : 把内存里的索引记录全部重新写入 .<名>.index
+   * Why  : 原实现按「每条记录固定 indexStringLength()+1 = 339 字节」的假设 fseek 到第 i 条就地覆盖——
+   *        这个 339 是 1999 年 9 位时间戳的行长；时间戳 10 位后每行 340 字节，偏移逐条漂移，
+   *        「标记已读」之类的状态回写会写到相邻记录中间，把索引文件写坏（下次打开日期/主题错乱）
+   * How  : 伪代码：无脏记录 → 什么都不做；否则复用 writeIndex() 从头整写（索引只是缓存，
+   *        规模与邮件数同阶，整写代价可忽略）；写完清脏标志 */
   KMMsgBasePtr mb;
-  unsigned long offset = mHeaderOffset;
-  int i, rc, recSize = KMMsgBase::indexStringLength()+1;
+  int i, rc = 0;
   int high = mMsgList.high();
+  bool anyDirty = FALSE;
 
   if (!mIndexStream) return 0;
 
-  for (rc=0,i=0; i<high; i++)
+  for (i=0; i<high; i++)
   {
     mb = mMsgList[i];
-    if (mb->dirty())
-    {
-      fseek(mIndexStream, offset, SEEK_SET);
-      fprintf(mIndexStream, "%s\n", (const char*)mb->asIndexString());
-      rc = errno;
-      if (rc) break;
-      mb->setDirty(FALSE);
-    }
-    offset += recSize;
+    if (mb && mb->dirty()) { anyDirty = TRUE; break; }
   }
-  fflush(mIndexStream);
+  if (!anyDirty) return 0;
+
+  rc = writeIndex();
+  if (rc) return rc;
+
+  for (i=0; i<high; i++)
+  {
+    mb = mMsgList[i];
+    if (mb) mb->setDirty(FALSE);
+  }
   mDirty = FALSE;
 
   return rc;

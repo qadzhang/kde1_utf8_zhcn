@@ -5,6 +5,9 @@
  *
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <ç»´æŠ¤è€…å§“å> <é‚®ç®±>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -837,10 +840,10 @@ void Client::mouseMoveEvent( QMouseEvent *ev ){
       set_x_cursor(top_side_cursor);
     else if (ev->pos().y() >= height() - BORDER)
       set_x_cursor(bottom_side_cursor);
-    // [KDE1 Revival 2026] »Ö¸´ÉÏÓÎ KDE 1.1.2 ´Ë´¦¶ªÊ§µÄ else£ºTQt3 Ç¨ÒÆÌá½»
-    // ÖØÅÅ±¾¶ÎÊ±°Ñ "else set_x_cursor(normal_cursor);" µÄ else ¼·µô£¬ÐÎ³ÉÎÞÌõ¼þ
-    // ¸²¸Ç¡ª¡ªÈÎºÎÎ»ÖÃµÄ¹â±ê¶¼±»¸Ä»ØÆÕÍ¨¼ýÍ·£¬current_cursor ÓÀ²»µÈÓÚËÄ±ß/ËÄ½Ç
-    // ¹â±ê£¬mousePressEvent µÄ do_resize ºãÎª 0£¬´°¿Ú±ß¿ò/±ß½ÇÍÏÀ­Ëõ·ÅÈ«Ê§Ð§¡£
+    // [KDE1 Revival 2026] æ¢å¤ä¸Šæ¸¸ KDE 1.1.2 æ­¤å¤„ä¸¢å¤±çš„ elseï¼šTQt3 è¿ç§»æäº¤
+    // é‡æŽ’æœ¬æ®µæ—¶æŠŠ "else set_x_cursor(normal_cursor);" çš„ else æŒ¤æŽ‰ï¼Œå½¢æˆæ— æ¡ä»¶
+    // è¦†ç›–â€”â€”ä»»ä½•ä½ç½®çš„å…‰æ ‡éƒ½è¢«æ”¹å›žæ™®é€šç®­å¤´ï¼Œcurrent_cursor æ°¸ä¸ç­‰äºŽå››è¾¹/å››è§’
+    // å…‰æ ‡ï¼ŒmousePressEvent çš„ do_resize æ’ä¸º 0ï¼Œçª—å£è¾¹æ¡†/è¾¹è§’æ‹–æ‹‰ç¼©æ”¾å…¨å¤±æ•ˆã€‚
     else
       set_x_cursor(normal_cursor);
 
@@ -2386,15 +2389,15 @@ void Client::adjustSize(){
 
 
   if (size.flags & PResizeInc) {
-    // [KDE1 Revival 2026] ÐÞ¸´ BUG6£¨×î´ó»¯Òç³ö×ÀÃæ£©£º
-    //   What : °´ ICCCM ¶Ô³ß´çÔöÁ¿Íø¸ñ¶ÔÆë dx/dy¡£
-    //   Why  : ÀúÊ·¹«Ê½ÒÔ geometry_restore ÎªÃªµã£¨dx = restore.width() -
-    //          ((restore.width()-dx)/inc)*inc£©£¬Òþº¬¼ÙÉè dx ¡Ü restore ¿í¶È
-    //          £¨½öËõÐ¡¶ÔÆë£©¡£×î´ó»¯Ê± dx > restore ¿í¶È£¬(restore-dx) Îª¸º£¬
-    //          C++ ÕûÊý³ý·¨ÏòÁã½Ø¶Ï£¬Ãªµã¹«Ê½·´ÏòÅòÕÍ¡ª¡ªÖÕ¶ËÀàÉùÃ÷ PResizeInc
-    //          µÄ´°¿Ú£¨kvt/konsole£©×î´ó»¯ºó³¬³ö×ÀÃæÒ»´ó¿é¡£
-    //   How  : ¸ÄÒÔ ICCCM ±ê×¼Ãªµã PBaseSize£¨Î´ÉùÃ÷Ôò 0£©×öÏòÁãÈ¡Õû¶ÔÆë£¬
-    //          ·Å´óËõÐ¡Í³Ò»ÕýÈ·£»inc ·ÇÕýÊ±Ìø¹ý£¨·À³ýÁã£¬µÈ¼Û²»¶ÔÆë£©¡£
+    // [KDE1 Revival 2026] ä¿®å¤ BUG6ï¼ˆæœ€å¤§åŒ–æº¢å‡ºæ¡Œé¢ï¼‰ï¼š
+    //   What : æŒ‰ ICCCM å¯¹å°ºå¯¸å¢žé‡ç½‘æ ¼å¯¹é½ dx/dyã€‚
+    //   Why  : åŽ†å²å…¬å¼ä»¥ geometry_restore ä¸ºé”šç‚¹ï¼ˆdx = restore.width() -
+    //          ((restore.width()-dx)/inc)*incï¼‰ï¼Œéšå«å‡è®¾ dx â‰¤ restore å®½åº¦
+    //          ï¼ˆä»…ç¼©å°å¯¹é½ï¼‰ã€‚æœ€å¤§åŒ–æ—¶ dx > restore å®½åº¦ï¼Œ(restore-dx) ä¸ºè´Ÿï¼Œ
+    //          C++ æ•´æ•°é™¤æ³•å‘é›¶æˆªæ–­ï¼Œé”šç‚¹å…¬å¼åå‘è†¨èƒ€â€”â€”ç»ˆç«¯ç±»å£°æ˜Ž PResizeInc
+    //          çš„çª—å£ï¼ˆkvt/konsoleï¼‰æœ€å¤§åŒ–åŽè¶…å‡ºæ¡Œé¢ä¸€å¤§å—ã€‚
+    //   How  : æ”¹ä»¥ ICCCM æ ‡å‡†é”šç‚¹ PBaseSizeï¼ˆæœªå£°æ˜Žåˆ™ 0ï¼‰åšå‘é›¶å–æ•´å¯¹é½ï¼Œ
+    //          æ”¾å¤§ç¼©å°ç»Ÿä¸€æ­£ç¡®ï¼›inc éžæ­£æ—¶è·³è¿‡ï¼ˆé˜²é™¤é›¶ï¼Œç­‰ä»·ä¸å¯¹é½ï¼‰ã€‚
     int base_w = (size.flags & PBaseSize) ? size.base_width : 0;
     int base_h = (size.flags & PBaseSize) ? size.base_height : 0;
     if (size.width_inc > 0 && dx > base_w)

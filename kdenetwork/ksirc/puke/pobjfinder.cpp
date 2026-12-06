@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "pobjfinder.h"
 #include "pobjfinder-cmd.h"
 #include <qstrlist.h>
@@ -48,7 +51,7 @@ void PObjFinder::messageHandler(int fd, PukeMessage *pm)
       pmRet.cArg = qstrdup(qscArg);
       pmRet.iTextSize = qscArg.length();
       emit outputMessage(fd, &pmRet);
-      delete pmRet.cArg;
+      delete[] pmRet.cArg;  /* [2026-11-29] qstrdup 须配对 delete[]（原标量 delete 属未定义行为） */
       break;
     }
   default:
@@ -82,7 +85,7 @@ void PObjFinder::newObject(QObject *name){
   pmRet.cArg = qstrdup(info);
   pmRet.iTextSize = info.length();
   emit outputMessage(widgetIden().fd, &pmRet);
-  delete pmRet.cArg;
+  delete[] pmRet.cArg;  /* [2026-11-29] 同上 */
 }
 
 #include "pobjfinder.moc" /* TQt3 迁移:AUTOMOC 时代未写显式 moc include,补齐(编译单元内提供 vtable) */

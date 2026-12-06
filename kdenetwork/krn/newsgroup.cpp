@@ -19,6 +19,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 
 #include "NNTP.h"
@@ -472,7 +475,7 @@ NewsGroup::~NewsGroup()
         save();
         delete sconf;
     }
-    free (name);
+    delete[] name;  /* [2026-11-29] name 由 qstrdup（TQt3 下为 new char[]）分配，原 free() 属未定义行为 */
 }
 
 void NewsGroup::clean()

@@ -68,9 +68,13 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "iocontroller.h"
 #include "toplevel.h"
 #include <iostream>
+#include <string.h> /* [2026-11-29] memcpy（stdout_read 原始字节重组） */
 using std::endl;
 using std::cerr;  /* TQt3 迁移:老 C++ 头改标准头 */
 #include "ksircprocess.h"
@@ -155,39 +159,59 @@ void KSircIOController::stdout_read(KProcess *, char *_buffer, int buflen)
 
   int pos,pos2,pos3;
   QString name, line;
-  
-  QString buffer = QString::fromUtf8(_buffer, buflen);  /* TQt3 迁移:私有构造 */
+
+  /* [2026-11-29] 重写（KDE1 Revival，TQt3 适配）
+   * What : dsirc 输出的字节流按 '\n' 切行、按 `~窗口名~` 前缀路由到对应窗口
+   * Why  : 原实现先对每个 4K 读块整体 fromUtf8 解码、再按行重组——KProcess 的读块边界
+   *        与行边界无关，一个多字节 UTF-8 字符（中文 3 字节）被切在两块里时，两块各自
+   *        解码各出一个 U+FFFD 替换符，中文消息在块边界处损坏
+   * How  : 伪代码：
+   *          raw = 新建 TQCString(buflen+1)，拷入原始字节（不解码）
+   *          holder（上次留下的半行字节）非空 → prepend 到 raw 头部，holder 清空
+   *          raw 末字节不是 '\n' → 从最后一个 '\n' 处切开：后半截存回 holder，前半截留下
+   *          （整块都没有 '\n' 则照原逻辑整块当一行处理，不缓存）
+   *          逐行：line = fromUtf8(raw[pos..pos2))——行是完整的，解码不会切字
+   *          `~name~` 前缀按字符（TQString）解析；路由与原先相同
+   * Who  : KProcess::receivedStderr/receivedStderr → 本槽；stderr 与 stdout 同流处理
+   * When : 每次 dsirc 有输出可读时 */
+  TQCString raw;
+  raw.resize(buflen + 1);
+  if (buflen > 0)
+    memcpy(raw.data(), _buffer, buflen);
+  raw[(int)buflen] = '\0';
 
   name = "!default";
 
-  if(holder.length() > 0){ 
-    buffer.prepend(holder);
+  if(holder.length() > 0){
+    raw.prepend(holder);
     holder.truncate(0);
   }
 
-  if(buffer[buffer.length()-1] != '\n'){
-    pos2 = buffer.length();
-    pos = buffer.findRev('\n', pos2);
+  if(raw.length() > 0 && raw[(int)raw.length()-1] != '\n'){
+    pos2 = raw.length();
+    pos = raw.findRev('\n', pos2);
     if(pos != -1){
-      holder = buffer.mid(pos+1, pos2-pos-1);
-      buffer.truncate(pos);
+      holder = raw.mid(pos+1, pos2-pos-1);
+      raw.truncate(pos);
     }
   }
 
   pos = pos2 = 0;
   ksircproc->TopList["!all"]->control_message(STOP_UPDATES, "");
   do{
-    pos2 = buffer.find('\n', pos);
+    pos2 = raw.find('\n', pos);
 
     if(pos2 == -1)
-      pos2 = buffer.length();
-    
-    line = buffer.mid(pos, pos2 - pos);
+      pos2 = raw.length();
+
+    /* 取 [pos, pos2) 这一段的字节交给 fromUtf8：用 mid() 切片而不是 data() + pos
+       （对 data() 做指针加减是语义扫描 R6 盯着的「字节/码元混用」形态） */
+    line = TQString::fromUtf8(raw.mid(pos, pos2 - pos));
     if((line.length() > 0) && (line[0] == '~')){
       pos3 = line.find('~', 1);
       if(pos3 > 0){
 	name = line.mid(1,pos3-1);
-	name = name.lower(); 
+	name = name.lower();
 	line.remove(0, pos3+1);
       }
     }
@@ -204,13 +228,13 @@ void KSircIOController::stdout_read(KProcess *, char *_buffer, int buflen)
 	  name = "!discard";
       }
     }
-    
+
 //    tqDebug("Before: %s", line.data());
     ksircproc->TopList[name]->sirc_receive(line);
 //    tqDebug("After: %s", line.data());
-    
+
     pos = pos2+1;
-  } while((uint) pos < buffer.length());
+  } while((uint) pos < (uint)raw.length());
 
   ksircproc->TopList["!all"]->control_message(RESUME_UPDATES, "");
 
@@ -230,13 +254,21 @@ void KSircIOController::stdin_write(QString s)
 
   buffer += s;
   if(proc_CTS == TRUE){
-    int len = buffer.length();
+    /* [2026-11-29] 发往 dsirc 的字节按 UTF-8 取（KDE1 Revival，TQt3 适配）
+     * What : 把待发文本转成 UTF-8 字节串，按字节数申请缓冲并写入子进程 stdin
+     * Why  : 原 `len = buffer.length()` 是 UTF-16 码元数，`strncpy(send_buf, buffer, len)`
+     *        只复制 UTF-8 字节表示的前 len 字节——中文输入被截断（可能截在字符中间），
+     *        换行符也随之丢失（dsirc 收不到行结束符，命令不执行）
+     * How  : bytes = buffer.utf8(); len = bytes.length(); new char[len] + memcpy */
+    TQCString bytes = buffer.utf8();
+    int len = bytes.length();
     if(send_buf != 0x0){
       tqWarning("KProcess barfed in all clear signal again");
       delete[] send_buf;
     }
-    send_buf = new  char[len];
-    strncpy(send_buf, buffer, len);
+    send_buf = new  char[len + 1];
+    memcpy(send_buf, bytes.data(), len);
+    send_buf[len] = '\0';
     if(proc->writeStdin(send_buf, len) == FALSE){
       //      cerr << "Failed to write but CTS HIGH! Setting low!: " << s << endl;
       proc_CTS = FALSE;

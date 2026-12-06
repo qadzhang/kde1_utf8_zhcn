@@ -15,12 +15,16 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <pwd.h>
 #include <grp.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <string.h>
 #include <errno.h>
 #include <kconfig.h>
 
@@ -227,10 +231,22 @@ FilePropsPage::FilePropsPage( Properties *_props ) : PropsPage( _props )
     if ( path.length() > 1 && path.right(1) == "/" )
 	path = path.left( path.length() - 1 );             
 
+    /* ┌─ [KDE1 Revival 2026] stat/lstat 失败保护（1999 原生缺陷）
+     * │  What : 两块 stat 结构先清零；文件在打开属性前被删除/不可访问时不再读栈垃圾
+     * │  Why  : 原码丢弃 stat/lstat 返回值，失败时 buff/lbuff 是未初始化的栈内容：
+     * │        S_ISDIR 乱判、size 乱显，localtime(&垃圾 st_atime) 越界时间值返回 NULL，
+     * │        随后 t->tm_hour 空指针解引用——桌面进程 kfm 崩溃
+     * │  Who  : 文件属性对话框首页（FilePropsPage）
+     * │  When : 构造属性页时
+     * │  Where: kdebase/kfm/kfmprops.cpp
+     * │  How  : memset 清零（时间 0 = 1970，localtime 必成功）；下方 localtime 结果仍判空
+     * └─────────────────────────────────────────────────────────────────────────── */
     struct stat buff;
+    memset( &buff, 0, sizeof( buff ) );
     stat( path.data(), &buff );
 
     struct stat lbuff;
+    memset( &lbuff, 0, sizeof( lbuff ) );
     lstat( path.data(), &lbuff );
 
     QLabel *l;
@@ -315,21 +331,24 @@ FilePropsPage::FilePropsPage( Properties *_props ) : PropsPage( _props )
     }
     
     char buffer[1024];
+    /* [KDE1 Revival 2026] localtime 对越界时间值返回 NULL，判空后按 1970-01-01 00:00 显示 */
     struct tm *t = localtime( &lbuff.st_atime );
-    sprintf( buffer, "%s: %02i:%02i %02i.%02i.%04i", 
+    if ( !t ) { static struct tm epoch; memset( &epoch, 0, sizeof( epoch ) ); epoch.tm_year = 70; epoch.tm_mday = 1; t = &epoch; }
+    sprintf( buffer, "%s: %02i:%02i %02i.%02i.%04i",
 	     klocale->translate("Last Access"),
 	     t->tm_hour,t->tm_min,
-	     t->tm_mday,t->tm_mon + 1,t->tm_year + 1900 );             
+	     t->tm_mday,t->tm_mon + 1,t->tm_year + 1900 );
     l = new QLabel( buffer, this );
     // BL: layout mngt
     l->setFixedSize(l->sizeHint());
     layout->addWidget(l, 0, AlignLeft);
 
     t = localtime( &lbuff.st_mtime );
-    sprintf( buffer, "%s: %02i:%02i %02i.%02i.%04i", 
+    if ( !t ) { static struct tm epoch; memset( &epoch, 0, sizeof( epoch ) ); epoch.tm_year = 70; epoch.tm_mday = 1; t = &epoch; }
+    sprintf( buffer, "%s: %02i:%02i %02i.%02i.%04i",
 	     klocale->translate("Last Modified"),
 	     t->tm_hour,t->tm_min,
-	     t->tm_mday,t->tm_mon + 1,t->tm_year + 1900 );          
+	     t->tm_mday,t->tm_mon + 1,t->tm_year + 1900 );
     l = new QLabel( buffer, this );
     // BL: layout mngt
     l->setFixedSize(l->sizeHint());

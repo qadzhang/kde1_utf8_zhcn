@@ -77,10 +77,11 @@ bool checkNewMail = FALSE;
 bool firstStart = TRUE;
 bool shuttingDown = FALSE;
 bool checkingMail = FALSE;
+/* [KDE1 Revival 2026-11-30] 作者名还原为 Wübben：历史转码把 ü 变成了 U+FFFD，关于框显示坏字符 */
 const char* aboutText =
     "KMail [" KMAIL_VERSION "] by\n\n"
     "Stefan Taferner <taferner@kde.org>,\n"
-    "Markus W�bben <markus.wuebben@kde.org>\n\n"
+    "Markus Wübben <markus.wuebben@kde.org>\n\n"
     "based on the work of:\n"
     "Lynx <lynx@topaz.hknet.com>,\n"
     "Stephan Meyer <Stephan.Meyer@pobox.com>,\n"

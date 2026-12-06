@@ -112,9 +112,12 @@ bool KMAcctPop::authenticate(DwPopClient& client)
     if (msg)
     {
       dlg = new KMPasswdDialog(NULL, NULL, this, msg,
-			       mLogin, passwd);
-      if (!dlg->exec()) return FALSE;
+				       mLogin, passwd);
+      /* [2026-11-29] 取消路径先释放对话框（KDE1 Revival 稳定性修复）：原直接 return 把 exec() 为
+       * 假（用户点了取消）时 new 出来的模态对话框泄漏掉 */
+      bool accepted = dlg->exec();
       delete dlg;
+      if (!accepted) return FALSE;
       msg = 0;  /* TQt3 迁移 */
     }
 
@@ -457,7 +460,7 @@ void KMAcctPop::setPort(int aPort)
 bool KMAcctPop::setProtocol(short aProtocol)
 {
   //assert(aProtocol==2 || aProtocol==3);
-  if(aProtocol != 2 || aProtocol != 3)
+  if(aProtocol != 2 && aProtocol != 3)  /* [2026-11-29] 原 || 恒真，setProtocol 永远失败 */
     return false;
   mProtocol = aProtocol;
   return true;

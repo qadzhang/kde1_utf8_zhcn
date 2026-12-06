@@ -5,6 +5,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kmaddrbook.h"
 #include <kapp.h>
 #include <kapp.h>
@@ -103,7 +106,13 @@ int KMAddrBook::load(const char* aFileName)
   {
     if (file.readLine(line,255) > 0)
     {
-      if (line[strlen(line)-1] < ' ') line[strlen(line)-1] = '\0';
+      /* [2026-11-30] 只剥行尾的 \n / \r（KDE1 Revival，UTF-8 适配）：原 `< ' '` 对带符号 char 的
+       * UTF-8 高位字节也为真——末行没有换行符且以中文结尾时，会把最后一个汉字的末字节吃掉 */
+      {
+	size_t len = strlen(line);
+	if (len > 0 && line[len-1] == '\n') line[--len] = '\0';
+	if (len > 0 && line[len-1] == '\r') line[len-1] = '\0';
+      }
       if (line[0]!='#' && line[0]!='\0') inSort(line);
     }
   }

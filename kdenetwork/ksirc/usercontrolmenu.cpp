@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "usercontrolmenu.h"
 
 #include <qregexp.h>
@@ -25,8 +28,9 @@ UserControlMenu::UserControlMenu(char *_title,
 
 UserControlMenu::~UserControlMenu()
 {
-  delete title;
-  delete action;
+  /* [2026-11-29] qstrdup 在 TQt3 下为 new char[]，须配对 delete[]（原标量 delete 属未定义行为） */
+  delete[] title;
+  delete[] action;
 }
 
 QList<UserControlMenu> *UserControlMenu::parseKConfig()

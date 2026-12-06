@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpmcache.h>
 
 #include <kwm.h>
@@ -22,6 +25,26 @@
 
 #include "kbgndwm.moc"
 
+//----------------------------------------------------------------------------
+/* ┌─ What : 桌面号 → desktops[] 数组下标的钳制
+ * │  Why  : kbgndwm 的背景表固定 MAX_DESKTOPS(8) 项（kcmdisplay 的设置面板也只配
+ * │        8 个桌面），而 kwm 允许 kwmrc 把 NumberOfDesktops 设到 32。手改配置后
+ * │        切到第 9 个及以后的桌面，KWM::currentDesktop()-1 直接下标即堆越界读写
+ * │        （desktops[d].getName()/apply()...）。DeskNum 来自配置文件，同样不可信。
+ * │        超出范围的桌面统一借用第 8 项（最后一项）的背景，负值借第 1 项
+ * │  Who  : 构造器 / desktopChange / commandReceived / toggleOneDesktop 里所有
+ * │        current / desktop 的赋值点
+ * │  When : 每次由 KWM::currentDesktop() 或配置值换算数组下标时
+ * │  Where: kbgndwm.cpp
+ * │  How  : 伪代码：d < 0 → 0；d >= MAX_DESKTOPS → MAX_DESKTOPS-1；否则 d */
+static inline int kbgDeskIndex( int d )
+{
+  if ( d < 0 )
+    return 0;
+  if ( d >= MAX_DESKTOPS )
+    return MAX_DESKTOPS - 1;
+  return d;
+}
 //----------------------------------------------------------------------------
 
 KBGndManager::KBGndManager( KWMModuleApplication * )
@@ -67,9 +90,9 @@ KBGndManager::KBGndManager( KWMModuleApplication * )
     desktops[i].readSettings( i, oneDesktopMode, desktop );
 
   if ( oneDesktopMode )
-    current = desktop;
+    current = kbgDeskIndex( desktop );       /* [KDE1 Revival 2026] 桌面号钳制，见 kbgDeskIndex */
   else
-    current = KWM::currentDesktop() - 1;
+    current = kbgDeskIndex( KWM::currentDesktop() - 1 );
 
   // popup menu for right mouse button
   popup_m = new QPopupMenu();
@@ -161,7 +184,7 @@ void KBGndManager::desktopChange( int d )
       return;
     }
 
-  d = KWM::currentDesktop() - 1;
+  d = kbgDeskIndex( KWM::currentDesktop() - 1 );   /* [KDE1 Revival 2026] 桌面号钳制，见 kbgDeskIndex */
 
   //tqDebug( "Changing to desktop %d", d+1 );
 
@@ -207,9 +230,9 @@ void KBGndManager::commandReceived( QString com )
 	desktops[i].readSettings( i, oneDesktopMode, desktop );
 
       if ( oneDesktopMode )
-	current = desktop;
+	current = kbgDeskIndex( desktop );    /* [KDE1 Revival 2026] 桌面号钳制，见 kbgDeskIndex */
       else
-	current = KWM::currentDesktop() - 1;
+	current = kbgDeskIndex( KWM::currentDesktop() - 1 );
 
       applyDesktop( current );
 
@@ -326,7 +349,7 @@ void KBGndManager::timeclick()
 void KBGndManager::toggleOneDesktop()
 {
   oneDesktopMode = !oneDesktopMode;
-  desktop = KWM::currentDesktop() - 1;
+  desktop = kbgDeskIndex( KWM::currentDesktop() - 1 );   /* [KDE1 Revival 2026] 桌面号钳制，见 kbgDeskIndex */
 
   KConfig config2(KApplication::kde_configdir() + "/kcmdisplayrc",
 		  KApplication::localconfigdir() + "/kcmdisplayrc");
@@ -342,9 +365,9 @@ void KBGndManager::toggleOneDesktop()
     desktops[i].setOneDesktop( oneDesktopMode, desktop );
 
   if ( oneDesktopMode )
-    current = desktop;
+    current = kbgDeskIndex( desktop );       /* [KDE1 Revival 2026] 桌面号钳制，见 kbgDeskIndex */
   else
-    current = KWM::currentDesktop() - 1;
+    current = kbgDeskIndex( KWM::currentDesktop() - 1 );
 
   applyDesktop( current );
 

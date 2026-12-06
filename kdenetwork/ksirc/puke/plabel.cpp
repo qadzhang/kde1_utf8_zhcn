@@ -21,7 +21,7 @@ PObject *createWidget(CreateArgs &ca)
   else if(ca.parent != 0 && ca.parent->widget()->isWidgetType() == TRUE)
     le = new QLabel((QWidget *) ca.parent->widget());
     else
-    le = new QLabel();
+    le = new QLabel(0);  /* [2026-11-29] TQt3 的 TQLabel 无默认构造（须给 parent） */
   pw->setWidget(le);
   pw->setWidgetId(ca.pwI);
   return pw;

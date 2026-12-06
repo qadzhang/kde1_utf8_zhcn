@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "ssfepromptdata.h"
 
 #define Inherited QDialog
@@ -25,7 +28,11 @@ ssfepromptdata::ssfepromptdata
 	const char* name
 )
 	:
-	Inherited( parent, name, TRUE, 20480 )
+	/* [2026-11-29] 同 welcomeWinData.cpp：Qt1 数值旗标 20480（0x5000 = Title|Minimize，Qt1 位序
+	 * Title=0x1000 < SysMenu=0x2000 < Minimize=0x4000 < Maximize=0x8000）改为 TQt3 枚举，
+	 * 避免数值位在 TQt3 下被解释成别的样式（0x1000 在 TQt3 是 WStyle_StaysOnTop）
+	 * [2026-11-30] 复核更正：原写作 Maximize，按位值应为 Minimize */
+	Inherited( parent, name, TRUE, WStyle_Title | WStyle_SysMenu | WStyle_Minimize )
 {
 	prompt = new  QLabel( this, "Label_1" );
 	prompt->setGeometry( 10, 10, 220, 30 );
