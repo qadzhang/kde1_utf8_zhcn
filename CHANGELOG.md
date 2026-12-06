@@ -2,6 +2,11 @@
 
 > 本文件是全项目**唯一**允许记录修改历史的地方。条目新的在最上，一次工作对应一条。其余所有文档（agent.md、README.md 等）禁止出现过程性/日志式内容，只保留当前最终状态。
 
+## 2026-12-06（提交前整理：清除 5 个孤儿备份文件）
+
+- **清除上游遗留的孤儿备份**：kdeutils 的 kcalc、kedit、kfloppy、kljettool、knotes 下各有一个 `Makefile.in.orig`——1999 年源码包里就带着的补丁备份，对应的 `Makefile.in` 早已不在，构建（CMake）与文档都不引用；从版本库移除。
+- **一并核对**：被跟踪的其余文件里没有别的备份文件、目标文件或编辑器残留（`configure.old`、各语言的 `.gmo` 等都是上游源码树的原有内容）；此前几个提交改动的 377 个文件没有 CRLF。
+
 ## 2026-12-06（第三十一批：稳定性与流畅性全面排查第四批——kdeutils 全模块 + kdegraphics 遗留项 + kdegames / kdetoys + 三处只有上机才能发现的缺陷 + 语义扫描第 11 条规则）
 
 - **用户诉求**：依据 ai-code-testing 全面排查代码问题，重点是稳定性和流畅性。本批把上一轮审计遗留的疑点清完：kdeutils 全部应用（kwrite、kedit、klipper、knotes、klpq、kcalc、karm、kfloppy、khexdit、kpm、ktop）、kdegraphics 的遗留项（kghostview、kview、kdvi、kfax），以及此前没有审完的 kdegames 与 kdetoys。
