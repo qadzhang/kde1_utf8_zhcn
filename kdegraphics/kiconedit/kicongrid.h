@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KICONEDITGRID_H__
 #define __KICONEDITGRID_H__
 
@@ -177,6 +180,11 @@ protected:
   void drawFlood(int x, int y, uint oldcolor);
 
   uint currentcolor;
+  /* [KDE1 Revival 2026-11-30] 最近一次选中的「非透明」绘制颜色。橡皮擦把 currentcolor 改成透明之后，
+     从橡皮擦切回别的工具时用它恢复——原来一切到橡皮擦，当前颜色就永久变成透明，换回画笔也画不出东西。
+     erasedcolor：currentcolor 的透明是不是橡皮擦造成的（用户自己选透明当绘制颜色时为假，切工具不动它） */
+  uint drawcolor;
+  bool erasedcolor;
   QPoint start, end;
   QRect insrect;
   QSize cbsize;

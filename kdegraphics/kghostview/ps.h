@@ -23,6 +23,9 @@
  *      FAX: (608)262-9777         Madison, WI   53706
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef NeedFunctionPrototypes
 #if defined(FUNCPROTO) || defined(__STDC__) || defined(__cplusplus) || defined(c_plusplus)
 #define NeedFunctionPrototypes 1
@@ -98,10 +101,12 @@ extern struct documentmedia papersizes[];
 /* Jake Hamby patch 18/3/98 */
 /*struct document *psscan(FILE *);*/
 
+/* [KDE1 Revival 2026-12] 最后两个参数原先是两条「printf 格式的 shell 命令」（非空即尝试），
+   现在命令在 ps.c 里按参数数组直接执行（不经 shell），这两个参数只作开关 */
 struct document *psscan(
            FILE **fileP, const char *filename, const char *tmpprefix, 
- 	  char **filename_dscP, const char *cmd_scan_pdf,
- 	  char **filename_uncP, const char *cmd_uncompress);
+ 	  char **filename_dscP, int try_pdf,
+ 	  char **filename_uncP, int try_uncompress);
 	  
 /* end of patch */
 

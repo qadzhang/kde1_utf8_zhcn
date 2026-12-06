@@ -23,6 +23,9 @@
  * SUCH DAMAGE.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "oconfig.h"
 
 /***
@@ -145,6 +148,12 @@ read_GF_char(fontp, ch)
 	    }
 	    break;
 	}
+	/* [KDE1 Revival 2026-12] 字形的宽高来自文件、可能是任意值：负的或极大的宽高让 alloc_bitmap 算出
+	   负的字节数（转成无符号就是个天文数字），后面的 bzero 与写位图都会越界。
+	   与 PK 路径一样限制在 0x7fff 以内 */
+	if (g->bitmap.w <= 0 || g->bitmap.h <= 0
+	    || g->bitmap.w > 0x7fff || g->bitmap.h > 0x7fff)
+	    oops("Character %d too large in GF file %s", ch, fontp->fontname);
 	paint_switch = White;
 
 	if (debug & DBG_PK)
@@ -212,7 +221,10 @@ read_GF_char(fontp, ch)
 		new_row = False;
 	    }
 	    if (count >= 0) {
-		while (count)
+		while (count) {
+		    /* [KDE1 Revival 2026-12] 一行里要涂的位数超过行尾：最后一行会写出位图缓冲 */
+		    if (cp >= maxp)
+			too_many_bits(ch);
 		    if (count <= word_weight) {
 #ifndef	MSBITFIRST
 			if (paint_switch)
@@ -238,6 +250,7 @@ read_GF_char(fontp, ch)
 			count -= word_weight;
 			word_weight = BITS_PER_BMUNIT;
 		    }
+		}
 		paint_switch = 1 - paint_switch;
 	    }
 	} /* end for */
@@ -253,6 +266,7 @@ read_GF_index(fontp, hushcs)
 	ubyte	ch, cmnd;
 	register struct glyph *g;
 	long	checksum;
+	long	gfpos;	/* [KDE1 Revival 2026-12] 从文件尾往前找 TRAILER 时的当前位置 */
 
 	fontp->read_char = read_GF_char;
 	GF_file = fontp->file;
@@ -261,14 +275,27 @@ read_GF_index(fontp, hushcs)
 /*
  *	Find postamble.
  */
-	Fseek(GF_file, (long) -4, 2);
-	while (four(GF_file) != ((unsigned long) TRAILER << 24 | TRAILER << 16
+	/* [KDE1 Revival 2026-12] 从文件尾往前找 4 个连续的 TRAILER。文件里没有（空文件、被截断、根本不是
+	   GF）时原来原地死循环：回退到的位置是负数，fseek 失败、位置不动，four() 在文件尾永远读到 4 个 255。
+	   现在按位置找：起点退到文件开头之前，就按文件损坏处理 */
+	Fseek(GF_file, (long) 0, 2);
+	gfpos = ftell(GF_file) - 4;
+	for (;;) {
+	    if (gfpos < 0)
+		oops("Bad end of font file %s", fontp->fontname);
+	    Fseek(GF_file, gfpos, 0);
+	    if (four(GF_file) == ((unsigned long) TRAILER << 24 | TRAILER << 16
 		| TRAILER << 8 | TRAILER))
-	    Fseek(GF_file, (long) -5, 1);
-	Fseek(GF_file, (long) -5, 1);
+		break;
+	    --gfpos;
+	}
+	Fseek(GF_file, gfpos - 1, 0);	/* 等价于原来读完这一段后再回退 5 字节 */
 	for (;;) {
 	    ch = one(GF_file);
 	    if (ch != TRAILER) break;
+	    /* [KDE1 Revival 2026-12] 整个文件都是 TRAILER 时原来退到文件头就原地打转 */
+	    if (ftell(GF_file) < 2)
+		oops("Bad end of font file %s", fontp->fontname);
 	    Fseek(GF_file, (long) -2, 1);
 	}
 	if (ch != GF_ID_BYTE) oops("Bad end of font file %s", fontp->fontname);

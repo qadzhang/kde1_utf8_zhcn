@@ -35,6 +35,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "keditcl.h"
 #include <klocale.h>
 #include <kapp.h>
@@ -1645,8 +1648,15 @@ int KEdit::saveFile(){
 	t << textLine(i) << '\n';
     }
 
-    modified = FALSE;
+    /* [KDE1 Revival 2026-12] 写完核对结果：磁盘满、配额用尽时文件只写了一半，原来照样返回「已保存」
+     *   并清掉已修改标记，用户关窗后内容就丢了。出错时保留已修改标记、把备份换回来、返回错误 */
     file.close();
+    if(file.status() != IO_Ok) {
+      if(make_backup_copies && exists_already)
+        rename(backup_filename.data(), filename.data());
+      return KEDIT_OS_ERROR;
+    }
+    modified = FALSE;
 
     if(exists_already)
       chmod(filename.data(),st.st_mode);// preseve filepermissions

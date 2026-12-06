@@ -24,6 +24,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "config.h"
 #include <assert.h>
 #include <stdio.h>
@@ -1754,8 +1757,10 @@ void QtCalculator::display_selected(){
     QClipboard *cb = QApplication::clipboard();
     
     CALCAMNT result;
-    const char *text = cb->text();
-    result = (CALCAMNT) strtod( text?text:"0",0);
+    /* [KDE1 Revival 2026-12] 先接住 TQString 再取字符指针：TQt3 的 text() 按值返回，原来把指针存下来，
+     * 指向的临时字符串在语句末即销毁——粘贴恒得 0 */
+    QString text = cb->text();
+    result = (CALCAMNT) strtod( text.latin1(),0);
     //    printf("%Lg\n",result);
     last_input = PASTE;
     DISPLAY_AMOUNT = result;
@@ -1933,7 +1938,9 @@ int main( int argc, char **argv )
 
     if( argc >1 ){
       argv++;
-      for(int i = 1; i <= argc ;i++){
+      /* [KDE1 Revival 2026-12] 只看 argc−1 个参数：argv 已跳过 argv[0]，原来循环却是 i <= argc，
+       * 多走一轮读到 argv[argc]（NULL）——带参数启动（如 kcalc1 x）即段错误 */
+      for(int i = 1; i < argc ;i++){
 	if(strcmp(*argv,"-v")==0 || strcmp(*argv, "-h")== 0){
 	  printf(i18n("KCalc %s\n"
 		      "Copyright 1997 Bernd Johannes Wuebben"

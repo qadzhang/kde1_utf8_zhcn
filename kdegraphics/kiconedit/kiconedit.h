@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KICONEDIT_H__
 #define __KICONEDIT_H__
 
@@ -124,6 +127,11 @@ public:
 
   virtual QSize sizeHint() const;
 
+  /* [KDE1 Revival 2026-11-30] 本窗口自己的快捷键表。配置对话框（KIconConfig）通过它读、改键位 */
+  KAccel *accel() { return keys; }
+  /* 把配置文件里的键位重新读进每一个打开着的窗口（配置对话框改完键位后调用） */
+  static void syncAccels();
+
 signals:
 
 public slots:
@@ -183,6 +191,8 @@ protected:
   virtual void closeEvent(QCloseEvent*);
   virtual void resizeEvent(QResizeEvent*);
   void writeConfig();
+  /* [KDE1 Revival 2026-11-30] 当前图标改过时询问是否保存；返回假 = 保存失败或用户取消，调用方必须停下 */
+  bool maybeSave(bool bringToFront);
   void toggleTool(int id);
   void addRecent(const char *file);
   void updateMenuAccel();
@@ -208,6 +218,7 @@ protected:
   KDropSite *dropsite;
   KDragSource *dragbutton;
   KIconEditProperties *kiprops;
+  KAccel *keys;			/* [KDE1 Revival 2026-11-30] 见 accel() */
   QWhatsThis *what;
   QImage img;
   QPrinter *printer;

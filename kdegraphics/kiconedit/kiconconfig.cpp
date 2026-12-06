@@ -27,6 +27,7 @@
 #include <kcolordlg.h>
 #include "debug.h"
 #include "kiconconfig.h"
+#include "kiconedit.h" /* [KDE1 Revival 2026-11-30] KIconEdit::syncAccels（改完键位让各窗口重载） */
 #include "kiconfiledlg.h"
 #include "pics/logo.xpm"
 
@@ -564,8 +565,9 @@ void KMiscConfig::showRulers(bool mode)
   showrulers = mode;
 }
 
-KIconConfig::KIconConfig(QWidget *parent) : KNoteBook(parent, 0, true)
+KIconConfig::KIconConfig(QWidget *parent, KAccel *accel) : KNoteBook(parent, 0, true)
 {
+  keys = accel;
   pprops = KIconEditProperties::getProperties(parent);
   tqWarning("KIconConfig - constructor");
   setCaption("Configure ");
@@ -574,7 +576,9 @@ KIconConfig::KIconConfig(QWidget *parent) : KNoteBook(parent, 0, true)
   //tqWarning("Keys: %u", k->keyDict().count());
   //tqWarning("Keys: %u", dict->count());
   //CHECK_PTR(dict);
-  pprops->keydict = pprops->keys->keyDict();
+  /* [KDE1 Revival 2026-11-30] 读打开本对话框的那个窗口自己的快捷键表（原来读的是全部窗口共用的那一份，
+     第一个窗口关掉之后它就是野指针） */
+  pprops->keydict = keys->keyDict();
   tqWarning("Keys: %u", pprops->keydict.count());
 
   setCancelButton();
@@ -662,7 +666,11 @@ void KIconConfig::saveSettings()
 {
   tqWarning("KIconEditConfig::saveSettings");
 
-  pprops->keys->setKeyDict(pprops->keydict);
+  /* [KDE1 Revival 2026-11-30] 新键位装进这个窗口的快捷键表、立刻写进配置，再让其余窗口按配置重载
+     （KIconEdit::syncAccels）。原来装进共享的那份，写配置要等某个窗口关闭时才做 */
+  keys->setKeyDict(pprops->keydict);
+  keys->writeSettings();
+  KIconEdit::syncAccels();
   tqWarning("KIconEditConfig::saveSettings - keys saved");
   temps->saveSettings();
   backs->saveSettings();

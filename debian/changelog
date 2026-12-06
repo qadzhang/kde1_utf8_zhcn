@@ -1,3 +1,16 @@
+kde1 (1.2.0~rc1-11) unstable; urgency=medium
+
+  * 稳定性与流畅性排查第三批：图形模块（kdvi、kfax、kiconedit、kpaint、kghostview、kview、kfract）与
+    工具模块（ark、kcalc、kedit、khexdit、knotes）的崩溃、悬空指针、越界与外部命令拼接修复。
+  * kdvi：打开任何 DVI 都不建窗口即退出的问题根治（程序名写死成 xdvi 交给 kpathsea）；缺字体、损坏的
+    DVI 只报错，不崩溃。
+  * ark：成员名作为独立参数交给 tar / zip，归档里带选项样式的名字不再被当成命令行选项；中文文件名与
+    含中文的目标目录正常解压；临时目录不再可预测。
+  * 打包：kde1-utils 推荐 zip、unzip，建议 binutils、lhasa、lzop、ncompress（ark 的归档格式）；
+    package.sh 的包版本改以 debian/changelog 为准。
+
+ -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 06 Dec 2026 20:00:00 +0800
+
 kde1 (1.2.0~rc1-10) unstable; urgency=medium
 
   * 稳定性与流畅性排查第二批：kwm、kvt、kfm 族与 kdenetwork 共 61 项修复（崩溃、悬空指针、

@@ -20,6 +20,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -107,6 +110,10 @@ notetiff(char *name)
     t32bits IFDoff;
     struct pagenode *pn = NULL;
     QString str;
+    /* [KDE1 Revival 2026-12] 已处理过的图像目录偏移：目录链成环时用来发现重复 */
+    t32bits *seen = NULL;
+    unsigned nseen = 0;
+    unsigned k;
 
 
     if ((tf = fopen(name, "r")) == NULL) {
@@ -146,6 +153,19 @@ notetiff(char *name)
 	unsigned long rowsperstrip = 0;
 	t32bits nstrips = 1;
 
+	/* [KDE1 Revival 2026-12] 目录链成环（下一个目录的偏移指回已经处理过的目录）：原来会无限地
+	   添加同一页，直到内存耗尽。记下处理过的偏移，重复出现就按文件损坏处理 */
+	for (k = 0; k < nseen; k++)
+	    if (seen[k] == IFDoff)
+		goto realbad;
+	{
+	    t32bits *grown = (t32bits *) realloc(seen, (nseen + 1) * sizeof *seen);
+
+	    if (grown == NULL)
+		goto realbad;
+	    seen = grown;
+	    seen[nseen++] = IFDoff;
+	}
 	if (fseek(tf, IFDoff, SEEK_SET) < 0) {
 	realbad:
 	  str = QString("             Invalid tiff file:         \n%s\n").replace(QString("%s"), QString(name));
@@ -155,6 +175,7 @@ notetiff(char *name)
 		free(strips);
 	    if (dir)
 		free(dir);
+	    free(seen);
 	    fclose(tf);
 	    return 1;
 	}
@@ -162,6 +183,8 @@ notetiff(char *name)
 	    goto realbad;
 	ndirent = get2(buf, endian);
 	dir = (unsigned char *) xmalloc(12*ndirent+4);
+	if (dir == NULL)	/* [KDE1 Revival 2026-12] xmalloc 申请不到时返回空 */
+	    goto realbad;
 	if (fread(dir, 12*ndirent+4, 1, tf) == 0)
 	    goto realbad;
 	for (dp = dir; ndirent; ndirent--, dp += 12) {
@@ -200,7 +223,13 @@ notetiff(char *name)
 		break;
 	    case 273:		/* StripOffsets */
 		nstrips = count;
+		/* [KDE1 Revival 2026-12] 条带数来自文件、可能是任意 32 位数：0 个，或者大到离谱的
+		   （按每个条带几十字节算也要几 GB，原来会卡在 xmalloc 里出不来），都按文件损坏处理 */
+		if (count == 0 || count > (1U << 20))
+		    goto realbad;
 		strips = (struct strip *) xmalloc(count * sizeof *strips);
+		if (strips == NULL)
+		    goto realbad;
 		if (count == 1 || (count == 2 && ftype == 3)) {
 		    strips[0].offset = value;
 		    if (count == 2)
@@ -248,6 +277,10 @@ notetiff(char *name)
 		rowsperstrip = value;	
 		break;
 	    case 279:		/* StripByteCounts */
+		/* [KDE1 Revival 2026-12] 条目计数（279）排在条目偏移（273）前面：目录数组还没分配，
+		   下面就往 strips[0] 里写——空指针写。TIFF 要求目录条目按标记号升序，不守规矩的文件不能信 */
+		if (strips == NULL)
+		    goto realbad;
 		if (count != nstrips) {
 		  /* [2026-08-31] %ls→%d：TQt3 vsprintf 按 const ushort* 取参，
 		     传 int 实参会读野指针崩溃（仅畸形 StripByteCounts 的 TIFF 触发） */
@@ -275,7 +308,14 @@ notetiff(char *name)
 		if (fseek(tf, value, SEEK_SET) < 0 ||
 		    fread(buf, 8, 1, tf) == 0)
 		    goto realbad;
-		yres = get4(buf, endian) / get4(buf+4, endian);
+		{
+		    /* [KDE1 Revival 2026-12] 分辨率是个分数，分母来自文件：为 0 时原来整数除零（进程被杀）。
+		       分母为 0 就保持缺省的分辨率 */
+		    t32bits den = get4(buf+4, endian);
+
+		    if (den)
+			yres = get4(buf, endian) / den;
+		}
 		break;
 	    case 292:		/* T4Options */
 		t4opt = value;
@@ -423,8 +463,16 @@ getstrip(struct pagenode *pn, int strip)
 
     /* round size to full boundary plus t32bits */
     roundup = (pn->length + 7) & ~3;
+    /* [KDE1 Revival 2026-12] 下面要在缓冲区末尾清两个 32 位字：条带长度来自文件，不足 8 字节时
+       原来写到了缓冲区开头之前（堆下溢）。缓冲区至少按 16 字节分配 */
+    if (roundup < 16)
+	roundup = 16;
 
     Data = (unsigned char *) xmalloc(roundup);
+    if (Data == NULL) {	/* [KDE1 Revival 2026-12] 申请不到（条带长度可能是离谱的大数） */
+      close(fd);
+      return NULL;
+    }
     /* clear the last 2 t32bits, to force the expander to terminate
        even if the file ends in the middle of a fax line  */
     *((t32bits *) Data + roundup/4 - 2) = 0;

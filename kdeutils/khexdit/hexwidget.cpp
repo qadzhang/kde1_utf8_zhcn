@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -219,9 +222,12 @@ void HexWidget::open(const char *fileName, const char *url, KIND_OF_OPEN)
 	CurrentFile->open(fileName); 
 
     CurrentFile->setFocus();
-    char Caption[300];
-    sprintf(Caption,"%s: %s",kapp->getCaption(), url);
-    setCaption(Caption);
+    /* [KDE1 Revival 2026-12] 标题用 TQString 拼：原来是 char[300] + sprintf，路径长到约 290 字节
+       （约 95 个汉字）就写穿栈 */
+    QString caption = kapp->getCaption();
+    caption += ": ";
+    caption += url;
+    setCaption(caption);
     update();
 }
 

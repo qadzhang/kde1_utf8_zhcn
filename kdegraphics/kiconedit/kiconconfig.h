@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KICONCONFIG_H__
 #define __KICONCONFIG_H__
 
@@ -169,7 +172,7 @@ class KIconConfig : public KNoteBook
 {
   Q_OBJECT
 public:
-  KIconConfig(QWidget *parent);
+  KIconConfig(QWidget *parent, KAccel *accel);
   ~KIconConfig();
 
 public slots:
@@ -181,6 +184,7 @@ protected slots:
 
 protected:
   Properties *pprops;
+  /* [KDE1 Revival 2026-11-30] 打开本对话框的那个窗口的快捷键表（每个 KIconEdit 窗口自己一份）*/
   KAccel *keys;
   KKeyChooser *keychooser;
   KTemplateConfig *temps;

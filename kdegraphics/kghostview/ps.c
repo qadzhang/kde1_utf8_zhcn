@@ -44,6 +44,9 @@
  
 /* end of patch */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 #ifndef SEEK_SET
@@ -55,6 +58,11 @@
 #include <ctype.h>
 #include <X11/Xos.h>		/* #includes the appropriate <string.h> */
 #include "ps.h"
+/* [KDE1 Revival 2026-12] 运行外部命令（fork / execvp / waitpid / open）与 mkstemp 所需 */
+#include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <sys/wait.h>
 
 #ifdef BSD4_2
 #define memset(a,b,c) bzero(a,c)
@@ -223,13 +231,72 @@ char *
 file_getTmpFilename(tmpprefix)
    char *tmpprefix;
 {
-  char *buf = malloc(BUFSIZ);
+  /* ┌─ [KDE1 Revival 2026-12] 临时文件名改用 mkstemp 取
+  // │  What : 在「前缀」后面接 6 个随机字符，创建这个文件，返回它的名字
+  // │  Why  : 原来是「前缀 + 当前秒数」，名字可以预测：/tmp 里别人先一步放一个同名符号链接，
+  // │         gzip 的输出（或 ghostscript 的输出文件）就会顺着链接写进别的文件
+  // │  When : psscan 需要解压文件 / 生成 DSC 文件时
+  // │  How  : 伪代码：malloc(前缀长度 + 7) → 前缀 + "XXXXXX" → mkstemp → 关掉描述符，只留名字。
+  // │          mkstemp 建出来的文件属主是本用户、权限 0600；之后由子进程重新打开写入。
+  // │          建不出来（临时目录不可写）返回空，调用方按「无法处理这个文件」处理 */
+  char *buf = malloc(strlen(tmpprefix) + 7);
+  int fd;
+
   if (buf == NULL) {
-	fprintf(stderr, "Fatal Error: Dynamic memory exhausted.\n");
-	exit(-1);
+    fprintf(stderr, "Fatal Error: Dynamic memory exhausted.\n");
+    exit(-1);
   }
-  sprintf(buf, "%s%i", tmpprefix, (int) time(0L));
+  sprintf(buf, "%sXXXXXX", tmpprefix);
+  fd = mkstemp(buf);
+  if (fd < 0) {
+    free(buf);
+    return NULL;
+  }
+  close(fd);
   return buf;
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 运行一个外部命令（不经 shell）
+// │  What : 按 argv 调用程序并等它结束；stdout_to 给定时把子进程的标准输出重定向到这个文件
+// │  Why  : psscan 处理 PDF 与 gzip 压缩的 PostScript 时，原来用 system() 执行拼出来的命令行，
+// │         文件名没有加引号：路径里有空格就打不开；文件名里带 ; ` $( ) 之类，打开一个名字
+// │         经过构造的文档就是任意命令执行；文件名很长时还会撑爆命令行缓冲区。
+// │         直接按参数数组调用程序，这些问题一并消失
+// │  Who  : psscan（解压、PDF 转 DSC）
+// │  When : 打开 PDF / .ps.gz 文档时
+// │  How  : 伪代码：
+// │            fork；子进程：stdout_to 给定 → 打开它（新建 / 截断）并 dup2 到标准输出；
+// │                                   标准输入接 /dev/null；execvp(argv[0])，失败 _exit(127)
+// │            父进程：waitpid（被信号打断就重试）→ 返回子进程退出码。
+// │            收不到退出码（子进程已被别处回收）返回 0，由调用方检查输出文件是否可用 */
+static int
+run_command(char *const argv[], const char *stdout_to)
+{
+  pid_t pid = fork();
+  int status = 0;
+
+  if (pid < 0) return -1;
+  if (pid == 0) {
+      if (stdout_to) {
+	  int fd = open(stdout_to, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+
+	  if (fd < 0 || dup2(fd, 1) < 0) _exit(127);
+	  if (fd != 1) close(fd);
+      }
+      {
+	  int nullfd = open("/dev/null", O_RDONLY);
+
+	  if (nullfd >= 0) {
+	      dup2(nullfd, 0);
+	      if (nullfd != 0) close(nullfd);
+	  }
+      }
+      execvp(argv[0], argv);
+      _exit(127);
+  }
+  if (waitpid(pid, &status, 0) < 0)
+      return 0;
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
 /* end of patch */
@@ -238,9 +305,11 @@ struct document *
 /* Jake Hamby patch 18/3/98 */
 /* psscan(file)
     FILE *file;*/
+/* [KDE1 Revival 2026-12] 最后两个参数原先是两条「printf 格式的 shell 命令」，非空表示要尝试这种转换；
+   现在命令直接在函数里按参数数组给出（见 run_command），这两个参数只作开关：非 0 才尝试 */
 psscan(FILE **fileP, const char *filename, const char *tmpprefix, 
-        char **filename_dscP, const char *cmd_scan_pdf, 
-        char **filename_uncP, const char *cmd_uncompress)
+        char **filename_dscP, int try_pdf, 
+        char **filename_uncP, int try_uncompress)
 {
 	FILE *file; /* Added in patch */
 /* end of patch */
@@ -271,24 +340,25 @@ psscan(FILE **fileP, const char *filename, const char *tmpprefix,
 /* Jake Hamby patch */
 /* Following code added */
 
-if (cmd_uncompress) {
+if (try_uncompress) {
 	char b[2];
 	if (!(fread(b, sizeof(char),2, *fileP) == 2)
 	|| b[0] != '\037' || (b[1] != '\235' && b[1] != '\213')) {
 		rewind(*fileP);
-		cmd_uncompress=NULL;
+		try_uncompress=0;
 	}
 }
-if (cmd_uncompress) {
+if (try_uncompress) {
 	struct document *retval = NULL;
 	FILE *tmpfile = (FILE*)NULL;
 	char *filename_unc;
-	char cmd[BUFSIZ];
-	/*char s[BUFSIZ];*/
+	/* [KDE1 Revival 2026-12] gzip -dc <文件>，标准输出重定向到临时文件（原来是拼 shell 命令交给 system()） */
+	char *gzip_argv[4];
 	filename_unc = file_getTmpFilename(tmpprefix);
-	sprintf(cmd,cmd_uncompress,filename,filename_unc);
-	fprintf(stderr, "uncompress command:%s\n",cmd);
-	if (system(cmd) || file_fileIsNotUseful(filename_unc)) {
+	if (!filename_unc) return NULL;
+	gzip_argv[0] = "gzip"; gzip_argv[1] = "-dc";
+	gzip_argv[2] = (char *) filename; gzip_argv[3] = NULL;
+	if (run_command(gzip_argv, filename_unc) || file_fileIsNotUseful(filename_unc)) {
 		unc_exec_failed:
 		fprintf(stderr, "uncompressing failed\n");
 		if (tmpfile) fclose(tmpfile);
@@ -301,7 +371,7 @@ if (cmd_uncompress) {
 	if (!tmpfile) goto unc_exec_failed;
 	fclose(*fileP);
 	*fileP = tmpfile;
-	retval = psscan(fileP,filename_unc,tmpprefix,filename_dscP,cmd_scan_pdf,NULL,NULL);
+	retval = psscan(fileP,filename_unc,tmpprefix,filename_dscP,try_pdf,NULL,0);
 	*filename_uncP = strdup(filename_unc);
 	goto unc_ok;
 }
@@ -334,23 +404,38 @@ file = *fileP;
 	doc->beginheader = position;
 	section_len = line_len;
 /* Start of added code section */
-} else if (iscomment(line,"%PDF-") && cmd_scan_pdf) {
+} else if (iscomment(line,"%PDF-") && try_pdf) {
 	struct document *retval = NULL;
 	FILE *tmpfile = (FILE*)NULL;
 	char *filename_dsc;
-	char cmd[512];
-	char s[512];
+	char s[1024];
+	/* [KDE1 Revival 2026-12] gs -dNODISPLAY -dQUIET -sPDFname=<文件> -sDSCname=<输出> pdf2dsc.ps -c quit
+	   （原来是拼 shell 命令交给 system()；参数里带着文件名，不能再走 shell）。
+	   两个选项串按文件名的长度分配：原来是 512 字节的栈缓冲，路径一长就溢出 */
+	char *gs_argv[9];
+	char *opt_in = NULL, *opt_out = NULL;
 	filename_dsc=file_getTmpFilename(tmpprefix);
-	sprintf(cmd,cmd_scan_pdf,filename,filename_dsc);
-	fprintf(stderr, "PDF scan command:%s\n",cmd);
-	if (system(cmd) || file_fileIsNotUseful(filename_dsc)) {
+	if (!filename_dsc) return NULL;
+	opt_in = (char *) malloc(strlen(filename) + 16);
+	opt_out = (char *) malloc(strlen(filename_dsc) + 16);
+	if (!opt_in || !opt_out) {
+	    free(opt_in); free(opt_out); free(filename_dsc);
+	    return NULL;
+	}
+	sprintf(opt_in, "-sPDFname=%s", filename);
+	sprintf(opt_out, "-sDSCname=%s", filename_dsc);
+	gs_argv[0] = "gs"; gs_argv[1] = "-dNODISPLAY"; gs_argv[2] = "-dQUIET";
+	gs_argv[3] = opt_in; gs_argv[4] = opt_out; gs_argv[5] = "pdf2dsc.ps";
+	gs_argv[6] = "-c"; gs_argv[7] = "quit"; gs_argv[8] = NULL;
+	if (run_command(gs_argv, NULL) || file_fileIsNotUseful(filename_dsc)) {
 		scan_exec_failed:
-		sprintf(s,"Execution of\n%s\nfailed.",cmd);
+		snprintf(s, sizeof s, "Could not convert the PDF document\n%s\n(ghostscript pdf2dsc failed).", filename);
 		scan_failed:
 		fprintf(stderr, "Error: %s\n", s);
 		if (tmpfile) fclose(tmpfile);
 		unlink(filename_dsc);
 		scan_ok:
+		free(opt_in); free(opt_out);
 		free(filename_dsc);
 		return(retval);
 	}
@@ -358,9 +443,9 @@ file = *fileP;
 	if (!tmpfile) goto scan_exec_failed;
 	fclose(*fileP);
 	*fileP = tmpfile;
-	retval = psscan(fileP,filename_dsc,tmpprefix,filename_dscP,cmd_scan_pdf,NULL,NULL);
+	retval = psscan(fileP,filename_dsc,tmpprefix,filename_dscP,try_pdf,NULL,0);
 	if (!retval) {
-		sprintf(s,"Scanning\n%s\nfailed.",filename_dsc);
+		snprintf(s, sizeof s, "Scanning\n%s\nfailed.", filename_dsc);
 		goto scan_failed;
 	}
 	*filename_dscP = strdup(filename_dsc);
@@ -486,6 +571,9 @@ file = *fileP;
 	    }
 	    doc->media[0].name = gettext(line+length("%%DocumentMedia:"),
 					 &next_char);
+	    /* [KDE1 Revival 2026-12] 宽高先清零：刚 malloc 的结构体里是随机值，这一行没给出宽高时
+	       原来拿随机值当纸张尺寸，下面的判断也就不可信 */
+	    doc->media[0].width = doc->media[0].height = 0;
 	    if (doc->media[0].name != NULL) {
 		if (sscanf(next_char, "%f %f", &w, &h) == 2) {
 		    doc->media[0].width = w + 0.5;
@@ -510,6 +598,9 @@ file = *fileP;
 		}
 		doc->media[doc->nummedia].name = gettext(line+length("%%+"),
 							 &next_char);
+		/* [KDE1 Revival 2026-12] 上一项无效时留在这一格里的宽高要先清掉，否则这一项
+		   没给出宽高也会沿用上一项的尺寸被当成有效 */
+		doc->media[doc->nummedia].width = doc->media[doc->nummedia].height = 0;
 		if (doc->media[doc->nummedia].name != NULL) {
 		    if (sscanf(next_char, "%f %f", &w, &h) == 2) {
 			doc->media[doc->nummedia].width = w + 0.5;
@@ -579,7 +670,9 @@ file = *fileP;
 		     * name.  Case insensitive compares are only used for
 		     * PaperSize comments.
 		     */
-		    if (strcasecmp(doc->media[doc->nummedia].name,
+		    /* [KDE1 Revival 2026-12] 名称为空（这一行没有文字）时不比较 */
+		    if (doc->media[doc->nummedia].name != NULL &&
+			strcasecmp(doc->media[doc->nummedia].name,
 			       dmp->name) == 0) {
 			free(doc->media[doc->nummedia].name);
 			doc->media[doc->nummedia].name =
@@ -590,7 +683,8 @@ file = *fileP;
 			    exit(-1);
 			}
 			strcpy(doc->media[doc->nummedia].name, dmp->name);
-			doc->media[doc->nummedia].name = dmp->name;
+			/* [KDE1 Revival 2026-12] 原来这里还有一句 name = dmp->name：把刚拷贝的那份丢掉，
+			   改指向纸张尺寸表里的静态字符串——释放文档时 free() 它，破坏全局数据 */
 			doc->media[doc->nummedia].width = dmp->width;
 			doc->media[doc->nummedia].height = dmp->height;
 			break;

@@ -1,9 +1,12 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kdebug.h>
 #include <kimgio.h>
 #include "formats.h"
 #include "gif.h"
 
-static int numFormats= 6;
+static int numFormats= 8;
 //static int numFormats= 5;
 
 static FormatRecord formatlist[]= {
@@ -27,12 +30,33 @@ static FormatRecord formatlist[]= {
   },
 #endif
   {
-    "JPEG",
-    FormatRecord::InternalFormat | FormatRecord::ReadFormat,
-    "^\377\330\377\340",
-    "*.jpeg *.jpg",
-    "jpeg",
-    0, 0,
+   "JPEG",
+   /* [KDE1 Revival 2026-11-30] 加上 WriteFormat：TQt 自带 JPEG 编码（系统 libjpeg），一直能写，
+      只是从前的清单把它标成只读 */
+   FormatRecord::InternalFormat | FormatRecord::ReadFormat | FormatRecord::WriteFormat,
+   "^\377\330\377\340",
+   "*.jpeg *.jpg",
+   "jpeg",
+   0, 0,
+  },
+  /* [KDE1 Revival 2026-11-30] 补上 PNG 与 TIFF：两种格式 TQt / kimgio 一直都能读（PNG 是 TQt 内建，
+     TIFF 由 kimgio 注册），只是清单里没有——「打开」对话框列目录时看不到 .png 文件，
+     「图像格式…」里也选不到，PNG 图只能存成别的格式 */
+  {
+   "PNG",
+   FormatRecord::InternalFormat | FormatRecord::ReadFormat | FormatRecord::WriteFormat,
+   0,
+   "*.png",
+   "png",
+   0, 0,
+  },
+  {
+   "TIFF",
+   FormatRecord::InternalFormat | FormatRecord::ReadFormat | FormatRecord::WriteFormat,
+   0,
+   "*.tif *.tiff",
+   "tiff",
+   0, 0,
   },
   {
     "BMP",

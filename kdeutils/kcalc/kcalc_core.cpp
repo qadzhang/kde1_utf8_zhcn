@@ -32,6 +32,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <errno.h>
 #include <limits.h>
@@ -205,6 +208,23 @@ void QtCalculator::RefreshCalculator(void)
 	decimal_point = 0;
 }		
 
+/* ┌─ [KDE1 Revival 2026-12] 往显示串 display_str 追加一段以 NUL 结尾的文本，总长不超过 DSP_SIZE
+// │  What : 有界的字符串拼接
+// │  Why  : 原来两处直接 strcat、没有任何长度检查——科学计数法模式下按住数字键，display_str
+// │        （DSP_SIZE+1 的全局数组）被一路写过头，后面紧挨着的是栈顶指针等全局量
+// │  Who  : QtCalculator::EnterDigit 的 eestate 分支、QtCalculator::EE()（拼 "e"）
+// │  When : 每往显示串追加字符时
+// │  How  : 伪代码：len = display_str 当前长度；剩余可写 room = DSP_SIZE − len；room ≤ 0 → 不追加；
+// │        否则最多再接 room 个字符（strncat 自带结尾 NUL），总长 ≤ DSP_SIZE */
+static void kcalc_strcat(const char *text)
+{
+  int len = strlen(display_str);
+  int room = DSP_SIZE - len;
+  if (room <= 0)
+    return;
+  strncat(display_str, text, room);
+}
+
 void QtCalculator::EnterDigit(int data)
 {
 
@@ -212,7 +232,7 @@ void QtCalculator::EnterDigit(int data)
 
     QString string;
     string.setNum(data);
-    strcat(display_str,string.data());
+    kcalc_strcat(string.data());
     DISPLAY_AMOUNT = (CALCAMNT) strtod(display_str,0);
     UpdateDisplay();
     return;
@@ -1316,7 +1336,7 @@ void QtCalculator::EE()
       eestate = false;
     else{
       eestate = true;
-      strcat(display_str,"e");
+      kcalc_strcat("e");
     }
 
     UpdateDisplay();

@@ -2,10 +2,14 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "text.moc"
 
 #include <qpainter.h>
 #include <qkeycode.h>
+#include <qfontinfo.h> /* [KDE1 Revival 2026-11-30] 落图时按缩放比例换算字号 */
 #include "app.h"
 
 #define TIMER_INTERVALL 500
@@ -111,7 +115,10 @@ Text::keyPressEvent(QKeyEvent *e)
     if (showingC) {
       paintC(&paint);
     }
-    lastc = charBuffer.at(charBuffer.length()-1).latin1();
+    /* [KDE1 Revival 2026-11-30] 最后一个字符按 UTF-16 码元取（汉字也是删一格）。原来转成单个 Latin-1 字符：
+       汉字变成 0，被当成一个宽度为 0 的普通字符——缓冲里删掉了，光标却退不回去 */
+    QString lastTxt= charBuffer.mid(charBuffer.length()-1, 1);
+    lastc = lastTxt.at(0).latin1();
     // debug("remove %c", lastc);
     if (lastc == '\n') {
       charBuffer.remove(charBuffer.length()-1,1);
@@ -122,12 +129,12 @@ Text::keyPressEvent(QKeyEvent *e)
       delete i;
     }
     else {
-      int w = paint.fontMetrics().width(lastc);
-      QRect r = paint.fontMetrics().boundingRect(lastc);
-      char str[] = {lastc,0};
+      /* [KDE1 Revival 2026-11-30] 擦除 / 退格都按取出的那个字符做（见上方 lastTxt） */
+      int w = paint.fontMetrics().width(lastTxt);
+      QRect r = paint.fontMetrics().boundingRect(lastTxt);
       lastx -= w;
       paint.setRasterOp(NotROP);
-      paint.drawText(lastx, lasty, str);
+      paint.drawText(lastx, lasty, lastTxt);
       charBuffer.remove(charBuffer.length()-1,1);
       canvas->repaint(r);
     }
@@ -138,14 +145,23 @@ Text::keyPressEvent(QKeyEvent *e)
     return;
   }
   
-  int w, ascii = e->ascii();
-  char str[] = {ascii,0};
-  //  debug ("keyclick %s received",str);
+  /* ┌─ [KDE1 Revival 2026-11-30] 按字符处理按键
+  // │  What : 把这次按键输入的文字画到预览上、推进光标、追加进缓冲
+  // │  Why  : 原来只取 e->ascii()：汉字的按键文本是 UTF-8 的多字节串（「中」三个字节），ascii() 为 0——
+  // │        画出来的是空字符，缓冲里加进去的也是 '\0'，文字工具根本输不进中文
+  // │  How  : 伪代码：
+  // │            文本为空（方向键、Shift 这类不带文字的键）→ 什么都不做
+  // │            在光标处画这段文本（按键的 text() 就是完整的字符）→ 光标右移它的宽度 → 追加进缓冲 */
+  QString txt= e->text();
+  if (txt.isEmpty()) {
+    paint.end();
+    return;
+  }
 
   // draw char
-  paint.drawText(lastx, lasty, str);
-  w = paint.fontMetrics().width(str[0]);
-  QRect r = paint.fontMetrics().boundingRect(str[0]);
+  paint.drawText(lastx, lasty, txt);
+  int w = paint.fontMetrics().width(txt);
+  QRect r = paint.fontMetrics().boundingRect(txt);
   // set cursor one left
   if (showingC) {
     paintC(&paint);
@@ -157,7 +173,7 @@ Text::keyPressEvent(QKeyEvent *e)
   }
   paint.end();
   canvas->repaint(r);
-  charBuffer += ascii;
+  charBuffer += txt;
 }
 
 void 
@@ -232,9 +248,20 @@ Text::paintBuffer()
     QRect r;
     QPainter paint;
     paint.begin(canvas->pixmap());
+    /* [KDE1 Revival 2026-11-30] 落到原图上：工具记的 startx / starty 是缩放视图上的坐标，原来直接拿去画在
+     * 原尺寸的图上——缩放不是 100% 时，字落在错误的位置，大小也和输入时的预览对不上。
+     * 现在位置和字号都按 缩放比例 换算回原图（预览画在放大 / 缩小的视图上，字在视图上占多少像素，
+     * 换算回原图才是它在图里的真实大小） */
+    const int zoom= canvas->zoom() > 0 ? canvas->zoom() : 100;
+    const int sx= (startx * 100 + zoom/2) / zoom;
+    const int sy= (starty * 100 + zoom/2) / zoom;
+    QFont fnt= paint.font();
+    QFontInfo fi(fnt);
+    fnt.setPixelSize(QMAX(1, (fi.pixelSize() * 100 + zoom/2) / zoom));
+    paint.setFont(fnt);
     // paint text
     //    paint.drawText(startx, starty, charBuffer);
-    paint.drawText(startx, starty - paint.fontMetrics().ascent(),
+    paint.drawText(sx, sy - paint.fontMetrics().ascent(),
 		   10,10, (DontClip|ExpandTabs),
 		   charBuffer, -1, &r );
     paint.end();

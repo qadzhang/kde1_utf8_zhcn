@@ -59,8 +59,11 @@ Description: KDE 1.2.0 RC1 graphics applications (kdegraphics) - restored
 Package: kde1-utils
 Architecture: amd64
 Depends: kde1-core (= ${binary:Version})
-# klpq 经 cups-bsd 提供的 lpq/lprm/lpc 管理 CUPS 队列，各编辑器的打印（QPrinter → lpr）同源
-Recommends: cups-bsd
+# klpq 经 cups-bsd 提供的 lpq/lprm/lpc 管理 CUPS 队列，各编辑器的打印（QPrinter → lpr）同源；
+# ark 的 zip 归档靠 zip / unzip（常见格式）
+Recommends: cups-bsd, zip, unzip
+# ark 的其余归档格式：ar → binutils 的 ar、lzh → lhasa（提供 lha）、.tar.lzo → lzop、.tar.Z 的压紧 → ncompress
+Suggests: binutils, lhasa, lzop, ncompress
 Description: KDE 1.2.0 RC1 utilities (kdeutils) - restored
  Optional application module of the KDE 1.2.0 RC1 desktop.
 

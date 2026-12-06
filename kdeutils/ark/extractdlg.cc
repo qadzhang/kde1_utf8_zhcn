@@ -1,6 +1,10 @@
 /* (c)1997 Robert Palmbos
    (c)1998 David Faure
    See main.cc for license details */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "extractdlg.h"
 #include "extractdlg.moc"
 #include <qlayout.h>
@@ -147,7 +151,16 @@ void ExtractDlg::setMask( unsigned char mask )
     //cb1->setEnabled( FALSE );
 }
 
-const char *ExtractDlg::getDest()
+/* ┌─ [KDE1 Revival 2026-12] 目的地与模式串按值返回（原来是 const char *）
+// │  What : 把输入框的内容以 TQString 返回给解压缩流程
+// │  Why  : TQt3 的 QLineEdit::text() 返回 TQString；原写法 `const char *` 返回的是这个临时对象内部的字符
+// │         指针，return 一结束对象即销毁，调用方拿到的是已释放的内存——堆块随即被复用时字符串被改写，
+// │         实测表现为「解压缩至」里手输的目标目录被当成不存在、建目录又失败（弹 Can't mkdir）
+// │  Who  : ArkWidget::extractZip / extractFile
+// │  When : 用户在对话框里按了确定之后
+// │  Where: extractdlg.cc、extractdlg.h
+// │  How  : 伪代码：按值返回 le->text()——拷贝的是字符串内容，不依赖任何临时对象的寿命 */
+QString ExtractDlg::getDest()
 {
     return le->text();
 }
@@ -168,7 +181,7 @@ bool ExtractDlg::doLowerCase()
     return cb3->isChecked();
 }
 
-const char *ExtractDlg::getPattern()
+QString ExtractDlg::getPattern()    /* 同 getDest：不再返回临时对象的内部指针 */
 {
     return le2->text();
 }

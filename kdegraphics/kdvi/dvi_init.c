@@ -49,6 +49,9 @@
  *					  and Luis Miguel Silveira, MIT RLE.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "oconfig.h"
 #include <kpathsea/c-fopen.h>
 #include <kpathsea/c-stat.h>
@@ -111,7 +114,10 @@ reset_fonts()
 	register struct glyph *g;
 
 	for (f = font_head; f != NULL; f = f->next)
-	    if ((f->flags & FONT_LOADED) && !(f->flags & FONT_VIRTUAL))
+	    /* [KDE1 Revival 2026-12] glyph 为空的字体跳过（字体文件没找到，或还没读到字形）：
+	       原来只看 FONT_LOADED，而 load_font 在打开文件之前就把这面旗子升上了，
+	       字体文件缺失时 glyph 里是未初始化的垃圾值——放大 / 缩小走到这里就解引用野指针 */
+	    if ((f->flags & FONT_LOADED) && !(f->flags & FONT_VIRTUAL) && f->glyph != NULL)
 		for (g = f->glyph; g <= f->glyph + f->maxchar; ++g) {
 		    if (g->bitmap2.bits) {
 			free(g->bitmap2.bits);
@@ -185,13 +191,16 @@ load_font(fontp)
 	int	magic;
 	Boolean	hushcs	= hush_chk;
 
-	fontp->flags |= FONT_LOADED;
+	/* [KDE1 Revival 2026-12] FONT_LOADED 的含义是「字形索引已读进内存」，改到文件打开之后才升。
+	   原来一进来就升：字体文件找不到（本机没有 TeX 的 PK 字体）时 glyph / maxchar 还是垃圾值，
+	   却被 reset_fonts 与 read_postamble 的释放路径当成已加载的字体去遍历 */
 	fontp->file = font_open(fontp->fontname, &font_found,
 	    fsize, &size_found, fontp->magstepval, &fontp->filename);
 	if (fontp->file == NULL) {
 	    Fprintf(stderr, "xdvi: Can't find font %s.\n", fontp->fontname);
 	    return True;
 	}
+	fontp->flags |= FONT_LOADED;
 	--n_files_left;
 	if (font_found != NULL) {
 	    Fprintf(stderr,
@@ -346,6 +355,10 @@ define_font(file, cmnd, vfparent, tntable, tn_table_len, tn_headpp)
 		    Printf("xdvi: %s at %d dpi\n", fontname, (int) (fsize + 0.5));
 		fontp = (struct font *) xmalloc((unsigned) sizeof(struct font),
 		    "font structure");
+		/* [KDE1 Revival 2026-12] 结构体整体清零：下面只给一部分字段赋值，glyph、macro、
+		   maxchar、vf_table、vf_chain 等留着一堆未初始化的字节。后面凡是按 FONT_LOADED
+		   遍历字形 / 宏数组的代码，遇到没真正加载过的字体就会解引用这些垃圾值 */
+		memset(fontp, 0, sizeof(struct font));
 		fontp->fontname = fontname;
 		fontp->fsize = fsize;
 		fontp->checksum = checksum;
@@ -511,7 +524,8 @@ read_postamble()
 		    if (fontp->flags & FONT_VIRTUAL) {
 			register struct macro *m;
 
-			for (m = fontp->macro;
+			/* [KDE1 Revival 2026-12] 数组为空（没读到字形索引）时不进循环 */
+			for (m = fontp->macro; fontp->macro != NULL &&
 				m <= fontp->macro + fontp->maxchar; ++m)
 			    if (m->free_me) free((char *) m->pos);
 			free((char *) fontp->macro);
@@ -521,7 +535,7 @@ read_postamble()
 		    else {
 			register struct glyph *g;
 
-			for (g = fontp->glyph;
+			for (g = fontp->glyph; fontp->glyph != NULL &&
 				g <= fontp->glyph + fontp->maxchar; ++g) {
 			    if (g->bitmap.bits != NULL) free(g->bitmap.bits);
 			    if (g->bitmap2.bits != NULL) free(g->bitmap2.bits);
@@ -541,6 +555,10 @@ prepare_pages()
 {
 	int i;
 
+	/* [KDE1 Revival 2026-12] 一页都没有的 DVI：原来照常分配 0 字节再写 page_offset[-1]，
+	   踩坏堆块头（ASan：heap-buffer-overflow）。按解析出错处理，交给界面的报错框 */
+	if (total_pages <= 0)
+	    dvi_oops("DVI file contains no pages.");
 	page_offset = (long *) xmalloc((unsigned) total_pages * sizeof(long),
 	    "page directory");
 	i = total_pages;

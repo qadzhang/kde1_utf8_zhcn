@@ -2591,11 +2591,17 @@ void setFaxDefaults(){
     defaultpage.height = fop.height;
   }
 
+  /* [KDE1 Revival 2026-12] 横向 / 翻转两个方向位按选项赋值（选中 → 置位，取消 → 清位）。
+     原来只「或」不清：在选项里转过一次横向或翻转之后，再取消就不起作用了 */
   if( fop.landscape)
     defaultpage.orient |= TURN_L;
+  else
+    defaultpage.orient &= ~TURN_L;
 
   if(fop.flip)
      defaultpage.orient |= TURN_U;
+  else
+     defaultpage.orient &= ~TURN_U;
 
   defaultpage.inverse =    fop.invert;
   defaultpage.lsbfirst = fop.lsbfirst;

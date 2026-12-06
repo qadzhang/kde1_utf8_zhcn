@@ -4,6 +4,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kurl.h>
 #include <iostream>  /* TQt3 迁移:iostream.h 已废弃,改标准头 */
 using std::cout;
@@ -12,6 +15,8 @@ using std::endl;
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
+#include <errno.h>
 #include "lha.h"
 // Just to find out the segfault problem
 #include <qstrlist.h>
@@ -49,41 +54,34 @@ void LhaArch::addPath( bool in )
 	storefullpath = in;
 }
 
-void LhaArch::openArch( QString file )
+bool LhaArch::openArch( QString file )
 {
-	cout << "Entered openArch" << endl;
 	char line[4096];
 	char columns[8][80];
 	char filename[4096];
-	QString buffer;
 	FILE *fd;
+	bool ok;
 
 	archProcess.clearArguments();
 	archProcess.setExecutable( "lha" );
 
 	archname = file;
+	listing->clear();
 
 	archProcess << "-v" << archname;
  	if(archProcess.startPipe(KProcess::Stdout, &fd) == FALSE)
  	{
- 		cerr << "Subprocess wouldn't start!" << endl;
- 		return;
+ 		cerr << "ark: " << strerror( errno ) << endl;
+		return FALSE;
  	}
 
-	fgets( line, 4096, fd );
-	if( feof(fd) )
+	/* [KDE1 Revival 2026-12] 循环以 fgets 的返回值为准（EOF 之后 fgets 返回 NULL 却留着上一行的内容，
+	   原来以 !feof 做条件）；读完关管道、取回退出状态再定成败——没装 lha 时不再报「打开成功」 */
+	while( fgets( line, 4096, fd ) && !strstr( line, "----------" ) )
+		;
+	while( fgets( line, 4096, fd ) && !strstr( line, "----------" ) )
 	{
-		fclose( fd );
-		return;
-	}
-
-	while( !feof(fd) && !strstr( line, "----------" ) )
-		fgets( line, 4096, fd );
-	fgets( line, 4096, fd );
-
-	while( !feof(fd) && !strstr( line, "----------" ) )
-	{
-//		cerr << "Actual line's: " << line << endl;
+		filename[0] = '\0';	// 解析不出的行不沿用上一行的内容
 // In the scanf's format string, the first and the fifth conversion string
 // contains a 'd' and an *, respectively so that scanf can parse directories,
 // too.
@@ -95,33 +93,26 @@ void LhaArch::openArch( QString file )
 			strcpy( columns[1], " " );
 		} else {
 			sscanf(line, " %[-drwxst] %[0-9/] %[0-9] %[0-9] %[0-9.%*] %10[-a-z0-9 ] "
-			"%12[A-Za-z0-9: ]%1[ ]%[^\n]",
+				"%12[A-Za-z0-9: ]%1[ ]%[^\n]",
 				columns[0], columns[1], columns[2], columns[3],
 				columns[4], columns[5], columns[6], columns[7],
 				filename
 				);
 		}
-		cerr << "The actual file's : '" << filename << "'" << endl;
-// Hereby I skip the line if the first field contains 'd', it means directory.
-//		if(!QString::QString(columns[0]).contains('d'))
-//		{
-			sprintf(line, "%s\t%s\t%s\t%s\t%s\t%s\t"
-				"%s\t%s",
-				columns[0],columns[1],columns[2],columns[3],
-				columns[4],columns[5],columns[6],filename);
-			listing->append( line );
-//		}
-		fgets( line, 4096, fd );
+		if( !filename[0] )
+			continue;
+		sprintf(line, "%s\t%s\t%s\t%s\t%s\t%s\t"
+			"%s\t%s",
+			columns[0],columns[1],columns[2],columns[3],
+			columns[4],columns[5],columns[6],filename);
+		listing->append( line );
 	}
-//	fclose( fd );
-//	cerr << strerror(errno);
-//	There should be a file descriptor close call, but this one makes a 
-//	BAD FILEDESCRIPTOR error message
-//	BIG question: if the child (the subprocess) closed the socket on its side,
-//	the other side including the FILE * structure opened by fdopen() would
-//	close, too.
-	
-
+	fclose( fd );
+	archProcess.finish();
+	ok = ( archProcess.exitCode() == 0 ) || ( listing->count() > 0 );
+	if( !ok )
+		cerr << "ark: lha -v " << archname << " 失败" << endl;
+	return ok;
 }
 
 void LhaArch::createArch( QString file )
@@ -170,7 +161,8 @@ int LhaArch::addFile( QStrList *urls )
 		archProcess << file;
 		url = urls->next();
 	}while( !url.isNull() );
-	archProcess.start(KProcess::Block);
+	if( archProcess.runOk() != TRUE )
+		return -1;
 	int pos = archname.findRev( ".lha" );
 	if( pos != -1 )
 		archname.replace( pos, 4, ".lzh" );  // My lha makes it end with lzh :(
@@ -182,64 +174,53 @@ int LhaArch::addFile( QStrList *urls )
 
 void LhaArch::extractTo( QString dest )
 {
-	FILE *fd;
-	char line[4096];
 	archProcess.clearArguments();
 	archProcess.setExecutable( "lha" );
 	archProcess << "xfw="+dest << archname;
 
-  	newProgressDialog( 1, listing->count() );
- 	if(archProcess.startPipe(KProcess::Stdout, &fd) == false)
- 	{
- 		cerr << "Subprocess wouldn't start!" << endl;
- 		return;
- 	}
-	for( long int i=0; !feof(fd); i++)
-	{
-		kapp->processEvents();
-		fgets( line, 4096, fd );  
-		if( Arch::isCanceled() )
-		{
-			archProcess.kill();
-			break;
-		}
-		setProgress( i );
-	}
+	/* [KDE1 Revival 2026-12] 进度循环、关管道、取回退出状态都交给 Arch::runWithProgress
+	   （原循环不关管道，以 !feof 做条件） */
+	runWithProgress( archProcess, listing->count() );
+}
+
+/* listing 里第 pos 行的成员名（最后一个制表符之后的那一段）；下标越界返回空串 */
+QString LhaArch::memberName( int pos )
+{
+	const char *row = listing->at( pos );
+	QString tmp;
+
+	if( !row )
+		return tmp;
+	tmp = row;
+	return tmp.right( tmp.length() - tmp.findRev( '\t' ) - 1 );
 }
 
 QString LhaArch::unarchFile( int pos, QString dest )
 {
-//  	cout << "entered unarchFile" << endl;
-	QString tmp, tmp2;
+	QString tmp2 = memberName( pos );
 
-// Segfault testing
-//	QStrList segflist	= archProcess.getArguments();
-//	for (const char* f = segflist.first(); f; f = segflist.next())
-//		cout << "Argument:" << f << endl;
+	if( tmp2.isNull() )
+		return dest;
 
 	archProcess.clearArguments();
  	archProcess.setExecutable("lha");
-	tmp = listing->at( pos );
-	tmp2 = tmp.right( (tmp.length())-(tmp.findRev('\t')+1) );
 	archProcess << "xfw=" + dest << archname << tmp2;
- 	archProcess.start(KProcess::Block);
+	archProcess.runOk();
 	return (dest+tmp2);
-//  	cout << "left unarchFile" << endl;
 }
 
 void LhaArch::deleteFile( int pos )
 {
-	cout << "Entered deleteFile" << endl;
-	QString name, tmp;
+	QString name = memberName( pos );
+
+	if( name.isNull() )
+		return;
 
 	archProcess.clearArguments();
  	archProcess.setExecutable("lha");
-	tmp = listing->at( pos );
-	name = tmp.right( (tmp.length())-(tmp.findRev('\t')+1) );
  	archProcess << "df" << archname << name;
- 	archProcess.start(KProcess::Block);
+	if( archProcess.runOk() != TRUE )
+		return;		// 删除失败：归档不动，列表不刷新
 	listing->clear();
 	openArch( archname );
-	cout << "Left deleteFile" << endl;
 }
-

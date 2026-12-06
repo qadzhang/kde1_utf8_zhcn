@@ -13,7 +13,7 @@
 # │ How  : 用 battery.Report 收集断言；全部打印 PASS/FAIL；任一失败退出码 1。
 # └────────────────────────────────────────────────────────────────────────────
 # 用法：regression.py [--only 子串]
-import os, sys, re, time, signal, shlex, stat, subprocess, argparse, random
+import os, sys, re, time, signal, shlex, stat, subprocess, argparse, random, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import battery as B
@@ -1209,8 +1209,11 @@ def t_kvt_color(R):
 def t_kvt_paste(R):
     """kvt 粘贴：括号粘贴模式（ESC[?2004h）、pty 的 IUTF8（canonical 模式下退格按字符删）"""
     def clip(text):
+        # xclip 读完标准输入后派生一个常驻子进程持有选区：它的输出必须丢开，不能继承本进程的——
+        # 本进程的输出接的是管道时（… | tail），下游会一直等这个子进程关闭管道
         subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=text.encode('utf-8'),
-                       env=dict(os.environ, DISPLAY=B.D), check=True)
+                       env=dict(os.environ, DISPLAY=B.D), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(0.3)
     # ① 程序开了括号粘贴：收到的内容两端必须有 ESC[200~ / ESC[201~
     def do_paste(win, g):
@@ -3362,6 +3365,261 @@ def t_kdehelp_man(R):
         stop(p, log); time.sleep(0.6)
     R.check('kdehelp 退出后 /tmp 下没有残留临时文件', kdehelp_tmp() == tmp0, str(sorted(kdehelp_tmp() - tmp0)))
 
+def proc_win(pid, inst, timeout=8):
+    """按进程号找到某个程序自己建的窗口（WM_CLASS 实例名 = inst、_NET_WM_PID = pid），等几何稳定；
+    返回 (win, x, y, w, h) 或 None。与 kvt_win_of 同一套判定，只是窗口类名由调用方给出；
+    timeout=0 时只查一遍、不等待"""
+    win = None
+    t0 = time.time()
+    while True:
+        for w in B.sh('xdotool', 'search', '--onlyvisible', '--classname', inst).stdout.split():
+            if re.search(r'= %d\s' % pid, B.sh('xprop', '-id', w, '_NET_WM_PID').stdout + ' '):
+                win = w
+                break
+        if win is not None or time.time() - t0 >= timeout:
+            break
+        time.sleep(0.2)
+    if win is None:
+        return None
+    def geom():
+        m = re.search(r'Absolute upper-left X:\s+(-?\d+)\s+Absolute upper-left Y:\s+(-?\d+)'
+                      r'.*?Width:\s+(\d+).*?Height:\s+(\d+)', B.sh('xwininfo', '-id', win).stdout, re.S)
+        return tuple(int(v) for v in m.groups()) if m else None
+    last = None; same = 0; g = geom()
+    for i in range(24):
+        g = geom()
+        same = same + 1 if g == last else 0
+        if same >= 2:
+            break
+        last = g
+        time.sleep(0.25)
+    return (win,) + g if g else None
+
+def t_app_crash_guards(R):
+    """图形与工具模块的崩溃防护：常见操作不再让程序无声消失。
+    ┌─ What : ① 十六进制编辑器在空文档里敲十六进制键、连按翻页与下移；② 计算器带参数启动（kcalc1 x）；
+    │        ③ kghostview 没打开文档时按 Ctrl+P，关掉提示框后继续存活；④ kiconedit 剪贴板里是纯文本时按 Ctrl+V
+    │  Why  : ① HexData 的读写不查下标，空文档的缓冲区是空指针（空指针解引用）；② 参数循环多走一轮读到
+    │          argv[argc]（NULL）；③ print() 直接取文档与页表指针；④ 粘贴先对空指针做透明处理
+    │  Who  : khexdit / kcalc / kghostview / kiconedit
+    │  When : 相应的按键、启动参数
+    │  Where: kdeutils/khexdit/hexdata.h、kdeutils/kcalc/kcalc.cpp、kdegraphics/kghostview/kghostview.cpp、
+    │          kdegraphics/kiconedit/kicongrid.cpp
+    │  How  : 伪代码：对每一项——启动程序 → 按进程号等到它的窗口 → 鼠标点进窗口取得焦点 → 发按键
+    │        → 程序必须仍存活、窗口还在 → 收掉
+    └────────────────────────────────────────────────────────────────"""
+    def bin_(name):
+        return os.path.join(PREFIX, 'bin', name)
+    def focus(w):
+        win, x, y, ww, hh = w
+        B.mv(x + ww // 2, y + hh // 2, 0.15); B.click(); time.sleep(0.3)   # 点进窗口：取得键盘焦点
+    def still(p, inst):
+        """程序活着，且它名下还有可见窗口"""
+        return alive_after(p, 1.2)[0] and proc_win(p.pid, inst, timeout=0) is not None
+
+    # ① khexdit：不带文件启动即是空文档
+    p, log = launch(bin_('khexdit'), logname='reg_guard_khexdit.log')
+    w = proc_win(p.pid, 'khexdit')
+    R.check('khexdit 不带文件启动后建出窗口', w is not None)
+    if w:
+        focus(w)
+        B.sh('xdotool', 'type', '--delay', '60', 'af05')
+        B.sh('xdotool', 'key', 'Next', 'Next', 'Next')                        # 在底行连按翻页
+        B.sh('xdotool', 'key', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down')
+        B.sh('xdotool', 'key', 'Tab'); B.sh('xdotool', 'type', '--delay', '60', 'xy')   # 右侧 ASCII 区直接改字节
+    R.check('khexdit 空文档里敲键、连按翻页与下移后仍存活', still(p, 'khexdit'))
+    stop(p, log); time.sleep(0.4)
+
+    # ② kcalc：带一个非选项的参数启动
+    p, log = launch(bin_('kcalc1'), 'x', logname='reg_guard_kcalc.log')
+    ok, rc = alive_after(p, 3.5)
+    R.check('kcalc 带参数启动（kcalc1 x）后存活 3.5 秒', ok, f'退出码 {rc}' if not ok else '')
+    stop(p, log); time.sleep(0.4)
+
+    # ③ kghostview：没有打开文档就按打印快捷键
+    ok1 = False
+    p, log = launch(bin_('kghostview1'), logname='reg_guard_kghostview.log')
+    w = proc_win(p.pid, 'kghostview')
+    R.check('kghostview 启动后建出窗口', w is not None)
+    if w:
+        focus(w)
+        B.sh('xdotool', 'key', 'ctrl+p'); time.sleep(1.0)     # 弹「没有装入文档」的提示框
+        ok1 = still(p, 'kghostview')
+        B.sh('xdotool', 'key', 'Return'); time.sleep(0.6)     # 关掉提示框
+    R.check('kghostview 没打开文档时按 Ctrl+P 后仍存活', ok1)
+    R.check('关掉提示框后 kghostview 仍存活、窗口还在', still(p, 'kghostview'))
+    stop(p, log); time.sleep(0.4)
+
+    # ④ kiconedit：剪贴板的属主是个文本，不是图像（xclip 的常驻子进程不继承输出，理由见 t_kvt_paste 的 clip）
+    subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=b'plain text',
+                   env=dict(os.environ, DISPLAY=B.D), check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.3)
+    p, log = launch(bin_('kiconedit1'), logname='reg_guard_kiconedit.log')
+    w = proc_win(p.pid, 'kiconedit')
+    R.check('kiconedit 启动后建出窗口', w is not None)
+    if w:
+        focus(w)
+        B.sh('xdotool', 'key', 'ctrl+v'); time.sleep(0.8)
+    R.check('kiconedit 剪贴板是纯文本时按 Ctrl+V 后仍存活、窗口还在', still(p, 'kiconedit'))
+    stop(p, log); time.sleep(0.4)
+
+def t_kdvi_missing_font(R):
+    """kdvi 打开文档：字体缺失的 DVI 不让程序退出或崩溃。
+    ┌─ What : 打开一个像素字体（PK）找不到的最小 DVI——kdvi 建出窗口并弹报错框，关掉框、按 - / + 改变缩放
+    │        （字形表重建）、再改窗口大小之后仍存活、窗口还在；stderr 里没有 kpathsea 的致命报错
+    │  Why  : ① initDVI 把程序名写死成 "xdvi" 交给 kpathsea 定位程序目录，现代 kpathsea 找不到这个
+    │          文件就 exit(1)——打开任何 DVI 都是窗口还没出来就退出；
+    │        ② 字体结构只清零一部分：字体文件缺失时 glyph 是垃圾值却被当成「已加载」遍历，一改缩放即崩溃
+    │  Who  : kdvi（dviWindow::initDVI / setShrink / drawDVI，dvi_init.c 的字体表）
+    │  When : 带文件名启动、之后重画与缩放
+    │  Where: kdegraphics/kdvi/dviwin.cpp、dvi_init.c
+    │  How  : 伪代码：按 DVI 格式（tex.web 的前后导区定义）手造文件——一页、字体 cmr10、画一个字符，
+    │          本机没有 TeX 的像素字体 → kdvi1 文件 → 按进程号等窗口 → 存活 → 回车关掉报错框 →
+    │          按 - 缩小 → 存活 → 按 + 放大、窗口改大再改小 → 存活、窗口还在 → 收掉 → 查 stderr
+    └────────────────────────────────────────────────────────────────"""
+    def be4(v): return int(v).to_bytes(4, 'big')
+    def be2(v): return int(v).to_bytes(2, 'big')
+    num = den = be4(2); mag = be4(1000); big = be4(0x1000000)
+    fdef = bytes([243, 0]) + be4(0) + be4(655360) * 2 + bytes([0, 5]) + b'cmr10'   # fnt_def_1：字体号 0
+    pre = bytes([247, 2]) + num + den + mag + bytes([0])                          # pre：识别字节 2、注释长度 0
+    bop_off = len(pre)
+    bop = bytes([139]) + be4(1) + bytes(32) + be4(0)                              # 第 1 页、前一个 bop 的指针为 0
+    page = fdef + bytes([173, 65, 141])                                           # 定义字体、选中 0 号、画 'A'、eop
+    post_off = bop_off + len(bop) + len(page)
+    post = bytes([248]) + be4(bop_off) + num + den + mag + big + big + be2(1) + be2(1) + fdef
+    post_post = bytes([249]) + be4(post_off) + bytes([2]) + bytes([223]) * 4     # q、识别字节、四个 223
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    dvi = os.path.join(d, 'nofont.dvi')
+    open(dvi, 'wb').write(pre + bop + page + post + post_post)
+
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kdvi1'), dvi, logname='reg_guard_kdvi.log')
+    w = proc_win(p.pid, 'kdvi1')
+    ok = alive_after(p, 2.5)[0]
+    R.check('kdvi 打开缺字体的 DVI 后建出窗口并存活', w is not None and ok, f'退出码 {p.poll()}' if not ok else '')
+    ok1 = False
+    if w:
+        win, x, y, ww, hh = w
+        B.mv(x + ww // 2, y + hh // 2, 0.15); B.click(); time.sleep(0.3)
+        B.sh('xdotool', 'key', 'Return'); time.sleep(0.8)        # 关掉报错框
+        B.sh('xdotool', 'key', 'minus'); time.sleep(1.2)         # 缩小：字形表重建
+        ok1 = alive_after(p, 1.0)[0]
+        B.sh('xdotool', 'key', 'plus'); time.sleep(0.8)          # 放大
+        B.sh('xdotool', 'windowsize', win, '900', '700'); time.sleep(1.2)
+        B.sh('xdotool', 'windowsize', win, '500', '400'); time.sleep(1.2)
+    ok = alive_after(p, 1.2)[0]
+    R.check('kdvi 缺字体报错之后按 - 缩小（字形表重建）仍存活', ok1)
+    R.check('再按 + 放大、改窗口大小后 kdvi 仍存活、窗口还在',
+            ok and proc_win(p.pid, 'kdvi1', timeout=0) is not None)
+    stop(p, log); time.sleep(0.4)
+    txt = open(os.path.join(LOG, 'reg_guard_kdvi.log'), errors='replace').read()
+    R.check('kdvi 的 stderr 里没有 kpathsea 的致命报错', "Can't get directory of program name" not in txt, txt[-200:])
+
+def t_ark_extract(R):
+    """ark 解压缩：tar.gz 里的中文文件名——解「选中的文件」只落下选中的一项，解「全部文件」到手输的新目录
+    （目录名可以含中文和空格），正常退出后不留在 /tmp 里的临时目录。
+    ┌─ What : ① 打开含中文文件名的 tar.gz，选中 你好.txt → 解压缩至（Ctrl+E）→ 目标里只有它、内容正确；
+    │        ② 再解一次「全部文件」到含中文和空格的新目录 → 归档内容齐全；③ Ctrl+Q 退出后 ark 的临时目录已删除
+    │  Why  : 外部命令的参数拼装、目标目录名、对话框取值是 ark 最容易出错的三处——成员名被 shell / tar 当成选项或
+    │        通配符、目标目录按错误编码交给 mkdir、对话框把临时对象的内部指针当字符串返回；
+    │        子代理改写进程层与解压流程后，这一条是唯一从界面走到落盘的验证
+    │  Who  : ark（TarArch::unarchFile / extractTo、ExtractDlg、ArkWidget::extractZip）
+    │  When : 用户在 ark 里解压缩、退出
+    │  Where: kdeutils/ark/{arkwidget,extractdlg,tar}.cc
+    │  How  : 伪代码：用系统 tar 打一个归档（你好.txt、子目录/第二个文件.txt、readme.txt）→ ark 打开它 →
+    │        点 你好.txt 那一行（它成为当前条目；ark 沿用 KDE 1 的习惯，条目一高亮就用查看器 kedit 打开它）
+    │        → 点列标题把焦点交回 ark → Ctrl+E → 对话框里清空目标框、输入目录 A、选「选中的文件」、确定 →
+    │        等 A/你好.txt 出现 → A 里只有它 → 再 Ctrl+E → 输入目录 B → 回车 → 等 B 下三个文件出现 →
+    │        ark 存活 → Ctrl+Q → /tmp 下没有新出现的 ark 临时目录；收掉这次开出来的查看器
+    └────────────────────────────────────────────────────────────────"""
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    base = os.path.join(d, 'ark'); shutil.rmtree(base, ignore_errors=True)
+    src = os.path.join(base, 'src'); os.makedirs(os.path.join(src, '子目录'))
+    open(os.path.join(src, '你好.txt'), 'w').write('hello ark\n')
+    open(os.path.join(src, '子目录', '第二个文件.txt'), 'w').write('second file\n')
+    open(os.path.join(src, 'readme.txt'), 'w').write('third\n')
+    arc = os.path.join(base, '测试归档.tar.gz')
+    subprocess.run(['tar', 'czf', arc, '.'], cwd=src, check=True)
+    dest_a = os.path.join(base, '只解选中'); dest_b = os.path.join(base, '输出 目录')
+    def wait_for(paths, timeout=10):
+        """等这些路径都存在（解压是异步的）"""
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if all(os.path.exists(x) for x in paths): return True
+            if p.poll() is not None: return False
+            time.sleep(0.2)
+        return all(os.path.exists(x) for x in paths)
+    def ark_tmp():
+        return set(fn for fn in os.listdir('/tmp') if fn.startswith('ark'))
+    tmp0 = ark_tmp()
+    p, log = launch(os.path.join(PREFIX, 'bin', 'ark'), arc, logname='reg_ark_extract.log')
+    w = proc_win(p.pid, 'ark')
+    R.check('ark 打开含中文文件名的 tar.gz 后建出窗口', w is not None, f'退出码 {p.poll()}' if p.poll() is not None else '')
+    kedit0 = set(procs('kedit'))      # 点条目会开查看器（kedit）：收尾只收这次新开的
+    ok_view = ok_sel = contents_a = ok_all = alive = False
+    if w:
+        win, x, y, ww, hh = w
+        def focus_ark():
+            """把键盘焦点交回 ark 主窗口：点它的列标题——点列表里的行会触发「一高亮就用查看器打开」"""
+            B.mv(x + 300, y + 76, 0.15); B.click(); time.sleep(0.3)
+        def open_dialog():
+            focus_ark()
+            B.sh('xdotool', 'key', 'ctrl+e'); time.sleep(1.5)
+            for v in B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'ark').stdout.split():
+                if v != win: return v
+            return None
+        def geom(v):
+            g = dict(l.split('=', 1) for l in B.sh('xdotool', 'getwindowgeometry', '--shell', v).stdout.splitlines())
+            return int(g['X']), int(g['Y'])
+        # 对话框里各控件的位置是窗口客户区左上角起的像素偏移（沙箱 1920x992、zh_CN、默认字体下实测：
+        # 对话框 348×307）——字体变了要重新标定
+        FIELD, RADIO_SELECTED, BUTTON_OK = (85, 36), (190, 74), (98, 255)
+        def type_dest(dlg, text):
+            dx, dy = geom(dlg)
+            B.mv(dx + FIELD[0], dy + FIELD[1], 0.1); B.click(); time.sleep(0.3)   # 目标目录输入框
+            # 这个输入框里 Ctrl+A 不是「全选」：先回到行首，再选中到行尾删除
+            B.sh('xdotool', 'key', 'Home', 'shift+End', 'BackSpace'); time.sleep(0.2)
+            B.sh('xdotool', 'type', '--delay', '20', text); time.sleep(0.3)
+            return dx, dy
+        # 第 4 行是 你好.txt（600×400 的窗口里行高约 27 像素）：点它 → 它成为当前条目，kedit 同时为它开窗
+        B.mv(x + 150, y + 182, 0.15); B.click(); time.sleep(1.5)
+        ok_view = B.find_win('你好.txt') is not None      # 查看器窗口的标题是解出来的临时文件名
+        dlg = open_dialog()
+        ok_dlg = dlg is not None
+        if dlg:
+            dx, dy = type_dest(dlg, dest_a)
+            B.mv(dx + RADIO_SELECTED[0], dy + RADIO_SELECTED[1], 0.1); B.click(); time.sleep(0.3)   # 「选中的文件」
+            B.mv(dx + BUTTON_OK[0], dy + BUTTON_OK[1], 0.1); B.click()                            # 确定
+            ok_sel = wait_for([os.path.join(dest_a, '你好.txt')])
+            if ok_sel:
+                got = sorted(os.listdir(dest_a))
+                contents_a = (got == ['你好.txt']
+                              and open(os.path.join(dest_a, '你好.txt')).read() == 'hello ark\n')
+        alive = alive_after(p, 0.5)[0]
+        dlg = open_dialog() if alive else None
+        if dlg:
+            type_dest(dlg, dest_b)
+            B.sh('xdotool', 'key', 'Return')
+            ok_all = wait_for([os.path.join(dest_b, '你好.txt'), os.path.join(dest_b, 'readme.txt'),
+                               os.path.join(dest_b, '子目录', '第二个文件.txt')])
+        alive = alive and alive_after(p, 0.5)[0]
+        if alive:
+            focus_ark()
+            B.sh('xdotool', 'key', 'ctrl+q')
+            try: p.wait(timeout=5)
+            except Exception: pass
+    for pid in set(procs('kedit')) - kedit0:            # 收掉点条目时开出来的查看器
+        try: os.kill(pid, signal.SIGTERM)
+        except Exception: pass
+    R.check('ark 点 你好.txt 一行：它成为当前条目（查看器为它开窗）', ok_view)
+    R.check('ark 解压「选中的文件」：只有 你好.txt 落到手输的目标目录、内容正确', ok_sel and contents_a,
+            f'解压对话框 {"已" if ok_dlg else "未"}弹出；目录内容 {os.listdir(dest_a) if os.path.isdir(dest_a) else "（目录不存在）"}')
+    R.check('ark 解压「全部文件」到含中文和空格的新目录：归档内容齐全', ok_all,
+            str(os.listdir(dest_b)) if os.path.isdir(dest_b) else '（目录不存在）')
+    R.check('两次解压之后 ark 仍存活', alive)
+    stop(p, log); time.sleep(0.6)
+    R.check('ark 正常退出后 /tmp 下没有残留临时目录', ark_tmp() == tmp0, str(sorted(ark_tmp() - tmp0)))
+
 def t_all(R, names):
     tests = [t_login, t_residue, t_kfm_heal, t_kcm_survive, t_apps_survive,
              t_kvt_settings, t_minicli, t_compositor, t_no_zombie_after_launch, t_desktop_switch,
@@ -3374,7 +3632,9 @@ def t_all(R, names):
              t_kvt_paste_empty, t_kvt_paste_flood, t_kvt_slack_band, t_kvt_parser_noblock, t_kvt_astral,
              t_kvt_linux_bold, t_kfm_exec_blank, t_kfm_exec_placeholders, t_kfm_ipc_header,
              t_kwm_alttab_destroy, t_kwm_grab_retry, t_kspectacle_idle, t_kdehelp_cgi, t_kdehelp_man,
-             t_kioslave_ro_dir, t_kfm_webengine, t_kvt_grid_render]
+             t_kioslave_ro_dir, t_kfm_webengine, t_kvt_grid_render,
+             # 第三十批：图形与工具模块的崩溃防护
+             t_app_crash_guards, t_kdvi_missing_font, t_ark_extract]
     for t in tests:
         if names and not any(n in t.__name__ for n in names): continue
         print(f'-- {t.__name__}', flush=True)

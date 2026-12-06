@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef ARCH_H
 #define ARCH_H
 
@@ -10,6 +13,8 @@
 #include <kapp.h>
 #include <kprogress.h>
 
+class ArkProcess;
+
 class Arch : public QObject {
 	Q_OBJECT
 	
@@ -20,7 +25,7 @@ public:
 	Arch();
 	virtual ~Arch();
 	virtual unsigned char setOptions( bool p, bool l, bool o ) = 0;
-	virtual void openArch( QString ) = 0;
+	virtual bool openArch( QString ) = 0;	/* [2026-12] 返回 FALSE：列目录的命令没跑起来或以失败告终 */
 	virtual void createArch( QString ) = 0;
 	virtual int addFile( QStrList *) = 0;
 	virtual void extractTo( QString ) = 0;
@@ -31,6 +36,9 @@ public:
 	virtual void deleteFile( int ) = 0;
 	virtual void newProgressDialog( long int, long int );
 	virtual int isCanceled();
+	/* [2026-12] 运行 proc 里排好的命令并读它的输出（见 arch.cc 的说明） */
+	int runWithProgress( ArkProcess &proc, long int max );
+	int runToFile( ArkProcess &proc, const QString &dest );
 	virtual const char *getHeaders() = 0;
 	virtual const char *getName() { return archname; };
 

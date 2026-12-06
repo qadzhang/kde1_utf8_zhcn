@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "debug.h"
 #include "properties.h"
 
@@ -40,7 +43,7 @@ KIconEditProperties::KIconEditProperties(QWidget *parent) : QObject()
   CHECK_PTR(pprops->recentlist);
   pprops->recentlist->setAutoDelete(true);
 
-  pprops->keys = new KAccel(parent);
+  // [KDE1 Revival 2026-11-30] KAccel 不再放在这里共享：每个 KIconEdit 窗口自己建一份（见 properties.h）
 
   KConfig *config = kapp->getConfig();
 
@@ -61,6 +64,12 @@ KIconEditProperties::KIconEditProperties(QWidget *parent) : QObject()
   pprops->maintoolbarstat = config->readBoolEntry( "ShowMainToolBar", true );
   pprops->drawtoolbarstat = config->readBoolEntry( "ShowDrawToolBar", true );
   pprops->statusbarstat = config->readBoolEntry( "ShowStatusBar", true );
+
+  /* [KDE1 Revival 2026-11-30] 部件指针先置空：第一次写配置之前它们指向谁由 KIconEdit::writeConfig 回填 */
+  pprops->maintoolbar = 0;
+  pprops->drawtoolbar = 0;
+  pprops->menubar = 0;
+  pprops->statusbar = 0;
 
   pprops->maintoolbarpos = (KToolBar::BarPosition)config->readNumEntry( "MainToolBarPos", KToolBar::Top);
   pprops->drawtoolbarpos = (KToolBar::BarPosition)config->readNumEntry( "DrawToolBarPos", KToolBar::Left);
@@ -107,7 +116,7 @@ void KIconEditProperties::saveProperties(QWidget *parent)
   pprops = p.pprops;
   KConfig *config = kapp->getConfig();
 
-  pprops->keys->writeSettings(config);
+  // [KDE1 Revival 2026-11-30] 快捷键由各窗口自己的 KAccel 写（KIconEdit::writeConfig）
 
   config->setGroup( "Files" );
   tqWarning("Writing %d recent files", pprops->recentlist->count());
@@ -123,16 +132,25 @@ void KIconEditProperties::saveProperties(QWidget *parent)
   config->writeEntry("BackgroundColor", pprops->backgroundcolor);
   config->writeEntry("BackgroundPixmap", pprops->backgroundpixmap);
 
-  config->writeEntry("ShowMainToolBar", pprops->maintoolbar->isVisible());
-  config->writeEntry("ShowDrawToolBar", pprops->drawtoolbar->isVisible());
-  config->writeEntry("ShowStatusBar", pprops->statusbar->isVisible());
+  /* [KDE1 Revival 2026-11-30] 工具栏 / 菜单栏 / 状态栏的可见性与位置：读的是「最后回填过的窗口」的部件
+     （回填见 KIconEdit::writeConfig）。指针为空 = 那个窗口已经关了、还没有别的窗口回填过：
+     这几项不写，保留配置里原有的值——原来不判空，关后开的窗口、再关先开的窗口时读的是已释放的对象 */
+  if(pprops->maintoolbar)
+    config->writeEntry("ShowMainToolBar", pprops->maintoolbar->isVisible());
+  if(pprops->drawtoolbar)
+    config->writeEntry("ShowDrawToolBar", pprops->drawtoolbar->isVisible());
+  if(pprops->statusbar)
+    config->writeEntry("ShowStatusBar", pprops->statusbar->isVisible());
 
   config->writeEntry("MainToolBarText", pprops->maintoolbartext);
   config->writeEntry("DrawToolBarText", pprops->drawtoolbartext);
 
-  config->writeEntry("MainToolBarPos", (int)pprops->maintoolbar->barPos());
-  config->writeEntry("DrawToolBarPos", (int)pprops->drawtoolbar->barPos());
-  config->writeEntry("MenuBarPos", (int)pprops->menubar->menuBarPos());
+  if(pprops->maintoolbar)
+    config->writeEntry("MainToolBarPos", (int)pprops->maintoolbar->barPos());
+  if(pprops->drawtoolbar)
+    config->writeEntry("DrawToolBarPos", (int)pprops->drawtoolbar->barPos());
+  if(pprops->menubar)
+    config->writeEntry("MenuBarPos", (int)pprops->menubar->menuBarPos());
 
   config->setGroup( "Grid" );
   config->writeEntry("PasteTransparent", pprops->pastetransparent);

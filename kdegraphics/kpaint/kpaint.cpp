@@ -3,6 +3,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kdebug.h>
 #include <string.h>
 #include <qwidget.h>
@@ -78,6 +81,7 @@ KPaint::KPaint(const char *url) : KTMainWindow()
   modified= false;
   filename= i18n("untitled.gif");
   format= "GIF";
+  untitled= true;	/* [KDE1 Revival 2026-11-30] 还没对应磁盘上的任何文件：保存时先转另存为 */
 
   /*
   w= 300;
@@ -161,6 +165,7 @@ void KPaint::setPixmap(QPixmap *p)
   filename= "Untitled.gif";
   modified= false;
   url= "";
+  untitled= true;
   c->setPixmap(p);
 }
 
@@ -658,8 +663,45 @@ void KPaint::handleCommand(int command)
  }
 }
 
+/* ┌─ [KDE1 Revival 2026-11-30] 保存目标 → 本地路径
+// │  What : 把文件对话框给出的目标（URL 或纯路径）转成本地文件系统的路径
+// │  Why  : KFileDialog::getSaveFileURL 返回的是 URL：file:/home/u/图.png 这种形式（中文、空格是 %XX）。
+// │        原来把它直接当文件路径传给保存函数：路径里带着 "file:" 这一段，打不开，图从不落盘。
+// │        kiconedit 的 KIcon::open / save 用的也是下面这套 KURL 用法
+// │  How  : 伪代码：
+// │            以 / 开头的纯路径 → 补上 file: 协议头再解析
+// │            解析不出合法 URL（相对路径等）→ 当作纯路径原样交给保存函数
+// │            不是本地文件（ftp: 等远程地址）→ 返回假：回传功能没有实现（见 saveRemote） */
+static bool kpaintLocalPath(const QString &target, QString &path)
+{
+  QString qurl= target;
+  if (qurl.length() > 0 && qurl.left(1) == "/")
+    qurl= "file:" + qurl;
+
+  KURL u(qurl.data());
+  if (u.isMalformed()) {
+    path= target;
+    return true;
+  }
+  if (!u.isLocalFile())
+    return false;
+  path= u.path();
+  return true;
+}
+
+/* ┌─ [KDE1 Revival 2026-11-30] 保存失败提示
+// │  What : 弹框告诉用户哪个文件没存上；How  : 伪代码：标题用「另存为」菜单的译文，正文带文件名（kde_sprintf
+// │        按 UTF-8 解释格式串，译文含中文也不出乱码） */
+static void kpaintSaveFailed(QWidget *parent, const QString &name)
+{
+  KMsgBox::message(parent, i18n("Save Image As..."),
+		   kde_sprintf(i18n("Could not save the image:\n%s"), name.data()),
+		   KMsgBox::EXCLAMATION);
+}
+
 bool KPaint::loadLocal(const char *filename_, const char *url_)
 {
+
   QString size;
   const char *fmt;
   bool result;
@@ -673,6 +715,7 @@ bool KPaint::loadLocal(const char *filename_, const char *url_)
       format= fmt;
       filename= filename_;
       modified= false;
+      untitled= false;	/* [KDE1 Revival 2026-11-30] 现在对应磁盘上的一个文件了 */
 
       if (url_ == 0) {
 	url= "";
@@ -739,6 +782,10 @@ bool KPaint::saveRemote(const char * /*url_ (temporarily unused) */ )
   return false;
 }
 
+/* ┌─ [KDE1 Revival 2026-11-30] 新建
+// │  What : 问新画布尺寸，建一张白色空图
+// │  Why  : 原来不问当前图改过没保存——手上画了一半的图直接没了。现在先过 exit() 的「未保存改动」询问
+// │  Who  : 菜单「新建」；How  : 伪代码：exit() 为 0（用户取消）→ 什么都不做；否则照旧 */
 void KPaint::fileNew()
 {
   int w, h;
@@ -747,6 +794,9 @@ void KPaint::fileNew()
   canvasSizeDialog sz(0, "canvassizedlg");
 
   kdebug(KDEBUG_INFO, 3000, "File New");
+
+  if (!exit())
+    return;
 
   if (sz.exec()) {
     w= sz.getWidth();
@@ -758,6 +808,7 @@ void KPaint::fileNew()
     filename= i18n("untitled.gif");
     url= "";
     format= "GIF";
+    untitled= true;
 
     statusbar->changeItem(filename.data(), ID_FILE_NAME);
 
@@ -767,12 +818,16 @@ void KPaint::fileNew()
   }
 }
 
-
+/* ┌─ [KDE1 Revival 2026-11-30] 打开
+// │  What : 选文件并装进来；How  : 伪代码：图改过 → 先过 exit() 的「未保存改动」询问，取消则不打开 */
 void KPaint::fileOpen()
 {
   QString name;
 
   kdebug(KDEBUG_INFO, 3000, "fileOpen()");
+
+  if (!exit())
+    return;
 
   name=KFileDialog::getOpenFileName(0, formatMngr->allImagesGlob(), this);
   //name=KFilePreviewDialog::getOpenFileName(0, formatMngr->allImagesGlob(), this);
@@ -781,9 +836,25 @@ void KPaint::fileOpen()
   }
 }
 
+/* ┌─ [KDE1 Revival 2026-11-30] 保存
+// │  What : 把画布写回它对应的文件；没对应任何文件时转「另存为」
+// │  Why  : 原来不看保存结果就清除「已修改」（磁盘满、文件只读、格式写不了都算存好了）；没起过名字的图
+// │        （新建的、拖进来的）则直接往当前目录下一个叫 untitled.gif 的文件里写——换个目录启动就又写一个。
+// │  Who  : 菜单「保存」、工具栏；How  : 伪代码：
+// │            没有对应的文件 → fileSaveAs()
+// │            本地图：写回 filename → 成功才清除「已修改」；失败 → 提示（kpaintSaveFailed）
+// │            从远程 URL 下载来的图：照旧只写本地的下载副本（回传功能 1999 年就没实现），不清「已修改」 */
 void KPaint::fileSave()
 {
-  c->save(filename, format);
+  if (untitled) {
+    fileSaveAs();
+    return;
+  }
+
+  if (!c->save(filename, format)) {
+    kpaintSaveFailed(this, filename);
+    return;
+  }
 
   // If it was remote we need to send it back
   if (url != "") {
@@ -791,13 +862,24 @@ void KPaint::fileSave()
   }
   else {
     modified= false;
+    c->clearModified();
   }
 }
 
+/* ┌─ [KDE1 Revival 2026-11-30] 另存为
+// │  What : 选目标文件并按当前格式写入
+// │  Why  : ① 对话框给出的是 URL（file:/…，中文、空格还是 %XX 形式），原来原样交给保存函数当文件路径用，
+// │            打不开、从不落盘，状态栏却显示已经存成那个名字；② 保存结果被忽略。
+// │  Who  : 菜单「另存为」、没名字的图的「保存」；How  : 伪代码：
+// │            取消 → 什么都不做
+// │            目标转成本地路径（见 kpaintLocalPath）；不是本地文件 → 回传功能没有实现，按保存失败提示
+// │            写入失败 → 提示，保持原来的文件名与「已修改」
+// │            成功 → 文件名 / 状态栏更新，清「已修改」，此后算有名字的文件 */
 void KPaint::fileSaveAs()
 {
   QString newfilename;
   QString proto;
+  QString path;
 
   kdebug(KDEBUG_INFO, 3000, "fileSaveAsCommand");
 
@@ -806,6 +888,14 @@ void KPaint::fileSaveAs()
 					   this);
   if (!newfilename.isNull()) {
     kdebug(KDEBUG_INFO, 3000, ": %s", newfilename.data());
+    if (!kpaintLocalPath(newfilename, path)) {
+      kpaintSaveFailed(this, newfilename);
+      return;
+    }
+    if (!c->save(path, format)) {
+      kpaintSaveFailed(this, path);
+      return;
+    }
     if (!url.isEmpty()) {
       KURL u(url);
 
@@ -820,15 +910,15 @@ void KPaint::fileSaveAs()
     }
 
 
-      c->save(newfilename, format);
       statusbar->changeItem(newfilename.data(), ID_FILE_NAME);
 
-      filename= newfilename;
+      filename= path;
       url= "";
+      untitled= false;
       modified= false;
+      c->clearModified();
     }
 }
-
 
 void KPaint::fileFormat()
 {
@@ -879,6 +969,10 @@ void KPaint::fileOpenURL()
   QString proto;
 
   kdebug(KDEBUG_INFO, 3000, "fileOpenURL()");
+
+  /* [KDE1 Revival 2026-11-30] 与 fileOpen 相同：图改过没保存时先问，取消则不打开 */
+  if (!exit())
+    return;
 
   QString n= KFileDialog::getOpenFileURL(0,
 					 formatMngr->allImagesGlob(),
@@ -1030,8 +1124,14 @@ void KPaint::imageEditPalette()
     paletteDialog pal(c->pixmap());
 
     if (pal.exec()) {
-      c->setPixmap(pal.pixmap());
-      c->repaint(0);
+      /* [KDE1 Revival 2026-11-30] 调色板控件只认 8 位色图；TQt3 的像素图一律是真彩色，pixmap() 返回空。
+       * 点 Dismiss 走到这里就是给 setPixmap 传空指针（先改成 8 位色深、再画一笔即可触发）。
+       * 现在为空就不动画布 */
+      QPixmap *palpix= pal.pixmap();
+      if (palpix) {
+        c->setPixmap(palpix);
+        c->repaint(0);
+      }
     }
 }
 

@@ -459,7 +459,9 @@ void kdvi::newWindow( const char *name )
 {	// Start a new process as the dvi and font routines are not reentrant
 	// This needs to be changed..
 	KProcess kp;
-	kp.setExecutable( "kdvi" );
+	/* [KDE1 Revival 2026-12] 本复活版把可执行文件改名为 kdvi1（避免与现代 KDE 的程序重名）。
+	   原来写的是 "kdvi"：PATH 里没有这个名字，新窗口从未打开过 */
+	kp.setExecutable( "kdvi1" );
 	if ( name )
 		kp << name;
 	kp.start( KProcess::DontCare, KProcess::NoCommunication );
@@ -710,7 +712,9 @@ void kdvi::pageGoto()
 {
 	PageDialog dlg;
 	connect( &dlg, SIGNAL(textEntered(const char *)), SLOT(pageActivated(const char *)) );
-	dlg.show();
+	/* [KDE1 Revival 2026-12] 对话框开在栈上，必须等它关掉再往下走。Qt1 的 show() 是模态等待，
+	   TQt3 的 show() 立即返回——原来对话框刚显示就被析构，「转到页」从来没有出现过 */
+	dlg.exec();
 }
 
 void kdvi::toggleMakePK()

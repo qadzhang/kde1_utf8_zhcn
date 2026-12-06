@@ -49,6 +49,9 @@
  *					  and Luis Miguel Silveira, MIT RLE.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "oconfig.h"
 #include <kpathsea/c-fopen.h>
 /* [KDE1 Revival 2026] c-vararg.h removed in modern kpathsea (use stdarg) */
@@ -69,6 +72,8 @@ extern	int	errno;
 /*
  *	Print error message and quit.
  */
+
+static char oops_msg_buf[1024];	/* [KDE1 Revival 2026-12] 跳回界面时给 dvi_oops_msg 用的错误信息 */
 
 #if	NeedVarargsPrototypes
 NORETURN void
@@ -92,6 +97,21 @@ oops(va_alist)
 	va_start(args);
 	message = va_arg(args, _Xconst char *);
 #endif
+	/* [KDE1 Revival 2026-12] 在界面的 setjmp(dvi_env) 生效期间，致命错误改成跳回界面：错误信息留在这块
+	   静态缓冲里（dvi_oops_msg 指向它，到下一次出错之前有效），走与 DVI 解析出错相同的报错框。
+	   原来一律 exit(1)——字体文件（PK / GF / VF）损坏、读了一半就到文件尾，kdvi 没有任何提示就消失了。
+	   先把信息排进缓冲再往 stderr 抄一份：vfprintf 之后 args 的状态不确定，不能再拿它排第二遍 */
+	if (dvi_error_jmp_ok) {
+	    va_list	copy;
+
+	    va_copy(copy, args);
+	    (void) vsnprintf(oops_msg_buf, sizeof(oops_msg_buf), message, copy);
+	    va_end(copy);
+	    va_end(args);
+	    Fprintf(stderr, "%s: %s\n", prog, oops_msg_buf);
+	    dvi_oops_msg = oops_msg_buf;
+	    longjmp(dvi_env, 1);
+	}
 	(void) vfprintf(stderr, message, args);
 	va_end(args);
 	Putc('\n', stderr);

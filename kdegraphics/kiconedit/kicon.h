@@ -18,6 +18,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KICON_H__
 #define __KICON_H__
 
@@ -69,9 +72,9 @@ public slots:
   void open(const QImage*, const char *xpm = 0);
   void promptForFile(const QImage*);
   void checkUnNamedBackup(const QImage *image);
-  void save(const QImage*, const char *filename = 0);
+  bool save(const QImage*, const char *filename = 0);
   void saveBackup(const QImage*, const char *filename = 0);
-  void saveAs(const QImage*);
+  bool saveAs(const QImage*);
   void cleanup();
 
 signals:
@@ -89,6 +92,9 @@ protected:
 
   bool local;
   QString _url, _backup, _lastdir;
+  /* [KDE1 Revival 2026-11-30] 打开时这张图的图像格式（TQt 的格式名，如 PNG / GIF）：保存时目标文件
+   * 的扩展名认不出来，就沿用这个格式，免得把原文件整个换成别的格式（见 kicon.cpp 的 save） */
+  QString _format;
   KFM *kfm;
   FILE *f;
 };

@@ -22,6 +22,9 @@
     */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpushbt.h>
 #include <qradiobt.h>
 #include <qbttngrp.h>
@@ -32,6 +35,20 @@
 
 #include "drawview.h"
 #include "kfractdlgs.moc"
+
+/* ┌─ [KDE1 Revival 2026-12] 把分形参数写成文本，供参数框显示
+// │  What : 有上限地格式化一个 double 到 line（本文件各处都是 char line[41]）
+// │  Why  : 原来 30 处写的是 sprintf(line, "%.20f", v)：小数点后固定 20 位，数值的整数部分一长
+// │        （|v| ≥ 1e20：参数框里输入一串 40 位数再确定并重开对话框，或连点「缩小」几十次）
+// │        字符串就超过 40 字节，写穿栈。换成 snprintf 封顶，并改按有效位数（%g）格式化——
+// │        大数写成 1e+20 这样的短形式，小的小数位也不再被抹成 0
+// │  Who  : 本文件全部参数对话框的默认值与初值显示
+// │  When : 每次把参数值填进文本框
+// │  How  : 伪代码：snprintf(line, 缓冲区大小, "%.*g", 精度, v)；写不下时由 snprintf 截断并保证结尾 NUL */
+static void kfract_fmt( char *line, int prec, double v )
+{
+  snprintf( line, 41, "%.*g", prec, v );
+}
 
 
 #define MAX_ITER 5000
@@ -148,7 +165,7 @@ TypeDlg::TypeDlg( int number_of_headers,
   bailout_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   bailout_input->setMaxLength( 40 );
   char line[41];
-  sprintf( line, "%.20f", my_bailout );
+  kfract_fmt( line, 20, my_bailout );
   bailout_input->setText( line );
   connect( bailout_input, SIGNAL( returnPressed() ),
            this, SLOT( setBailout() ) );
@@ -164,7 +181,7 @@ TypeDlg::TypeDlg( int number_of_headers,
   CHECK_PTR( center_x_input );
   center_x_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   center_x_input->setMaxLength( 40 );
-  sprintf( line, "%.20f", my_center_x );
+  kfract_fmt( line, 20, my_center_x );
   center_x_input->setText ( line );
   connect( center_x_input, SIGNAL( returnPressed() ),
            this, SLOT ( setCenterX() ) );
@@ -179,7 +196,7 @@ TypeDlg::TypeDlg( int number_of_headers,
   CHECK_PTR( center_y_input );
   center_y_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   center_y_input->setMaxLength( 40 );
-  sprintf( line, "%.20f", my_center_y );
+  kfract_fmt( line, 20, my_center_y );
   center_y_input->setText( line );
   connect( center_y_input, SIGNAL( returnPressed() ),
            this, SLOT( setCenterY() ) );
@@ -195,7 +212,7 @@ TypeDlg::TypeDlg( int number_of_headers,
   CHECK_PTR( width_input );
   width_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   width_input->setMaxLength( 40 );
-  sprintf( line, "%.20f", my_width );
+  kfract_fmt( line, 20, my_width );
   width_input->setText( line );
   connect( width_input, SIGNAL( returnPressed() ),
            this, SLOT( setWidth() ) );
@@ -273,16 +290,16 @@ void TypeDlg::typeDefaults()
     }
   my_bailout = my_bailout_default;
   char line[41];
-  sprintf( line, "%.20f", my_bailout );
+  kfract_fmt( line, 20, my_bailout );
   bailout_input->setText( line );
   my_center_x = my_center_x_default;
-  sprintf( line, "%.20f", my_center_x );
+  kfract_fmt( line, 20, my_center_x );
   center_x_input->setText( line );
   my_center_y = my_center_y_default;
-  sprintf( line, "%.20f", my_center_y );
+  kfract_fmt( line, 20, my_center_y );
   center_y_input->setText( line );
   my_width = my_width_default;
-  sprintf( line, "%.20f", my_width );
+  kfract_fmt( line, 20, my_width );
   width_input->setText( line );
   emit defaultsChosen();
   }
@@ -314,7 +331,7 @@ void TypeDlg::setBailout()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_bailout );
+    kfract_fmt( line, 20, my_bailout );
     bailout_input->setText( line );
     }
   }
@@ -333,7 +350,7 @@ void TypeDlg::setCenterX()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_center_x );
+    kfract_fmt( line, 20, my_center_x );
     center_x_input->setText( line );
     }
   }
@@ -352,7 +369,7 @@ void TypeDlg::setCenterY()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_center_y );
+    kfract_fmt( line, 20, my_center_y );
     center_y_input->setText( line );
     }
   }
@@ -371,7 +388,7 @@ void TypeDlg::setWidth()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_width );
+    kfract_fmt( line, 20, my_width );
     width_input->setText( line );
     }
   }
@@ -480,7 +497,7 @@ JuliaDlg::JuliaDlg( int iter, int iter_default,
   extra_x_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   extra_x_input->setMaxLength( 40 );
   char line[41];
-  sprintf( line, "%.20f", my_extra_x );
+  kfract_fmt( line, 20, my_extra_x );
   extra_x_input->setText ( line );
   connect( extra_x_input, SIGNAL( returnPressed() ),
            this, SLOT ( setExtraX() ) );
@@ -495,7 +512,7 @@ JuliaDlg::JuliaDlg( int iter, int iter_default,
   CHECK_PTR( extra_y_input );
   extra_y_input->setGeometry( D_LM, my_y, D_RM, D_INPUTH );
   extra_y_input->setMaxLength( 40 );
-  sprintf( line, "%.20f", my_extra_y );
+  kfract_fmt( line, 20, my_extra_y );
   extra_y_input->setText( line );
   connect( extra_y_input, SIGNAL( returnPressed() ),
            this, SLOT( setExtraY() ) );
@@ -534,7 +551,7 @@ void JuliaDlg::setExtraX()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_extra_x );
+    kfract_fmt( line, 20, my_extra_x );
     extra_x_input->setText( line );
     }
   }
@@ -553,7 +570,7 @@ void JuliaDlg::setExtraY()
   else
     {
     char line[41];
-    sprintf( line, "%.20f", my_extra_y );
+    kfract_fmt( line, 20, my_extra_y );
     extra_y_input->setText( line );
     }
   }
@@ -564,10 +581,10 @@ void JuliaDlg::juliaDefaults()
   {
   char line[41];
   my_extra_x = my_extra_x_default;
-  sprintf( line, "%.20f", my_extra_x );
+  kfract_fmt( line, 20, my_extra_x );
   extra_x_input->setText( line );
   my_extra_y = my_extra_y_default;
-  sprintf( line, "%.20f", my_extra_y );
+  kfract_fmt( line, 20, my_extra_y );
   extra_y_input->setText( line );
   }
 
@@ -809,7 +826,7 @@ ZoomDlg::ZoomDlg( double zoom_in, double zoom_in_default,
   zoom_in_input->setGeometry( 100, my_y, 95, D_INPUTH );
   zoom_in_input->setMaxLength( 20 );
   char line[21];
-  sprintf( line, "%.10f", my_zoom_in );
+  kfract_fmt( line, 10, my_zoom_in );
   zoom_in_input->setText ( line );
   connect( zoom_in_input, SIGNAL( returnPressed() ),
            this, SLOT ( setZoomIn() ) );
@@ -824,7 +841,7 @@ ZoomDlg::ZoomDlg( double zoom_in, double zoom_in_default,
   CHECK_PTR( zoom_out_input );
   zoom_out_input->setGeometry( 100, my_y, 95, D_INPUTH );
   zoom_out_input->setMaxLength( 20 );
-  sprintf( line, "%.10f", my_zoom_out );
+  kfract_fmt( line, 10, my_zoom_out );
   zoom_out_input->setText ( line );
   connect( zoom_out_input, SIGNAL( returnPressed() ),
            this, SLOT ( setZoomOut() ) );
@@ -866,7 +883,7 @@ void ZoomDlg::setZoomIn()
   else
     {
     char line[21];
-    sprintf( line, "%.10f", my_zoom_in );
+    kfract_fmt( line, 10, my_zoom_in );
     zoom_in_input->setText( line );
     }
   }
@@ -885,7 +902,7 @@ void ZoomDlg::setZoomOut()
   else
     {
     char line[21];
-    sprintf( line, "%.10f", my_zoom_out );
+    kfract_fmt( line, 10, my_zoom_out );
     zoom_out_input->setText( line );
     }
   }
@@ -895,10 +912,10 @@ void ZoomDlg::zoomDefaults()
   {
   char line[21];
   my_zoom_in = my_zoom_in_default;
-  sprintf( line, "%.10f", my_zoom_in );
+  kfract_fmt( line, 10, my_zoom_in );
   zoom_in_input->setText( line );
   my_zoom_out = my_zoom_out_default;
-  sprintf( line, "%.10f", my_zoom_out );
+  kfract_fmt( line, 10, my_zoom_out );
   zoom_out_input->setText( line );
   }
 

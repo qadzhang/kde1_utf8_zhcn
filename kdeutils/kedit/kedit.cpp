@@ -24,6 +24,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <time.h>
 
 #include <qfile.h>
@@ -1187,6 +1190,19 @@ void TopLevel::fill_column_slot(){
 }
 
 
+/* ┌─ [KDE1 Revival 2026-12] 把一段文本的 UTF-8 字节全部写进文件，返回 writeBlock 的结果
+// │  What : 供「保存选中内容」「发邮件」「打印」三处写出文本使用
+// │  Why  : 原来写的是 writeBlock(text().data(), text().length())——data() 是 UTF-8 字节，length()
+// │        却是 UTF-16 码元数：中文每字 3 字节，只写出前三分之一（还可能断在字符中间）
+// │  Who  : kedit.cpp 的 fileSaveSelected / 调用外部命令前落临时文件的各处
+// │  When : 需要把编辑器里的文字原样落盘时
+// │  How  : 伪代码：取文本的 UTF-8 字节串 → 按字节数写入（不含结尾 NUL）→ 返回写入结果 */
+static int kedit_write_text( QFile &file, const QString &text )
+{
+  TQCString bytes = text.utf8();
+  return file.writeBlock( bytes.data(), bytes.size() - 1 );
+}
+
 void TopLevel::print(){
 
 
@@ -1277,8 +1293,7 @@ void TopLevel::print(){
 
 
       if(pi.selection){
-	if(file.writeBlock(eframe->markedText().data(),
-			 eframe->markedText().length()) == -1) {
+	if(kedit_write_text(file, eframe->markedText()) == -1) {
 	  result = KEdit::KEDIT_OS_ERROR;
 	}
 	else {
@@ -1286,8 +1301,7 @@ void TopLevel::print(){
 	}
       }
       else{
-	if(file.writeBlock(eframe->text().data(),
-			   eframe->text().length()) == -1) {
+	if(kedit_write_text(file, eframe->text()) == -1) {
 	  result = KEdit::KEDIT_OS_ERROR;
 	}
 	else {
@@ -1330,8 +1344,7 @@ void TopLevel::print(){
 	file.open(IO_WriteOnly);
 
 
-	if(file.writeBlock(eframe->markedText().data(),
-			 eframe->markedText().length()) == -1) {
+	if(kedit_write_text(file, eframe->markedText()) == -1) {
 	  result = KEdit::KEDIT_OS_ERROR;
 	}
 	file.close();

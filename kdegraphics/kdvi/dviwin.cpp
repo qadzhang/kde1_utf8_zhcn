@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "dviwin.h"
 #include "prefs.h"
 #include <qbitmap.h> 
@@ -395,11 +398,44 @@ void dviWindow::resizeEvent ( QResizeEvent *)
 	scrollRelative( QPoint(0,0) );
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 本程序的可执行文件路径——交给 kpathsea 定位自己的安装目录
+// │  What : 给出 kpathsea 能读到的程序路径：优先真实的 argv[0]，找不到时退到 /proc/self/exe
+// │  Why  : initDVI 原来把程序名写死成 "xdvi" 传给 kpse_set_program_name；现代 kpathsea 靠这个
+// │         参数找程序所在目录，找不到即 exit(1)——"xdvi" 不是存在的文件，打开任何 DVI 都会让
+// │         kdvi 不建窗口、不留提示地退出（1999 年的 kpathsea 3.x 只把它当名字用，不查文件）
+// │  Who  : dviWindow::initDVI（打开文档时调用）
+// │  When : initDVI 调 kpse_set_program_name 之前
+// │  Where: dviwin.cpp；kpathsea 以此设置 SELFAUTOLOC / SELFAUTODIR，供 texmf.cnf 里的相对路径使用
+// │  How  : 伪代码：
+// │          argv[0] 本身可读（相对或绝对路径）      → 原样返回
+// │          argv[0] 是裸名字（经 PATH 找到的）     → 按 PATH 逐个目录找，找到即返回「目录/名字」
+// │          仍找不到（argv[0] 被改写成不存在的路径） → /proc/self/exe 可读则返回它
+// │          否则                                   → 原样返回 argv[0]（由 kpathsea 报错退出） */
+static QString kdvi_program_path()
+{
+	QString argv0 = qApp->argv()[0];
+	if (QFileInfo(argv0).isReadable())
+		return argv0;
+	if (argv0.find('/') < 0) {
+		QStringList dirs = QStringList::split(':', QString(getenv("PATH")));
+		for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+			QString cand = it->isEmpty() ? QString("./") + argv0 : *it + "/" + argv0;
+			if (QFileInfo(cand).isReadable())
+				return cand;
+		}
+	}
+	if (QFileInfo("/proc/self/exe").isReadable())
+		return "/proc/self/exe";
+	return argv0;
+}
+
 void dviWindow::initDVI()
 {
 	prog = "kdvi";
 	n_files_left = OPEN_MAX;
-	kpse_set_program_name ("xdvi", "kdvi"); /* [KDE1 Revival 2026] modern kpathsea API */
+	/* [KDE1 Revival 2026] modern kpathsea API；
+	   [KDE1 Revival 2026-12] 第一个参数改传本程序的真实路径（原来写死 "xdvi"，见 kdvi_program_path） */
+	kpse_set_program_name (kdvi_program_path().utf8().data(), "kdvi");
 	kpse_init_prog ("XDVI", basedpi, MetafontMode.data(), "cmr10");
 	kpse_set_program_enabled (kpse_any_glyph_format,
 				  makepk, kpse_src_client_cnf);
@@ -416,6 +452,22 @@ void dviWindow::initDVI()
 extern	jmp_buf	dvi_env;	/* mechanism to communicate dvi file errors */
 extern	char *dvi_oops_msg;
 extern	time_t dvi_time;
+extern	int dvi_error_jmp_ok;
+
+/* ┌─ [KDE1 Revival 2026-12] setjmp(dvi_env) 生效期间的守卫对象
+// │  What : 构造时把 util.c 的 oops() 切到「跳回界面」模式，析构时切回原来的 exit(1)
+// │  Why  : oops() 是字体文件（PK / GF / VF）读不出来、位图出错、内嵌 PostScript 特殊命令出错等致命错误
+// │         的出口，1999 年的做法是 exit(1)——打开一个字体文件损坏的 DVI，kdvi 没有任何提示就消失了。
+// │         解释器只在 drawDVI 的两处 setjmp 之内被界面调用，所以在这一段里让 oops 改走 longjmp，
+// │         错误就能进同一条报错框的路
+// │  Who  : dviWindow::drawDVI（两处）
+// │  When : 每次调用解释器期间
+// │  How  : 伪代码：构造 → dvi_error_jmp_ok = 1；析构（任何 return 路径）→ 0。
+// │            longjmp 跳走时析构函数不会运行，所以 setjmp 的返回分支里要手动清零 */
+struct DviJmpGuard {
+	DviJmpGuard() { dvi_error_jmp_ok = 1; }
+	~DviJmpGuard() { dvi_error_jmp_ok = 0; }
+};
 
 //------ this function calls the dvi interpreter ----------
 
@@ -426,6 +478,35 @@ extern	time_t dvi_time;
  * 的既有语义接管（C 侧自行 malloc 的 ".dvi" 后缀名仍按 1999 语义
  * 由其自管）。 */
 static QCString dvi_name_store;
+
+/* ┌─ [KDE1 Revival 2026-12] DVI 解释器报错后的收场
+// │  What : dvi_oops 经 longjmp 跳回 drawDVI 之后调用：弹报错框，或只把错误写进 stderr
+// │  Why  : 出错后 dvi_time 置 0，下一次重画会重新初始化并再次出错。文件本身损坏时每重画一次弹一个框，
+// │         关掉立刻又来一个；框开着时后面重画还会嵌套出更多的框。自动重新加载（TeX 重新生成文件后重读）
+// │         依赖每次重画重试，所以不能不重试，只能不重复打扰
+// │  Who  : dviWindow::drawDVI 的两处 setjmp 返回点
+// │  When : DVI 文件解析出错时
+// │  How  : 伪代码：
+// │            已在报错框里（重入）            → 只写 stderr，返回
+// │            错误信息与上一次弹过的相同       → 只写 stderr，返回（换了文件会清掉记录，见 setFile）
+// │            否则记下这条信息，弹框 */
+static QString dvi_last_error;
+static bool dvi_in_error = FALSE;
+
+static void dvi_report_error(dviWindow *w)
+{
+	const char *msg = dvi_oops_msg ? dvi_oops_msg : "";
+	if (dvi_in_error || dvi_last_error == msg)
+	{
+		fprintf(stderr, "kdvi: %s\n", msg);
+		return;
+	}
+	dvi_last_error = msg;
+	dvi_in_error = TRUE;
+	QMessageBox::critical(w, i18n("HEY"),
+		QString(i18n("What's this? DVI problem!\n")) + msg, i18n("OK"));
+	dvi_in_error = FALSE;
+}
 
 void dviWindow::drawDVI()
 {
@@ -442,13 +523,12 @@ void dviWindow::drawDVI()
 		if (setjmp(dvi_env))
 		{	// dvi_oops called
 			dvi_time = 0; // force init_dvi_file
+			dvi_error_jmp_ok = 0;
 			QApplication::restoreOverrideCursor();
-			QMessageBox::critical( this, i18n("HEY"),
-				QString(i18n("What's this? DVI problem!\n"))
-					+ dvi_oops_msg,
-				i18n("OK"));
+			dvi_report_error(this);
 			return;
 		}
+		DviJmpGuard guard;
 		if ( !check_dvi_file() )
 			emit fileChanged();
 
@@ -475,16 +555,15 @@ void dviWindow::drawDVI()
 		if (setjmp(dvi_env))
 		{	// dvi_oops called
 			dvi_time = 0; // force init_dvi_file
+			dvi_error_jmp_ok = 0;
 			QApplication::restoreOverrideCursor();
 			paint.end();
-			QMessageBox::critical( this, i18n("HEY"),
-				QString(i18n("What's this? DVI problem!\n"))
-					+ dvi_oops_msg,
-				i18n("OK"));
+			dvi_report_error(this);
 			return;
 		}
 		else
 		{
+			DviJmpGuard guard;
 			if ( !check_dvi_file() )
 				emit fileChanged();
 			pixmap->fill( white );
@@ -564,6 +643,7 @@ void dviWindow::setFile( const char *fname )
 		initDVI();
 	filename = fname;
 	dvi_name = 0;
+	dvi_last_error = QString::null;	// [2026-12] 换了文件：下一条错误要重新弹框
 	changetime = QFileInfo(filename).lastModified();
 	drawPage();
 }

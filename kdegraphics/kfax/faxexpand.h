@@ -17,7 +17,11 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <limits.h>
+#include <stddef.h>	/* [KDE1 Revival 2026-12] size_t（xmalloc 的参数类型） */
 
 #if ULONG_MAX == 4294967295UL
 typedef unsigned long t32bits;
@@ -134,7 +138,9 @@ extern void faxinit(void);
 extern int G3count(struct pagenode *pn, int twoD);
 
 /* get memory or abort if none available */
-extern char *xmalloc(unsigned int size);
+/* [KDE1 Revival 2026-12] 参数由 unsigned int 改为 size_t：与 viewfax.cpp 的定义一致（原先声明与定义的
+   参数类型不同，别的编译单元按旧签名调用，链接时找不到定义），也不再把大尺寸截断成 32 位 */
+extern char *xmalloc(size_t size);
 
 #ifdef linux
 #define _HAVE_USLEEP

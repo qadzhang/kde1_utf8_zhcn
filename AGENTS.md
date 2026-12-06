@@ -37,7 +37,7 @@
 | `kdebase/` | KDE 1.1.2 基础应用（kwm、kcompmgr 会话合成器、kpanel、kfm、kvt、kdm 等）+ 本项目新增的 kspectacle 截图工具（KDE Spectacle 6.8.3 的 KDE 1 移植，取代 1999 年的 ksnapshot） |
 | `kdegames/` `kdegraphics/` `kdeutils/` `kdenetwork/` `kdetoys/` | 其余应用模块（kdegraphics 为 2026-08 新纳入：kview/kpaint/kiconedit/kfract/kdvi/kfax/kghostview；ksnapshot 已由 kdebase 的 kspectacle 取代） |
 | `build.sh` | 一键构建脚本（按 tqt3 → kdelibs → kdebase → 各应用模块 顺序）；把 TQt3 / kdelibs 的头文件装进暂存区后按内容戳（`k1_stamp_headers`，sha256 清单）决定下游是否重编——头文件内容变了下游必然重编，没变不重编 |
-| `package.sh` | 打包脚本：从构建树组装各包内容树并产出 `dist/deb/` 的二进制包与 `dist/src/` 的源码包；`--stage-only` 只组装内容树放进 `debian/<包名>/`（供 `dpkg-buildpackage`，两条产出路径共用同一套拆包逻辑） |
+| `package.sh` | 打包脚本：从构建树组装各包内容树并产出 `dist/deb/` 的二进制包与 `dist/src/` 的源码包，包版本号取自 `debian/changelog` 首条（与 `dpkg-buildpackage` 同一个出处）；`--stage-only` 只组装内容树放进 `debian/<包名>/`（供 `dpkg-buildpackage`，两条产出路径共用同一套拆包逻辑） |
 | `tests/` | 测试体系：`gui/`（虚拟屏沙箱 `sim.sh`、回归电池 `regression.py`、冒烟巡检 `smoke.py`、合成器开/关差分 `differential.py`、延迟门禁 `latency.py`、终端模糊 `kvt_fuzz.py`、假 StatusNotifierItem 指示器 `sni_fake_item.py`（托盘回归的对手方）、一键全量 `run_all.sh`、安装树终验 `verify_installed.sh`）、`static/`（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率三道静态门禁）；用法见 `tests/README.md` |
 | `tools/` | 维护脚本（均为按需运行的辅助工具，不参与构建）：译文类——`po-surgery.py`（po 去重 / 原位翻译替换 / fuzzy 清理）、`po-standard-terms.py`（po 标准词批量补齐）、`apply-manual-translations.py`（人工译文表写入）；源码类——`l1sub.py`（Latin-1 历史源码的安全替换）、`fix_format_security.py`（按 GCC 报告把非字面量格式串改为 `"%s"` 传参）、`fix_format_args.py`（给当成字符串用的 TQString 实参补 `.utf8().data()`）、`add_attribution.py`（给修改过的源文件与 CMake 文件补署名头；已有旧型号署名的在原块之后追加）；测试类——`utf8-boundary-fuzz.c`、`utf8-metamorphic-test.cpp`（UTF-8 边界模糊与编码路径蜕变测试） |
 | `clean.sh` | 清理脚本（删除各模块 `build/` 目录与 `staging/` 暂存区；模块清单必须与 `build.sh` 保持同步） |
@@ -230,6 +230,7 @@ int qt_mb_text_width( const char *s, int len )
 - [x] **托盘现代化 + 面板任务选项**（2026-11）：kpanel 托盘按 StatusNotifierItem / StatusNotifierWatcher / dbusmenu 规范重做——同时是 `org.kde` 与 `org.freedesktop` 两个 watcher 总线名的 host，fcitx5 5.x、zcode / workbuddy 等 Electron 应用的指示器直接显示、右键出应用菜单、悬停出工具提示，图标多时先缩小格子再进溢出按钮，XEmbed 客户端退出即回收槽位；面板设置新增「在面板中显示任务」（`[kpanel] ShowTasksInPanel`，缺省关）——主面板里一个窗口一个按钮、放不下的进「更多任务」按钮，独立任务栏仍由任务栏位置独立控制；回归电池 `t_sni_tray` / `t_panel_tasks` 守护（见 §1 目标 1、6；§6 第 7 条）
 - [x] **终端 kvt 逐格对齐渲染**（2026-12）：DEC 特殊图形字符集（ncurses 类全屏程序画框用的）换成 Unicode 等价字符，框线不再显示成缺字符方框；制表符、方块元素不用字体、由终端直接画满整格；每个窄字符落在自己的格子起点上，主字体画不成单格宽的（「…」「“」、希腊字母、替换符）改用拉丁等宽字体——中文系统上 fontconfig 的泛型名「monospace」解析到的就是中文字体，须从它的候选列表里逐个挑；字形一律裁进网格，整屏擦除后全量重画；「ESC ESC」按「前一个序列作废、重新起序列」解析（半个 ESC 之后紧跟的 reset 不再丢失）。回归用例 `t_kvt_grid_render` 守护（见 §1 目标 1、4、8）
 - [x] **翻译门禁按真实目录核对**（2026-12）：属于可执行目标的源文件，按该程序运行时实际加载的翻译目录判定覆盖（原先按与 .pot 的 msgid 交集归类，会被通用词带偏：kpmdocked、kcmkonsole、kfmexec、kfmwarn 四个自 1999 年起没有任何翻译的程序被算成已翻译）；kpm 的 `TRANS` 宏纳入提取关键字（见 §1 目标 4）
+- [x] **图形与工具模块的崩溃防护**（2026-12）：kdvi 打开任何 DVI 都不建窗口即退出（程序名写死成 xdvi 交给现代 kpathsea，找不到文件即 exit）根治，缺字体 / 损坏的 DVI 只报错不崩溃；khexdit 在空文档里敲键、kcalc 带参数启动、kghostview 没打开文档按 Ctrl+P、kiconedit 粘贴纯文本不再崩溃；ark 的成员名作为独立参数交给外部程序，中文文件名与含中文的目标目录正常解压，进度可取消；kfax、kpaint 的越界与悬空指针一并修复。回归用例 `t_app_crash_guards` / `t_kdvi_missing_font` / `t_ark_extract` 守护（见 §1 目标 1）
 
 **暂缓项（明确延后，不纳入当前验收）：**
 

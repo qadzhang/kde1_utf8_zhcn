@@ -19,6 +19,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kimgio.h>
 #include "debug.h"
 #include "utils.h"
@@ -58,16 +61,27 @@ bool copyFile(const QString &src, const QString &dest)
   uint src_size = fi.size();
   tqWarning("Size: %u", src_size);
 
+  /* ┌─ [KDE1 Revival 2026-11-30] copyFile 的三处数据完整性修补
+  // │  What : 字节级复制 src → dest，返回是否完整复制
+  // │  Why  : ① 目标文件原来以 IO_WriteOnly 打开、不截断：新内容比旧内容短时，旧文件的尾巴原样留在
+  // │            新文件后面（图标缩小后再保存，文件尾部拖着上一版的旧字节）
+  // │         ② 写入只判 −1：磁盘满时 writeBlock 写了一部分也当成功，报告「保存完成」而文件是半截的
+  // │         ③ TQFile::close() 不返回出错状态，缓冲没刷到盘上的错误被吞掉——保存的全部流程都靠这里的返回值
+  // │  When : kiconedit 保存（临时文件 → 目标文件）与打开（原文件 → 备份）各一次
+  // │  How  : 伪代码：
+  // │            打开源（只读）、目标（只写 + 截断）→ 读满 src_size 字节，不足即失败
+  // │            写出的字节数 != src_size → 失败；flush() 失败 → 失败
+  // │            失败：关两个文件、释放缓冲，返回假；成功：刷新目录缓存，返回真 */
   if ( f_src.open(IO_ReadOnly) )
   {    // file opened successfully      
-    if ( !f_dest.open(IO_WriteOnly) )
+    if ( !f_dest.open(IO_WriteOnly|IO_Truncate) )
     {
       tqWarning(i18n("copyFile - There was an error opening destination file: %s"), dest.data());
       f_src.close();
       return false;
     }
     char *data = new char[src_size];
-    if(f_src.readBlock(data, src_size) == -1)
+    if(f_src.readBlock(data, src_size) != (int)src_size)
     {
       tqWarning(i18n("copyFile - There was an error reading source file: %s"), src.data());
       f_src.close();
@@ -75,7 +89,10 @@ bool copyFile(const QString &src, const QString &dest)
       delete [] data;
       return false;
     }
-    if(f_dest.writeBlock(data, src_size) == -1)
+    // TQt3 的 TQFile::flush() 没有返回值：写入是否完整看 writeBlock 的字节数与刷盘后的 status()
+    const int wrote = f_dest.writeBlock(data, src_size);
+    f_dest.flush();
+    if(wrote != (int)src_size || f_dest.status() != IO_Ok)
     {
       tqWarning(i18n("copyFile - There was an error writing to destination file: %s"), dest.data());
       f_src.close();

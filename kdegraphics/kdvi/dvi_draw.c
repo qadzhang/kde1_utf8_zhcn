@@ -49,6 +49,9 @@
  *					  and Luis Miguel Silveira, MIT RLE.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "oconfig.h"
 #include <kpathsea/c-ctype.h>
 #include <kpathsea/c-fopen.h>
@@ -921,6 +924,13 @@ special(nbytes)
 	static	long	cmdlen	= -1;
 	char	*p;
 
+	/* [KDE1 Revival 2026-12] 长度来自文件：XXX4 的 32 位长度按有符号数读进来可能是负数——原来不分配
+	   缓冲、bcopy 的长度就是个负数（转成无符号是天文数字，写穿堆）；超长的长度也没有意义：读到
+	   文件尾之后 one() 不报错、永远返回 255，会按这个长度一路空转。两种情况都按 DVI 损坏处理 */
+	if (nbytes < 0 || nbytes > 0x100000)
+	    /* dvi_oops 是 dvi_init.c 里的局部宏（那里才有 setjmp(dvi_env)）；本文件报「DVI 文件损坏」
+	       用 util.c 的 oops()——界面在位时它跳回界面并弹报错框，否则按 1999 年的行为退出 */
+	    oops("Wrong length (%ld) for special command", nbytes);
 	if (cmdlen < nbytes) {
 	    if (cmd) free(cmd);
 	    cmd = xmalloc((unsigned) nbytes + 1, "special");

@@ -21,8 +21,12 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kpixmap.h>
 #include <kruler.h>
+#include <string.h> /* [KDE1 Revival 2026-11-30] memcpy（洪水填充的栈扩容） */
 #include "debug.h"
 #include "kicongrid.h"
 #include "main.h"
@@ -276,6 +280,8 @@ KIconEditGrid::KIconEditGrid(QImage *image, QWidget *parent, const char *name)
   img->fill(TRANSPARENT);
   //numcolors = 0;
   currentcolor = qRgb(0,0,0)|OPAQUE_MASK;
+  drawcolor = currentcolor;
+  erasedcolor = false;
 
   setMouseTracking(true);
 
@@ -493,6 +499,7 @@ void KIconEditGrid::mouseMoveEvent( QMouseEvent *e )
   {
     case Eraser:
       currentcolor = TRANSPARENT;
+      erasedcolor = true;	/* [2026-11-30] 见 setTool 开头 */
     case Freehand:
     {
       setColor( cell, currentcolor );
@@ -577,6 +584,7 @@ void KIconEditGrid::mouseReleaseEvent( QMouseEvent *e )
   {
     case Eraser:
       currentcolor = TRANSPARENT;
+      erasedcolor = true;	/* [2026-11-30] 见 setTool 开头 */
     case Freehand:
     {
       if(!img->valid(col, row))
@@ -656,6 +664,12 @@ void KIconEditGrid::mouseReleaseEvent( QMouseEvent *e )
 void KIconEditGrid::setColorSelection( uint c )
 {
   currentcolor = c;
+  /* [KDE1 Revival 2026-11-30] 记下最近选中的非透明颜色：橡皮擦把 currentcolor 改成透明后，
+     setTool 切回别的工具时从它恢复（见 setTool）。用户在这里做的选择一律算「有意的」，
+     包括选透明：清掉「透明是橡皮擦造成的」标记 */
+  erasedcolor = false;
+  if(c != TRANSPARENT)
+    drawcolor = c;
 }
 
 void KIconEditGrid::loadBlank( int w, int h )
@@ -797,6 +811,15 @@ const QImage *KIconEditGrid::clipboardImage(bool &ok)
 */
 
 // the caller *must* delete the image afterwards
+/* ┌─ [KDE1 Revival 2026-11-30] 剪贴板里有没有可粘贴的图像
+// │  What : 取剪贴板图像；调用方用完 delete。ok = 是否取到
+// │  Why  : 原来只认「文本形式的 XPM」（kiconedit 自己复制出去的格式）。别的程序复制一张图片过来，
+// │         文本不是 XPM → 一直报「剪贴板里的像素图数据无效」，现代程序复制的图像永远贴不进来。
+// │         TQt3 的剪贴板本身能提供图像（经 X11 选区的 image 目标，PNG 等编码都由它解码）
+// │  When : 「粘贴」菜单可用性轮询（每 2.5 秒一次）与每次粘贴
+// │  How  : 伪代码：
+// │          先按原样试文本 → 是合法 XPM → 转成 32 位、置透明缓冲标志，返回
+// │          不是 → 取剪贴板的 image() → 空图 → ok 为假、返回空指针；否则同样转 32 位返回 */
 const QImage *KIconEditGrid::clipboardImage(bool &ok)
 {
   ok = false;
@@ -817,6 +840,17 @@ const QImage *KIconEditGrid::clipboardImage(bool &ok)
   }
 
   buf.close();
+
+  if(!ok)
+  {
+    QImage cbimage = kapp->clipboard()->image();
+    if(!cbimage.isNull())
+    {
+      image = new QImage(cbimage.convertDepth(32));
+      image->setAlphaBuffer(true);
+      ok = true;
+    }
+  }
 
   return image;
 }
@@ -977,7 +1011,11 @@ void KIconEditGrid::editPaste(bool paste)
 {
   bool ok = false;
   const QImage *tmp = clipboardImage(ok);
-  fixTransparence((QImage*)tmp);
+  /* [KDE1 Revival 2026-11-30] 剪贴板里没有图像时 tmp 是空指针：原来不判断就转透明度，
+     一上来就解引用空指针（别处复制了一段文字，回到 kiconedit 按 Ctrl+V 即崩溃）。
+     取不到图像走下面的「无效数据」提示 */
+  if(ok)
+    fixTransparence((QImage*)tmp);
 
   Properties *pprops = props(this);
 
@@ -998,6 +1036,9 @@ void KIconEditGrid::editPaste(bool paste)
       ispasting = true;
       cbsize = tmp->size();
       //tqWarning("insrect size: %d x %d", insrect.width(), insrect.height());
+      /* [KDE1 Revival 2026-11-30] 进入「等待点击定位」状态：图像尺寸已经记下，这份临时拷贝在这里
+         释放（原来直接 return，每次粘贴漏掉整幅图；真正落笔时 mousePressEvent 会重新取一次剪贴板） */
+      delete tmp;
       return;
       emit newmessage(i18n("Pasting"));
     }
@@ -1174,6 +1215,16 @@ void KIconEditGrid::setTool(DrawTool t)
   btndown = false;
   tool = t;
 
+  /* [KDE1 Revival 2026-11-30] 橡皮擦靠「绘制时把 currentcolor 改成透明」实现（见 mouseMoveEvent 的
+     Eraser 分支）。原来这个改动不随工具切换而撤销：用过一次橡皮擦，换回画笔 / 直线 / 填充也全是透明，
+     等于画不出东西。现在从橡皮擦切到别的工具时恢复成用户最近选的颜色。
+     只撤销橡皮擦造成的改动（erasedcolor）：用户自己选透明当绘制颜色时不动 */
+  if(tool != Eraser && erasedcolor)
+    {
+      currentcolor = drawcolor;
+      erasedcolor = false;
+    }
+
   if(tool != SelectRect && tool != SelectCircle)
     isselecting = false;
 
@@ -1205,6 +1256,7 @@ void KIconEditGrid::setTool(DrawTool t)
     case Eraser:
       setCursor(cursor_erase);
       currentcolor = TRANSPARENT;
+      erasedcolor = true;	/* [2026-11-30] 见 setTool 开头 */
       break;
     case FloodFill:
       setCursor(cursor_flood);
@@ -1219,18 +1271,59 @@ void KIconEditGrid::setTool(DrawTool t)
   }
 }
 
+/* ┌─ [KDE1 Revival 2026-11-30] 洪水填充：四邻域泛洪，显式栈
+// │  What : 把与 (x, y) 同色（oldcolor）且连通的像素全部填成 currentcolor
+// │  Why  : 原实现对四个邻居各递归一层，递归深度 = 连通区的像素数——图标放大到几百乘几百时，
+// │         同色区域一填就把 C 栈耗尽（新建 1000×1000 后点一下油漆桶即崩）。
+// │         另：原实现填完不置「已修改」，关窗口时不提示保存，刚填的图就丢了
+// │  Who  : mouseReleaseEvent 的 FloodFill 分支
+// │  How  : 伪代码：
+// │            起点（即点击处）颜色不是 oldcolor、或已经是 currentcolor → 什么都不做
+// │            栈 = [起点]；容量不够就翻倍
+// │            栈非空时循环：弹出下标 → 颜色不是 oldcolor、或已是 currentcolor → 跳过
+// │                          填色 → 上、下、左、右在图内的邻居入栈（重复入栈的格子弹出时会被上面的条件滤掉）
+// │            置已修改 */
 void KIconEditGrid::drawFlood(int x, int y, uint oldcolor)
 {
   if((!img->valid(x, y)) || (colorAt((y * numCols())+x) != oldcolor) || (colorAt((y * numCols())+x) == currentcolor))
     return;
 
-  *((uint*)img->scanLine(y) + x) = currentcolor;
-  setColor((y*numCols())+x, currentcolor, false);
+  int cols = numCols();
+  int cap = 1024, top = 0;
+  int *stack = new int[cap];
 
-  drawFlood(x, y-1, oldcolor);
-  drawFlood(x, y+1, oldcolor);
-  drawFlood(x-1, y, oldcolor);
-  drawFlood(x+1, y, oldcolor);
+  stack[top++] = y * cols + x;
+  while(top > 0)
+  {
+    int cell = stack[--top];
+    int cx = cell % cols, cy = cell / cols;
+    if((colorAt(cell) != oldcolor) || (colorAt(cell) == currentcolor))
+      continue;
+
+    *((uint*)img->scanLine(cy) + cx) = currentcolor;
+    setColor(cell, currentcolor, false);
+
+    static const int dx[4] = { 0, 0, -1, 1 };
+    static const int dy[4] = { -1, 1, 0, 0 };
+    for(int i = 0; i < 4; i++)
+    {
+      int nx = cx + dx[i], ny = cy + dy[i];
+      if(img->valid(nx, ny))
+      {
+        if(top == cap)
+        {
+          int *bigger = new int[cap * 2];
+          memcpy(bigger, stack, (size_t)cap * sizeof(int));
+          delete [] stack;
+          stack = bigger;
+          cap *= 2;
+        }
+        stack[top++] = ny * cols + nx;
+      }
+    }
+  }
+  delete [] stack;
+  modified = true;
 }
 
 void KIconEditGrid::drawSpray(QPoint point)

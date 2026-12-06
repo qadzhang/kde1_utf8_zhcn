@@ -1228,6 +1228,10 @@ void
 KGhostview::applyViewChanges()
 {
   //printf("KGhostview::applyViewChanges\n");
+  /* [KDE1 Revival 2026-12] 没有打开文档时「页面设置→确定」也走到这里：下面直接取 doc->epsf，
+     原来不判空即崩溃 */
+  if (doc == 0)
+    return;
   
   int orient=1;
   int selection;
@@ -1311,7 +1315,12 @@ void KGhostview::goToPage()
 void KGhostview::print()
 {
     //printf("KGhostview::print\n");
-	
+	/* [KDE1 Revival 2026-12] 没有打开文档时不能打印：Ctrl+P 经快捷键直接连到这里，扫描失败后同理——
+	 * 原来直接取 doc->numpages，空指针解引用即崩溃。提示复用已有的译文串 */
+	if (doc == 0 || marklist == 0) {
+		KMsgBox::message(0, i18n("Sorry"), i18n("No file name was specified.\nNo document was loaded.\n"));
+		return;
+	}
 	pd = new PrintDialog( this, "print dialog", doc->numpages, 
 								( marklist->markList()->count() > 0 ) );
 	pd->setCaption(i18n("Print"));

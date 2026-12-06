@@ -1,5 +1,8 @@
 // $Id: areaselect.cpp,v 1.8.2.1 1999/04/08 21:23:46 dfaure Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kdebug.h>
 #include <stdio.h>
 #include <qcursor.h>
@@ -148,7 +151,14 @@ KDEBUG(KDEBUG_INFO, 3000, "AreaSelect::mouseReleaseEvent() handler called\n");
     //    paint.setPen(pen);
     paint.setWorldMatrix(m);
     paint.setRasterOp(CopyROP);
-    canvas->setSelection(QRect(startx, starty, x-startx, y-starty));
+    /* [KDE1 Revival 2026-11-30] 选区用原图坐标：鼠标记的是缩放视图上的位置，而复制 / 剪切读的是原图——
+     * 缩放不是 100% 时，选中的不是用户框出来的那块。上面那个带缩放矩阵的画笔从来没画过东西，
+     * 1999 年想做的换算一直没落到 setSelection 上 */
+    {
+      const int zoomSel= canvas->zoom() > 0 ? canvas->zoom() : 100;
+      canvas->setSelection(QRect((startx * 100) / zoomSel, (starty * 100) / zoomSel,
+				 ((x - startx) * 100) / zoomSel, ((y - starty) * 100) / zoomSel));
+    }
     paint.end();
     drawing= FALSE;
     canvas->updateZoomed();

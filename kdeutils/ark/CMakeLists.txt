@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 # ┌─ What : ark(归档管理器)的 CMake 构建定义——2026-08 从 Makefile.am 翻译而来
 # │  Why  : kdeutils 迁移 CMake 时本应用未跟进而被上层注释,现补齐接入,
 # │         使 ark 随构建产出并进入 staging/deb 交付(源清单取自 Makefile.am)
@@ -28,11 +31,13 @@ set(ark_SRCS
     text.c
 )
 
+# [2026-12] ArkProcess 加了 Q_OBJECT（接收 processExited 的槽），arkprocess.h 交 moc 处理
 set(ark_MOC
     arkwidget.h
     arch.h
     adddlg.h
     extractdlg.h
+    arkprocess.h
 )
 
 TQT3_WRAP_CPP(MOC_FILES ${ark_MOC})

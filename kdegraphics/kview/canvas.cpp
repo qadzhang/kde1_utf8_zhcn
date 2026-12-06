@@ -5,6 +5,9 @@
 * Generated:	Thu Oct  9 09:03:54 EST 1997
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include<stdio.h>
 #include<unistd.h>
 #include<assert.h>
@@ -126,15 +129,28 @@ int KImageCanvas::load( const char *file, const char *URL,
 
 bool KImageCanvas::save( const char *urls, const char *format )
 {
+	/* ┌─ [KDE1 Revival 2026-12] 把当前图像存到 urls，返回是否存成功
+	// │  What : 另存为的落地实现
+	// │  Why  : 原来不判空——没打开图像时「另存为」解引用空指针即崩溃；format 为空时一律按 BMP 写，
+	// │        不管文件叫什么扩展名；保存失败也没有任何返回
+	// │  Who  : Viewer 的「另存为」
+	// │  When : 用户另存时
+	// │  How  : 伪代码：urls 为空 → 告警，返回假；当前没有像素图（没打开图像）→ 告警，返回假；
+	// │        format 为空 → 交给 TQt 按文件扩展名定格式；像素图 save 返回假 → 告警，返回假 */
 	if( urls == 0 ) {
-		tqWarning( "KImageCanvas::save called with null url" );
+		tqWarning( "KImageCanvas::save：目标路径为空" );
+		return false;
 	}
-
-	if( format == 0 ) {
-		format = "BMP";
+	const QPixmap *pix = _client->pixmap();
+	if ( pix == 0 ) {
+		tqWarning( "KImageCanvas::save：没有打开图像" );
+		return false;
 	}
-
-	return _client->pixmap()->save( urls, format );
+	if ( !pix->save( urls, format ) ) {
+		tqWarning( "KImageCanvas::save：无法把 %s 存成 %s", urls, format ? format : "（按扩展名）" );
+		return false;
+	}
+	return true;
 }
 
 void KImageCanvas::reset()
@@ -368,6 +384,9 @@ void KImageCanvas::maxpectToWin()
 
 void KImageCanvas::copyImage( QPaintDevice *dest ) const
 {
+	/* [KDE1 Revival 2026-12] 没打开图像时像素图为空指针：打印走到这里，原来直接解引用即崩溃 */
+	if ( _client->pixmap() == 0 )
+		return;
 	QPainter painter( dest );
 	painter.drawPixmap( 0, 0, *(_client->pixmap()) );
 }

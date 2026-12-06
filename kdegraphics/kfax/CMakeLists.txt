@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 include_directories(${KDE1_INCLUDE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/libtiffax)
 add_definitions(-Dlinux)
 
@@ -43,3 +46,6 @@ install_icon(kfax.xpm "${KDE1_ICONDIR}")
 install(FILES mini-kfax.xpm DESTINATION ${KDE1_ICONDIR}/mini RENAME kfax.xpm)
 install(FILES KFax.kdelnk DESTINATION ${KDE1_APPSDIR}/Graphics)
 # fax-g3.kdelnk 与 kdelibs 自带的 mime 声明重复（dpkg 覆盖冲突），不再重复安装
+# [KDE1 Revival 2026-12] 帮助页用的传真样张 kfax.tif 与启动画面 kfaxlogo.xpm（上游 Makefile.am 的
+# pics_DATA）：此前迁移 CMake 时漏掉，按 F1 / 「帮助」时报找不到 kfax.tif
+install(FILES kfax.tif kfaxlogo.xpm DESTINATION ${KDE1_DATADIR}/kfax/pics)

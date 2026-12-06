@@ -9,6 +9,9 @@
 **
 *****************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdrawutl.h>
 #include <config.h>
 #include "kpswidget.h"
@@ -727,7 +730,7 @@ void KPSWidget::startInterpreter()
 		}
  	
 		execvp(gs_call[0], gs_call);
-	  	sprintf(buf, "Exec of this shit failed");
+	  	sprintf(buf, "kghostview: 无法启动 ghostscript");	/* [KDE1 Revival 2026-12] 原文案是脏话 */
 		perror(buf);
 		_exit(1); 
 		

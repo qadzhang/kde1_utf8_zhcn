@@ -361,6 +361,7 @@ drawline(pixnum *run, int LineNum, struct pagenode *pn)
     t32bits acc;		/* pixel accumulator */
     int nacc;			/* number of valid bits in acc */
     int tot;			/* total pixels in line */
+    int zeros;			/* [KDE1 Revival 2026-12] 连续读到的空游程数 */
     int n;
 
     LineNum += pn->stripnum * pn->rowsperstrip;
@@ -371,8 +372,17 @@ drawline(pixnum *run, int LineNum, struct pagenode *pn)
     nacc = 0;
     pix = pn->inverse ? ~0 : 0;
     tot = 0;
+    /* [KDE1 Revival 2026-12] 游程长度来自解码结果：编码错误的传真数据能产出超出本行剩余像素的游程
+       （16 位无符号数，最大 65535），下面按游程长度逐个 32 位字往位图里写，会远远写出行尾、盖掉后面的行
+       直到冲出位图缓冲。一个游程最多只占到本行结束。长度为 0 的游程不写字也不推进，原来遇到它会
+       原地一直读下去：连续的空游程超过一行的像素数，就当这一行到此为止 */
+    zeros = 0;
     while (tot < pn->width) {
 	n = *r++;
+	if (n > pn->width - tot)
+	    n = pn->width - tot;
+	if (n == 0 && ++zeros > pn->width + 2)
+	    break;
 	tot += n;
 	if (pix)
 	    acc |= (~(t32bits)0 >> nacc);
@@ -459,6 +469,9 @@ int GetImage(struct pagenode *pn){
 	  
 	  if ( k == 3 ){
 	    FreeImage(Pimage(pn));
+	    /* [KDE1 Revival 2026-12] 释放之后必须把页节点里的指针清空：调用方（kfax.cpp 的 newPage）
+	       看到 k == 3 会接着 FreeFax()，按页节点再释放一遍——原来这里不清空，同一位图被释放两次 */
+	    pn->extra = NULL;
 	    return k;
 	  }
 
@@ -787,8 +800,20 @@ XImage *NewImage(int w, int h, char *data, int bit_order){
     Display fake;
 
     fake = *Disp;
-    if (data == NULL)
-	data = xmalloc(((w + 31) & ~31) * h / 8);
+    if (data == NULL) {
+	/* [KDE1 Revival 2026-12] 位图字节数按 size_t 计算，并拒绝非正的宽高与超过 256 MiB 的位图。
+	   宽高来自传真文件（TIFF 目录里是任意值），原来按 int 相乘：溢出之后只分配了一小块，
+	   后面解码往里写就是野写。申请失败（xmalloc 现在会返回空）走下面建不出图像的同一出口 */
+	size_t nbytes = (((size_t) w + 31) & ~(size_t) 31) * (size_t) h / 8;
+
+	if (w <= 0 || h <= 0 || nbytes > ((size_t) 1 << 28)) {
+	    kfaxerror("Sorry","Can not allocate Memory for a new Fax Image\n");
+	    return NULL;
+	}
+	data = xmalloc(nbytes);
+	if (data == NULL)
+	    return NULL;
+    }
     fake.byte_order = ByteOrder;
     fake.bitmap_bit_order = bit_order;
 
@@ -830,14 +855,18 @@ void FreeImage(XImage *Image){
 
 #ifndef xmalloc
 char *
-xmalloc(unsigned int size)
+xmalloc(size_t size)
 {
     char *p;
 
     while (Memused + size > Memlimit && release(0))
 	;
+    /* [KDE1 Revival 2026-12] 申请不到内存时先腾出别的页的缓存再试；全都腾光了还是不行就返回空，
+       由调用方处理。原来在这里无限重试，程序挂死。长度参数同时从 unsigned int 改成 size_t：
+       位图字节数是按大小相乘得到的，窄类型会把高位截掉 */
     while ((p = (char*) malloc(size)) == NULL)
-	(void) release(1);
+	if (!release(1))
+	    break;
     return p;
 }
 #endif

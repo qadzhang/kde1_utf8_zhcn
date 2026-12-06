@@ -7,6 +7,10 @@
  *******************************/
 
 /* Avoid name clashes with kpathsea.  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #define xmalloc xdvi_xmalloc
 #define xfopen xdvi_xfopen
 
@@ -560,6 +564,9 @@ EXTERN	Window	top_level;
 
 EXTERN	jmp_buf	dvi_env;	/* mechanism to communicate dvi file errors */
 EXTERN	char	*dvi_oops_msg;	/* error message */
+/* [KDE1 Revival 2026-12] 致命错误（util.c 的 oops）可否转成「跳回界面」：界面在 setjmp(dvi_env) 生效期间
+   把它置 1（dviwin.cpp 的 drawDVI）。为 0 时 oops 仍按 1999 年的行为 exit(1) */
+EXTERN	int	dvi_error_jmp_ok	INIT(0);
 
 #if	PS
 extern	struct psprocs	{

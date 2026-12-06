@@ -25,6 +25,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 #include <sys/types.h>
 #include "faxexpand.h"
 
+// ┌─ [KDE1 Revival 2026-12] 当前这一行 run 缓冲区的起点与终点（SETVAL 以它们为界，见该宏）
+// │  What : pa_start 是本行 run 数组的第一格，pa_limit 是最后一格之后
+// │  Why  : 四个解码函数各自在分配 / 切换到新的一行时设置；原实现没有任何边界
+// │  Who  : MHexpand、g31expand（runs 数组）；g32expand、g4expand（run0 / run1 交替）
+static pixnum *pa_start, *pa_limit, *pb_start;
+
 /* Note that NeedBits() only works for n <= 16 */
 #define NeedBits(n) do {						\
     if (BitsAvail < (n)) {						\
@@ -84,9 +90,17 @@ char *StateNames[] = {
 } while (0)
 
 #define SETVAL(x) do {							\
-    *pa++ = RunLength + (x);						\
-    a0 += x;								\
-    RunLength = 0;							\
+	    /* [KDE1 Revival 2026-12] run 缓冲区写满之后不再往后写，而是把这个游程并进最后一格：编码错误的 */	\
+	    /* 传真数据能在同一行里产出任意多的游程（比如连续的长度为 0 的白 / 黑游程），原来一路写过头 */	\
+	    /* （堆溢出）。并入最后一格使「已写游程之和 == a0」始终成立：行尾的补齐与回退、参考行 */		\
+	    /* 的读取（CHECK_b1）都靠这个不变量，drawline 也只会读到写过的条目 */				\
+	    if (pa >= pa_limit) {							\
+	if (pa > pa_start)								\
+	    pa[-1] += RunLength + (x);						\
+	    } else									\
+	*pa++ = RunLength + (x);						\
+	    a0 += x;								\
+	    RunLength = 0;								\
 } while (0)
 #endif
 
@@ -287,16 +301,20 @@ char *StateNames[] = {
 	case S_VL:							\
 	    CHECK_b1;							\
 	    SETVAL(b1 - a0 - TabEnt->Param);				\
-	    b1 -= *--pb;						\
+	    /* [KDE1 Revival 2026-12] 参考行连续左移时不再退到它的数组开头之前（原来一路读到前面的内存） */						\
+	    if (pb > pb_start)						\
+	    	b1 -= *--pb;						\
 	    break;							\
 	case S_Ext:							\
-	    *pa++ = lastx - a0;						\
+	    if (pa < pa_limit)								\
+		*pa++ = lastx - a0;						\
 	    if (verbose)						\
 		fprintf(stderr, "Line %d: extension code\n", LineNum);	\
 	    SKIP_EOL;							\
 	    break;							\
 	case S_EOL:							\
-	    *pa++ = lastx - a0;						\
+	    if (pa < pa_limit)								\
+		*pa++ = lastx - a0;						\
 	    NeedBits(4);						\
 	    if (GetBits(4) && verbose) /* already seen 7 zeros */	\
 		fprintf(stderr, "Line %d: Bad EOL\n", LineNum);		\
@@ -351,7 +369,12 @@ MHexpand(struct pagenode *pn, drawfunc df)
     BitAcc = 0;
     BitsAvail = 0;
     lastx = pn->width;
-    runs = (pixnum *) xmalloc(lastx * sizeof(pixnum));
+    /* [KDE1 Revival 2026-12] 多分配 8 格余量，并记下本行 run 数组的起点与终点（SETVAL 以它为界） */
+    runs = (pixnum *) xmalloc((lastx + 8) * sizeof(pixnum));
+    if (runs == NULL)
+	return;
+    pa_start = runs;
+    pa_limit = runs + lastx + 8;
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
 	printf("\nBitAcc=%08lX, BitsAvail = %d\n", (unsigned long)BitAcc, BitsAvail);
@@ -370,7 +393,7 @@ MHexpand(struct pagenode *pn, drawfunc df)
 	if (a0 != lastx) {
 	    if (verbose)
 		fprintf(stderr, "Line %d: length is %d (expected %d)\n", LineNum, a0, lastx);
-	    while (a0 > lastx)
+	    while (a0 > lastx && pa > pa_start)	/* [KDE1 Revival 2026-12] 不退到数组开头之前 */
 		a0 -= *--pa;
 	    if (a0 < lastx) {
 		if ((pa - runs) & 1)
@@ -403,7 +426,12 @@ g31expand(struct pagenode *pn, drawfunc df)
     BitAcc = 0;
     BitsAvail = 0;
     lastx = pn->width;
-    runs = (pixnum *) xmalloc(lastx * sizeof(pixnum));
+    /* [KDE1 Revival 2026-12] 多分配 8 格余量，并记下本行 run 数组的起点与终点（SETVAL 以它为界） */
+    runs = (pixnum *) xmalloc((lastx + 8) * sizeof(pixnum));
+    if (runs == NULL)
+	return;
+    pa_start = runs;
+    pa_limit = runs + lastx + 8;
     EOLcnt = 0;
     for (LineNum = 0; LineNum < pn->rowsperstrip; ) {
 #ifdef DEBUG
@@ -452,7 +480,7 @@ g31expand(struct pagenode *pn, drawfunc df)
 	if (a0 != lastx) {
 	    if (verbose)
 		fprintf(stderr, "Line %d: length is %d (expected %d)\n", LineNum, a0, lastx);
-	    while (a0 > lastx)
+	    while (a0 > lastx && pa > pa_start)	/* [KDE1 Revival 2026-12] 不退到数组开头之前 */
 		a0 -= *--pa;
 	    if (a0 < lastx) {
 		if ((pa - runs) & 1)
@@ -488,6 +516,8 @@ g32expand(struct pagenode *pn, drawfunc df)
     BitsAvail = 0;
     /* allocate space for 2 runlength arrays */
     run0 = (pixnum *) xmalloc(2 * ((lastx+5)&~1) * sizeof(pixnum));
+    if (run0 == NULL)				/* [KDE1 Revival 2026-12] 申请不到 */
+	return;
     run1 = run0 + ((lastx+5)&~1);
     run1[0] = lastx;
     run1[1] = 0;
@@ -542,6 +572,10 @@ g32expand(struct pagenode *pn, drawfunc df)
 	    pa = run0;
 	    pb = run1;
 	}
+	/* [KDE1 Revival 2026-12] 本行 run 数组的起点与终点：两行各占一半，交替使用 */
+	pa_start = pa;
+	pb_start = (pa == run1) ? run0 : run1;
+	pa_limit = pa + ((lastx+5)&~1) - 2;	/* 留两格给 expand2d 里不经 SETVAL 的直接写入 */
 	thisrun = pa;
 	EOLcnt = 0;
 	a0 = 0;
@@ -558,7 +592,7 @@ g32expand(struct pagenode *pn, drawfunc df)
 	if (a0 != lastx) {
 	    if (verbose)
 		fprintf(stderr, "Line %d: length is %d (expected %d)\n", LineNum, a0, lastx);
-	    while (a0 > lastx)
+	    while (a0 > lastx && pa > pa_start)	/* [KDE1 Revival 2026-12] 不退到数组开头之前 */
 		a0 -= *--pa;
 	    if (a0 < lastx) {
 		if ((pa - run0) & 1)
@@ -606,6 +640,8 @@ g4expand(struct pagenode *pn, drawfunc df)
     BitsAvail = 0;
     /* allocate space for 2 runlength arrays */
     run0 = (pixnum *) xmalloc(2 * ((lastx+5)&~1) * sizeof(pixnum));
+    if (run0 == NULL)				/* [KDE1 Revival 2026-12] 申请不到 */
+	return;
     run1 = run0 + ((lastx+5)&~1);
     run1[0] = lastx;		/* initial reference line */
     run1[1] = 0;
@@ -625,6 +661,10 @@ g4expand(struct pagenode *pn, drawfunc df)
 	    pa = run0;
 	    pb = run1;
 	}
+	/* [KDE1 Revival 2026-12] 本行 run 数组的起点与终点：两行各占一半，交替使用 */
+	pa_start = pa;
+	pb_start = (pa == run1) ? run0 : run1;
+	pa_limit = pa + ((lastx+5)&~1) - 2;	/* 留两格给 expand2d 里不经 SETVAL 的直接写入 */
 	thisrun = pa;
 	a0 = 0;
 	b1 = *pb++;

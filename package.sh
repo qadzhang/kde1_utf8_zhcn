@@ -40,8 +40,18 @@
 set -e
 
 ROOT="$PWD"
-VERSION="1.2.0~rc1"
-REL="9"
+# ┌─ What : 包的版本（VERSION）与修订号（REL）取自 debian/changelog 的首条，本脚本不再各存一份
+# │  Why  : 两条产出路径（直接运行本脚本、dpkg-buildpackage）必须给出同一个版本号；原来这里写死一份，
+# │         与 changelog 各改各的，对不上时直接打包产出的是旧修订号的包
+# │  Who  : 本脚本生成的全部控制文件（包文件名与各包之间的版本锁定）
+# │  When : 脚本启动时；重新打包只改 debian/changelog
+# │  Where: debian/changelog 首行，形如『kde1 (1.2.0~rc1-11) unstable; …』
+# │  How  : 伪代码：取出括号里的完整版本 → 最后一个连字符之前是 VERSION（1.2.0~rc1）、之后是修订号（11）
+# │          → 取不到（首行不是这个形状）即报错退出，不去猜
+KDE1_VER="$(sed -n '1s/^kde1 (\([^)]*\)).*/\1/p' "$ROOT/debian/changelog")"
+[ -n "$KDE1_VER" ] || { echo "错误：debian/changelog 首行取不到『kde1 (版本)』，无法确定包版本" >&2; exit 1; }
+VERSION="${KDE1_VER%-*}"
+REL="${KDE1_VER##*-}"
 STAGING="$ROOT/staging"
 DIST="$ROOT/dist"
 OUTDEB="$DIST/deb"
@@ -308,7 +318,10 @@ dpkg-deb --root-owner-group -b "$PKGTMP/games" "$OUTDEB/kde1-games_${VERSION}-${
 
 # 应用包调用的外部工具与 debian/control 同一份声明（改一处必须同步另一处）：
 #   graphics：kghostview 经 execvp 调 gs        → Recommends ghostscript
-#   utils   ：klpq 用 cups-bsd 的 lpq/lprm/lpc  → Recommends cups-bsd
+#   utils   ：klpq 用 cups-bsd 的 lpq/lprm/lpc  → Recommends cups-bsd；
+#             ark 的 zip 归档靠 zip / unzip（常见格式）→ Recommends；
+#             ar 格式靠 binutils 的 ar、lzh 靠 lhasa（提供 lha）、.tar.lzo 靠 lzop、
+#             .tar.Z 的压紧靠 ncompress 的 compress（解开用 gzip）→ Suggests
 #   network ：ksirc 的引擎 dsirc 是 perl 脚本    → Depends perl-base；
 #             kppp → pppd、kmail → 本机 MTA、knu → ping/traceroute/host/finger → Suggests
 mkctrl graphics kde1-graphics \
@@ -319,8 +332,9 @@ dpkg-deb --root-owner-group -b "$PKGTMP/graphics" "$OUTDEB/kde1-graphics_${VERSI
 
 mkctrl utils kde1-utils \
     "kde1-core (= ${VERSION}-${REL})" \
-    "cups-bsd" \
-    "KDE 1.2.0 RC1 utilities (kdeutils) - restored"
+    "cups-bsd, zip, unzip" \
+    "KDE 1.2.0 RC1 utilities (kdeutils) - restored" \
+    "binutils, lhasa, lzop, ncompress"
 dpkg-deb --root-owner-group -b "$PKGTMP/utils" "$OUTDEB/kde1-utils_${VERSION}-${REL}_amd64.deb"
 
 mkctrl network kde1-network \

@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kdebug.h>
 #include <qpen.h>
 #include <qbrush.h>
@@ -29,26 +32,30 @@ paletteWidget::paletteWidget(QWidget *parent, const char *name)
 
 void paletteWidget::setPixmap(QPixmap *p)
 {
-  int d;
+  // [KDE1 Revival 2026-11-30] 原局部变量 d（像素图深度）不再单独保存：判断见下方
 
   image= p;
 
   if (img != NULL)
     delete img;
 
+  img= NULL;
+  numColours= 0;
+
+  /* [KDE1 Revival 2026-11-30] 空指针、或不是 8 位色图：TQt3 的像素图一律是真彩色（24 / 32 位），
+   * 所以实际上总是走到这里。原来只把 image 置空，img（一张 32 位图）却留着——之后点一下色格
+   * 会拿它按调色板去改颜色（越界），而且每次 setPixmap 都漏掉上一张 */
+  if ((image == NULL) || (image->depth() != 8)) {
+    if (image != NULL)
+      KDEBUG(KDEBUG_INFO, 3000, "paletteWidget：像素图色深无效\n");
+    image= NULL;
+    return;
+  }
+
   img= new QImage();
 
   *img= image->convertToImage();
   numColours= img->numColors();
-  
-  d= image->depth();
-
-  if (d != 8) {
-KDEBUG(KDEBUG_INFO, 3000, "paletteWidget: Invalid pixmap depth\n");
-    numColours= 0;
-    image= NULL;
-    return;
-  }
 
   setNumRows(16);
   setNumCols(16);
@@ -97,6 +104,11 @@ KDEBUG1(KDEBUG_INFO, 3000, "paletteWidget:: Colour Selected (%d)\n", i);
 
 void paletteWidget::editColour(int index)
 {
+  /* [KDE1 Revival 2026-11-30] 没有调色板（真彩色图）或下标越界时不改：原来直接 img->color(index)，
+   * 对 32 位图 numColors() 为 0，越界读 */
+  if ((img == NULL) || (index < 0) || (index >= (int)img->numColors()))
+    return;
+
   KColorDialog dlg(this, klocale->translate("Edit Colour"), TRUE);
 
   dlg.setColor(img->color(index));

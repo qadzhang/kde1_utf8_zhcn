@@ -5,6 +5,9 @@
 
 // $Id: kpaint.h,v 1.16 1998/11/04 20:49:14 habenich Exp $
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KPAINT_H
 #define KPAINT_H
 
@@ -129,6 +132,8 @@ private:
   QString url; // URL it came from or empty if local
   QString tempURL;
   QString format;
+  /* [KDE1 Revival 2026-11-30] 这张图是否还没对应磁盘上的任何文件（新建的、拖进来的）：保存时先转另存为 */
+  bool untitled;
   int zoom;
   bool modified;
 

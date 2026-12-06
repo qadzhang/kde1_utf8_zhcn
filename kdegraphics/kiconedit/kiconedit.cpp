@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qwhatsthis.h>
 #include <qtooltip.h>
 #include <kruler.h>
@@ -63,6 +66,12 @@ void KIconEdit::init()
   kiprops = new KIconEditProperties(this);
   CHECK_PTR(kiprops);
   Properties *pprops = props(this);
+
+  /* [KDE1 Revival 2026-11-30] 本窗口自己的快捷键表。原来全部窗口共用第一个窗口创建的那份：
+   * KAccel 的快捷键只对它所属的窗口生效，所以别的窗口里 Ctrl+C / Ctrl+V 本来就不工作；
+   * 第一个窗口一关，其余窗口关着自己时还去写那份已释放的对象 */
+  keys = new KAccel(this);
+  CHECK_PTR(keys);
 
   menubar = 0L;
   toolbar = 0L;
@@ -226,34 +235,30 @@ KIconEdit::~KIconEdit()
     delete help;
     delete select;
     delete recent;
-    delete zoom;
+
+    /* [KDE1 Revival 2026-11-30] 共享属性里的部件指针若还指着本窗口（刚被上面删掉的部件），清空：
+     * 以后别的窗口写配置时才知道这几项没有可读的对象（见 KIconEditProperties::saveProperties）。
+     * kiprops 是本窗口的子对象，要到基类析构时才删除，这里取共享属性是安全的 */
+    Properties *pprops = props(this);
+    if(pprops->menubar == menubar)
+      pprops->menubar = 0;
+    if(pprops->maintoolbar == toolbar)
+      pprops->maintoolbar = 0;
+    if(pprops->drawtoolbar == drawtoolbar)
+      pprops->drawtoolbar = 0;
+    if(pprops->statusbar == statusbar)
+      pprops->statusbar = 0;
 
   tqWarning("KIconEdit - Destructor: done");
 }
 
 void KIconEdit::closeEvent(QCloseEvent *e)
 {
+  /* [KDE1 Revival 2026-11-30] 改过的图标先问保存（maybeSave）：保存失败或用户取消就不关。
+   * 原来选了「保存」后不看结果——磁盘满 / 文件只读 / 另存为点了取消，窗口照样关掉，改动丢了 */
   bool cancel = false;
-  if (grid->isModified()) 
-  {
-    KWM::activate(winId());
-    int r = KMsgBox::yesNoCancel(this, i18n("Warning"),
-		i18n("The current file has been modified.\nDo you want to save it?"));
-    switch(r)
-    {
-      case 1:
-        icon->save(&grid->image());
-        //grid->save(grid->drawPath());
-        break;
-      case 2:
-        break;
-      case 3:
-        cancel = true;
-        break;
-      default:
-        break;
-    }
-  }
+  if(!maybeSave(true))
+    cancel = true;
   if(!cancel)
   {
     writeConfig();
@@ -334,8 +339,62 @@ void KIconEdit::writeConfig()
   //pprops->showgrid = grid->hasGrid();
   //pprops->gridscaling = grid->cellSize();
 */
+  /* [KDE1 Revival 2026-11-30] 写之前把共享属性里的部件指针回填成本窗口的：saveProperties 读的可见性、
+     位置必须出自一个活着的对象（调用它时本窗口还在）。原来谁最后创建就指向谁，关后开的窗口、
+     再关先开的窗口时，读的是刚被删掉的部件 */
+  Properties *pprops = props(this);
+  pprops->maintoolbar = toolbar;
+  pprops->drawtoolbar = drawtoolbar;
+  pprops->menubar = menubar;
+  pprops->statusbar = statusbar;
   KIconEditProperties::saveProperties(this);
+  /* 快捷键写本窗口的 KAccel（原来写的是共享的那份） */
+  keys->writeSettings();
+}
 
+/* ┌─ [KDE1 Revival 2026-11-30] 改过的图标：询问是否保存
+// │  What : 图标有未保存的改动时弹出「是 / 否 / 取消」；返回「可以继续了吗」
+// │  Why  : 关闭、退出、新建、打开之前都要问，原来几处各抄一份且都不看保存结果
+// │  Who  : closeEvent（bringToFront 为真：窗口正要关，先把它提到前面来问）、slotNew / slotOpen /
+// │        slotOpenRecent
+// │  When : 触发上述动作时；How  : 伪代码：
+// │            没有改动 → 返回真
+// │            弹框：「是」→ 保存（没起过名字会转另存为，取消也算没存）→ 保存成功才返回真
+// │                    「否」→ 返回真；「取消」或关掉对话框 → 返回假 */
+bool KIconEdit::maybeSave(bool bringToFront)
+{
+  if(!grid->isModified())
+    return true;
+
+  if(bringToFront)
+    KWM::activate(winId());
+  int r = KMsgBox::yesNoCancel(this, i18n("Warning"),
+			i18n("The current file has been modified.\nDo you want to save it?"));
+  switch(r)
+  {
+    case 1:
+      return icon->save(&grid->image());
+    case 2:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* ┌─ [KDE1 Revival 2026-11-30] 把配置里的键位重新读进每个窗口
+// │  What : 遍历所有 KIconEdit 窗口，各调一次 KAccel::readSettings()
+// │  Why  : 快捷键表现在是每个窗口一份，配置对话框只改了打开它的那个窗口；别的窗口要跟着更新
+// │  When : KIconConfig::saveSettings 写完配置之后
+// │  How  : 伪代码：对窗口列表里的每个窗口，是 KIconEdit → readSettings()（已连接的动作会换成新键位） */
+void KIconEdit::syncAccels()
+{
+  if(!memberList)
+    return;
+  for(KTMainWindow *w = memberList->first(); w; w = memberList->next())
+  {
+    if(w->inherits("KIconEdit"))
+      ((KIconEdit*)w)->keys->readSettings();
+  }
 }
 
 QSize KIconEdit::sizeHint() const
@@ -360,7 +419,6 @@ bool KIconEdit::setupMenuBar()
     pprops->menubar = menubar;
   }
 
-  KAccel *keys = pprops->keys; // = new KAccel( this ); 
   CHECK_PTR(keys);
 
   keys->connectItem( KAccel::New, this, SLOT(slotNew()) );
@@ -541,7 +599,6 @@ bool KIconEdit::setupMenuBar()
 
 void KIconEdit::updateMenuAccel()
 {
-  KAccel *keys = props(this)->keys; // = new KAccel( this ); 
   CHECK_PTR(keys);
 
   keys->changeMenuAccel(file, ID_FILE_NEWFILE, KAccel::New); 

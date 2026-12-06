@@ -19,6 +19,9 @@
 
 // A lot of this code is lifted from KMail. Thanks, guys!
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <signal.h>
 #include "debug.h"
 
@@ -96,7 +99,9 @@ static void signalHandler(int sigId)
   {
     win = windowList->take();
     if (win->inherits("KIconEdit")) ((KIconEdit*)win)->saveGoingDownStatus();
-    delete win;
+    /* [KDE1 Revival 2026-11-30] 这里原来还有 delete win：在崩溃信号的处理器里销毁窗口，会跑完整个
+     * 析构链（TQt 对象树、X 调用、delete 已损坏的堆）——多半在处理器里再崩一次或卡死，
+     * 上一步刚写好的恢复文件反而来不及落盘。窗口不用销毁：下面马上就退出进程 */
   }
 
   setSignalHandler(SIG_DFL);

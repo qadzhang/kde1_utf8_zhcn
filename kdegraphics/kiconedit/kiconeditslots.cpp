@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdragobject.h>
 #include <qstrlist.h>
 #include <qprintdialog.h>
@@ -53,25 +56,11 @@ void KIconEdit::slotNewWin(const char *url)
 
 void KIconEdit::slotNew()
 {
+  /* [KDE1 Revival 2026-11-30] 新建之前先问保存（maybeSave）：保存失败或用户取消就不动当前的图。
+   * 原来选了「保存」后不看结果，保存不成也照样清空 */
   bool cancel = false;
-  if (grid->isModified()) 
-  {
-    int r = KMsgBox::yesNoCancel(this, i18n("Warning"), 
-      i18n("The current file has been modified.\nDo you want to save it?"));
-    switch(r)
-    {
-      case 1:
-        icon->save(&grid->image());
-        break;
-      case 2:
-        break;
-      case 3:
-        cancel = true;
-        break;
-      default:
-        break;
-    }
-  }
+  if(!maybeSave(false))
+    cancel = true;
   if(!cancel)
   {
 #ifndef KWIZARD_VERSION
@@ -112,25 +101,11 @@ void KIconEdit::slotNew()
 
 void KIconEdit::slotOpen()
 {
+  /* [KDE1 Revival 2026-11-30] 打开之前先问保存（maybeSave）：保存失败或用户取消就不打开。
+   * 原来选了「保存」后不看结果，保存不成也照样用新文件覆盖当前的图 */
   bool cancel = false;
-  if (grid->isModified()) 
-  {
-    int r = KMsgBox::yesNoCancel(this, i18n("Warning"), 
-	i18n("The current file has been modified.\nDo you want to save it?"));
-    switch(r)
-    {
-      case 1:
-        icon->save(&grid->image());
-        break;
-      case 2:
-        break;
-      case 3:
-        cancel = true;
-        break;
-      default:
-        break;
-    }
-  }
+  if(!maybeSave(false))
+    cancel = true;
   if(!cancel)
     icon->promptForFile(&grid->image());
 }
@@ -143,11 +118,14 @@ void KIconEdit::slotClose()
 void KIconEdit::slotQuit()
 {
   tqWarning("KIconEdit: Closing %u windows", memberList->count());
-  KIconEdit *ki = 0L;
-  while((ki = (KIconEdit*)memberList->getFirst()) != 0)
+  /* [KDE1 Revival 2026-11-30] 逐个关窗口：close() 返回假 = 用户在「是否保存」里选了取消（窗口还在），
+   * 立即停下。原来不看返回值：选了取消后窗口仍在列表里，同一个对话框立刻再弹出来，退不出也取消不了 */
+  while(memberList->count() > 0)
   {
+    KIconEdit *ki = (KIconEdit*)memberList->getFirst();
     CHECK_PTR(ki);
-    memberList->getFirst()->close();
+    if(!ki->close())
+      break;
   }
 }
 
@@ -259,6 +237,12 @@ void KIconEdit::slotOpenRecent(int id)
   tqWarning("Opening recent file: %d", id);
   Properties *pprops = props(this);
   tqWarning("Recent: %s", pprops->recentlist->at((uint)id));
+  if(!pprops->recentlist->at(id))
+    return;
+  /* [KDE1 Revival 2026-11-30] 「打开」会先问是否保存，「打开最近」却不问：当前图标改过没保存时
+   * 点一下最近文件，改动直接没了。现在走同一个询问（保存失败或取消就不打开） */
+  if(!maybeSave(false))
+    return;
   icon->open(&grid->image(), pprops->recentlist->at(id));
 }
 
@@ -268,7 +252,7 @@ void KIconEdit::slotConfigure(int id)
   {
     case ID_OPTIONS_CONFIGURE:
     {
-      KIconConfig c(this);
+      KIconConfig c(this, keys);
       if(c.exec())
       {
         Properties *pprops = props(this);
@@ -576,7 +560,15 @@ void KIconEdit::slotQDropEvent( QDropEvent *e )
           }
         }
       }
-      grid->load(&image);
+      /* [KDE1 Revival 2026-11-30] 当前图标改过且没保存时，拖进来的图像装进新窗口，不覆盖它
+       * （拖 URL 进来早就有这个判断，拖图像本身却没有：一拖就丢掉没保存的改动） */
+      if(grid->isModified())
+      {
+        KIconEdit *w = new KIconEdit(image, "kiconedit");
+        CHECK_PTR(w);
+      }
+      else
+        grid->load(&image);
     }
     else
       tqWarning("Image is invalid");

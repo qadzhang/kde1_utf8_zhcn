@@ -6,10 +6,16 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <dirent.h>
+#include <string.h>
+#include <unistd.h>
 #include <qaccel.h>
 #include <qdir.h>
 #include <qfont.h>
@@ -36,13 +42,51 @@
 
 QList<ArkWidget> *ArkWidget::windowList = 0;
 
+/* ┌─ [KDE1 Revival 2026-12] 删除本窗口的临时目录树
+// │  What : 递归地删掉 path 下的全部内容与目录本身
+// │  Why  : 原实现是 system("rm -rf " + 路径)。章程要求外部命令一律经 KProcess 传参数数组，而这里
+// │        根本用不着起进程；解包出来的文件还可能带着只读权限位，目录删不掉时要先恢复权限
+// │  Who  : ArkWidget::quit；When : ark 退出时；Where: kdeutils/ark/arkwidget.cc
+// │  How  : 伪代码：
+// │            opendir(path)（打不开 → 直接返回）；逐项跳过 . 与 ..：
+// │              本身是目录（lstat，不跟随符号链接）→ 递归；否则 unlink
+// │            closedir → rmdir(path)；因为目录本身没有写权限而失败 → chmod 0700 后再删一次 */
+static void ark_remove_tree( const char *path )
+{
+	DIR *d = opendir( path );
+	struct dirent *e;
+	struct stat st;
+	char child[4096];
+
+	if( !d )
+		return;
+	while( (e = readdir( d )) != 0 ) {
+		if( strcmp( e->d_name, "." ) == 0 || strcmp( e->d_name, ".." ) == 0 )
+			continue;
+		if( snprintf( child, sizeof child, "%s/%s", path, e->d_name ) >= (int)sizeof child )
+			continue;
+		if( lstat( child, &st ) == 0 && S_ISDIR( st.st_mode ) )
+			ark_remove_tree( child );
+		else
+			unlink( child );
+	}
+	closedir( d );
+	if( rmdir( path ) != 0 && chmod( path, 0700 ) == 0 )
+		rmdir( path );
+}
+
 ArkWidget::ArkWidget( QWidget *, const char *name )
 	: KTopLevelWidget( name )
 {
 	KConfig *config;
 	
-	unsigned int pid = getpid();
-	tmpdir.sprintf( "/tmp/ark.%d/", pid );
+	/* [KDE1 Revival 2026-12] 解包出来供查看的文件放在这里。mkdtemp 独占创建、权限 0700、名字不可预测；
+	   原先是 /tmp/ark.<进程号>/（system("mkdir")，权限随 umask）：路径固定，别的用户可以抢先建它 */
+	{
+		char tmpl[] = "/tmp/arkXXXXXX";
+		char *dir = mkdtemp( tmpl );
+		tmpdir = dir ? ( QCString( dir ) + "/" ) : QCString( "/tmp/" );
+	}
 
 	config = kapp->getConfig();
         config->setGroup("ark");
@@ -154,8 +198,6 @@ ArkWidget::ArkWidget( QWidget *, const char *name )
 	
 	kfm = new KFM;
 	
-	QString ex( "mkdir " + tmpdir + " &>/dev/null" );
-	system( ex );
 	arch=0;
 	flisting=0;
 	listing=0;
@@ -188,8 +230,6 @@ void ArkWidget::saveProperties( KConfig *kc ) {
 	
 	// I would prefer to just delete all the widgets, but kwm gets confused
 	// if ark quits in the middle of session management
-	QString ex( "rm -rf "+tmpdir );
-	system( ex );
 }
 
 void ArkWidget::readProperties( KConfig *kc ) {
@@ -230,6 +270,7 @@ void ArkWidget::createZip()
 	{
 		lb->clear();
 		lb->repaint();
+		delete arch;	// [2026-12] 原实现不释放上一个归档对象
 		arch = new KArchive(tar_exe);
 		ret = arch->createArch( file );	
 		if( ret )
@@ -280,6 +321,8 @@ void ArkWidget::fileDrop( KDNDDropZone *dz )
 		arch = new KArchive(tar_exe);
 		if( arch->openArch( file ) )
 		{
+			delete arch;	// [2026-12] showZip 会自己新建，原来这个被漏掉了
+			arch = 0;
 			showZip( file );
 			opennew=true;
 		}else{
@@ -438,7 +481,8 @@ void ArkWidget::extractZip()
 			return;
 		QDir dest( dir );
 		if( !dest.exists() ) {
-			if( mkdir( (const char *)dir, S_IWRITE | S_IREAD | S_IEXEC ) ) {
+			/* [KDE1 Revival 2026-12] 路径按 UTF-8 字节交给系统调用（目标目录名可以含中文） */
+			if( mkdir( dir.utf8().data(), S_IWRITE | S_IREAD | S_IEXEC ) ) {
 				QMessageBox::warning( this, "Can't mkdir", "Unable to create destination directory", "OK" );
 				return;
 			}
@@ -496,8 +540,9 @@ void ArkWidget::help()
 
 void ArkWidget::quit()	
 {
-	QString ex( "rm -rf "+tmpdir );
-	system( ex );
+	/* [2026-12] 不再 system("rm -rf …")：章程要求外部命令一律经 KProcess 传参数，
+	   而这里根本用不着起进程（ark_remove_tree 见文件前部） */
+	ark_remove_tree( tmpdir );
 	delete this;
 	kapp->quit();
 }
@@ -611,6 +656,7 @@ void ArkWidget::extractFile( int pos )
 				}
 			}
 		}
+		delete gdest;	// [2026-12] 原实现从不释放这个对话框
 	}
 }
 	

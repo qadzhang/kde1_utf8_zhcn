@@ -19,6 +19,9 @@
     Boston, MA 02111-1307, USA.
 */  
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __PROPS_H__
 #define __PROPS_H__
 
@@ -38,7 +41,9 @@ class KIconEditProperties;
 
 struct Properties
 {
-  KAccel *keys;
+  /* [KDE1 Revival 2026-11-30] 这里原来还有一个 KAccel *keys：全部窗口共用第一个窗口的那份 KAccel。
+   * KAccel 的快捷键只对它所属的窗口生效，且它是第一个窗口的子对象——第一个窗口一关，其余窗口
+   * 的快捷键就全部失效，关它们时还去写已释放的对象。现在每个窗口自己持有一份（KIconEdit::keys） */
   QDict<KKeyEntry> keydict;
   QList<KIconTemplate> *tlist;
   QStrList *recentlist;
@@ -60,6 +65,9 @@ struct Properties
   int statusbarstat;
 
   // save pointers for easy access
+  /* [KDE1 Revival 2026-11-30] 下面四个是「最后回填过的那个窗口」的部件：写配置之前由 KIconEdit::writeConfig
+   * 用当前窗口的部件回填，窗口析构时若还指着它就清空。别处不要拿着它们用——多窗口时它们随时指着
+   * 别的窗口（或空）；要用就用自己窗口的成员 */
   KToolBar *maintoolbar;
   KToolBar *drawtoolbar;
   KMenuBar *menubar;

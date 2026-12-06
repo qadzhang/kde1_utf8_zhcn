@@ -28,6 +28,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "timer.h"
 #include "knotes.h"
 #include <kwm.h>
@@ -55,12 +58,26 @@ void MyTimer::timerEvent( QTimerEvent * ){
 
   //  printf("In Timer counter:%d\n",KPostit::AlarmList.count());
 
-  QListIterator<AlarmEntry> it(KPostit::AlarmList);
   AlarmEntry* entry;
+  /* ┌─ [KDE1 Revival 2026-12] 闹钟到期处理：先收集到期条目，再逐条提醒并从闹钟表里拿掉
+  // │  What : 找出到期的闹钟，提醒用户，然后把这些条目从 KPostit::AlarmList 移除
+  // │  Why  : 原来一边用 QListIterator 遍历闹钟表，一边 delete entry 并 remove(entry)：被删的
+  // │        正是迭代器所在的节点，随后的 ++it 解引用已释放的内存——提醒框一关程序就崩溃，
+  // │        全部便签都在这一个进程里，没保存的编辑随之丢失
+  // │  Who  : MyTimer::timerEvent（到时触发的槽）
+  // │  When : 计时器到点
+  // │  How  : 伪代码：第一遍：遍历闹钟表，到期的条目收进临时表（临时表只存指针，不负责删除）
+  // │        → 第二遍：对临时表里的每一条：响铃、找到或新建对应便签并置前、弹提醒框；
+  // │        然后在闹钟表里定位到它、take() 取走（不删除对象），最后 delete */
+  QList<AlarmEntry> expired;
+  for(KPostit::AlarmList.first(); (entry = KPostit::AlarmList.current()); KPostit::AlarmList.next()) {
+    if(entry->dt < qdt)
+      expired.append(entry);
+  }
 
-  while ( (entry=it.current()) ) {
+  for(expired.first(); (entry = expired.current()); expired.next()) {
 
-    if(entry->dt < qdt){
+    {
 
       QApplication::beep();
       mykapp->processEvents();
@@ -129,13 +146,12 @@ void MyTimer::timerEvent( QTimerEvent * ){
 			       );
 
 
-      delete entry;
-
-      KPostit::AlarmList.remove(entry);
+      KPostit::AlarmList.find(entry);	/* [KDE1 Revival 2026-12] 从闹钟表里取走这一条（不删除对象）… */
+      KPostit::AlarmList.take();
+      delete entry;			/* …再释放对象。原来的先后顺序反过来且在遍历中删除 */
 
     }
 
-    ++it;
   }
 
   this->start();

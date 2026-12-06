@@ -49,6 +49,9 @@
  *					  and Luis Miguel Silveira, MIT RLE.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "oconfig.h"
 
 /***
@@ -72,6 +75,7 @@ static	unsigned PK_input_byte;
 static	int	PK_bitpos;
 static	int	PK_dyn_f;
 static	int	PK_repeat_count;
+static	int	PK_nest_depth;	/* [KDE1 Revival 2026-12] PK_packed_num 的嵌套层数（防无限递归，见该函数） */
 
 static	int
 PK_get_nyb(fp)
@@ -111,8 +115,14 @@ PK_packed_num(fp)
 	    if (i < 14)
 		return (((i - PK_dyn_f - 1) << 4) + PK_get_nyb(fp)
 		    + PK_dyn_f + 1);
+	    /* [KDE1 Revival 2026-12] 压缩数可以嵌套（重复计数里再套压缩数），但层数有限。文件读完了之后
+	       one() 在文件尾不报错、永远返回 255（每 4 位都是 15），这里就会无限递归下去直到栈溢出。
+	       套到 32 层还没解出数来，就按文件损坏处理 */
+	    if (++PK_nest_depth > 32)
+		oops("Bad pk file: packed number nested too deep");
 	    if (i == 14) PK_repeat_count = PK_packed_num(fp);
 	    else PK_repeat_count = 1;
+	    --PK_nest_depth;
 	    return PK_packed_num(fp);
 	}
 }
@@ -177,8 +187,10 @@ read_PK_char(fontp, ch)
 	BMUNIT	word;
 	int	word_weight, bytes_wide;
 	int	rows_left, h_bit, count;
+	BMUNIT	*endp;
 
 	g = &fontp->glyph[ch];
+	PK_nest_depth = 0;
 	PK_flag_byte = g->x2;
 	PK_dyn_f = PK_flag_byte >> 4;
 	paint_switch = ((PK_flag_byte & 8) != 0);
@@ -228,6 +240,9 @@ read_PK_char(fontp, ch)
 	 */
 	bytes_wide = ROUNDUP((int) g->bitmap.w, BITS_PER_BMUNIT)
 	    * BYTES_PER_BMUNIT;
+	/* [KDE1 Revival 2026-12] 位图缓冲的末尾：下面按压缩数据往里写字，重复行数来自文件、可能超过
+	   剩余行数，原来一路写过缓冲区末尾（堆溢出）。到了末尾还要写，就按文件损坏处理 */
+	endp = ADD(g->bitmap.bits, (int) g->bitmap.h * bytes_wide);
 	PK_bitpos = -1;
 	if (PK_dyn_f == 14) {	/* get raster by bits */
 	    bzero(g->bitmap.bits, (int) g->bitmap.h * bytes_wide);
@@ -282,6 +297,8 @@ read_PK_char(fontp, ch)
 			count = 0;
 		    }
 		    else if (count >= h_bit && h_bit <= word_weight) {
+			if (cp >= endp)
+			    oops("Bad pk file (%s), too many bits", fontp->fontname);
 			if (paint_switch)
 			    word |= bit_masks[h_bit] <<
 #ifndef	MSBITFIRST
@@ -293,6 +310,8 @@ read_PK_char(fontp, ch)
 			/* "output" row(s) */
 			for (i = PK_repeat_count * bytes_wide /
 				BYTES_PER_BMUNIT; i > 0; --i) {
+			    if (cp >= endp)
+				oops("Bad pk file (%s), too many bits", fontp->fontname);
 			    *cp = *SUB(cp, bytes_wide);
 			    ++cp;
 			}
@@ -304,6 +323,8 @@ read_PK_char(fontp, ch)
 			h_bit = g->bitmap.w;
 		    }
 		    else {
+			if (cp >= endp)
+			    oops("Bad pk file (%s), too many bits", fontp->fontname);
 			if (paint_switch)
 #ifndef	MSBITFIRST
 			    word |= bit_masks[word_weight] <<
@@ -379,8 +400,12 @@ read_PK_index(fontp, hushcs)
 		bytes_left = (flag_low_bits << 8) + one(fontp->file);
 		ch = one(fontp->file);
 	    }
-	    fontp->glyph[ch].addr = ftell(fontp->file);
-	    fontp->glyph[ch].x2 = PK_flag_byte;
+	    /* [KDE1 Revival 2026-12] 长格式的字符码是 32 位，字形数组只有 256 项：超出 255 的原来直接
+	       拿去当下标，越界写堆。这样的字符只跳过它的数据，不写数组 */
+	    if (ch < 256) {
+		fontp->glyph[ch].addr = ftell(fontp->file);
+		fontp->glyph[ch].x2 = PK_flag_byte;
+	    }
 #ifdef linux
 #ifndef SHORTSEEK
 #define SHORTSEEK 1024
@@ -395,7 +420,7 @@ read_PK_index(fontp, hushcs)
             /* seek backward, or long forward */
 #endif /* linux */
 	    Fseek(fontp->file, (long) bytes_left, 1);
-	    if (debug & DBG_PK)
+	    if ((debug & DBG_PK) && ch < 256)
 		Printf("Scanning pk char %u, at %ld.\n", ch,
 		    fontp->glyph[ch].addr);
 	}

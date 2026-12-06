@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef ARARCH_H
 #define ARARCH_H
 
@@ -13,7 +16,7 @@ public:
 	ArArch();
 	virtual ~ArArch();
 	virtual unsigned char setOptions( bool p, bool l, bool o );
-	virtual void openArch( QString );
+	virtual bool openArch( QString );
 	virtual void createArch( QString );
 	virtual int addFile( QStrList *);
 	virtual void extractTo( QString );
@@ -28,6 +31,7 @@ private:
 	QStrList *listing;
 	bool onlyupdate;
 	bool storefullpath;
+	QString memberName( int pos );
 };
 
 #endif /* AARCH_H */
