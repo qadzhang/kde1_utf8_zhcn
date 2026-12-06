@@ -35,6 +35,7 @@
 #        同样取自 git HEAD——不含 dpkg-buildpackage 残留与 --stage-only 放进来的内容树）
 #        ——成员路径以 debian/ 为根；.dsc 描述文件
 #   8. 校验：dpkg-deb --info 各包；输出清单汇总
+#      产物目录 dist/deb、dist/src 在出包前清空重建——里面只留本次的包（要留旧版本的包，请在重新打包前另存）
 #   --stage-only：只组装各包的内容树并放进 debian/<包名>/（不生成控制文件与 deb），
 #        供 dpkg-buildpackage（debian/rules）复用同一套组装逻辑，保证两条产出路径一致
 set -e
@@ -295,6 +296,15 @@ if [ "$STAGE_ONLY" = 1 ]; then
     echo "=== 已把各包内容树放进 debian/<包名>/（供 dpkg-buildpackage 使用）"
     exit 0
 fi
+
+# ┌─ What : 产物目录只留本次的包
+# │  Why  : dist/deb 与 dist/src 整个是生成物（不在版本管理里）；原来只往里放、不清旧的，重新打包后
+# │         两个修订号的包并排躺着，安装时容易装到旧的，「分目录存放」也就名存实亡
+# │  Who  : 直接运行本脚本出包时（--stage-only 不产出包，不碰这两个目录）
+# │  When : 出包之前
+# │  How  : 伪代码：删掉两个产物目录再重建——要留旧版本的包，请在重新打包之前另存 */
+rm -rf "$OUTDEB" "$OUTSRC"
+mkdir -p "$OUTDEB" "$OUTSRC"
 
 # ── 3. kde1-core
 echo "=== 打包 kde1-core"
