@@ -24,6 +24,9 @@
  */
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _URL_DLG_H_
 #define _URL_DLG_H_
 
@@ -41,7 +44,7 @@ public:
 
 	UrlDlg( QWidget *parent = 0, const char* caption =0, const char* urltext = 0);
 
-	const char* getText();	
+	QString getText();	
 	QLineEdit *lineedit;
 
 private:

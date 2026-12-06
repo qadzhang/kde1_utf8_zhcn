@@ -36,6 +36,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 #ifdef HAVE_SYS_TIME_H
 #include <sys/time.h>
@@ -129,12 +132,20 @@ OSProcess::read(const void* info)
 		return (false);
 	}
 
-    char status;
+    /* [KDE1 Revival 2026-12] 逐行匹配前先把各成员清零：
+     *   下面每行 9 个 sscanf 只有一行能匹配上，其余全部失败——对应成员保持原来的值。
+     *   内核线程没有 VmSize/VmRSS/VmLib 行，原来这三个成员就是未初始化的垃圾值
+     *   （再乘页大小），ktop 里内核线程的内存列显示成随机大数。
+     *   Name 一行加宽度限制（缓冲 101 字节），进程名虽受内核 15 字符限制，格式串也不该无界 */
+    char status = 0;
     int nstgid;
     char *line = NULL;
     name[0] = 0;
+    uid = gid = 0;
+    pid = ppid = 0;
+    vm_size = vm_rss = vm_lib = 0;
     for (size_t len = 0; getline(&line, &len, fd) != -1;) {
-	sscanf(line, "Name: %[^\n]", name);
+	sscanf(line, "Name: %100[^\n]", name);
 	sscanf(line, "State: %c %*s", &status);
 	sscanf(line, "Uid: %d %*d %*d %*d", (int*) &uid);
 	sscanf(line, "Gid: %d %*d %*d %*d", (int*) &gid);

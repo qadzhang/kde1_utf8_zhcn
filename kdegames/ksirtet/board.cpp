@@ -33,6 +33,8 @@ Board::Board( KAccel * parentkaccel, QWidget *p, const char *name )
     setPalette(black);
 
     multiGame = FALSE;
+    net_obj = 0;                 /* [2026-12] 未联机时保持为空，不再是不确定的值 */
+    wasWaitingAfterLine = FALSE; /* [2026-12] 见 pause() */
     timer = new QTimer(this);
     paint = new QPainter(this);
     connect( timer, SIGNAL(timeout()), SLOT(timeout()) );
@@ -168,6 +170,30 @@ void Board::startGame()
 	showBoard();
 	GenericTetris::startGame();
 	/* Note that the timer is started by updateLevel! */
+
+	// ┌─ What : 联机对局中开新局时，按联机周期把定时器重新拉起来
+	// │  Why  : updateLevel 只在单人模式下启动定时器（联机周期由 NetObject 给出）。联机对局里
+	// │         本方堆满后的 gameOver 会停表，按提示「按 Return 重玩」走到的就是这里——原来
+	// │         定时器不会重启：方块不再下落，也不再有网络收发，对方等不到消息即整局散场。
+	// │  Who  : buttonClick（Return / 开始按钮）、KAccel 的 New game、弹出菜单的 Restart、
+	// │         initMultiGame（随后它自己再启动一次，结果相同）
+	// │  When : 联机模式下开新局
+	// │  Where: Board::startGame
+	// │  How  : 伪代码——
+	// │           若 multiGame 且 net_obj 有效 → timer->start(net_obj->getTimeout())
+	if ( multiGame && net_obj ) timer->start(net_obj->getTimeout());
+}
+
+
+void Board::endMultiGame()
+{
+	// 说明见 board.h 的声明处。
+	if ( multiGame ) {
+		if ( state != NoGame ) gameOver();  /* 进行中的联机对局：按 GameOver 收场，不记高分 */
+		else stopGame();
+		multiGame = FALSE;
+	}
+	net_obj = 0;
 }
 
 
@@ -195,17 +221,41 @@ void Board::pause()
 	
 	switch (state) {
 	 case NoGame : break;
-	 case Paused : 
+	 case Paused :
 		/* already in pause : resume game (reactivate the piece-moving keys */
 		showBoard();
-		removeFullLines();
+		// ┌─ What : 暂停发生在消行闪烁阶段时，恢复后把消行流程走完（移除满行、产生新方块）
+		// │  Why  : 闪烁阶段（WaitingAfterLine）落下的方块已经贴进棋盘、新方块还没产生，
+		// │         currentLine 仍指向那个旧方块。原来的恢复路径只调 removeFullLines() 就重启
+		// │         定时器，下一拍 oneLineDown 拿着旧坐标继续走这个已贴盘的方块：
+		// │         走不动就再贴一次——棋盘上凭空多出一块，gluePiece 给已占用的格子再累加
+		// │         filled[]，该行计数虚高，以后再也凑不满 Width、消不掉。
+		// │         普通暂停（没有消行）时 removeFullLines 本来就是空操作，不再调用。
+		// │  Who  : Board::pause 的恢复分支；removeFullLines/newPiece 与 timeout() 闪烁收尾一致
+		// │  When : 在消行闪烁的约 450ms 窗口内按了 P，再按 P 恢复
+		// │  Where: 标志 wasWaitingAfterLine 在进入暂停时记下
+		// │  How  : 伪代码——
+		// │           若 暂停时在闪烁阶段：removeFullLines()；newPiece()（放不下新方块 → gameOver）
+		// │           若multiGame → updateOpponents()；否则 只要没变成 NoGame 就重启定时器
+		if (wasWaitingAfterLine) {
+			removeFullLines();
+			newPiece();
+		}
+		wasWaitingAfterLine = FALSE;
 		if (multiGame) updateOpponents();
-        else timer->start(timeoutTime);
+        else if (state != NoGame) timer->start(timeoutTime);
 		break;
 	 default :
 		stopGame();
+		wasWaitingAfterLine = (state == WaitingAfterLine);
 		state = Paused;
 		GenericTetris::hideBoard();
+		/* [2026-12] 闪烁矩形的横线不是格子内容，hideBoard 只擦有方块的格子；
+		 * 暂停前若在闪烁阶段，把棋盘区整块擦净（与擦格子同一支画笔、同一种背景色），
+		 * 免得矩形留在空格上。此时 state 已是 Paused，paintEvent 不画，只能在这里直接填 */
+		if (wasWaitingAfterLine)
+			paint->fillRect(XOFF, YOFF, Width*BLOCK_W, Height*BLOCK_H,
+							paint->backgroundColor());
 		midbutton(FALSE);
 	}
 }
@@ -295,6 +345,9 @@ void Board::timeout()
 		if ( !net_obj->playTimeout(serror) ) {
 			timer->stop();
 			gameOver();
+			/* [2026-12] 网络对局到此散场，清掉联机标志：否则之后开的新局仍按联机模式走——
+			 * updateLevel 不启动定时器，单人游戏的方块不会下落，暂停也失效 */
+			multiGame = FALSE;
 			net_obj->gameOver(serror);
 			return;
 		}
@@ -330,7 +383,9 @@ void Board::timeout()
 			removeFullLines();
 			state = Playing;
 			newPiece();
-			timer->start(timeoutTime);
+			/* [2026-12] 新方块放不下时 newPiece 已经判 GameOver 并停表，此时不能再拉起定时器
+			 * （原来无条件下启动：游戏结束后定时器空转到下一局开始） */
+			if (state != NoGame) timer->start(timeoutTime);
 		}
 		break;
 	 default : 

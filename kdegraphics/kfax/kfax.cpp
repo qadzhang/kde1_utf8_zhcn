@@ -2459,8 +2459,30 @@ void TopLevel::uiUpdate(){
   
 }
 
-void kfaxerror(char* title, char* error){
-  QMessageBox::warning(0,title,error,"OK",0);
+/* ┌─ [KDE1 Revival 2026-12] 建不出传真图像（内存不足）时的提示
+// │  What : viewfax.cpp 的 NewImage 两处分配失败都调这里；弹「抱歉」框，正文送翻译
+// │  Why  : 翻译放在这里是因为 viewfax.cpp 的 X11 头文件在前，不能再包含 kapp.h（X11 的 Bool 等宏
+// │         会弄坏 Qt 头文件）；正文用 i18n 才能进翻译覆盖率门禁
+// │  When : 传真图像的位图申请不到内存，或 X 服务器建不出图像时 */
+void kfax_nomem_image()
+{
+  kfaxerror("Sorry", i18n("Can not allocate Memory for a new Fax Image\n"));
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 传真文件层（faxinput / viewfax）的报错框
+// │  What : 标题与「OK」按钮送翻译；标题只认 viewfax 沿用的三个固定词（Sorry / Warning / Message），别的原样用
+// │  Why  : 这两个文件是 viewfax 移植来的，标题与按钮文字都是硬编码英文；报错正文已在各调用处改成 i18n。
+// │         不逐个改调用点的标题，是免得十几处各自包一遍 i18n
+// │  When : 传真文件读不出来 / 解码出错 / 内存不足等提示时
+// │  How  : 伪代码：标题为空 → 用 Message；与三个词之一相同 → 换成 i18n 译文；否则原样 */
+void kfaxerror(const char* title, const char* error){
+  const char *t = i18n( "Message" );
+  if ( title ) {
+    if ( strcmp( title, "Sorry" ) == 0 ) t = i18n( "Sorry" );
+    else if ( strcmp( title, "Warning" ) == 0 ) t = i18n( "Warning" );
+    else if ( strcmp( title, "Message" ) != 0 ) t = title;
+  }
+  QMessageBox::warning(0, t, error, i18n("OK"), 0);
 }
 
 void TopLevel::putImage(){

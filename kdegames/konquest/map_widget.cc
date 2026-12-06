@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpixmap.h>
 #include <qpainter.h>
 
@@ -46,6 +49,19 @@ ConquestMap::~ConquestMap()
 }
 
 
+// ┌─ What : 鼠标坐标落在格子区之外时不再查扇区
+// │  Why  : TQtTableView::findRow / findCol 对视野外的坐标返回 -1——按住鼠标拖出棋盘时，
+// │         处于抓取中的控件照样收到视野外乃至负坐标的移动事件（棋盘四周还有 2 像素边框
+// │         与滚动条）。原代码拿 -1 直接调 Map::getSector，即 grid[-1][col]：越过数组头，
+// │         把 Map 对象头与堆块头的字节当成 Sector，其中的垃圾指针被当作行星传给
+// │         drawSector / planetHighlighted，PlanetInfo 一解引用就崩溃
+// │  Who  : 本文件的 mouseMoveEvent（鼠标移动）与 mousePressEvent（按下）→ Map::getSector
+// │  When : 鼠标移动、按下时
+// │  Where: konquest/map_widget.cc
+// │  How  : 伪代码——行或列 < 0 → 视为没有所指格子（移动时先照旧清掉旧高亮再返回）；
+// │         否则按原逻辑处理
+// └─ [KDE1 Revival 2026]
+
 void
 ConquestMap::mousePressEvent( QMouseEvent *e )
 {
@@ -53,7 +69,10 @@ ConquestMap::mousePressEvent( QMouseEvent *e )
 
     row = findRow( e->y() );
     col = findCol( e->x() );
-    
+
+    if( row < 0 || col < 0 )
+        return;
+
     if( map->getSector( row, col ).hasPlanet() ) {
         emit planetSelected( map->getSector( row, col ).getPlanet() );
     }
@@ -85,6 +104,8 @@ ConquestMap::mouseMoveEvent( QMouseEvent *e )
 
      }
 
+    if( row < 0 || col < 0 )
+        return;
 
     if( map->getSector( row, col ).hasPlanet() ) {
         QPainter p( this );

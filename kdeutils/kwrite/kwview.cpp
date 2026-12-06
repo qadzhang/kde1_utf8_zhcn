@@ -892,8 +892,14 @@ void KWriteView::mouseReleaseEvent(QMouseEvent *e) {
 
   if (e->button() == LeftButton) {
     kWrite->copy();
-    killTimer(scrollTimer);
-    scrollTimer = 0;
+    /* [KDE1 Revival 2026-12] 松键时滚动定时器可能并不在跑（例如按下事件被弹窗抓走、
+       只在本视图收到松开），原样 killTimer(0) 在 TQt3 里是「杀掉本对象的全部定时器」——
+       光标闪烁定时器被一并杀掉而 cursorTimer 变量仍非零，之后光标不再闪烁也不再重画。
+       只在定时器确实启动过时才停 */
+    if (scrollTimer) {
+      killTimer(scrollTimer);
+      scrollTimer = 0;
+    }
   }
 }
 
@@ -1154,9 +1160,10 @@ kWriteDoc->updateViews();
 //  kWriteDoc->updateViews();
 }
 
-void KWrite::writeFile(QIODevice &dev) {
-  kWriteDoc->writeFile(dev);
+bool KWrite::writeFile(QIODevice &dev) {
+  bool ok = kWriteDoc->writeFile(dev);
   kWriteDoc->updateViews();
+  return ok;
 }
 
 
@@ -1227,8 +1234,32 @@ bool KWrite::writeFile(const char *name) {
 
   QFile f(name);
   if (f.open(IO_WriteOnly | IO_Truncate)) {
-    writeFile(f);
+    /* ┌─ [KDE1 Revival 2026-12] 保存必须核对写入结果
+    // │  What : 写完全部内容后检查「每一笔都写够了字节数」且 QFile 的 I/O 状态正常，
+    // │        否则弹警告并返回 false（调用方据此不清修改标记）
+    // │  Why  : open(IO_Truncate) 已把原文件截成 0 字节；磁盘满、配额超限、写入被拒时
+    // │        原实现照样返回 true——状态栏报「已写入」、修改标记被清，文件实际残缺，
+    // │        用户关窗即丢数据。TQt3 的 QFile::close() 会把 fclose 的失败记入 status()，
+    // │        所以缓冲写推迟到关闭时才暴露的错误也能被这里抓到
+    // │  Who  : KWrite::writeURL（本地保存 / 另存为）、远程 PUT 落临时文件
+    // │  When : 每次写文件之后
+    // │  How  : 伪代码：写出 → 关闭 → （写出不完整 或 status≠OK）→ 警告框、返回 false；
+    // │        否则返回 true。警告文案经 kde_sprintf 填入文件名（译文的 UTF-8 格式串） */
+    bool complete = writeFile(f);
     f.close();
+    if (!complete || f.status() != IO_Ok) {
+      QMessageBox::warning(this,
+        i18n("Sorry"),
+        kde_sprintf(i18n("Could not write to %s.\n\n"
+          "The document has not been saved.\n"
+          "Check that you have write access to this file\n"
+          "or that enough disk space is available."), name),
+        i18n("OK"),
+        "",
+        "",
+        0,0);
+      return false;
+    }
     return true;//kWriteDoc->setFileName(name);
   }
   QMessageBox::warning(this,
@@ -1690,9 +1721,9 @@ void KWrite::initSearch(SConfig &s, int flags) {
   }
   if (!(s.flags & sfBackward)) {
     if (!(s.cursor.x || s.cursor.y)) s.flags |= sfFinished;
-  } else {
-    s.startCursor.x -= searchFor.length();
   }
+  /* [KDE1 Revival 2026-12] 原 else 分支对 s.startCursor.x 做减法：该值紧接着被下一行整体覆盖，
+     而且首次调用时 s.startCursor 还没初始化（读未初始化内存）。属死代码，删除 */
   s.startCursor = s.cursor;
 }
 
@@ -1709,6 +1740,25 @@ void KWrite::continueSearch(SConfig &s) {
   s.flags &= ~sfAgain;
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 查找/替换在文档里推进、覆盖、高亮所用的长度一律按 UTF-8 字节计
+// │  What : 取 TQString 经 codecForCStrings（本项目全局为 UTF-8）编出的字节串长度
+// │  Why  : kwrite 文档按字节存储，KWriteDoc::doSearch 也是拿 TQString 隐式转出的 const char*
+// │        按字节 memcmp 的；而 TQt3 的 TQString::length() 是 UTF-16 码元数（Qt1 时代才是
+// │        字节数）。原先 searchFor.length()/replaceWith.length() 被当成字节长度用：查找
+// │        「中文」只高亮 2 个字节（第一个汉字的三分之二），光标停在匹配串中间；替换更糟——
+// │        按 2 字节删、按 2 字节写，「中文」换成「替换」后文档里留下被腰斩的 UTF-8 序列
+// │        （独立算例：「中文」的两字节被「替换」的前两字节顶掉后变成「曭文」），文本被静默改坏。
+// │        ASCII 两者相等，行为不变
+// │  Who  : searchAgain（高亮/推进光标）、doReplaceAction（删除长度、写入长度）
+// │  When : 每次查找/替换
+// │  How  : 伪代码：指针 = 字符串经 operator const char* 得到的编码串 → 为空返回 0，
+// │        否则 strlen。与 doSearch 收到的字节串出自同一通道，口径必然一致 */
+static int kwByteLen( const QString &str )
+{
+  const char *p = str;
+  return p ? strlen(p) : 0;
+}
+
 void KWrite::searchAgain(SConfig &s) {
   int query;
   PointStruc cursor;
@@ -1718,7 +1768,7 @@ void KWrite::searchAgain(SConfig &s) {
 //  cursor = kWriteView->cursor;//getVConfig(c);
 //  if (!(cursor.x || cursor.y || flags & sfBackward)) flags &= ~sfFromCursor;
 
-  slen = searchFor.length();
+  slen = kwByteLen(searchFor);
   do {
     query = 1;
     if (kWriteDoc->doSearch(s,searchFor)) {
@@ -1787,8 +1837,9 @@ void KWrite::doReplaceAction(int result, bool found) {
   PointStruc cursor;
   bool started;
 
-  slen = searchFor.length();
-  rlen = replaceWith.length();
+  /* [KDE1 Revival 2026-12] 删除长度 / 写入长度按 UTF-8 字节计（见 kwByteLen 处的说明） */
+  slen = kwByteLen(searchFor);
+  rlen = kwByteLen(replaceWith);
 
   switch (result) {
     case srYes: //yes

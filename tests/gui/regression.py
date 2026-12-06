@@ -13,7 +13,7 @@
 # │ How  : 用 battery.Report 收集断言；全部打印 PASS/FAIL；任一失败退出码 1。
 # └────────────────────────────────────────────────────────────────────────────
 # 用法：regression.py [--only 子串]
-import os, sys, re, time, signal, shlex, stat, subprocess, argparse, random, shutil
+import os, sys, re, time, signal, shlex, stat, subprocess, argparse, random, shutil, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import battery as B
@@ -2945,8 +2945,18 @@ def t_kfm_ipc_header(R):
     c.sendall(hdr); time.sleep(0.6)
     c.sendall(body[:10]); time.sleep(0.6)
     c.sendall(body[10:])
-    copied = wait_file(dst, 6)
-    same = copied and open(dst).read() == open(src).read()
+    # 复制由 kioslave 异步执行：目标文件先建出来、内容随后才写完——等到内容与源文件相同为止（预算仍是
+    # 6 秒）。文件一出现就比内容的话，机器负载高时会读到写了一半的，误报失败
+    def copied_same(timeout=6):
+        t0 = time.time()
+        while True:
+            try:
+                if open(dst).read() == open(src).read(): return True
+            except OSError:
+                pass
+            if time.time() - t0 >= timeout: return False
+            time.sleep(0.1)
+    same = copied_same()
     R.check('copy 消息的头与 body 分三块到达：消息仍被完整处理（目标文件出现且内容相同）', same)
     c.close()
     R.check('IPC 消息头测试后 kfm 存活且 pid 不变', set(procs('kfm')) == set(pids))
@@ -3582,8 +3592,9 @@ def t_ark_extract(R):
             B.sh('xdotool', 'type', '--delay', '20', text); time.sleep(0.3)
             return dx, dy
         # 第 4 行是 你好.txt（600×400 的窗口里行高约 27 像素）：点它 → 它成为当前条目，kedit 同时为它开窗
-        B.mv(x + 150, y + 182, 0.15); B.click(); time.sleep(1.5)
-        ok_view = B.find_win('你好.txt') is not None      # 查看器窗口的标题是解出来的临时文件名
+        B.mv(x + 150, y + 182, 0.15); B.click()
+        # 查看器由 kfm 另起进程打开，机器负载高时要好几秒：等到它的窗口出现为止（至多 6 秒）
+        ok_view = B.wait_until(lambda: B.find_win('你好.txt') is not None, timeout=6)
         dlg = open_dialog()
         ok_dlg = dlg is not None
         if dlg:
@@ -3620,6 +3631,245 @@ def t_ark_extract(R):
     stop(p, log); time.sleep(0.6)
     R.check('ark 正常退出后 /tmp 下没有残留临时目录', ark_tmp() == tmp0, str(sorted(ark_tmp() - tmp0)))
 
+def set_clipboard(text):
+    """让一个后台 xclip 持有 CLIPBOARD（文本按 UTF-8）；xclip 的常驻子进程不继承本进程的输出，理由见 t_kvt_paste 的 clip"""
+    subprocess.run(['xclip', '-selection', 'clipboard', '-i'], input=text.encode('utf-8'),
+                   env=dict(os.environ, DISPLAY=B.D), check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.3)
+
+def t_kwrite_replace_utf8(R):
+    """kwrite 的中文：查找替换按 UTF-8 字节进行，复制 / 粘贴原样。
+    ┌─ What : 打开两行「甲乙丙丁」的文件，用「替换」把 甲乙 换成 XY → 全选复制出来是「XY丙丁」两行（匹配串
+    │        两侧的汉字完好）；再粘贴一段中文（光标在文末）→ 全选复制出来是原内容原样接上这段中文
+    │  Why  : ① TQt3 的 TQString::length() 是 UTF-16 码元数，而文档按 UTF-8 字节存、查找按字节比较——原实现
+    │          把码元数当字节长度用：匹配只落到半个汉字上，替换时按 2 字节删、按 2 字节写，正文被改坏；
+    │        ② 取选区文本时逐字节往 TQString 里写，每个 UTF-8 字节成一个 Latin-1 字符——复制出去的中文是乱码
+    │  Who  : kwrite（KWrite::doSearch / doReplaceAction、KWriteDoc::markedText / copy）
+    │  When : 用户查找或替换含中文的串、复制、粘贴
+    │  Where: kdeutils/kwrite/kwview.cpp、kwdoc.cpp
+    │  How  : 伪代码：写文件 → kwrite1 打开 → Ctrl+R → 对话框里输入查找串、Tab 到替换串输入 XY、
+    │        Alt+P 关掉「替换前询问」→ 回车确定 → 关掉随后的提示框（至多 4 个）→ 点进正文、
+    │        菜单「编辑 → 全选」（Alt+E、S——「全选」没有快捷键，Ctrl+A 在 kwrite 里是到行首）、Ctrl+C →
+    │        剪贴板里的正文 == 期望 → 往剪贴板放一段中文、Ctrl+V → 再全选复制 == 放进去的那段 → 收掉
+    └────────────────────────────────────────────────────────────────"""
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, 'kwrite_utf8.txt')
+    want = 'XY丙丁\nXY丙丁\n'
+    pasted = '粘贴进来的中文'
+    open(f, 'w').write('甲乙丙丁\n甲乙丙丁\n')
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kwrite1'), f, logname='reg_kwrite_replace.log')
+    w = proc_win(p.pid, 'kwrite1')
+    R.check('kwrite 打开测试文件后建出窗口', w is not None, f'退出码 {p.poll()}' if p.poll() is not None else '')
+    got = got2 = ''
+    if w:
+        win, x, y, ww, hh = w
+        def dialogs():
+            return [v for v in B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'kwrite1').stdout.split() if v != win]
+        def focus(v):
+            B.sh('xdotool', 'windowfocus', '--sync', v); time.sleep(0.2)
+        def select_all_copy():
+            """点进正文 → 菜单「编辑 → 全选」→ 复制 → 读剪贴板"""
+            focus(win)
+            B.mv(x + 120, y + hh // 2, 0.15); B.click(); time.sleep(0.2)   # 点进正文
+            B.sh('xdotool', 'key', 'alt+e'); time.sleep(0.5)              # 编辑菜单 → 全选(S)
+            B.sh('xdotool', 'key', 's'); time.sleep(0.3)
+            B.sh('xdotool', 'key', 'ctrl+c'); time.sleep(0.5)
+            return clipboard_text()
+        focus(win)
+        B.sh('xdotool', 'key', 'ctrl+r'); time.sleep(1.2)
+        dl = dialogs()
+        if dl:
+            focus(dl[0])
+            B.sh('xdotool', 'type', '--delay', '60', '甲乙')      # 查找串（输入框已有焦点、原内容已全选）
+            B.sh('xdotool', 'key', 'Tab'); time.sleep(0.2)
+            B.sh('xdotool', 'type', '--delay', '60', 'XY')        # 替换串
+            B.sh('xdotool', 'key', 'alt+p'); time.sleep(0.2)      # 不逐处询问
+            B.sh('xdotool', 'key', 'Return'); time.sleep(1.2)
+            for i in range(4):                                    # 「N 处替换已完成」之类的提示框
+                dl = dialogs()
+                if not dl: break
+                focus(dl[0]); B.sh('xdotool', 'key', 'Return'); time.sleep(0.7)
+        got = select_all_copy()
+        # 往返：复制之后全选已取消、光标在文末，粘贴的中文接在正文后面，再全选复制出来应当原样
+        set_clipboard(pasted); time.sleep(0.4)
+        focus(win)
+        B.sh('xdotool', 'key', 'ctrl+v'); time.sleep(0.6)
+        got2 = select_all_copy()
+    R.check('kwrite 把 甲乙 全部替换成 XY：正文是「XY丙丁」两行（匹配串两侧的汉字完好）', got == want, repr(got))
+    R.check('kwrite 粘贴一段中文再全选复制出来是原样', got2 == want + pasted, repr(got2))
+    R.check('替换与粘贴之后 kwrite 仍存活', alive_after(p, 0.5)[0])
+    stop(p, log); time.sleep(0.4)
+
+def t_klipper_history(R):
+    """klipper 剪贴板历史：弹出历史菜单后选一条，剪贴板内容变成那一条。
+    ┌─ What : 依次往剪贴板放两条中文内容 → Ctrl+Alt+V 弹出历史菜单 → 下移一格回车选最早那条 → 剪贴板即它；
+    │        再弹一次下移两格回车选更早那条 → 剪贴板即它（历史菜单最新的在最上面）；klipper 全程存活
+    │  Why  : 历史条目用 insertItem(text, -2, -1) 插入，TQt3 生成的是负标识；存字典时按 abs(id)、点选时
+    │        activated(int) 传回负数 → find(负数) 永远为空——弹出历史后选任何一条都不生效
+    │  Who  : klipper（TopLevel::newClipData 与菜单的 activated 槽）
+    │  When : 用户按全局快捷键弹出剪贴板历史
+    │  Where: kdeutils/klipper/toplevel.cpp
+    │  How  : 伪代码：启动 klipper1 → 放两条内容（各换一次属主，klipper 才会记进历史）→ 把鼠标移到屏幕
+    │          下方的桌面空白处 → Ctrl+Alt+V → Down × n、Return → 读剪贴板 → n = 1、2 各做一遍 → 收掉
+    └────────────────────────────────────────────────────────────────"""
+    p, log = launch(os.path.join(PREFIX, 'bin', 'klipper1'), logname='reg_klipper.log')
+    ok0 = alive_after(p, 2.5)[0]
+    first, second = '历史第一条 剪贴', '历史第二条 便签'
+    got1 = got2 = ''
+    if ok0:
+        set_clipboard(first); time.sleep(0.9)
+        set_clipboard(second); time.sleep(0.9)
+        def pick(times_down):
+            B.mv(B.W // 2, B.H - 120, 0.15)       # 桌面空白处（菜单若跟随鼠标也落在这里）
+            B.sh('xdotool', 'key', 'ctrl+alt+v'); time.sleep(1.0)
+            B.sh('xdotool', 'key', *(['Down'] * times_down)); time.sleep(0.2)
+            B.sh('xdotool', 'key', 'Return'); time.sleep(0.8)
+            return clipboard_text()
+        got1 = pick(1)
+        got2 = pick(2)
+    R.check('klipper 启动后存活', ok0, f'退出码 {p.poll()}' if not ok0 else '')
+    R.check('klipper 历史菜单：选第一项（最近放进去的那条）→ 剪贴板变成那条内容', got1 == second, repr(got1))
+    R.check('klipper 历史菜单：选第二项（更早的那条）→ 剪贴板变成那条内容', got2 == first, repr(got2))
+    R.check('两次选取之后 klipper 仍存活', alive_after(p, 0.5)[0])
+    stop(p, log); time.sleep(0.4)
+
+def t_apps_open_file(R):
+    """带文件启动：编辑器与查看器打开一个含中文内容的文件后必须存活并建出窗口。
+    ┌─ What : kedit / kwrite1 打开中文文本，khexdit 打开二进制文件，kghostview1 打开 PostScript，
+    │        kview1 / kpaint1 打开 PNG——各启动后存活 3 秒且窗口在
+    │  Why  : 冒烟巡检是不带参数启动的，抓不到「一打开文件就崩」——kedit 的载入函数里裸写 close(fdesc)
+    │        解析到了 TQWidget::close（关窗并删除自己），打开任何文件必段错误，而巡检里它一直「存活」
+    │  Who  : kdeutils / kdegraphics 里接受文件参数的程序
+    │  When : 每次回归
+    │  Where: tests/gui/regression.py；样本文件由本用例生成在沙箱草稿目录
+    │  How  : 伪代码：生成文本 / 二进制 / PS / PNG 样本 → 逐个「程序 + 文件」启动 → 按进程号等窗口 →
+    │        存活 3 秒且窗口在 → 收掉
+    └────────────────────────────────────────────────────────────────"""
+    d = os.path.join(ROOT, 'kvtreg', 'openfile'); os.makedirs(d, exist_ok=True)
+    txt = os.path.join(d, '中文文本.txt'); open(txt, 'w').write('你好，世界\n第二行 second line\n')
+    binf = os.path.join(d, '样本.bin'); open(binf, 'wb').write(bytes(range(256)) * 4)
+    ps = os.path.join(d, '样本.ps')
+    open(ps, 'w').write('%!PS-Adobe-3.0\n%%Pages: 1\n%%Page: 1 1\n/Helvetica findfont 24 scalefont\n'
+                        '100 700 moveto setfont (Hello) show showpage\n%%EOF\n')
+    png = os.path.join(d, '样本.png')
+    Image.new('RGB', (96, 64), (40, 120, 200)).save(png)
+    for name, f in (('kedit', txt), ('kwrite1', txt), ('khexdit', binf), ('kghostview1', ps),
+                    ('kview1', png), ('kpaint1', png)):
+        p, log = launch(os.path.join(PREFIX, 'bin', name), f, logname=f'reg_open_{name}.log')
+        ok, rc = alive_after(p, 3.0)
+        w = proc_win(p.pid, name, timeout=1)
+        R.check(f'{name} 带文件启动后存活 3 秒并建出窗口', ok and w is not None,
+                f'退出码 {rc}' if not ok else ('' if w else '没有窗口'))
+        stop(p, log); time.sleep(0.4)
+
+def t_kedit_goto_print(R):
+    """kedit 的「跳至行数」与打印：跳转落到输入的那一行；带空格和中文的文件名能完整打印出来。
+    ┌─ What : 打开六行的中文文件 → 编辑菜单最后一项「跳至行数」→ 输入 4 → 光标在第四行；
+    │        文件菜单「打印」→ 确定 → 沙箱 lpr 桩收到的作业与文件内容逐字节相同
+    │  Why  : 「跳至行数」原先是 show() 之后立刻读结果，TQt3 的 show() 不阻塞，定位分支从不执行；
+    │        打印原先把文件名 sprintf 进 system("… '%s' &")，并从可预测的临时文件名中转
+    │  Who  : kedit（KEdit::doGotoLine、TopLevel::print）
+    │  When : 用户选菜单「跳至行数…」或「打印」
+    │  Where: kdeutils/kedit/keditcl1.cpp、kedit.cpp；沙箱打印桩 tests/gui/sim.sh 的 print_stubs
+    │  How  : 伪代码：写六行文件 → kedit 打开 → 点编辑菜单、Up（绕到最后一项）、回车 → 输入 4、回车 →
+    │        焦点回主窗口（不点正文：点击会把光标挪走）→ 行首选到行尾、复制 → 是第四行 →
+    │        点文件菜单、按 P（打印）→ 回车确定 → jobs.log 多一条、最新作业的字节 == 文件字节
+    └────────────────────────────────────────────────────────────────"""
+    d = os.path.join(ROOT, 'kvtreg'); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, 'kedit 中文 文件.txt')
+    data = ''.join('第%s行 line%d\n' % (n, i) for i, n in enumerate(('一', '二', '三', '四', '五', '六'), 1))
+    open(f, 'w').write(data)
+    jobs = os.path.join(ROOT, 'print', 'jobs.log')
+    before = open(jobs).read() if os.path.exists(jobs) else ''
+    p, log = launch(os.path.join(PREFIX, 'bin', 'kedit'), f, logname='reg_kedit_goto_print.log')
+    w = proc_win(p.pid, 'kedit')
+    R.check('kedit 打开带空格和中文的文件后建出窗口', w is not None, f'退出码 {p.poll()}' if p.poll() is not None else '')
+    got = ''; printed = False
+    if w:
+        win, x, y, ww, hh = w
+        def others():
+            return [v for v in B.sh('xdotool', 'search', '--onlyvisible', '--classname', 'kedit').stdout.split() if v != win]
+        B.mv(x + 200, y + 200, 0.15); B.click(); time.sleep(0.2)      # 点进正文
+        B.mv(x + 100, y + 14, 0.1); B.click(); time.sleep(0.7)       # 编辑菜单
+        B.sh('xdotool', 'key', 'Up', 'Return'); time.sleep(1.2)      # 最后一项：跳至行数
+        dl = others()
+        if dl:
+            B.sh('xdotool', 'windowfocus', '--sync', dl[0]); time.sleep(0.3)
+            B.sh('xdotool', 'type', '--delay', '80', '4'); time.sleep(0.2)
+            B.sh('xdotool', 'key', 'Return'); time.sleep(1.0)
+        B.sh('xdotool', 'windowfocus', '--sync', win); time.sleep(0.3)
+        set_clipboard('哨兵'); time.sleep(0.3)
+        B.sh('xdotool', 'key', 'Home', 'shift+End'); time.sleep(0.2)
+        B.sh('xdotool', 'key', 'ctrl+c'); time.sleep(0.5)
+        got = clipboard_text()
+        B.mv(x + 60, y + 14, 0.1); B.click(); time.sleep(0.7)        # 文件菜单
+        B.sh('xdotool', 'key', 'p'); time.sleep(1.5)                 # 打印(P)
+        dl = others()
+        if dl:
+            B.sh('xdotool', 'windowfocus', '--sync', dl[0]); time.sleep(0.3)
+            B.sh('xdotool', 'key', 'Return'); time.sleep(3)
+        prn = sorted(glob.glob(os.path.join(ROOT, 'print', '*.prn')), key=os.path.getmtime)
+        printed = bool(prn) and open(prn[-1], 'rb').read() == data.encode('utf-8')
+    R.check('kedit「跳至行数」输入 4：光标落在第四行', got == '第四行 line4', repr(got))
+    R.check('kedit 打印带空格和中文的文件名：lpr 收到的作业与文件内容逐字节相同', printed)
+    R.check('打印之后 kedit 仍存活', alive_after(p, 0.5)[0])
+    stop(p, log); time.sleep(0.4)
+
+def t_games_quit(R):
+    """游戏与玩具的退出：窗口管理器关窗、Ctrl+Q 两条路径都正常结束（不崩、不挂住），退出码为 0。
+    ┌─ What : kdegames 的 14 个游戏与 kodo、kworldwatch 各启动一次 → 点一下窗口取得焦点、Alt+F4（kwm 发
+    │        关闭请求，等同点关闭按钮）→ 至多 6 秒内退出且退出码为 0；再启动一次发 Ctrl+Q，绑了快捷键的
+    │        同样必须正常退出
+    │  Why  : 1999 年的写法多在槽里 `delete this`——窗口管理器关窗那条路径不析构、消息返回后还在用已释放的窗口；
+    │        本批把这些改成事件循环返回后统一释放，退出路径是最容易崩在最后一步的地方
+    │  Who  : kdegames、kdetoys 各程序的主窗口
+    │  When : 每次回归
+    │  Where: tests/gui/regression.py
+    │  How  : 伪代码：对每个程序——启动 → 按进程号等窗口（至多 8 秒）→ 点窗口中央取焦点、Alt+F4 → 等退出 →
+    │          记退出码（窗口还在展开、头一次点击没落到窗口上的话按当前几何重取焦点再试一次）→ 再启动 →
+    │          发 Ctrl+Q → 2 秒内退出才算「绑了这条路径」→ 记退出码；没退则收掉 → 逐项断言。
+    │          不能用 xdotool windowclose：那是直接销毁窗口，不是窗口管理器的关闭请求
+    └────────────────────────────────────────────────────────────────"""
+    def exit_code_after(p, action, timeout):
+        """执行 action 后等进程退出；返回 (是否已退出, 退出码)。被信号杀死的退出码记成 128+信号号"""
+        action()
+        try:
+            p.wait(timeout=timeout)
+        except Exception:
+            return False, None
+        rc = p.returncode
+        return True, (rc if rc >= 0 else 128 - rc)
+    for name in ('kabalone', 'kasteroids', 'kblackbox1', 'kmahjongg1', 'kmines1', 'konquest1', 'kpat1', 'kpoker',
+                 'kreversi1', 'ksame', 'kshisen1', 'ksirtet', 'ksnake', 'ksokoban', 'kodo', 'kworldwatch'):
+        for note in ('关窗', 'Ctrl+Q'):
+            p, log = launch(os.path.join(PREFIX, 'bin', name), logname=f'reg_quit_{name}.log')
+            w = proc_win(p.pid, name, timeout=8)
+            if not w:
+                stop(p, log); time.sleep(0.3)
+                R.check(f'{name}（{note}）：启动后建出窗口', False, f'退出码 {p.poll()}' if p.poll() is not None else '没有窗口')
+                continue
+            if note == '关窗':
+                # 有的程序启动后窗口还会展开（kpat 先是 510×180 再长成整盘）：每试一次都按当前几何重新取焦点，
+                # 第一次没关掉（点击落在了旧位置）再试一次；真关不掉的两次都不退
+                ended, rc = False, None
+                for attempt in range(2):
+                    cur = proc_win(p.pid, name, timeout=0)
+                    if not cur or p.poll() is not None: break
+                    _, x, y, ww, hh = cur
+                    B.mv(x + ww // 2, y + hh // 2, 0.1); B.click()      # kwm 只认点击带来的激活
+                    ended, rc = exit_code_after(p, lambda: B.sh('xdotool', 'key', 'alt+F4'), 4)
+                    if ended: break
+                R.check(f'{name} 窗口管理器关窗后正常退出（退出码 0）', ended and rc == 0, f'退出码 {rc}' if ended else '6 秒内没有退出')
+            else:
+                B.sh('xdotool', 'windowfocus', '--sync', w[0])
+                ended, rc = exit_code_after(p, lambda: B.sh('xdotool', 'key', 'ctrl+q'), 2.0)
+                if ended:
+                    R.check(f'{name} Ctrl+Q 后正常退出（退出码 0）', rc == 0, f'退出码 {rc}')
+            if p.poll() is None:
+                stop(p, log)
+            log.close(); time.sleep(0.3)
+
 def t_all(R, names):
     tests = [t_login, t_residue, t_kfm_heal, t_kcm_survive, t_apps_survive,
              t_kvt_settings, t_minicli, t_compositor, t_no_zombie_after_launch, t_desktop_switch,
@@ -3634,7 +3884,10 @@ def t_all(R, names):
              t_kwm_alttab_destroy, t_kwm_grab_retry, t_kspectacle_idle, t_kdehelp_cgi, t_kdehelp_man,
              t_kioslave_ro_dir, t_kfm_webengine, t_kvt_grid_render,
              # 第三十批：图形与工具模块的崩溃防护
-             t_app_crash_guards, t_kdvi_missing_font, t_ark_extract]
+             t_app_crash_guards, t_kdvi_missing_font, t_ark_extract,
+             # 第三十一批：kwrite 的中文替换、klipper 的历史菜单
+             t_kwrite_replace_utf8, t_klipper_history, t_apps_open_file, t_kedit_goto_print,
+             t_games_quit]
     for t in tests:
         if names and not any(n in t.__name__ for n in names): continue
         print(f'-- {t.__name__}', flush=True)

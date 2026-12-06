@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <qkeycode.h>
 #include <kapp.h>         
@@ -242,11 +245,28 @@ HighScore::load() {
        if (!conf->hasKey(name)) break;
        value=conf->readEntry(name.data());
        memset(hiscore[i].name, 0, 17);
-       sscanf(value.data(),"%i %i %i %16c",
+       /* [KDE1 Revival 2026-12] 高分条目解析不查返回值。
+          ┌─ What : 读入前把棋局/分数/颜色清零，sscanf 不足三项就当表到此为止
+          │ Why  : 原代码只清名字；条目损坏（手改、截断、别的版本写的）时三个
+          │         int 保持 hiscore[] 成员里的未初始化值。分数是垃圾值时
+          │         add() 的「高于末位才入榜」比较跟着错：新成绩可能永远进不了榜，
+          │         表里显示的也是天文数字
+          │ Who  : HighScore::load()（构造、入榜时各调用一次）
+          │ When : 读 ksame 配置的 [Highscore] 组 Rank_N 条目
+          │ Where: ksame/HighScore.cpp
+          │ How  : 伪代码——
+          │         先清零三个字段 → sscanf("%i %i %i %16c") → 返回值 < 3（连分数
+          │         都读不全）→ 本条不计入（hiscore_used 不加）并停止读后续条目；
+          │         否则照旧裁尾部空格、按 UTF-8 边界收尾 */
+       hiscore[i].board=0;
+       hiscore[i].score=0;
+       hiscore[i].colors=0;
+       if (sscanf(value.data(),"%i %i %i %16c",
 	      &hiscore[i].board,
 	      &hiscore[i].score,
 	      &hiscore[i].colors,
-	      hiscore[i].name);
+	      hiscore[i].name) < 3)
+	    break;
        /* [2026-08-31] %16c 定长拷贝可能带回尾随空格垫充与残缺字节：
           先裁空格再按 UTF-8 边界收尾 */
        {

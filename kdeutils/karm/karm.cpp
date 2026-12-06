@@ -223,9 +223,9 @@ void Karm::createNewTask( bool retVal )
 		return;
 	}
 
-	if( retVal && strlen( _addDlg->taskName()) > 0) {
+	if( retVal && !_addDlg->taskName().isEmpty() ) {
 		// create the new task
-		_broker->addTask( _addDlg->taskName(),
+		_broker->addTask( _addDlg->taskName().utf8().data(),
 				  _addDlg->taskTime() );
 		fillListBoxes();
 
@@ -263,10 +263,14 @@ void Karm::updateExistingTask( bool retVal )
 		return;
 	}
 
-	if( retVal && strlen( _editDlg->taskName()) > 0 ) {
+	if( retVal && !_editDlg->taskName().isEmpty()
+	    && _broker->currentTask() != 0 ) {
+		/* [KDE1 Revival 2026-12] 加判「当前任务仍在」：编辑对话框是非模态的，对话框开着的时候
+		 *   用户仍可在主窗口删除任务——删光后按「确定」原来是对空指针解引用；没删光则改到了
+		 *   别的任务上。现在任务没了就只关对话框 */
 		int currentItem = _broker->current();
 
-		_broker->currentTask()->setName( _editDlg->taskName() );
+		_broker->currentTask()->setName( _editDlg->taskName().utf8().data() );
 		_broker->currentTask()->setTime( _editDlg->taskTime() );
 
 		fillListBoxes();

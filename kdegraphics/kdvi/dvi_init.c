@@ -69,7 +69,9 @@
 #define	VF_ID_BYTE	202
 #define	VF_MAGIC	(VF_PRE << 8) + VF_ID_BYTE
 
-#define	dvi_oops(str)	(dvi_oops_msg = (str), longjmp(dvi_env, 1))
+/* [KDE1 Revival 2026-12] 交给界面之前把格式串换成译文（见 util.c 的 dvi_translate_msg）。这个宏不排版参数：
+   各处调用都只传一条字面串（传了参数也只会取到逗号表达式的最后一个） */
+#define	dvi_oops(str)	(dvi_oops_msg = dvi_translate_msg(str), longjmp(dvi_env, 1))
 
 static	struct stat fstatbuf;
 

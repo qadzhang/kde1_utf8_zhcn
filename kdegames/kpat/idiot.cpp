@@ -27,6 +27,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qapp.h>
 #include "idiot.h"
 
@@ -97,6 +100,20 @@ bool Idiot::handle(int pile) {
   pile--;
 
   if (!play[pile]) 
+    return FALSE;
+
+  // ┌─ What : 点击空牌堆时直接返回，不进入 moveCard
+  // │  Why  : 空牌堆的 top() 就是占位符自己（cardPos，empty=TRUE）。若它是编号最小的空堆，
+  // │         下面 "else if (!play[n]->next())" 成立，moveCard(c, play[n]) 把占位符加到自身
+  // │         （nextPtr/prevPtr 都指向自己），Card::moveTo 沿 nextPtr 无限递归，当场栈溢出；
+  // │         若还有编号更小的空堆，占位符被挂到那个空堆下面，两条牌堆链从此错乱
+  // │  Who  : Idiot 的四个牌堆（nonMovableCardPressed 信号）→ 本槽
+  // │  When : 用户左键点击已经出空的牌堆（顶牌被移走后空堆很常见）
+  // │  Where: kdegames/kpat/idiot.cpp
+  // │  How  : 伪代码——
+  // │           若 该牌堆没有后继 → 返回 FALSE（无牌可动）
+  // │           否则按原逻辑处理顶牌
+  if (!play[pile]->next())
     return FALSE;
 
   Card *c = play[pile]->top();

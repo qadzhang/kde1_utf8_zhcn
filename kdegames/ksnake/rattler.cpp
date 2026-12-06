@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdatetm.h>
 #include <stdlib.h>
 #include <qtimer.h>
@@ -27,6 +30,22 @@ QBitArray gameState(5);
 QLabel *label = 0;
 int speed[4] = { 85, 75, 55, 40 };
 
+/* ┌─ What: 把配置里读回的「球数 / 电脑蛇数 / 难度」夹到 0..3（选项菜单只有这四档）
+   │ Why  : 原代码直接使用：难度是 speed[4] 的下标，配置值不在 0..3 时越界读，
+   │         start() 拿到的定时器间隔是数组外的一个 int——可能是 0 或负数，
+   │         游戏定时器每一轮事件循环都触发，界面被刷新拖住；球数、电脑蛇数
+   │         被写成很大的数时开局要 new 出成千上万个对象。配置由选项菜单写入，
+   │         正常值都在范围内，只有手改配置文件才会越界
+   │ Who  : Rattler 构造函数；Game::checkMenuItems() 对同一批键做同样的夹取
+   │ When : 每次启动
+   │ Where: ksnake/rattler.cpp
+   │ How  : 伪代码——
+   │         v 在 0..3 内原样采用；否则用缺省值 1 */
+static int optionInRange(int v, int def)
+{
+    return (v >= 0 && v <= 3) ? v : def;
+}
+
 Rattler::Rattler( QWidget *parent, const char *name )
     : QWidget( parent, name )
 {
@@ -34,9 +53,9 @@ Rattler::Rattler( QWidget *parent, const char *name )
     setFocusPolicy(QWidget::StrongFocus);
 
     KConfig *conf = kapp->getConfig();
-    numBalls = conf->readNumEntry("Balls", 1);
-    numSnakes = conf->readNumEntry("ComputerSnakes", 1);
-    skill = conf->readNumEntry("Skill", 1);
+    numBalls = optionInRange(conf->readNumEntry("Balls", 1), 1);
+    numSnakes = optionInRange(conf->readNumEntry("ComputerSnakes", 1), 1);
+    skill = optionInRange(conf->readNumEntry("Skill", 1), 1);
     room = conf->readNumEntry("StartingRoom", 1);
 
 

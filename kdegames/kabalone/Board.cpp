@@ -12,6 +12,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdatetm.h>
 #include <qstrlist.h>
 #include <kapp.h>
@@ -148,6 +151,27 @@ void Board::readRating(KConfig *config)
   if (config->readListEntry("RingDiffs", list)) {
     for(int i=0;i<5;i++)
       ringDiff[i] = (tmp = list.at(i)).toInt();
+  }
+
+  // ┌─ What : 配置里的四个环间差值（ringDiff[1..4]）任一不为正数时整组恢复缺省值
+  // │  Why  : setFieldValues() 用它们做除数（`(j+=k) % ringDiff[i]`）。配置文件被手工改坏
+  // │         或条目缺项（list.at() 取不到 → toInt() 得 0）时会出现 0，整数对 0 取模是
+  // │         SIGFPE——而 readRating 在程序启动时（AbTop::readConfig）就调用，程序将永远起不来。
+  // │  Who  : AbTop::readConfig / readProperties → 本函数 → setFieldValues
+  // │  When : 每次从配置读取评分参数之后
+  // │  Where: ~/.kderc 的 [Rating] 组 RingDiffs 条目
+  // │  How  : 伪代码——
+  // │          1. 逐个检查 ringDiff[1..4]（ringDiff[0] 从不做除数，不管）
+  // │          2. 发现 ≤ 0 的：五项全部写回上方的缺省表 {0,10,10,8,5}，并在 stderr 给中文告警
+  // │          3. 无论是否修正，都继续 setFieldValues()
+  static const int defaultRingDiff[5] = { 0, 10, 10, 8, 5 };
+  for(int i=1;i<5;i++) {
+    if (ringDiff[i] <= 0) {
+      tqWarning("kabalone: 配置 [Rating] RingDiffs 含非正数，已恢复缺省的格位评分参数");
+      for(int k=0;k<5;k++)
+	ringDiff[k] = defaultRingDiff[k];
+      break;
+    }
   }
 
   setFieldValues();
@@ -931,9 +955,22 @@ void Board::changeRating()
 
 	/* the outermost ring */
 	tmp=fieldValue[37];
-	for(i=37;i<61;i++)
+	// ┌─ What : 把最外圈 24 个格位评分向右轮转一格（让电脑的着法带一点随机性）
+	// │  Why  : fieldValue 只有 RealFields = 61 个元素（下标 0..60），最外圈是 order[] 的第
+	// │         37..60 项。原循环上界写成 61：i = 60 时读 fieldValue[61]、循环后又写
+	// │         fieldValue[61]——每算完一步电脑着法（bestMove 末尾）就越界读写一次静态区，
+	// │         踩到相邻的全局变量（ASAN 实测报 global-buffer-overflow）。
+	// │  Who  : Board::bestMove() 末尾调用
+	// │  When : 电脑每搜索完一步着法
+	// │  Where: Board.cpp 静态数组 Board::fieldValue
+	// │  How  : 伪代码——
+	// │          1. 暂存圈首 fieldValue[37]
+	// │          2. i 从 37 到 59：fieldValue[i] = fieldValue[i+1]（最后一项 i = 59 读 fieldValue[60]，合法）
+	// │          3. 暂存值写回圈尾 fieldValue[60]
+	// 中文更正：上两行原为 `for(i=37;i<61;i++)` 与 `fieldValue[61] = tmp;`，下标 61 越界，已按上述改正。
+	for(i=37;i<60;i++)
 	  fieldValue[i] = fieldValue[i+1];
-	fieldValue[61] = tmp;
+	fieldValue[60] = tmp;
 }
 
 /*
@@ -1169,6 +1206,16 @@ Move Board::randomMove()
 	generateMoves(list);
 	l = list.getLength();
 
+	// ┌─ What : 当前方没有合法着法时直接返回空着法（type == none），不再往下取模
+	// │  Why  : 下面 `(j + i) % l` 以着法数为除数；l == 0 时是整数对 0 取模（SIGFPE）。
+	// │         开局前几步不会出现，但「恢复位置」/ 会话恢复把 moveNo 归零后，随机走子阶段
+	// │         可能落在一个子力被围死的残局上。调用方（AbTop::playGame）按 none 判定无着可走。
+	// │  Who  : AbTop::playGame（moveNo < 4 的随机走子）
+	// │  When : 每次为电脑随机取着
+	// │  Where: 当前局面（Board::field）
+	// │  How  : 伪代码——生成着法表 → 表长为 0 → 返回空着法；否则照旧按时间毫秒数取模选着
+	if (l == 0) return m;
+
 	j = (j + i) % l +1;
 	if ( (i+=7)>10000) i-=10000;
 	
@@ -1230,20 +1277,54 @@ QString Board::getState()
 
 void Board::setState(QString& state)
 {
+	// ┌─ What : 解析 getState() 写出的 23 字符局面串；内容越界或自相矛盾时整串拒收、棋盘保持原样
+	// │  Why  : 原来只查长度。局面串来自配置文件（「恢复位置」读 [SavedPosition]，
+	// │         会话恢复读 [Position]），文件被截断拼错或手工改过时会出现任意字符：
+	// │         子数变成负数或几十、格位值变成 -7/28 这类非法值，之后 calcValue() 的
+	// │         `stoneValue[14 - color1Count]` 按乱下标读数组（越界读），棋盘逻辑也就乱了。
+	// │         先在局部数组里解完并校验，再一次性写回，避免「改了一半」的局面。
+	// │  Who  : AbTop::restorePosition / AbTop::readProperties
+	// │  When : 读取存档局面时；被拒收时调用方看到的是 begin()/clear() 之后的棋盘
+	// │  Where: 格式见 getState()：[0][1] = 'A'+各方子数（0..14）；[2] = 'A'+3*行棋方+中格值；
+	// │         [3..22] = '@' + 9*a + 3*b + c（a,b,c 为三个格位的值 0/1/2），覆盖 order[1..60]
+	// │  How  : 伪代码——
+	// │          1. 长度不是 23 → 返回（原有行为）
+	// │          2. 拆出两个子数与第三个字符，任一超出取值范围（子数 0..14、第三个字符 'D'..'I'）→ 返回
+	// │          3. 把 20 个三元字符解进局部数组 tmp[1..60]，任一字符不在 '@'..'Z' 范围 → 返回
+	// │          4. 数一数 tmp 里两色各有多少子，与文件给的子数不符 → 返回
+	// │          5. 全部通过：写回 color1Count / color2Count / color 与全部 61 个格位
 	if (state.length() != 23) return;
 
-	color1Count = state[0].latin1() - 'A';
-	color2Count = state[1].latin1() - 'A';
-	color = (state[2].latin1() - 'A') / 3;
-	field[order[0]] = (state[2].latin1() - 'A') %3;
+	int c1 = state[0].latin1() - 'A';
+	int c2 = state[1].latin1() - 'A';
+	int w0 = state[2].latin1() - 'A';
+	if (c1 < 0 || c1 > 14 || c2 < 0 || c2 > 14) return;
+	if (w0 < 3 || w0 > 8) return;
+
+	int tmp[RealFields];
+	tmp[0] = w0 % 3;
 
 	int i = 1;
 	for(int j = 3; j<23; j++) {
 		int w = state[j].latin1() - '@';
-		field[order[i++]] = w/9;
-		field[order[i++]] = (w % 9)/3;
-		field[order[i++]] = w % 3;
+		if (w < 0 || w > 26) return;
+		tmp[i++] = w/9;
+		tmp[i++] = (w % 9)/3;
+		tmp[i++] = w % 3;
 	}
+
+	int n1 = 0, n2 = 0;
+	for(i=0;i<RealFields;i++) {
+		if (tmp[i] == color1) n1++;
+		else if (tmp[i] == color2) n2++;
+	}
+	if (n1 != c1 || n2 != c2) return;
+
+	color1Count = c1;
+	color2Count = c2;
+	color = w0 / 3;
+	for(i=0;i<RealFields;i++)
+	  field[order[i]] = tmp[i];
 }
 
 #include "Board.moc"

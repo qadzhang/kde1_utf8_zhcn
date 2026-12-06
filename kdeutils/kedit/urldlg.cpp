@@ -23,6 +23,9 @@
 
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "urldlg.h"
 #include <klocale.h>
 #include "urldlg.moc"
@@ -65,7 +68,16 @@ void UrlDlg::focusInEvent( QFocusEvent *)
 
 }
 
-const char* UrlDlg::getText()
+/* ┌─ [KDE1 Revival 2026-12] getText 改为按值返回 TQString
+// │  What : 返回输入框内容的 TQString 副本（声明同步改为 QString getText()）
+// │  Why  : 原声明 const char* 而 return lineedit->text()：TQString 临时对象经隐式转换交出
+// │        ascii() 指针，临时对象在 return 时析构、缓冲被释放，调用方拿到悬空指针——
+// │        openNetFile()/saveNetFile() 用它复制 URL 时读到的是已释放内存（glibc 的 tcache
+// │        会在释放块的前 16 字节写入链表指针，URL 开头当场被改写）
+// │  Who  : TopLevel::file_open_url() / file_save_url()
+// │  When : 对话框被接受之后
+// │  How  : 伪代码：直接返回 lineedit->text()（TQString 值语义），调用方在同一个表达式里使用 */
+QString UrlDlg::getText()
 {
 	return lineedit->text();
 }

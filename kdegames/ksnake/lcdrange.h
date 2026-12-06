@@ -4,6 +4,9 @@
 **
 ****************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef LCDRANGE_H
 #define LCDRANGE_H
 
@@ -22,7 +25,7 @@ public:
     LCDRange( const char *s, QWidget *parent=0, const char *name=0 );
 
     int         value() const;
-    const char *text()  const;
+    QString text() const;
 public slots:
     void setValue( int );
     void setRange( int minVal, int maxVal );

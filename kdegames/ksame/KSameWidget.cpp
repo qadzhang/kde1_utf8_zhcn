@@ -217,8 +217,13 @@ void KSameWidget::m_tglboard() {
 }
 void KSameWidget::set_board(int no) {
      char p[30];
-     if (no<0) no*=-1;
-     board=no%1000000;
+     /* [KDE1 Revival 2026-12] 原写作 if (no<0) no*=-1 再取模：no 为 INT_MIN 时取反溢出
+       （未定义行为），棋局号显示成负数。改用无符号数取负再取模：仍按绝对值取模，
+       对 INT_MIN 也成立（棋局号输入框可以键入负数） */
+     {
+	  unsigned mag = (no < 0) ? -(unsigned)no : (unsigned)no;
+	  board = (int)(mag % 1000000u);
+     }
      sprintf(p,i18n("Board: %06i"),board);
      status->changeItem(p,2);        
 }
@@ -257,11 +262,25 @@ void KSameWidget::readProperties(KConfig *conf) {
      set_board(board);
      stone->newgame(board);
      char *p=s.data();
+     /* [KDE1 Revival 2026-12] 会话里的走法串不查 sscanf 返回值。
+       ┌─ What : 每四字符一步，"%02X%02X" 解析不出两个坐标的那一步直接跳过
+       │ Why  : 原代码解析失败也把 x=y=-1 的占位记入 history。下次保存会话时
+       │         saveProperties 按每步 4 字节分配缓冲、却用 "%02X" 写 -1——
+       │         写出 8 个字符 "FFFFFFFF"，冲出缓冲区 4 字节（堆溢出）。
+       │         触发条件是会话文件里的 Stones 串被截断或手改坏
+       │ Who  : KSameWidget::readProperties()（会话恢复时由 restore() 调用）
+       │ When : 带 --restore 参数启动、读回上次的棋局
+       │ Where: ksame/KSameWidget.cpp；数据来自会话配置里本窗口的 Board / Stones 键
+       │ How  : 伪代码——
+       │         取出 s 的字节指针 p → 只要 *p 非零：
+       │           sscanf(p, "%02X%02X", &x, &y) 返回 2 → 记入 history 并重放 remove(x,y)
+       │           否则跳过这一步（不记、不重放）→ p 前进 4 个字符 */
      while (*p) {
 	  int x=-1,y=-1;
-	  sscanf(p,"%02X%02X",&x,&y);
-	  history.append(new QPoint(x,y));
-	  stone->remove(x,y);
+	  if (sscanf(p,"%02X%02X",&x,&y) == 2) {
+	       history.append(new QPoint(x,y));
+	       stone->remove(x,y);
+	  }
 	  *p?*++p?*++p?*++p?p++:0:0:0:0;
      }
 }
@@ -270,6 +289,11 @@ void KSameWidget::saveProperties(KConfig *conf) {
      char *tmpbuf=new char[history.count()*4+1];
      char *p=tmpbuf;
      for (QPoint *item=history.first();item;item=history.next()) {
+	  /* [KDE1 Revival 2026-12] 坐标不在一个字节内就不写：缓冲按每步 4 字节分配，
+	     "%02X" 遇到 -1 会写 8 个字符而冲出缓冲。合法走法都在棋盘范围内，
+	     这里只拦历史上已存进会话文件的坏数据（readProperties 现已不再记入）*/
+	  if (item->x() < 0 || item->x() > 255 || item->y() < 0 || item->y() > 255)
+	       continue;
 	  sprintf(p,"%02X%02X",item->x(),item->y());
 	  p+=4;
      }

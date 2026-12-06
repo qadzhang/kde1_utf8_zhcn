@@ -17,6 +17,9 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <assert.h>
 #include <string.h>
 #include <ctype.h>
@@ -118,6 +121,22 @@ Move::load (const char *s) {
   int dist;
   bool last=false;
   char c;
+  // ┌─ What : 解析书签里的一步走法串（"[距离]方向" 的序列，末尾方向为大写 w/e/n/s），
+  // │         每个方向记一条原子步进；这里补上对畸形输入的防御
+  // │  Why  : 走法串来自 ~/.kde/share/apps/ksokoban/bookmarkN，可被手改。原来的代码靠
+  // │         Move::step/push 里的 assert (moveIndex_ < 400) 兜底，而本项目的构建不开 NDEBUG，
+  // │         assert 是活的——一步里塞够 399 个方向就直接 abort()。改为像其他畸形输入一样
+  // │         返回 0，调用方（History::load）按「书签损坏」处理。另外 tolower/isupper 的
+  // │         实参是 char，串里出现高位字节（比如误存进来的 UTF-8 汉字）时是负值，属未定义行为，
+  // │         转成 unsigned char 再传。
+  // │  Who  : History::load 调用；返回 0 表示串非法，否则返回剩余串的首地址
+  // │  When : 读入书签（PlayField::goToBookmark）时
+  // │  Where: Move::load；moves_ 数组容量 400
+  // │  How  : 伪代码——
+  // │           逐个字符：数字 → 距离（最多两位）；方向 → 移动坐标
+  // │             坐标越界 或 非法字符 或 步数将超出数组容量 → return 0
+  // │           记一步；遇到收尾方向（last）则结束
+  // │           finish() 收缩数组，返回剩余串
   while ((c = *s++) != '\0') {
     dist = 1;
     if (c >= '0' && c <= '9') {
@@ -129,7 +148,7 @@ Move::load (const char *s) {
       }
     }
 
-    switch (tolower (c)) {
+    switch (tolower ((unsigned char) c)) {
     case 'w':
       last = true;
     case 'l':
@@ -164,7 +183,10 @@ Move::load (const char *s) {
       return 0;
     }
 
-    if (isupper (c)) push (x, y);
+    /* 修正：数组容量 400，写满即判书签损坏（原来靠 assert 直接 abort） */
+    if (moveIndex_ >= 400) return 0;
+
+    if (isupper ((unsigned char) c)) push (x, y);
     else step (x, y);
 
     if (last) break;

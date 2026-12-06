@@ -482,7 +482,9 @@ void TopLevel::helpSelected() {
 }
 
 void TopLevel::newCurPos() {
-  char s[64];
+  /* [KDE1 Revival 2026-12] 缓冲 64→80 字节：格式最宽 20+2+11+1+20+2+11=67 字节（两个 int 取
+     极值时），64 放不下（GCC -Wformat-overflow 实报）；实际行号远到不了，顺手补足 */
+  char s[80];
 
   sprintf(s,"%1.20s: %d %1.20s: %d",i18n("Line"),kWrite->currentLine() +1,
     i18n("Col"),kWrite->currentColumn() +1);
@@ -669,7 +671,9 @@ void TopLevel::saveProperties(KConfig *config) {
 
 void TopLevel::saveData(KConfig *config) { //save documents
   int z;
-  char buf[16];
+  /* [KDE1 Revival 2026-12] 缓冲 16→24 字节："Document"+10 位 int+结尾 NUL 最宽 19 字节
+     （下同，GCC -Wformat-overflow 实报） */
+  char buf[24];
   KWriteDoc *doc;
 
   config->setGroup("Number");
@@ -687,7 +691,7 @@ void TopLevel::saveData(KConfig *config) { //save documents
 void restore() {
   KConfig *config;
   int docs, windows, z;
-  char buf[16];
+  char buf[24];  /* [KDE1 Revival 2026-12] 16→24："Document%d" 最宽 19 字节 */
   KWriteDoc *doc;
   TopLevel *t;
 

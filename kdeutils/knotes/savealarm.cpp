@@ -30,6 +30,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "knotes.h"
 
 
@@ -64,7 +67,10 @@ bool savealarms(){
   
   file.close();
 
-  return TRUE;
+  /* [KDE1 Revival 2026-12] 保存结果以 I/O 状态为准：磁盘满/配额超限时文件已被 IO_Truncate
+     截成 0 字节却照常回报成功，闹钟表静默丢失；QFile 把 writeBlock / fclose 的失败记进
+     status()，关闭后查一次即可（同 knotes.cpp 的 savenotes） */
+  return file.status() == IO_Ok;
 }
 
 bool readalarms(){
@@ -93,12 +99,29 @@ bool readalarms(){
 
   d >>  count ;
 
+  /* ┌─ [KDE1 Revival 2026-12] 读闹钟文件要核对数据流状态
+  // │  What : 条数取负按 0 处理；每读一条之前先看数据流是否已到头，短于条数声称的就停
+  // │  Why  : 原实现完全信任文件里的条数：文件损坏/被截断时 count 可能是任意值，循环照跑
+  // │        count 次，每次从已到头的流里「读」出空名与无效日期的条目塞进闹钟表——启动后
+  // │        要么弹一串「便笺文件不存在」的更正框，要么到期处理拿空名当便签名新建便笺
+  // │  When : 每次启动（readalarms）
+  // │  How  : 伪代码：count < 0 → 0；循环内每条开读前 数据流已到头 → 停止；
+  // │        名字为空的条目不收（没有便笺可对应） */
+  if ( count < 0 )
+      count = 0;
+
   for( int i = 0 ; i < count ; i++){
+
+    if ( d.atEnd() )
+        break;
 
     sname = "";
 
     d >> sname;
     d >> sdt;
+
+    if ( sname.isEmpty() )
+        continue;
 
     //    printf("%s\n",sname.data());
     

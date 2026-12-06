@@ -111,6 +111,8 @@ sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
   - **脚本层**：`echo "..." >&2`，排查时可临时 `set -x`。
   - 原则：错误信息必须包含**失败位置与原因**；临时调试输出交付前清理（见 §5.2.3）。
 
+- **窗口部件成员函数里的同名系统调用**：在 QWidget 派生类的成员函数里调用与 TQt 成员同名的系统函数（如 `close()`）必须带作用域——写 `::close(fd)`。裸写会解析到 `TQWidget::close(bool alsoDelete)`，等于关窗并删除自己：编译照过，函数里紧接着再用 `this` 就崩（kedit 打开任何文件必崩即此因）。`tests/static/qt3_semantics_scan.py` 的 R11 守护。
+
 ### 5.2 注释规范：5W1H + 伪代码（强制）
 
 所有由 Agent 编写的代码，注释必须同时满足**两条硬性要求**：① 关键逻辑用 **5W1H** 格式详写；② 非平凡函数/算法在实现前先写**伪代码**说明思路。这两条与 §5.1「统一中文 UTF-8」并列，缺一不可。
@@ -231,6 +233,7 @@ int qt_mb_text_width( const char *s, int len )
 - [x] **终端 kvt 逐格对齐渲染**（2026-12）：DEC 特殊图形字符集（ncurses 类全屏程序画框用的）换成 Unicode 等价字符，框线不再显示成缺字符方框；制表符、方块元素不用字体、由终端直接画满整格；每个窄字符落在自己的格子起点上，主字体画不成单格宽的（「…」「“」、希腊字母、替换符）改用拉丁等宽字体——中文系统上 fontconfig 的泛型名「monospace」解析到的就是中文字体，须从它的候选列表里逐个挑；字形一律裁进网格，整屏擦除后全量重画；「ESC ESC」按「前一个序列作废、重新起序列」解析（半个 ESC 之后紧跟的 reset 不再丢失）。回归用例 `t_kvt_grid_render` 守护（见 §1 目标 1、4、8）
 - [x] **翻译门禁按真实目录核对**（2026-12）：属于可执行目标的源文件，按该程序运行时实际加载的翻译目录判定覆盖（原先按与 .pot 的 msgid 交集归类，会被通用词带偏：kpmdocked、kcmkonsole、kfmexec、kfmwarn 四个自 1999 年起没有任何翻译的程序被算成已翻译）；kpm 的 `TRANS` 宏纳入提取关键字（见 §1 目标 4）
 - [x] **图形与工具模块的崩溃防护**（2026-12）：kdvi 打开任何 DVI 都不建窗口即退出（程序名写死成 xdvi 交给现代 kpathsea，找不到文件即 exit）根治，缺字体 / 损坏的 DVI 只报错不崩溃；khexdit 在空文档里敲键、kcalc 带参数启动、kghostview 没打开文档按 Ctrl+P、kiconedit 粘贴纯文本不再崩溃；ark 的成员名作为独立参数交给外部程序，中文文件名与含中文的目标目录正常解压，进度可取消；kfax、kpaint 的越界与悬空指针一并修复。回归用例 `t_app_crash_guards` / `t_kdvi_missing_font` / `t_ark_extract` 守护（见 §1 目标 1）
+- [x] **kdeutils 全模块与 kdegames / kdetoys 的稳定性排查**（2026-12）：kwrite 含中文的查找替换把正文改坏、从 kwrite 复制出去的中文是乱码，kedit「跳至行数」从不生效、折行按字节断点、发邮件与打印经 shell 拼命令，klipper 的历史菜单点了不生效，kpm / ktop 在现代内核上解析 /proc 失败，kghostview 的 PDF 分页显示（ghostscript 10 的 `-dSAFER` 拒绝 pdf2dsc）与选页打印，kdvi / kfax 的报错框中文化，kodo 的 10 毫秒指针轮询，ksnake 的高分文件写不进系统目录，以及 kdegames 15 个游戏 102 处——一并修复。语义扫描新增 R11（窗口部件的成员函数里裸写 `close(fd)` 会解析成关窗并删除自己）。回归用例 `t_kwrite_replace_utf8` / `t_klipper_history` / `t_apps_open_file` / `t_kedit_goto_print` / `t_games_quit` 守护（见 §1 目标 1、4、8）
 
 **暂缓项（明确延后，不纳入当前验收）：**
 

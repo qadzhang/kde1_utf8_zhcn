@@ -29,6 +29,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <time.h>
 #include <qdrawutil.h>  /* TQt3 迁移 */
 #include "knotes.h"
@@ -86,6 +89,19 @@ extern bool 	readalarms();
 #include <dirent.h>
 #include <sys/stat.h>
 
+
+/* ┌─ [KDE1 Revival 2026-12] 便笺默认尺寸的合理区间
+// │  What : 宽/高不在 [40, 4096] 像素内就回退到 fallback
+// │  Why  : 尺寸来自配置文件或「Change Defaults」里的整数输入框（清空、只敲字母都是 atoi → 0）：
+// │        取 0 时之后新建的每条便笺都是 0 像素宽——窗口存在但看不见也点不到，像是「新建便笺
+// │        没反应」；取离谱大值时窗口撑出屏幕。原实现照单全收
+// │  Who  : readSettings（启动读配置）、KPostit::defaults（对话框确定后）
+// │  When : 读配置 / 改默认值时
+// │  How  : 伪代码：v < 40 或 v > 4096 → fallback；否则 → v */
+static int knotesClampSize( int v, int fallback )
+{
+  return (v < 40 || v > 4096) ? fallback : v;
+}
 
 void testDir( const char *_name )
 {
@@ -237,8 +253,19 @@ QString KPostitMultilineEdit::prefixString(QString string){
   // ie \n \r \t \v \f and space
 
   int size = string.length();
+  /* ┌─ [KDE1 Revival 2026-12] 复制整行到临时缓冲
+  // │  What : 把 string 的前 size 字节拷进缓冲并以 NUL 收尾
+  // │  Why  : 原实现 strncpy 只拷 size-1 字节，再在 buffer[size] 写 NUL——buffer[size-1]
+  // │        从未被赋值；下方「找第一个非空白字符」的循环会读到它：整行都是空白的行（正是
+  // │        自动缩进要数的那种行）每次都在读一块未初始化的堆内存，结果随垃圾内容而定。
+  // │        data() 是 codecForCStrings(UTF-8) 编出的字节串，字节数 ≥ TQString 的码元数，
+  // │        拷 size 字节不会越界（多字节字符在此被截断也无所谓：非空白的首字节照样让循环停下）
+  // │  When : 自动缩进模式下每敲一次回车
+  // │  How  : 伪代码：malloc(size+1) 失败 → 返回空串；否则拷 size 字节、buffer[size]=NUL */
   char* buffer = (char*) malloc(size + 1);
-  strncpy (buffer, string.data(),size - 1);
+  if (buffer == NULL)
+    return QString();
+  strncpy (buffer, string.data(),size);
   buffer[size] = '\0';
 
   int i;
@@ -952,12 +979,25 @@ void KPostit::deleteKPostit(){
   docker->createLeftPopUp();
 
   mytimer->stop();
+  /* ┌─ [KDE1 Revival 2026-12] 删除便笺时清掉它的闹钟：先收集，再逐条 take() 后 delete
+  // │  What : 把闹钟表里名字与本便笺相同的条目全部取走并释放
+  // │  Why  : 原实现先 delete current() 再拿这个已释放的指针去 remove()——remove 内部只比较
+  // │        指针值、且 AlarmList 没开 autoDelete，眼下侥幸没有二次释放，但只要日后打开
+  // │        autoDelete 就是双重释放；并且摘除节点后 next() 会跳过紧挨的下一条，同名闹钟
+  // │        有两条时（把便笺 A 改名成已有闹钟的便笺 B 的名字即出现）第二条留下成为孤儿
+  // │  Who  : deleteKPostit（右键「Delete Note」、窗口管理器关闭按钮）
+  // │  When : 删除便笺时；处理期间 MyTimer 停表，避免到期处理并发进入闹钟表
+  // │  How  : 伪代码：遍历闹钟表，同名条目的指针收进临时表 → 对每一条：find 定位 →
+  // │        take() 取走（不删除）→ delete */
+  QList<AlarmEntry> doomed;
+  doomed.setAutoDelete(FALSE);
   for(KPostit::AlarmList.first();KPostit::AlarmList.current();KPostit::AlarmList.next()){
-
-    if (KPostit::AlarmList.current()->name == name){
-      delete KPostit::AlarmList.current();
-      KPostit::AlarmList.remove(KPostit::AlarmList.current());
-    }
+    if (KPostit::AlarmList.current()->name == name)
+      doomed.append(KPostit::AlarmList.current());
+  }
+  for(doomed.first(); doomed.current(); doomed.next()){
+    KPostit::AlarmList.find(doomed.current());
+    delete KPostit::AlarmList.take();
   }
   mytimer->start();
 
@@ -1199,7 +1239,15 @@ bool KPostit::savenotes(){
   file.close();
   //  file2.close();
 
-  return TRUE;
+  /* ┌─ [KDE1 Revival 2026-12] 保存结果以 I/O 状态为准
+  // │  What : QFile 的 I/O 状态正常才返回 TRUE
+  // │  Why  : 原实现无条件返回 TRUE——磁盘满/配额超限时文件只写进去一部分（文件已被 "w" 截成 0），
+  // │        调用方（退出时的「Could not save a KNote」询问、Close 时 likewise、wm_saveyourself）
+  // │        全被蒙在鼓里，便笺内容静默丢失。TQt3 的 QFile 在 writeBlock 失败与 fclose 失败时
+  // │        都会把错误记进 status()，关闭之后查一次即可
+  // │  When : 每次保存便笺
+  // │  How  : 伪代码：close 后 status() == IO_Ok → TRUE，否则 FALSE */
+  return file.status() == IO_Ok;
 }
 
 bool KPostit::eventFilter(QObject *o, QEvent *ev){
@@ -1401,8 +1449,8 @@ void KPostit::defaults()
     //    printf("Returned from exec() accepted.\n");
     postitdefaults.forecolor  = newdefstruct.forecolor;
     postitdefaults.backcolor  = newdefstruct.backcolor;
-    postitdefaults.width      = newdefstruct.width;
-    postitdefaults.height     = newdefstruct.height;
+    postitdefaults.width      = knotesClampSize(newdefstruct.width, postitdefaults.width);
+    postitdefaults.height     = knotesClampSize(newdefstruct.height, postitdefaults.height);
     postitdefaults.frame3d    = newdefstruct.frame3d;
     postitdefaults.autoindent = newdefstruct.autoindent;
     postitdefaults.font       = newdefstruct.font;
@@ -1688,10 +1736,28 @@ void findPostitFiles(){
 
 void alarmConsistencyCheck(){
 
+  /* ┌─ [KDE1 Revival 2026-12] 孤儿闹钟先收集再摘除
+  // │  What : 找出便笺文件已不存在的闹钟条目，逐条提醒后从闹钟表里拿掉并释放
+  // │  Why  : 原实现一边 first()/next() 遍历，一边 remove(current())——TQt3 的 QList 在摘除
+  // │        节点后让「后一个节点」成为当前节点，循环再 next() 就跳过紧挨着的下一条：连续
+  // │        两条孤儿闹钟时第二条漏检，启动后照常触发，凭空建出一条没有对应文件的便笺。
+  // │        另外 AlarmList 没开 autoDelete，remove() 返回的指针没人 delete，条目泄漏
+  // │  Who  : main() 启动时一次（readalarms 之后）
+  // │  When : 每次启动
+  // │  How  : 伪代码：第一遍遍历，把「便笺文件不存在」的条目指针收进临时表（不负责删除）
+  // │        → 第二遍对每一条：弹提醒 → 闹钟表定位到它 → take() 取走 → delete
+  // │        （与 timer.cpp 到期处理的写法一致） */
+  QList<AlarmEntry> orphans;
+  orphans.setAutoDelete(FALSE);
   for(KPostit::AlarmList.first();KPostit::AlarmList.current();
       KPostit::AlarmList.next()){
 
-    if (KPostit::PostitFilesList.find(KPostit::AlarmList.current()->name.data()) == -1){
+    if (KPostit::PostitFilesList.find(KPostit::AlarmList.current()->name.data()) == -1)
+      orphans.append(KPostit::AlarmList.current());
+  }
+
+  AlarmEntry *entry;
+  for(orphans.first(); (entry = orphans.current()); orphans.next()){
 
       QString str;
       /* [2026-08-31] 翻译格式串带 %s（中文便签名）——走 kde_sprintf（同上） */
@@ -1699,18 +1765,18 @@ void alarmConsistencyCheck(){
 		  "KNotes file:\n"\
 		  "%s\n no longer exists.\n\n"\
 		  "I will correct the Problem for you.")
-		  ,KPostit::AlarmList.current()->name.data());
+		  ,entry->name.data());
 
       QMessageBox::warning(
-			   0,
-			   klocale->translate("Inconsistency"),
-			   str.data()
-			   );
+				   0,
+				   klocale->translate("Inconsistency"),
+				   str.data()
+				   );
 
-      KPostit::AlarmList.remove(KPostit::AlarmList.current());
-
+      KPostit::AlarmList.find(entry);
+      /* take() 只取走不删除（autoDelete 关），对象在这里释放 */
+      delete KPostit::AlarmList.take();
     }
-  }
 }
 
 sessionWidget::sessionWidget() {
@@ -1756,21 +1822,35 @@ int main( int argc, char **argv ) {
 
   // if there is a pidFile then this is not the first instance of kpostit
 
+  /* ┌─ [KDE1 Revival 2026-12] 读 pid 文件必须核对 scanf 结果
+  // │  What : 只有 pid 文件里确实读出一个正整数时才向它发 SIGUSR1；写 pid 文件前判空
+  // │  Why  : 原实现不看 fscanf 的返回值：pid 文件损坏/为空（上次崩溃时被截断）时 pid 是
+  // │        未初始化的栈上垃圾，kill(垃圾 pid, SIGUSR1) 会把 SIGUSR1（缺省动作是终止进程）
+  // │        发给本用户一个毫不相干的进程。写 pid 文件那步 fopen 失败（目录不可写）时
+  // │        fprintf(NULL) 直接段错误
+  // │  When : 每次启动
+  // │  How  : 伪代码：pid ← 0；打开 pid 文件成功 → scanf 没读到数或 pid ≤ 0 → 视为残留文件
+  // │        跳过；否则 kill 成功 → 已有实例在跑，本进程退出 → 写新 pid 文件，fopen 失败则跳过 */
+  pid = 0;
   if ( ( fp = fopen( pidFile, "r" ) ) != NULL )
     {
 
-      fscanf( fp, "%d", &pid);
-      printf("pid %d\n",pid);
+      /* pid 恰好等于本进程号（残留文件 + 进程号复用）也不能发——此时 SIGUSR1 处理函数还没装上，
+         缺省动作是终止自己 */
+      if ( fscanf( fp, "%d", &pid) == 1 && pid > 0 && pid != (int)getpid() ){
 
-      // if this fails I assume that the pid file is left over from a bad exit
-      // and continue on
-      //
-      if ( kill( pid, SIGUSR1 ) == 0){
-	
-	// the kpostit is still alive
-	// it could however be zombi or a recycled pid -- use IPC instead.
+        printf("pid %d\n",pid);
 
-	exit(0);
+        // if this fails I assume that the pid file is left over from a bad exit
+        // and continue on
+        //
+        if ( kill( pid, SIGUSR1 ) == 0){
+
+	  // the kpostit is still alive
+	  // it could however be zombi or a recycled pid -- use IPC instead.
+
+	  exit(0);
+        }
       }
 
       fclose( fp );
@@ -1778,9 +1858,10 @@ int main( int argc, char **argv ) {
 
   catchSignals();
 
-  fp = fopen( pidFile, "w" );
-  fprintf( fp, "%d\n", getpid());
-  fclose( fp );
+  if ( ( fp = fopen( pidFile, "w" ) ) != NULL ){
+    fprintf( fp, "%d\n", getpid());
+    fclose( fp );
+  }
 
   KApplication a(argc, argv, "knotes");
   mykapp = &a;
@@ -1852,8 +1933,9 @@ void readSettings()
 
   config->setGroup("Geometry");
 
-  postitdefaults.width = config->readNumEntry("width",230);
-  postitdefaults.height = config->readNumEntry("height",165);
+  /* 便笺尺寸取自配置/对话框的任意整数（atoi），过小或离谱的值回退到默认（见 knotesClampSize） */
+  postitdefaults.width = knotesClampSize(config->readNumEntry("width",230), 230);
+  postitdefaults.height = knotesClampSize(config->readNumEntry("height",165), 165);
 
   config->setGroup("Misc");
 

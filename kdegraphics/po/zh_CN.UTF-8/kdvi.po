@@ -729,3 +729,190 @@ msgstr "退出"
 msgid "Warning"
 msgstr "警告"
 
+
+# ── 以下为 C 层（util.c / pk.c / gf.c / vf.c / dvi_draw.c / dvi_init.c / special.c / psgs.c）的报错串：
+# ── 经 dvi_msg_translator 钩子翻译，不是 i18n() 调用；转换符须与原文一一对应（c-format）。
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "! Cannot allocate %d bytes for string list in _setenv.\n"
+msgstr "无法为 _setenv 的字符串列表分配 %d 字节的内存。\n"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "! Cannot allocate %u bytes for %s.\n"
+msgstr "无法分配 %u 字节的内存（用于%s）。\n"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "! Cannot reallocate space for glyph array."
+msgstr "无法为字形数组重新分配内存。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "! Cannot reallocate space for macro array."
+msgstr "无法为宏数组重新分配内存。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Bad BOC code:  %d"
+msgstr "BOC 码无效：%d"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Bad GF file:  %d expected, %d received."
+msgstr "GF 文件损坏：应为 %d，实际为 %d。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Bad command in GF file:  %d"
+msgstr "GF 文件中有无效的命令：%d"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Bad end of font file %s"
+msgstr "字体文件 %s 的结尾无效"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Bad pk file (%s), too many bits"
+msgstr "PK 文件（%s）损坏：位数过多"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Bad pk file: packed number nested too deep"
+msgstr "PK 字体文件损坏：压缩数嵌套过深"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Can't find an open pixel file to close"
+msgstr "找不到可以关闭的已打开像素文件"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Cannot recognize format for font file %s"
+msgstr "无法识别字体文件 %s 的格式"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Cannot reopen dvi file."
+msgstr "无法重新打开 DVI 文件。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Character %d too large in GF file %s"
+msgstr "字符 %d 过大（GF 文件：%s）"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Character %d too large in file %s"
+msgstr "字符 %d 过大（文件：%s）"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "DVI file contains no pages."
+msgstr "DVI 文件里没有任何页面。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "DVI file corrupted"
+msgstr "DVI 文件已损坏"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "DVI file doesn't start with preamble"
+msgstr "DVI 文件不是以前导码（preamble）开头的"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Font file disappeared:  %s"
+msgstr "字体文件不见了：%s"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Malformed path command"
+msgstr "路径命令格式错误"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Non-char_loc command found in GF preamble:  %d"
+msgstr "GF 前导码中出现非 char_loc 的命令：%d"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Non-fntdef command found in postamble"
+msgstr "后尾码（postamble）里出现了非 fntdef 的指令"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Not all pixel files were found"
+msgstr "没有找齐全部像素文件（位图字体）"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Postamble doesn't begin with POST"
+msgstr "后尾码（postamble）不是以 POST 指令开头的"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Postamble doesn't match preamble"
+msgstr "后尾码（postamble）与前导码（preamble）不匹配"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Too many arc points"
+msgstr "圆弧点数过多"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Too many bits found when loading character %d"
+msgstr "载入字符 %d 时位数过多"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Too many points"
+msgstr "点数过多"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Unexpected %d in PK file %s"
+msgstr "PK 文件中出现意外的 %d（文件：%s）"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Wrong command byte found in VF macro list:  %d"
+msgstr "VF 宏列表中的命令字节不对：%d"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Wrong length (%ld) for special command"
+msgstr "\\special 命令的长度（%ld）不对"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "Wrong number of bits stored:  char. %d, font %s"
+msgstr "存储的位数不对：字符 %d，字体 %s"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "Wrong version of DVI output for this program"
+msgstr "DVI 输出的版本与本程序不符"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "attempt to set character of unknown font"
+msgstr "试图输出未知字体的字符"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "more POPs than PUSHes"
+msgstr "POP 的次数多于 PUSH"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "non-existent font #%d"
+msgstr "字体 #%d 不存在"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "print_bitmap called with null pointer."
+msgstr "print_bitmap 被调用时传入的是空指针。"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "shouldn't happen: %s encountered"
+msgstr "不应出现的情况：遇到了 %s"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "stack not empty at EOP"
+msgstr "到达 EOP（页结束）时栈不是空的"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+#, c-format
+msgid "unknown op-code %d"
+msgstr "未知的操作码 %d"
+
+#: kdvi/ (C 层报错，经 util.c 的翻译钩子)
+msgid "virtual character macro does not end correctly"
+msgstr "虚拟字符宏没有正确结束"

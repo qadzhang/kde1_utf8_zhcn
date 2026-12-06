@@ -198,7 +198,16 @@ void KStatus::showMinesLeft(const char *s)
 
 void KStatus::update(bool mine)
 {
-	static char perc[5];
+	// ┌─ What : 把「剩余雷数 = 雷数 - 已插旗数」格式化成十进制串，交给数码管
+	// │  Why  : 两个无符号数相减再按 %d 输出，旗插得比雷多时是负数（游戏允许，原意如此）。
+	// │         自定义棋盘最大 50×50，负数最多到四位数，"-2500" 连结尾符 6 字节；原来的
+	// │         perc[5] 差 1 字节即溢出到相邻静态存储
+	// │  Who  : Field::changeCaseState → 信号 updateStatus → 本槽；restartGame 也直接调
+	// │  When : 每次翻格/插旗/拔旗之后
+	// │  Where: kmines/status.cpp；串经信号 exleft 传给 showMinesLeft（同步转成 TQString）
+	// │  How  : 伪代码——按 int 的最大位数（11 字符）留缓冲 → sprintf → 发出
+	// └─ [KDE1 Revival 2026]
+	static char perc[16];
 	sprintf(perc,"%d", nb_mines - marked);
 	emit exleft(perc);
 	

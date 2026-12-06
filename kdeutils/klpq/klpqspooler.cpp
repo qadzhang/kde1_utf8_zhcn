@@ -24,6 +24,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qfileinf.h>
 #include <qlistbox.h>
 #include <qstring.h>
@@ -63,11 +66,17 @@ void Spooler::setQueuingCommand( KProcess *proc, QString queue, bool b )
     *proc << lpc_path << "disable" << queue;
 }
 
-QString Spooler::removeCommand( QString queue, QString id )
+/* ┌─ [KDE1 Revival 2026-12] 删除打印任务的命令改为参数向量
+// │  What : 往 proc 里依次填 lprm、-P、队列名、任务号
+// │  Why  : 原实现拼成一条命令串交给 Klpq::remove() 的 system()——队列名与命令路径里的空格、
+// │        引号、; | & $() 等 shell 元字符会被 shell 解释（参数被拆散，甚至执行别的命令）。
+// │        KProcess 以 execvp 直接启动，每个参数原样到达程序。返回类型随之改为 void
+// │  Who  : Klpq::remove()（与 makeTop 同一条 KProcess 通路）
+// │  When : 用户确认删除某个任务后
+// │  How  : 伪代码：proc << lprm_path << "-P" << queue << id */
+void Spooler::removeCommand( KProcess *proc, QString queue, QString id )
 {
-  QString temp;
-  temp = lprm_path + " -P " + queue + " " + id;
-  return temp;
+  *proc << lprm_path << "-P" << queue << id;
 }
 
 void Spooler::makeTopCommand( KProcess *proc, QString queue, QString id )
@@ -79,10 +88,21 @@ void Spooler::parseUpdate( MyRowTable *lb_list, QListBox *lb_status, QString lpq
 {
   QString temp;
   unsigned int i = 0, j = 0;
-  unsigned char c;
+  /* ┌─ [KDE1 Revival 2026-12] lpq 输出按字符逐个取，不再逐字节取
+  // │  What : 把 lpq 的输出按行拆开：含 "Rank" 的行之后的每一行进任务表，之前的进状态表
+  // │  Why  : 原实现取 lpq_in_buffer[j].latin1()——TQChar::latin1() 对 U+0100 以上的字符
+  // │        （中文）返回 0，队列里的中文文件名被整段吞成空字符；而且缓冲本身原先是在
+  // │        recvLpq 里一个字节一个字节按 Latin-1 追加成的（UTF-8 的三个字节变成三个假字符）。
+  // │        现在 recvLpq 按原始字节收集、进程结束时整体按 UTF-8 解码（见 klpq.cpp），
+  // │        这里直接按 TQChar 搬运
+  // │  Who  : Klpq::updateList（每次刷新队列）
+  // │  When : lpq 退出后
+  // │  How  : 伪代码：逐字符：非 '\n' → 累进行缓冲；'\n' → 含 "Rank" → 开始收任务行；
+  // │        空行 → 跳过；未到任务区 → 状态表；否则 → 任务表 */
+  TQChar c;
   for( j = 0; j < lpq_in_buffer.length(); j++ )
     {
-      c = lpq_in_buffer[j].latin1();  /* TQt3 迁移:TQString[] 返回 TQCharRef,经 latin1() 取字节 */
+      c = lpq_in_buffer[j];
       if ( c != '\n' )
 	temp += c;
       else
@@ -109,7 +129,7 @@ int Spooler::parsePrinting( char *buffer, int len )
   unsigned char c;
   int j = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;
@@ -130,7 +150,7 @@ int Spooler::parseQueuing( char *buffer, int len )
   unsigned char c;
   int j = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;
@@ -151,7 +171,7 @@ void Spooler::parseStatus( char *buffer, int len, QCheckBox *c_queuing, QCheckBo
   unsigned char c;
   int j = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;
@@ -236,18 +256,17 @@ void SpoolerPpr::setQueuingCommand( KProcess *proc, QString queue, bool b )
     *proc << lpc_path << "reject" << queue;
 }
 
-QString SpoolerPpr::removeCommand( QString queue, QString id )
+void SpoolerPpr::removeCommand( KProcess *proc, QString queue, QString id )
 {
-  QString temp;
-  temp = lprm_path + " cancel " + queue + "-" + id;
-  return temp;
+  /* [KDE1 Revival 2026-12] 同 Spooler::removeCommand：参数向量，不经 shell */
+  *proc << lprm_path << "cancel" << queue + "-" + id;
 }
 
 void SpoolerPpr::makeTopCommand( KProcess *proc, QString queue, QString id )
 {
-  QString temp;
-  temp = (QString) "rush " + queue + "-" + id;
-  *proc << lpc_path << (const char *) temp;
+  /* [KDE1 Revival 2026-12] "rush" 与 "队列-任务号" 是两个参数：原实现把它们连成
+     "rush xxx-123" 一个参数传给 ppop，ppop 收到的是一个带着空格的怪参数，置顶从未生效 */
+  *proc << lpc_path << "rush" << queue + "-" + id;
 }
 
 // ------------------------------------------
@@ -285,10 +304,12 @@ void SpoolerLprng::parseUpdate( MyRowTable *lb_list, QListBox *lb_status, QStrin
 {
   QString temp;
   unsigned int i = 0, j = 0, k = 0, start = 0;
-  unsigned char c;
+  /* [KDE1 Revival 2026-12] 按字符取（理由同 Spooler::parseUpdate）；下方按 k 游标删「class」
+     一段用的也是 TQString 自己的下标，字符与下标口径一致 */
+  TQChar c;
   for( j = 0; j < lpq_in_buffer.length(); j++ )
     {
-      c = lpq_in_buffer[j].latin1();  /* TQt3 迁移:TQString[] 返回 TQCharRef,经 latin1() 取字节 */
+      c = lpq_in_buffer[j];
       if ( c != '\n' )
 	temp += c;
       else
@@ -327,7 +348,7 @@ int SpoolerLprng::parsePrinting( char *buffer, int len )
   unsigned char c;
   int j = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;
@@ -348,7 +369,7 @@ int SpoolerLprng::parseQueuing( char *buffer, int len )
   unsigned char c;
   int j = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;
@@ -370,7 +391,7 @@ void SpoolerLprng::parseStatus(char *buffer, int len, QCheckBox *c_queuing, QChe
   int j = 0;
   int i = 0;
   QString temp;
-  while( (c = *(buffer+j)) && j < len )
+  while( j < len && (c = *(buffer+j)) != 0 )   /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在 j==len 时多读一字节 */
     {
       j++;
       if ( c >= 128) break;

@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qlayout.h>
 #include <qcolor.h>
 #include <qlabel.h>
@@ -587,8 +590,18 @@ GameBoard::shutdownGame()
     if( choice != 1 )
         return;
 
-    ScoreDlg *scoreDlg = new ScoreDlg( this, i18n("Final Standings"), &players );
-    scoreDlg->show();
+    // ┌─ What : 显示最终排名的对话框改为栈对象 + exec()，关掉后再收场
+    // │  Why  : 原来 new 出来只 show() 不 delete，每认输一局泄漏一个带表格的对话框。
+    // │         该对话框构造时即 modal，show() 本来就阻断其他窗口的输入，改 exec() 行为
+    // │         不变；排名表在构造函数里已经把各玩家的统计拷进表格，之后不再访问玩家，
+    // │         所以先关框再 cleanupGame（删除玩家）是安全的
+    // │  Who  : shutdownGame ← 工具栏「结束游戏」按钮
+    // │  When : 用户确认认输之后
+    // │  Where: konquest/gameboard.cc
+    // │  How  : 伪代码——栈上建对话框 → exec() 等待关闭 → 对象随作用域销毁 → cleanupGame()
+    // └─ [KDE1 Revival 2026]
+    ScoreDlg scoreDlg( this, i18n("Final Standings"), &players );
+    scoreDlg.exec();
 
     cleanupGame();
 }
@@ -609,6 +622,18 @@ GameBoard::cleanupGame( void )
     for( player = players.take(); player != 0; player = players.take() ) {
         delete player;
     }
+
+    // ┌─ What : 同步清掉 PlanetInfo 里指向各行星的统计缓冲
+    // │  Why  : PlanetInfo::setPlanetList 为每个行星建了一条 planet_info_buffer（存行星指针），
+    // │         只在开新一局时重建。行星在上面已被 delete，而调用方 nextTurn 在「回合数用尽
+    // │         → cleanupGame」之后照常走到末尾的 planetInfo->rescanPlanets()，对每个已释放
+    // │         的行星读产量、舰队数、杀伤率（释放后使用）
+    // │  Who  : cleanupGame ← GameBoard::nextTurn（回合用尽）/ shutdownGame（用户认输）
+    // │  When : 一局收场、行星与玩家删除之后
+    // │  Where: konquest/gameboard.cc
+    // │  How  : 伪代码——用此刻已空的 planets 列表重设一次 → 旧缓冲释放、不再有悬空指针
+    // └─ [KDE1 Revival 2026]
+    planetInfo->setPlanetList( planets );
 
     delete currentPlayer;
     currentPlayer = NULL;
@@ -782,7 +807,8 @@ void
 GameBoard::showScores()
 {
 
-    ScoreDlg *scoreDlg = new ScoreDlg( this, "Current Standings", &players );
-    scoreDlg->show();
+    // [KDE1 Revival 2026] 同 shutdownGame：栈对象 + exec()，原来 new + show() 从不 delete，每看一次泄漏一个对话框
+    ScoreDlg scoreDlg( this, "Current Standings", &players );
+    scoreDlg.exec();
 
 }

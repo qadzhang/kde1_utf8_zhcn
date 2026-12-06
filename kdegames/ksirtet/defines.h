@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KTETRIS_D_H
 #define KTETRIS_D_H
 
@@ -65,12 +68,15 @@
       ledit->setGeometry(x, y, w, h); \
       ledit->setMaxLength(maxL); }
 
+/* [2026-12] 修正：show() 改为 exec()。这个消息框是栈上的局部对象，show() 立即返回，
+ * 出了作用域对象就被销毁——报错框一闪即逝，联机失败的原因（端口非法、连不上、对方退出……）
+ * 用户根本看不到。exec() 是模态的，等用户按了「Oops」才返回。 */
 #define ERROR( msg ) \
     { QMessageBox ab; \
 	  ab.setCaption(i18n("Error")); \
       ab.setText(msg); \
 	  ab.setButtonText( 0, i18n("Oops") ); \
-	  ab.show(); }
+	  ab.exec(); }
 
 /* used in network code */
 #define MAX_CLIENTS 10

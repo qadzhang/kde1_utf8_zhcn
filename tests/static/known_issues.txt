@@ -178,5 +178,8 @@ R3|kdenetwork/mimelib/uuencode.cpp|const char* b2 = uu1.BinaryChars().data();	# 
 # kdeutils/kedit/kedit.cpp
 R6|kdeutils/kedit/kedit.cpp|eframe->doSave( tmpFile.data() + 5 );	# UTF-8 字节流上的定长前缀剥离/比较，不与 UTF-16 下标混用
 
+# kdeutils/klpq/klpq.cpp
+R6|kdeutils/klpq/klpq.cpp|memcpy( lpq_raw.data() + old, buffer, len );	# lpq_raw 是 QCString（字节数组）而不是 QString：按字节偏移拼接 lpq 的原始输出，收齐后整体按 UTF-8 解码，不存在码元与字节混用
+
 # kdeutils/kfontmanager/kfontexplorer.cpp
 R7|kdeutils/kfontmanager/kfontexplorer.cpp|selFont.setCharSet(charsetsIds[index]);	# TQt3 字体体系以 Unicode 为核心，字符集字段只为兼容保留：setCharSet 实为空操作、charSet() 分支恒走 Unicode，不影响显示

@@ -2,6 +2,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include <qaccel.h>
 #include <qmsgbox.h>
@@ -250,14 +253,16 @@ void KAstTopLevel::readSettings()
     }
 
     qs = config->readEntry( "PlaySounds" );
-    if ( qs.isEmpty() || qs != "Yes" )
-	sound = false;
-    else
-	sound = true;
+    /* [KDE1 Revival 2026-12] 开关缺省为「开」：配置里没写这一项时保持原先的实际行为（有声），
+       写了 No（或 Yes 以外的值）才关掉 */
+    sound = qs.isEmpty() || (qs == "Yes");
 }
 
 void KAstTopLevel::playSound( const char *snd )
 {
+    /* [KDE1 Revival 2026-12] 尊重开关：原先这里不看 sound，音效不受 PlaySounds 控制、关不掉 */
+    if ( !sound )
+	return;
     kas->stop();
     QString filename = kapp->kde_datadir();
     filename += "/kasteroids/";

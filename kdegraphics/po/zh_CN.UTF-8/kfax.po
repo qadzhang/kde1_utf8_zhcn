@@ -438,3 +438,52 @@ msgstr "DIN A6 10.7x14.8 厘米"
 
 msgid "DIN B4 25.5x36.4 cm"
 msgstr "DIN B4 25.5x36.4 厘米"
+
+#: faxinput.cpp kfax.cpp
+msgid "Out of memory\n"
+msgstr "内存不足\n"
+
+#: faxinput.cpp
+msgid "Invalid TIFF file:\n%1\n"
+msgstr "无效的 TIFF 文件：\n%1\n"
+
+#: faxinput.cpp
+msgid ""
+"In file %1:\n"
+"tag 273 (StripOffsets) = %2, tag 279 (StripByteCounts) = %3\n"
+msgstr ""
+"文件 %1：\n"
+"标记 273（StripOffsets，条带偏移）= %2，标记 279（StripByteCounts，条带字节数）= %3\n"
+
+#: faxinput.cpp
+msgid "This version can only handle Fax files\n"
+msgstr "此版本只能处理传真文件\n"
+
+#: faxinput.cpp
+msgid "Bad Fax File"
+msgstr "无效的传真文件"
+
+#: faxinput.cpp
+msgid "Trying to expand too many strips:\n%1\n"
+msgstr "要展开的条带过多：\n%1\n"
+
+#: faxinput.cpp
+msgid ""
+"Only the first page of the PC Research multipage file\n"
+"%1\n"
+"will be shown\n"
+msgstr ""
+"PC Research 多页文件 %1\n"
+"只显示第一页\n"
+
+#: faxinput.cpp
+msgid "No fax found in file:\n%1\n"
+msgstr "文件里没有找到传真图像：\n%1\n"
+
+#: kfax.cpp
+msgid "Can not allocate Memory for a new Fax Image\n"
+msgstr "无法为新的传真图像分配内存\n"
+
+#: kfax.cpp
+msgid "Message"
+msgstr "提示"

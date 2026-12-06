@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "QwSpriteField.h"
 #include "QwPublicList.cpp"
 #include "QwCluster.h"
@@ -301,7 +304,15 @@ void QwSpriteField::resize(int w, int h)
     aheight=h;
     chwidth=nchwidth;
     chheight=nchheight;
-    delete chunks;
+    /* ┌─ What : 释放旧的分块数组（new QwChunkRec[n]），换上新数组
+       │  Why  : 原写作标量 delete——以 new[] 申请的数组必须用 delete[] 释放（语言层面的未定义行为）。
+       │         QwChunkRec 没有非平凡析构，主流实现上两种写法生成的代码相同、实际无害；但带
+       │         AddressSanitizer 的测试构建会在这里报 alloc-dealloc-mismatch 并中止
+       │  Who  : QwSpriteField::resize / retune（同一处的两份代码）
+       │  When : 场的尺寸或分块参数改变时（上面已把可见图形全部 hide，旧块里的链表都已清空）
+       │  Where: 本函数与 retune；How  : 伪代码——delete[] 旧数组，指针改指新数组
+      */
+    delete[] chunks;
     chunks=newchunks;
 
     for (graphic=hidden.first(); graphic != 0; graphic=hidden.next()) {
@@ -339,7 +350,7 @@ void QwSpriteField::retune(int chunksze, int mxclusters)
     //
     chwidth=nchwidth;
     chheight=nchheight;
-    delete chunks;
+    delete[] chunks;      // 中文更正：原为标量 delete，数组须用 delete[]（理由见 resize 中的说明）
     chunks=newchunks;
 
     for (graphic=hidden.first(); graphic != 0; graphic=hidden.next()) {
@@ -875,7 +886,9 @@ public:
 	{
 	    if (!is_copy) {
 		is_copy=TRUE;
-		list=list->copy();
+		// 中文更正：原为 list=list->copy()——copy() 不再容忍在空指针上调用（"空 this"惯用法
+		// 会被优化器折叠，见 QwPublicList.cpp），调用前判空
+		list = list ? list->copy() : 0;
 	    }
 	}
 
@@ -887,7 +900,9 @@ public:
 	{
 	    if (is_copy) {
 		if (list) delete list;
-		list=nl->copy();
+		// 中文更正：原为 list=nl->copy()——nl 是刚进入的块的链表头，空块时为空指针；
+		// copy() 不再容忍在空指针上调用，调用前判空
+		list = nl ? nl->copy() : 0;
 	    } else {
 		list=nl;
 	    }
@@ -1518,7 +1533,9 @@ QwSpritePixmapSequence::~QwSpritePixmapSequence()
 {
     for (int i=0; i<framecount; i++)
 	delete img[i];
-    delete img;
+    // 中文更正：原为标量 delete——img 是 new QwSpritePixmap*[n] 申请的数组，须用 delete[]
+    //（语言层面的未定义行为；元素为指针，实际无害，ASAN 构建会报 alloc-dealloc-mismatch）
+    delete[] img;
 }
 
 /*!

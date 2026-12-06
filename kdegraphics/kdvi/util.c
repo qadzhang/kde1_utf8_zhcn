@@ -75,6 +75,26 @@ extern	int	errno;
 
 static char oops_msg_buf[1024];	/* [KDE1 Revival 2026-12] 跳回界面时给 dvi_oops_msg 用的错误信息 */
 
+/* ┌─ [KDE1 Revival 2026-12] 报错格式串的翻译钩子
+// │  What : dvi_translate_msg() 把 C 层的英文报错格式串换成当前语言的译文；dvi_msg_translator 是
+// │        界面装上来的翻译函数（kdviwin.cpp 的 initDVI 装成 i18n），没装时原样返回
+// │  Why  : oops / tell_oops / dvi_oops 的几十条报错是 1999 年硬编码的英文，经 longjmp 跳回界面后
+// │         直接显示在报错框里（「Not all pixel files were found」）。C 文件编译为 C、没有 i18n，
+// │         而参数（字体名、字符码、字节数）只有 C 层知道——所以在 C 层把「格式串」换成译文再排版，
+// │         译文与原串的转换符一一对应（po 里带 c-format 标记，msgfmt --check 核对）
+// │  Who  : oops()（util.c）、tell_oops()（dvi_draw.c）、dvi_oops 宏（dvi_init.c）；装钩子的是 dviwin.cpp 的 initDVI
+// │  When : 钩子装好之后的每一次报错
+// │  How  : 伪代码：钩子存在 → 返回钩子(串)；否则返回原串。返回的指针在当次报错内使用 */
+const char *(*dvi_msg_translator)(_Xconst char *) = NULL;
+
+char *
+dvi_translate_msg(message)
+	_Xconst char *message;
+{
+	/* 返回的指针只读：接收它的 dvi_oops_msg 从来不通过它写，声明成 char * 只是为了直接赋值 */
+	return (char *)(dvi_msg_translator == NULL ? message : dvi_msg_translator(message));
+}
+
 #if	NeedVarargsPrototypes
 NORETURN void
 oops(_Xconst char *message, ...)
@@ -100,19 +120,22 @@ oops(va_alist)
 	/* [KDE1 Revival 2026-12] 在界面的 setjmp(dvi_env) 生效期间，致命错误改成跳回界面：错误信息留在这块
 	   静态缓冲里（dvi_oops_msg 指向它，到下一次出错之前有效），走与 DVI 解析出错相同的报错框。
 	   原来一律 exit(1)——字体文件（PK / GF / VF）损坏、读了一半就到文件尾，kdvi 没有任何提示就消失了。
-	   先把信息排进缓冲再往 stderr 抄一份：vfprintf 之后 args 的状态不确定，不能再拿它排第二遍 */
+	   先把信息排进缓冲再往 stderr 抄一份：vfprintf 之后 args 的状态不确定，不能再拿它排第二遍。
+	   [KDE1 Revival 2026-12] 排版前先把格式串换成译文（见 dvi_translate_msg）：报错框里显示的
+	   「Not all pixel files were found」等几十条 C 层报错是硬编码英文 */
 	if (dvi_error_jmp_ok) {
 	    va_list	copy;
 
 	    va_copy(copy, args);
-	    (void) vsnprintf(oops_msg_buf, sizeof(oops_msg_buf), message, copy);
+	    (void) vsnprintf(oops_msg_buf, sizeof(oops_msg_buf),
+		dvi_translate_msg(message), copy);
 	    va_end(copy);
 	    va_end(args);
 	    Fprintf(stderr, "%s: %s\n", prog, oops_msg_buf);
 	    dvi_oops_msg = oops_msg_buf;
 	    longjmp(dvi_env, 1);
 	}
-	(void) vfprintf(stderr, message, args);
+	(void) vfprintf(stderr, dvi_translate_msg(message), args);
 	va_end(args);
 	Putc('\n', stderr);
 	exit(1);

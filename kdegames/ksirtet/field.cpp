@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "field.h"
 
 #include <kstdaccel.h>
@@ -147,7 +150,19 @@ bool Field::eventFilter(QObject *, QEvent *e)
 
 void Field::multiGame()
 {
+	// ┌─ What : 释放旧的 NetObject 之前，先让棋盘结束联机对局并放掉对它的引用
+	// │  Why  : 联机对局期间 Board 的定时器每个周期都经 net_obj 收发；原来这里直接 delete，
+	// │         棋盘里的指针随即悬空——用户在联机对局中打开本对话框再取消，下一个周期就调用
+	// │         已释放的对象（use-after-free，多半直接崩溃）。另外对局因网络故障散场后
+	// │         Board 的联机标志一直留着，之后开的单人局方块不会下落，也在这里一并复位。
+	// │  Who  : KTetris 弹出菜单「多人游戏」→ 本槽
+	// │  When : 任何时候打开多人游戏对话框（含联机对局进行中）
+	// │  Where: Field::multiGame
+	// │  How  : 伪代码——
+	// │           若已有 net_obj：board->endMultiGame()（停表、收场、放手）；delete net_obj；置空
+	// │           弹出 NetDialog：接受 → 接过新的 net_obj，交给 board->initMultiGame
 	if (net_obj) {
+		board->endMultiGame();
 		delete net_obj;
 		net_obj = 0;
 	}

@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "world.h"
 #include "world.moc"
 
@@ -310,6 +313,23 @@ void World::loadFlags()
 
   config->setGroup("General");
   count = config->readNumEntry("Number", -1);
+
+  /* ┌─ What : 配置里的旗标个数超过上限时只读前 MAX_FLAGS 个
+     │  Why  : Number 由本程序写入（saveFlags），正常等于旗标数；但它是外部数据——配置被手工
+     │         改坏或被别的程序写坏成一个巨大的数时，下面的循环就逐个 new Flag()，几亿次分配
+     │         让程序卡死直至被 OOM 杀掉。所以只在上限处夹取，负数不动。
+     │  Who  : World::World() 构造时调用；之后旗标表的增删都经 appendFlag()/deleteFlag()，
+     │         并由 saveFlags() 把真实个数写回配置
+     │  When : 仅启动时读一次
+     │  Where: kdetoys/kworldwatch/world.cpp
+     │  How  : 伪代码——count > MAX_FLAGS → 告警并截到 MAX_FLAGS；count 为负（键不存在时
+     │         readNumEntry 的缺省 -1）→ 循环不执行，照旧 */
+  if (count > MAX_FLAGS)
+    {
+      tqWarning("kworldwatch: 配置 [General] Number=%d 超出上限，只读入前 %d 个旗标",
+                count, MAX_FLAGS);
+      count = MAX_FLAGS;
+    }
 
   for (int i=0; i<count; i++)
     {

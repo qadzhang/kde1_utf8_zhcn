@@ -235,19 +235,19 @@ msgstr "/ %d"
 #
 #: kghostview.cpp:1269 kghostview.cpp:2406 viewcontrol.cpp:64
 msgid "Portrait"
-msgstr "竖排格式"
+msgstr "纵向"
 
 #: kghostview.cpp:1273 kghostview.cpp:2412 viewcontrol.cpp:65
 msgid "Landscape"
-msgstr "从右到左"
+msgstr "横向"
 
 #: kghostview.cpp:1277 kghostview.cpp:2408 viewcontrol.cpp:66
 msgid "Upside down"
-msgstr "上下颠倒"
+msgstr "反向纵向"
 
 #: kghostview.cpp:1281 kghostview.cpp:2410 viewcontrol.cpp:67
 msgid "Seascape"
-msgstr "从左到右"
+msgstr "反向横向"
 
 #
 #: viewcontrol.cpp:75
@@ -858,3 +858,35 @@ msgstr ""
 "\n"
 "维护者：David Sweet <dsweet@chaos.umd.edu>"
 
+
+#: kghostview.cpp
+msgid "EPS Box"
+msgstr "EPS 边界框"
+
+#: kghostview.cpp
+#, c-format
+msgid "Attempt to open file for writing failed.\n\nError: %s\n"
+msgstr "打开文件用于写入失败。\n\n错误：%s\n"
+
+#: kghostview.cpp
+#, c-format
+msgid "Attempt to open file for reading failed.\n\nError: %s\n"
+msgstr "打开文件用于读取失败。\n\n错误：%s\n"
+
+#: kghostview.cpp
+#, c-format
+msgid "Attempt to start the spooler failed.\n\nError: %s\n"
+msgstr "启动打印命令失败。\n\n错误：%s\n"
+
+#: kghostview.cpp
+#, c-format
+msgid ""
+"The document could not be opened.\n"
+"No document has been loaded.\n\n"
+"%s\n"
+"Error: %s"
+msgstr ""
+"无法打开文档。\n"
+"没有载入任何文档。\n\n"
+"%s\n"
+"错误：%s"

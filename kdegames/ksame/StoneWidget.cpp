@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -156,12 +159,14 @@ StoneWidget::gameover() {
     
      if (f_gameover>=0) return f_gameover;
      f_gameover=0;
+     /* [KDE1 Revival 2026-12] 同 collapse()：原写作 (取值)&&(i>=0)，i 减到 -1 后
+	还会读一次 stones[-1]。调换为先判界后取值，退出条件不变。 */
      while (i>=0) {
 	  // leere Felder ueberspringen
-	  while ( GETCOLOR(stones[i])==0 && i>=0 ) i--;
-	  // Wenn Stein gefunden, 
+	  while ( i>=0 && GETCOLOR(stones[i])==0 ) i--;
+	  // Wenn Stein gefunden,
 	  // dann die Nachbarn auf gleiche Farbe pruefen.
-	  while ( (color=GETCOLOR(stones[i]))!=0 && i>=0 ) {
+	  while ( i>=0 && (color=GETCOLOR(stones[i]))!=0 ) {
 	       // nicht ganz links und gleiche Farbe
 	       if ( (i%stones_x)!=0 && GETCOLOR(stones[i-1])==color)
 		    return 0;  
@@ -238,31 +243,50 @@ StoneWidget::r_mark(int i,unsigned char color) {
      return;
 }
 
+/* [KDE1 Revival 2026-12] 下标边界先判后取：四个 while 原写作
+   (取 stones[i] ...)&&(i 在界内)——先取值再判界，游标走到数组外那一格
+   时已经读过了 stones[-stones_x] 或 stones[stones_size]。
+   ┌─ What : 把 collapse() 里 6 处「先取值后判界」的条件调换成「先判界后取值」
+   │ Why  : 15x10 的棋盘，只要被消的那一组没有触及某一列，该列就从底到顶
+   │         全满，i1 一路减到 -stones_x 才停；读的是堆块头前面的字节。
+   │         平时不出错，但属于数组下溢/上溢读（ASAN 必报），地址恰好
+   │         落在页边界时会段错误。取值顺序调换后循环的退出条件不变
+   │ Who  : StoneWidget::remove() → collapse()（每次消除后调用）
+   │ When : 每次消除一组石头之后
+   │ Where: ksame/StoneWidget.cpp，stones[stones_x*stones_y]
+   │ How  : 伪代码——
+   │         向下沉降：对每一列，i1 自底向上找第一个空格；
+   │           i2 = i1；只要 i2 >= 0：i2 越过空格、再把连续的石头逐个搬到 i1，
+   │           两格同步上移；所有「取 stones[i]」都以「i 在界内」为前提
+   │         向左靠拢：对每一列，i1 自底行向右找底行为空的列；
+   │           i2 = i1；只要 i2 < stones_size：i2 越过空列、把非空整列搬到 i1 列，
+   │           两列同步右移；同样先判界后取值
+ */
 // Steine zusammenruecken erst nach unten, dann nach links
 void StoneWidget::collapse() {
     int j,i1,i2;
-    
+
     for (int x=0;x<stones_x;x++) {
 	i1=x+(stones_y-1)*stones_x;
-	while ((GETCOLOR(stones[i1])!=0)&&(i1>=0)) i1-=stones_x;
+	while ((i1>=0)&&(GETCOLOR(stones[i1])!=0)) i1-=stones_x;
 	i2=i1;
 	while (i2>=0) {
-	    while ((GETCOLOR(stones[i2])==0)&&(i2>=0)) i2-=stones_x;
-	    while ((GETCOLOR(stones[i2])!=0)&&(i2>=0)) {
+	    while ((i2>=0)&&(GETCOLOR(stones[i2])==0)) i2-=stones_x;
+	    while ((i2>=0)&&(GETCOLOR(stones[i2])!=0)) {
 		stones[i1]=stones[i2]|F_CHANGED;
-		stones[i2]=0|F_CHANGED;	  
+		stones[i2]=0|F_CHANGED;
 		i1-=stones_x;
 		i2-=stones_x;
 	    }
 	}
-    }  
+    }
     for (int x=0;x<stones_x;x++) {
 	i1=x+(stones_y-1)*stones_x;
-	while ((GETCOLOR(stones[i1])!=0)&&(i1<stones_size)) i1++;
+	while ((i1<stones_size)&&(GETCOLOR(stones[i1])!=0)) i1++;
 	i2=i1;
 	while (i2<stones_size) {
-	    while ((GETCOLOR(stones[i2])==0)&&(i2<stones_size)) i2++;
-	    while ((GETCOLOR(stones[i2])!=0)&&(i2<stones_size)) {
+	    while ((i2<stones_size)&&(GETCOLOR(stones[i2])==0)) i2++;
+	    while ((i2<stones_size)&&(GETCOLOR(stones[i2])!=0)) {
 		for (j=0;j<stones_size;j+=stones_x) {
 		    stones[i1-j]=stones[i2-j]|F_CHANGED;
 		    stones[i2-j]=0|F_CHANGED;
@@ -271,7 +295,7 @@ void StoneWidget::collapse() {
 		i2++;
 	    }
 	}
-    }  
+    }
 }
 
 void StoneWidget::timerEvent( QTimerEvent * ) {

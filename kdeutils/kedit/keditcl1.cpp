@@ -157,7 +157,16 @@ bool  KEdit::FillColumnMode(){
 }
 
 void  KEdit::setFillColumnMode(int line, bool set){
-  fill_column_is_set = set;
+
+  /* ┌─ [KDE1 Revival 2026-12] 填充列 ≤ 0 视为关闭填充列模式
+  // │  What : set 为真且 line > 0 才开启；否则关闭（fill_column_value 照旧记录）
+  // │  Why  : 头文件文档本就写着「col 为 0 则关闭」，实现却从未做。选项对话框只检查「是整数」，
+  // │        0 或负数照放——开启后 format()/format2() 里的 l <= fill_column_value 永不成立，
+  // │        每敲一个字符整段都被拆掉重排（行首有空格的行还会被吃掉首空格后把余下文字挤到下一行），
+  // │        无断行分支里 col_pos >= 负数 恒真、每敲一个字符就换一行，正文边写边乱
+  // │  When : 启动时 readSettings 之后、以及用户在选项对话框确认之后
+  // └──────────────────────────────────────────────────────────────────── */
+  fill_column_is_set = set && (line > 0);
   fill_column_value = line;
 
 
@@ -216,7 +225,13 @@ int KEdit::loadFile(QString name, int mode){
     }
 
 
-    fdesc = open(name, O_RDONLY);
+    /* ┌─ [KDE1 Revival 2026-12] 载入前的打开方式加固
+    // │  What : open 加 O_NONBLOCK
+    // │  Why  : 被打开的若是命名管道（FIFO）而当时没有写端，O_RDONLY 会一直阻塞在 open 里，
+    // │        整个编辑器失去响应；非阻塞打开后由下面 fstat 判定不是普通文件即报错返回
+    // │  When : 每次打开文件
+    // └──────────────────────────────────────────────────────────────────── */
+    fdesc = open(name, O_RDONLY | O_NONBLOCK);
 
     if(fdesc == -1) {
         switch(errno) {
@@ -251,8 +266,55 @@ int KEdit::loadFile(QString name, int mode){
     emit loading();
     mykapp->processEvents();
 
-    fstat(fdesc, &s);
-    addr = (char *)mmap(0, s.st_size, PROT_READ | PROT_WRITE, MAP_PRIVATE, fdesc, 0);
+    /* ┌─ [KDE1 Revival 2026-12] 载入前的三道检查（原来一概不查）
+    // │  What : ① fstat 返回值与文件类型；② mmap 返回值；③ 描述符用完即关
+    // │  Why  : ① 后面全靠 mmap 建映射再逐字节扫描：FIFO/设备/套接字 mmap 必失败返回 MAP_FAILED，
+    //           接着 *(addr + i) 就是解引用 -1——1999 年的代码对它们一概崩溃；只放行普通文件
+    //         ② mmap 对普通文件也可能失败（ENODEV/ENOMEM/文件系统不支持），同样会崩溃；
+    //           空文件（size == 0）的 mmap 必失败但属正常，下方循环按 size 为 0 直接跳过
+    //         ③ 原来 fdesc 从不 close：每打开一个文件漏一个描述符，约千次后 open 报
+    //           "Too many open files"，此后任何文件都打不开
+    // │  When : 每次打开文件，在 mmap 之前/之后
+    // │  How  : 伪代码：
+    //           fstat 失败 或 不是普通文件   → 关描述符、报错返回
+    //           size ≠ 0 且 mmap 失败        → 关描述符、报错返回
+    //           映射建立后描述符即不再需要   → close
+    // └──────────────────────────────────────────────────────────────────── */
+    if (fstat(fdesc, &s) == -1 || !S_ISREG(s.st_mode)) {
+      ::close(fdesc);   /* 必须写 ::close——见下方说明 */
+      QMessageBox::warning(
+			  parent,
+			  klocale->translate("Sorry"),
+			  klocale->translate("An Error occured while trying to open this Document"),
+			  klocale->translate("OK"),
+			  "",
+			  "",
+			  0,0
+			  );
+      return KEDIT_OS_ERROR;
+    }
+
+    addr = s.st_size != 0
+      ? (char *)mmap(0, s.st_size, PROT_READ | PROT_WRITE, MAP_PRIVATE, fdesc, 0)
+      : (char *)MAP_FAILED;
+
+    /* [KDE1 Revival 2026-12] 这里必须是带作用域的 ::close：本函数是 TQWidget 派生类的成员，裸写 close(fdesc)
+       解析到的是 TQWidget::close(bool alsoDelete)——等于「关掉编辑器窗口并删除自己」，紧接着再用 this 即段错误
+       （打开任何文件必崩）。上面错误分支里的那一处同理 */
+    ::close(fdesc);
+
+    if (s.st_size != 0 && addr == MAP_FAILED) {
+      QMessageBox::warning(
+			  parent,
+			  klocale->translate("Sorry"),
+			  klocale->translate("An Error occured while trying to open this Document"),
+			  klocale->translate("OK"),
+			  "",
+			  "",
+			  0,0
+			  );
+      return KEDIT_OS_ERROR;
+    }
 
     setAutoUpdate(FALSE);
 
@@ -972,9 +1034,20 @@ bool KEdit::format(QStrList& par){
   int l = 0;
   int k = 0;
 
+  /* ┌─ [KDE1 Revival 2026-12] 逐「字符」而不是逐「字节」扫描（本函数与下方 format2() 全部
+  // │        xxx.data()[k] 的取字符点一并改为 xxx.at(k)）
+  // │  What : 折行时按 TQString 的码元下标取字符比较制表符/空格
+  // │  Why  : TQt3 的 TQString::data() 返回的是 UTF-8 字节串（经 codecForCStrings），而 length()
+  // │        是 UTF-16 码元数——原写法 data()[k] 取的是第 k 个字节：一个汉字占 3 字节，
+  // │        「中文 abc 中文」length() 为 9、data() 却有 17 字节，循环只扫到前 9 个字节，
+  // │        第二个空格根本扫不到；l 也按字节累加，列数被高估近三倍。结果是中文段落一过
+  // │        二十来个字就被判定超列、在错误的更早位置折断，或该折的长行找不到断点。
+  // │        at(k) 返回第 k 个 TQChar，与 length()/left()/mid() 同一口径，断点落在字符边界
+  // │  When : 开启填充列时每敲一个可打印字符之后（keyPressEvent → format）
+  // └──────────────────────────────────────────────────────────────────── */
   for( k = 0, l = 0; k < (int) mstring.length() && l <= fill_column_value; k++){
 
-    if(mstring.data()[k] == '\t')
+    if(mstring.at(k) == '\t')
       l +=8 - l%8;
     else
       l ++;
@@ -1008,13 +1081,13 @@ bool KEdit::format(QStrList& par){
     space_pos = -1; //Matthias
     for( k = 0, l = 0; k < (int) pstring.length() /* && l <= fill_column_value */; k++){//Matthias: commented out
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
 
       if ((!space_pos||l<=fill_column_value) &&
-	  (pstring.data()[k]==' '||pstring.data()[k]=='\t')) //Matthias
+	  (pstring.at(k)==' '||pstring.at(k)=='\t')) //Matthias
 	space_pos = k;
 
       if( l <= fill_column_value )
@@ -1152,7 +1225,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
   for( k = 0, l = 0; k < (int) prefix.length(); k++){
 
-    if(prefix.data()[k] == '\t')
+    if(prefix.at(k) == '\t')
       l +=8 - l%8;
     else
       l ++;
@@ -1188,13 +1261,13 @@ bool KEdit::format2(QStrList& par, int& upperbound){
     space_pos = -1; //Matthias
     for( k = 0, l = 0; k < (int) pstring.length() /* && l <= fill_column_value */; k++){ //Matthias: commented out
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
 
       if ((!space_pos||l<=fill_column_value) &&
-	  (pstring.data()[k]==' '||pstring.data()[k]=='\t')) //Matthias
+	  (pstring.at(k)==' '||pstring.at(k)=='\t')) //Matthias
 	space_pos = k;
 
       if( l <= fill_column_value )
@@ -1300,7 +1373,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
     for( k = 0, l = 0; k < (int) pstring.length() && l <= fill_column_value; k++){
 
-      if(pstring.data()[k] == '\t')
+      if(pstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
@@ -1319,7 +1392,7 @@ bool KEdit::format2(QStrList& par, int& upperbound){
 
     for( k = 0, l = 0; k < (int) mstring.length() && l <= fill_column_value; k++){
 
-      if(mstring.data()[k] == '\t')
+      if(mstring.at(k) == '\t')
         l +=8 - l%8;
       else
 	l ++;
@@ -1511,25 +1584,26 @@ QString KEdit::prefixString(QString string){
 
   //  printf(":%s\n",string.data());
 
-  int size = string.length();  /* TQt3 迁移 */
-  char* buffer = (char*) malloc(size + 1);
-  strncpy (buffer, string.data(),size - 1);
-  buffer[size] = '\0';
-
+  /* ┌─ [KDE1 Revival 2026-12] 直接在 TQString 上按字符找前导空白
+  // │  What : 返回 string 开头连续空白字符组成的串
+  // │  Why  : 原实现 malloc 后 strncpy(buffer, string.data(), size - 1) 再逐字节 isspace()：
+  // │        ① TQt3 的 data() 是 UTF-8 字节串，中文的字节（负的 char）被喂给 isspace 是未定义行为；
+  // │        ② size 为 1 时 strncpy 拷 0 个字节，buffer[0] 从未初始化就被 isspace 读取，
+  // │           结果随堆里残留而变——仅含光标标记的那一行（"\x01"）就会走到这里；
+  // │        ③ size 为 0 时 size - 1 变成 SIZE_MAX，strncpy 会一直写到崩溃（调用方保证非空，但防线不该靠约定）
+  // │  How  : 伪代码：从下标 0 起逐字符取，遇到第一个非空白即停 → 返回 left(停点)；
+  // │        空串自然得到空串。isSpace() 与 TQString::stripWhiteSpace() 用的是同一套判定，
+  // │        自动缩进取的前缀与 stripWhiteSpace 去掉的部分严格互补
+  // └──────────────────────────────────────────────────────────────────── */
+  int size = string.length();
   int i;
-  for (i = 0 ; i < size; i++){
-    if(!isspace(buffer[i]))
+  for (i = 0; i < size; i++){
+    if(!string.at(i).isSpace())
       break;
   }
 
-  buffer[i] = '\0';
-
-  QString returnstring = buffer;
-
-  free(buffer);
-
   //  printf(":%s:\n",returnstring.data());
-  return returnstring;
+  return string.left(i);
 
 }
 
@@ -1658,7 +1732,9 @@ int KEdit::saveFile(){
     }
     modified = FALSE;
 
-    if(exists_already)
+    /* [KDE1 Revival 2026-12] stat 成功过才按原权限回写：stat 失败时 st 是未初始化的栈内存，
+     *   chmod 会把一堆随机位写进文件权限 */
+    if(exists_already && stat_ok == 0)
       chmod(filename.data(),st.st_mode);// preseve filepermissions
 
     return KEDIT_OK;
@@ -1901,19 +1977,41 @@ QString KEdit::markedText(){
 
 void KEdit::doGotoLine() {
 
+  /* ┌─ [KDE1 Revival 2026-12] 「跳转到行」改为真正生效并核对行号边界
+  // │  What : 以 exec() 等对话框结束，确认后把行号夹到 [1, 总行数] 再定位
+  // │  Why  : ① 原写法 show() 之后立刻读 result()：TQt3 的 QDialog::show() 不阻塞，此刻结果恒为 0，
+  // │           定位分支永远不执行——对话框能弹出、填完按「转到」却毫无反应；
+  // │        ② 对话框的 KIntLineEdit 用 atoi 取值，空输入或 0 得到 0，减 1 成 -1；超出末行的
+  // │           行号也不拦。把 -1 或超界段落号交给 TQTextEdit::setCursorPosition，光标段落指向
+  // │           不存在的段落，后续按段落取文本/画光标的路径会解引用空指针
+  // │        ② 对话框的 KIntLineEdit 用 atoi 取值，空输入或 0 得到 0，减 1 成 -1；超出末行的
+  // │           行号也不拦。越界段落号会被 TQTextEdit::setCursorPosition 静默丢弃（查无此段落
+  // │           即返回），光标原地不动——按了「转到」没反应。边界行为应是夹到首行/末行
+  // │  When : 用户选菜单「跳转到行…」
+  // │  How  : 伪代码：
+  //           对话框不存在则创建 → 弹出并阻塞等待（exec）
+  //           结果非 Accepted → 返回
+  //           行号 ← clamp(输入值, 1, numLines()) → 光标移到 行号-1 行第 0 列 → 回焦
+  // └──────────────────────────────────────────────────────────────────── */
 	if( !gotodialog )
 		gotodialog = new KEdGotoLine( this, "gotodialog" );
 
 	this->clearFocus();
 
-	gotodialog->show();
 	// this seems to be not necessary
 	// gotodialog->setFocus();
-	if( gotodialog->result() ) {
-		setCursorPosition( gotodialog->getLineNumber()-1 , 0, FALSE );
-		emit CursorPositionChanged();
-		setFocus();
-	}
+	if( gotodialog->exec() != QDialog::Accepted )
+		return;
+
+	int line = gotodialog->getLineNumber();
+	if ( line < 1 )
+		line = 1;
+	if ( line > numLines() )
+		line = numLines();
+
+	setCursorPosition( line - 1 , 0, FALSE );
+	emit CursorPositionChanged();
+	setFocus();
 }
 
 void  KEdit::setReduceWhiteOnJustify(bool reduce){

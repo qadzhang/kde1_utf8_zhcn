@@ -26,6 +26,9 @@
  
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "renamedlg.h"
 #include <kapp.h>
 
@@ -68,8 +71,17 @@ void RenameDlg::selected(){
 
   *pstring = lineNum->text();
   pstring->stripWhiteSpace();
+  /* [KDE1 Revival 2026-12] 名字为空（只敲了空格或什么都没敲）必须就此打住：
+     原实现 reject() 之后没有 return，继续往下走——重名检查遍历的列表里没有空名，
+     最后落到 accept()，把对话框结果改成「已接受」。调用方 renameKPostit 据此把便笺
+     改名为空串：文件重命名失败（目标是个目录）被静默忽略，便笺内存里的名字却成了 ""，
+     之后每次保存都写到 "<目录>/" 这个路径上、打开失败——这条便笺的全部后续编辑
+     再也存不进磁盘，退出时才弹「无法保存」 */
   if(pstring->isEmpty())
-    reject();
+    {
+      reject();
+      return;
+    }
   if(*pstring == QString("xyalarms")){
 
     QMessageBox::warning(

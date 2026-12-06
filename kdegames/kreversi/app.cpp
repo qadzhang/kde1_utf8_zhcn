@@ -39,10 +39,14 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 #include <qaccel.h>
 #include <qpopmenu.h>
 #include <kmsgbox.h>
@@ -122,6 +126,9 @@ const int SB_TURN       = 4;
 
 extern QString PICDIR;
 
+// 前置声明：实现与说明见 App::readHighscore 之前
+static void copyNameUtf8(char *dst, size_t size, const char *src);
+
 App::App() : KTopLevelWidget() {
   // create locale
   locale = kapp->getLocale();
@@ -172,8 +179,11 @@ App::App() : KTopLevelWidget() {
       if(i == 1) {
 	int red, green, blue;
 	QString s = conf->readEntry("BackgroundColor");
-	sscanf((const char *)s, "%d %d %d", &red, &green, &blue);      
-	b->setColor(QColor(red, green, blue));
+	// 中文更正：原直接 sscanf 后使用 red/green/blue；条目缺失或格式不对时三者是未初始化的栈值，
+	// 而且 Background=1 而 BackgroundColor 条目缺失时 (const char *)s 是空指针（sscanf 直接崩溃）。
+	// 现只在条目存在且确实读出三个分量时才设背景色（读不出则保持缺省背景）。
+	if(!s.isNull() && sscanf((const char *)s, "%d %d %d", &red, &green, &blue) == 3)
+	  b->setColor(QColor(red, green, blue));
       } else if(i == 2) {
 	QString s = conf->readEntry("BackgroundPixmap");
 	if(s.length() > 0) {
@@ -443,11 +453,20 @@ void App::processEvent(int itemid) {
     }
     break;
 
-  case ID_FQUIT:    
+  case ID_FQUIT:
+    // ┌─ What : 退出：打断电脑的思考，然后请求事件循环退出；本窗口交给 main() 在 exec() 返回后删除
+    // │  Why  : 原先在这里 delete this。本槽是经菜单栏/工具栏的信号调进来的，删掉本窗口等于在
+    // │         信号发射途中删掉作为发送者的子部件；更要紧的是电脑正在思考时（Engine::yield 让出
+    // │         事件循环期间）思考的调用栈还压在 Board 上，删掉它后搜索继续在被释放的引擎上运行，
+    // │         原注释「without this kreversi seems to segfault」说的就是这个脆弱点。
+    // │  Who  : 菜单 File→Quit / Ctrl+Q → KMenuBar::activated → App::processEvent
+    // │  When : 用户选择退出时；电脑思考中亦可
+    // │  Where: App::processEvent；对应的释放在 main.cpp（exec() 返回后 delete app）
+    // │  How  : 伪代码——
+    // │          1. b->interrupt()：搜索在最近的检查点退出（ComputeMove 返回无效着法，Board 置回 READY）
+    // │          2. kapp->quit()：置退出标志，事件循环在最外层返回（嵌套的 processEvents 立即空转返回）
+    // │          3. return，不再碰任何成员
     b->interrupt();
-
-    // interesting, without this kreversi seems to segfault
-    delete this;    
     kapp->quit();
     return;
     break;
@@ -524,6 +543,15 @@ void App::processEvent(int itemid) {
       menu->setItemChecked(ID_OGSCALE, gs);
       kapp->getConfig()->writeEntry("Grayscale", gs);
     }
+    // ┌─ What : 「灰度」开关处理完到此为止
+    // │  Why  : 原先这里漏了 break，落穿到下面的等级分支：ID_OGSCALE(581) − ID_OBASE(500) = 81 被
+    // │         当成棋力等级——Board::setStrength 虽拒收 81，但 "Skill=81" 已写进配置；下次启动读回 81
+    // │         同样被拒收，棋力停在缺省的 4 级而不是用户上次选的等级（「灰度」一按、下次等级就丢）。
+    // │  Who  : App::processEvent（Options→Grayscale 菜单项）
+    // │  When : 每次切换灰度
+    // │  Where: switch(ID_OGSCALE) 分支末尾
+    // │  How  : 伪代码——补上 break，不再进入 ID_O2..ID_O8 的公共分支
+    break;
 
   case ID_O2:
   case ID_O3:
@@ -684,7 +712,11 @@ void App::slotGameEnded(int color) {
     // create highscore entry
     HighScore hs;
     QString name = getPlayerName();
-    strncpy(hs.name, (const char *)name, sizeof(hs.name) - 1);
+    // 中文更正：原为 strncpy(hs.name, (const char *)name, sizeof(hs.name) - 1)——名字超过 31 字节时不写
+    // 终止符，且会把三字节的汉字从中间截断；现改用下方按 UTF-8 字符边界截断的 copyNameUtf8()，
+    // 并先把整条记录清零（hs 的其余字段随后逐一赋值）。
+    memset(&hs, 0, sizeof(hs));
+    copyNameUtf8(hs.name, sizeof(hs.name), name.utf8().data());
     hs.color = b->humanIs();
     hs.winner = winner;
     hs.loser = loser;
@@ -795,6 +827,103 @@ int App::insertHighscore(HighScore &hs) {
 }
 
 
+// ┌─ What : 把 UTF-8 字节串形式的姓名复制进定长的 HighScore::name（32 字节）
+// │  Why  : 姓名表用 "%s 其余字段" 的形式落盘，名字最多 31 字节。原来 strncpy(dst, src, 31) 在名字
+// │         长于 31 字节时不写终止符（hs 是未清零的栈变量，之后 sprintf("%s") 一路越界读），
+// │         并且会把一个三字节的汉字从中间截断，末尾留下半个字符显示成乱码。
+// │  Who  : App::slotGameEnded（新纪录入库）、parseHighscoreLine（读回记录）
+// │  When : 每次写/读最高分姓名
+// │  Where: app.cpp
+// │  How  : 伪代码——
+// │          1. 先把 dst 清零（保证一定有终止符）
+// │          2. 复制前 size-1 字节
+// │          3. 末尾若只剩半个多字节字符（截点落在续字节上），由 dropIncompleteUtf8Tail 把该字符去掉
+static void dropIncompleteUtf8Tail(char *s);
+
+static void copyNameUtf8(char *dst, size_t size, const char *src)
+{
+  memset(dst, 0, size);
+  strncpy(dst, src, size - 1);
+  dropIncompleteUtf8Tail(dst);
+}
+
+// ┌─ What : 去掉被截断的 UTF-8 串末尾那半个多字节字符
+// │  Why  : 见 copyNameUtf8。截断只可能发生在定长缓冲的末尾，所以只检查最后一个字符是否完整。
+// │  Who  : copyNameUtf8
+// │  When : 复制完之后
+// │  Where: app.cpp
+// │  How  : 伪代码——
+// │          1. 从串尾往前找到最后一个字符的首字节（首字节形如 0xxxxxxx / 110xxxxx / 1110xxxx / 11110xxx，
+// │             续字节形如 10xxxxxx）
+// │          2. ASCII → 完整，不动
+// │          3. 多字节首字节声明它还需要 2/3/4 个字节；首字节位置 + 声明长度 超过串长 → 只剩半个字符，
+// │             在首字节处写 '\0' 去掉它
+static void dropIncompleteUtf8Tail(char *s)
+{
+  size_t n = strlen(s);
+  if(n == 0)
+    return;
+  size_t lead = n - 1;
+  while(lead > 0 && ((((unsigned char)s[lead]) & 0xC0) == 0x80))
+    lead--;
+  unsigned char c = (unsigned char)s[lead];
+  if((c & 0x80) == 0)
+    return;
+  size_t need = (c >= 0xF0) ? 4 : (c >= 0xE0) ? 3 : 2;
+  if(lead + need > n)
+    s[lead] = '\0';
+}
+
+// ┌─ What : 解析一条最高分记录「姓名 颜色 胜方子数 负方子数 评级 日期」
+// │  Why  : 原实现 sscanf("%s %d %d %d %f %ld", (char *)&hs.name, ...)：① %s 不限宽度，配置里一个
+// │         超过 31 字节的词就冲掉栈上的 HighScore；② 不查返回值——条目残缺时颜色/子数/评级/日期
+// │         是未初始化的栈值，之后原样再写回配置、在「名人堂」里显示成乱值；③ %s 遇空格即止，
+// │         姓名带空格（"John Doe"）时后五个字段全部错位。
+// │  Who  : App::readHighscore
+// │  When : 启动时读 [Hall of Fame] 组
+// │  Where: app.cpp
+// │  How  : 伪代码——
+// │          1. 整条记录先清零
+// │          2. 后五个字段从行尾按空格逐个取出来（日期、评级、负方子数、胜方子数、颜色），
+// │             任一取不到、不是合法数字、或评级不是 0..1000 之间的有限数 → 返回 false
+// │          3. 剩下的前缀去掉首尾空白就是姓名（允许含空格），为空 → 返回 false
+// │          4. 姓名按 UTF-8 字符边界截到 31 字节后存入 name
+static bool parseHighscoreLine(const QString &line0, HighScore &hs)
+{
+  memset(&hs, 0, sizeof(hs));
+  QString line = line0.stripWhiteSpace();
+  QString tok[5];
+  for(int k = 0; k < 5; k++) {
+    int pos = line.findRev(' ');
+    if(pos < 0)
+      return false;
+    tok[k] = line.mid(pos + 1);
+    line.truncate(pos);
+  }
+
+  bool ok;
+  hs.date = (time_t)tok[0].toLong(&ok);
+  if(!ok) return false;
+  hs.rating = tok[1].toFloat(&ok);
+  // 中文补充：TQString::toFloat 把 "nan" 也当合法数字（返回 nan 且 ok 为真），评级必须落在正常范围内
+  // （最高 100%）；NaN 与任何数比较都为假，所以下面一个条件同时挡住 NaN、inf 与离谱的评级。
+  if(!ok || !(hs.rating >= 0.0f && hs.rating <= 1000.0f)) return false;
+  hs.loser = tok[2].toInt(&ok);
+  if(!ok) return false;
+  hs.winner = tok[3].toInt(&ok);
+  if(!ok) return false;
+  hs.color = tok[4].toInt(&ok);
+  if(!ok) return false;
+
+  line = line.stripWhiteSpace();
+  if(line.isEmpty())
+    return false;
+
+  TQCString utf8 = line.utf8();
+  copyNameUtf8(hs.name, sizeof(hs.name), utf8.data());
+  return true;
+}
+
 void App::readHighscore() {
   int i;
   QString s, e, grp;
@@ -809,13 +938,22 @@ void App::readHighscore() {
     s.sprintf("Highscore_%d", i);
     if(conf->hasKey(s)) {
       e = conf->readEntry(s.data());
-      highscore.resize(i+1);
 
+      // ┌─ What : 逐条解析名人堂记录；有一条不完整就在这里停住并给中文告警
+      // │  Why  : 见 parseHighscoreLine；原来条目值为空时 (const char *)e 得到空指针直接喂给
+      // │         sscanf 也会崩溃，这里一并避开
+      // │  Who  : App::readHighscore（构造函数里调用）
+      // │  When : 启动时
+      // │  Where: ~/.kderc 的 [Hall of Fame] 组 Highscore_N 条目
+      // │  How  : 伪代码——读出条目 → parseHighscoreLine 失败 → 告警并置 eol；成功 → 追加进表
       HighScore hs;
-      sscanf((const char *)e, "%s %d %d %d %f %ld", 
-	     (char *)&hs.name, &hs.color, &hs.winner, 
-	     &hs.loser, &hs.rating, &hs.date);
-      highscore[i] = hs;
+      if(!parseHighscoreLine(e, hs)) {
+	tqWarning("kreversi: 配置 [Hall of Fame] 的 %s 不是一条完整的记录，其后的条目不再读入", s.data());
+	eol = TRUE;
+      } else {
+	highscore.resize(i+1);
+	highscore[i] = hs;
+      }
     } else
       eol = TRUE;
     i++;

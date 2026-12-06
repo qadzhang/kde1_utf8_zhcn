@@ -12,7 +12,7 @@
 
 把 KDE 1 系列的最终版本 **KDE 1.1.2**（1999 年 9 月 13 日发布）在 2026 年的 Debian 12 (bookworm) 上跑起来；在此基础上实施**路线乙（UTF-8 现代化补丁）**，使这个 27 年前的桌面在现代系统上流畅、稳定地运行完整的简体中文（zh-CN）环境。
 
-> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-11`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准——`package.sh` 与 `dpkg-buildpackage` 的版本号都取自这里）。
+> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-12`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准——`package.sh` 与 `dpkg-buildpackage` 的版本号都取自这里）。
 
 **总体目标（验收标准，详见 `AGENTS.md` §1）：**
 
@@ -154,10 +154,11 @@ KDE 1 安装于独立前缀，与本机 Qt5 / Qt6 应用互不干扰。
 
 未识别的控制序列缺省静默忽略；排查时设 `KVT_SEQ_DEBUG=1`，kvt 把它们报到标准错误。
 
-### 归档工具 ark 与 DVI 查看器 kdvi
+### 归档工具 ark、DVI 查看器 kdvi 与 PostScript / PDF 查看器 kghostview
 
 - **ark**：浏览、解压、增删成员都由外部程序完成（GNU tar、gzip / bzip2 / lzop / compress、zip / unzip、lha、ar）。成员名一律作为独立参数交给这些程序（`--` 之后、关闭通配符匹配），归档里一个长得像命令行选项的名字（如 `--to-command=sh`）点上去只会解出它自己；中文文件名正常列出与解压，目标目录可以含中文和空格；「选中的文件」只落下选中的那一项；进度条不再阻塞界面，可以中途取消；回写归档走同目录临时文件再改名，失败不动原归档；临时目录每次随机命名，退出即清理。各格式对应的外部程序见 `kde1-utils` 的 Recommends / Suggests。
-- **kdvi**：字体查找走系统的 kpathsea。DVI 的页面正文需要 TeX 的像素字体（PK）——系统装有 TeX Live 时才会显示（必要时勾选「选项 → 生成PK字体」，由 TeX 的 `mktexpk` 现场生成）；没有装时打开 DVI 会提示找不到字体，程序照常运行，改缩放、关掉提示框都不会崩溃。字体文件或 DVI 文件本身损坏时同理：弹一次报错框，不再无声退出。
+- **kdvi**：字体查找走系统的 kpathsea。DVI 的页面正文需要 TeX 的像素字体（PK）——系统装有 TeX Live 时才会显示（必要时勾选「选项 → 生成PK字体」，由 TeX 的 `mktexpk` 现场生成）；没有装时打开 DVI 会提示找不到字体，程序照常运行，改缩放、关掉提示框都不会崩溃。字体文件或 DVI 文件本身损坏时同理：弹一次中文报错框，不再无声退出。
+- **kghostview**：渲染交给系统的 ghostscript（经 `execvp` 直接调用，不经 shell）。PostScript 与 PDF 都有页表、可以跳页；PDF 的分页显示依赖 ghostscript 10 的 `--permit-file-read` 放行原文件（缺省的 `-dSAFER` 会拒绝，1999 年的调用方式在新版 ghostscript 下转不出页表）；PDF 可按页范围打印（经 ps2write 转换）。
 
 ### 测试
 

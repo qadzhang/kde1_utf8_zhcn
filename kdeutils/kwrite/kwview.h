@@ -292,9 +292,10 @@ class KWrite : public QWidget {
         contents will be lost.
     */
     void loadFile(QIODevice &, bool insert = false);
-    /** Writes the document into the given QIODevice
+    /** Writes the document into the given QIODevice. Returns false if the
+        device did not accept every byte (disk full, I/O error)
     */
-    void writeFile(QIODevice &);
+    bool writeFile(QIODevice &);
     /** Loads the file given in name into the editor
     */
     bool loadFile(const char *name, int flags = 0);

@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KGHOSTVIEW_H
 #define KGHOSTVIEW_H
 
@@ -124,6 +127,10 @@ public:
 				bool allMode, QStrList *ml  );
 	
 	void psCopyDoc( FILE *fp, QStrList *ml );
+	/* [KDE1 Revival 2026-12] 整份原样输出：把扫描流从头抄给 to（调用前先停解释器） */
+	void psRawCopy( FILE *to );
+	/* [KDE1 Revival 2026-12] PDF 选页打印：ml 里的页表行号交给 ghostscript（ps2write）转成 PostScript 写给 to */
+	void psPdfToStream( FILE *to, QStrList *ml );
 	
 	void bindKeys();
 	void changeMenuAccel( QPopupMenu *menu, int id, const char *functionName );

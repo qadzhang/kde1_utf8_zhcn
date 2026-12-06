@@ -36,6 +36,9 @@
  *******************************************************************
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "playsound.h"
 #include <stdlib.h>
 #include <kapp.h>
@@ -59,6 +62,15 @@ bool initAudio() {
       return FALSE;
 
     if(audio->serverStatus() != 0) {
+      // ┌─ What : 音频服务器不可用时释放刚建的 KAudio 对象，再把指针置空
+      // │  Why  : 原来直接 audio = 0，对象泄漏；之后每点一次「声音」开关（initAudio 再 new 一个）
+      // │         都再漏一个。现代系统上通常没有 kaudioserver/mediatool 在运行，启用声音时走的多半
+      // │         就是这条分支。
+      // │  Who  : initAudio（App 构造函数读 Sound 配置、Options→Sound 菜单）
+      // │  When : 连接音频服务器失败时
+      // │  Where: playsound.cpp 的全局 audio 指针
+      // │  How  : 伪代码——delete audio → audio = 0 → 返回 FALSE
+      delete audio;
       audio = 0;
       return FALSE;
     }

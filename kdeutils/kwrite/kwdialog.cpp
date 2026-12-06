@@ -1,4 +1,8 @@
 //Search dialog
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -237,7 +241,9 @@ void ReplacePrompt::closeEvent(QCloseEvent *) {
 GotoLineDialog::GotoLineDialog(int line, QWidget *parent, const char *name)
   : QDialog(parent,name,true) {
 
-  char buf[8];
+  /* [KDE1 Revival 2026-12] 缓冲 8→16 字节：int 的十进制最长 11 个字符（-2147483648）
+     加结尾 NUL 要 12 字节，8 字节的缓冲放不下（原实现在极端行号下会踩坏栈） */
+  char buf[16];
   QLabel *label;
   QPushButton *button1, *button2;
 
@@ -289,7 +295,11 @@ SettingsDialog::SettingsDialog(int flags, int wrapAt, int tabWidth, int undoStep
   QLabel *label2;
   QLabel *label3;
   QPushButton *button1, *button2;
-  char buf[8];
+  /* [KDE1 Revival 2026-12] 缓冲 8→16 字节：换行宽度/制表符宽度/撤销步数来自配置文件与
+     对话框输入（atoi），可以是任意 int——在「选项」里把撤销步数填成 1234567890 再重开
+     对话框，sprintf 写 11 字节进 8 字节缓冲，-fstack-protector-strong 直接中止程序。
+     int 十进制最长 11 字符 + NUL = 12 字节，16 足够 */
+  char buf[16];
 
   QGroupBox *g1 = new QGroupBox(i18n("Edit Options"),this);
   opt1 = new QCheckBox(i18n("Auto &Indent"),g1);

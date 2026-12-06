@@ -12,6 +12,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "toplevel.h"
 #include "mykapp.h"
 #include <kwm.h>
@@ -137,6 +140,21 @@ void TopLevel::paintEvent(QPaintEvent *pe) /*FOLD00*/
   p.end();
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 历史条目在字典里的键：菜单项标识的绝对值
+// │  What : 把 insertItem(..., -2, ...) 生成的标识换成 pQIDclipData 存条目时用的键
+// │  Why  : 历史条目用 -2（自动唯一标识）插入，TQt3 生成的是 -2、-3、-4… 的负数；
+// │        存条目时按 abs(id) 入字典（负键在 QIntDict 里越界），但点菜单时 activated(int)
+// │        传回的仍是原负数——原实现拿负数去 find()，永远查不到（实测 find(-5) 返回
+// │        NULL）：弹出历史列表后选任何一条都不生效，只留一行「Unable to find item」；
+// │        淘汰旧条目时同样用负数 remove()，字典项从未删除，每淘汰一条就漏一份剪贴内容
+// │  Who  : newClipData（插入/淘汰）、clickedMenu（点选）
+// │  When : 每次剪贴板变化、每次点选历史条目
+// │  How  : 伪代码：id < 0 → -id；否则 → id。存与取走同一函数，口径必然一致 */
+static long klipperDictKey( int id )
+{
+    return id < 0 ? -(long)id : (long)id;
+}
+
 void TopLevel::newClipData()
 {
     QString clipData = kapp->clipboard()->text();
@@ -149,12 +167,15 @@ void TopLevel::newClipData()
 	if (bClipEmpty) { // remove <clipboard empty> from popupmenu
 	    if (*data != QSempty) {
 	        bClipEmpty = false;
+		/* [KDE1 Revival 2026-12] 占位条目「<empty clipboard>」的字典项一并清掉
+                   （原来只摘菜单项，那份 TQString 从此无人回收） */
+		pQIDclipData->remove(klipperDictKey(pQPMmenu->idAt(2)));
 		pQPMmenu->removeItemAt(2);
 	    }
 	}
         while(pQPMmenu->count() > 12){
-            int id = pQPMmenu->idAt(2);
-            pQIDclipData->remove(id);
+            /* [KDE1 Revival 2026-12] 淘汰最旧一条：键取绝对值才对得上（见 klipperDictKey） */
+            pQIDclipData->remove(klipperDictKey(pQPMmenu->idAt(2)));
             pQPMmenu->removeItemAt(2);
 
         }
@@ -176,14 +197,15 @@ void TopLevel::newClipData()
 void TopLevel::clickedMenu(int id)
 {
     pQTcheck->stop();
-    QString *data = pQIDclipData->find(id);
+    /* [KDE1 Revival 2026-12] 菜单传回的是负标识，条目存在 abs(id) 下（见 klipperDictKey） */
+    QString *data = pQIDclipData->find(klipperDictKey(id));
     if(data != 0x0 && *data != QSempty){
         kapp->clipboard()->setText(data->data());
 	QSlast = data->copy();
     }
-  
+
     else
-        tqWarning("Unable to find item: %d", id);
+        tqWarning("剪贴板历史：菜单项 %d 没有对应的数据条目", id);
     pQTcheck->start(1000);
 }
 

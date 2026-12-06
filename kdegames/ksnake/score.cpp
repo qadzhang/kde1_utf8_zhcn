@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 
 #include <qobject.h>
@@ -13,6 +16,7 @@
 #include <qgrpbox.h>
 #include <qdatetm.h>
 #include <qlined.h>
+#include <qdir.h>
 
 #include <kapp.h>
 
@@ -25,7 +29,39 @@ Score::Score( QWidget *parent, const char *name )
     QString libDir;
     libDir = (KApplication::kde_datadir());
     libDir.append("/ksnake/");
-    file.setName( libDir + "highScores");
+
+    /* ┌─ [KDE1 Revival 2026-12] 高分文件改放用户目录
+    // │  What : 读写对象指向 ~/.kde/share/apps/ksnake/highScores；系统目录里那份只在头一次当底稿拷过来
+    // │  Why  : 原先读写都是 <KDEDIR>/share/apps/ksnake/highScores——那是软件包带的文件、属于 root，
+    // │         普通用户写不进去，write() 打开失败悄悄返回，破的纪录一退出就没了
+    // │  Who  : Score（名人堂与今日两榜的读写）
+    // │  When : ksnake 启动、成绩刷新
+    // │  Where: ksnake/score.cpp
+    // │  How  : 伪代码：用户目录 = localkdedir()/share/apps/ksnake（缺哪一级就建哪一级）→
+    // │          读写对象 = 其下的 highScores → 用户文件还不存在而系统里有 → 整份拷过去（保留包里自带的
+    // │          示例成绩）；拷不了就按全新处理（read() 见不到文件会写一份初值） */
+    QString userDir( KApplication::localkdedir() );
+    static const char *const levels[] = { "/share", "/share/apps", "/share/apps/ksnake" };
+    for ( unsigned int i = 0; i < sizeof(levels) / sizeof(levels[0]); i++ ) {
+	QString part( userDir + levels[i] );
+	if ( !QDir( part ).exists() )
+	    QDir().mkdir( part );
+    }
+    userDir.append( "/share/apps/ksnake/" );
+    file.setName( userDir + "highScores" );
+
+    if ( !file.exists() ) {
+	QFile shipped( libDir + "highScores" );
+	if ( shipped.open( IO_ReadOnly ) ) {
+	    QByteArray seed = shipped.readAll();
+	    shipped.close();
+	    if ( file.open( IO_WriteOnly ) ) {
+		file.writeBlock( seed );
+		file.close();
+	    }
+	}
+    }
+
     playerName = getenv("LOGNAME");
     read();
 }
@@ -160,6 +196,29 @@ void Score::setScore(int s)
 
 void Score::read()
 {
+
+    /* ┌─ What: 读入之前先把两张榜（名人堂、今日）的 5 个名额清空
+       │ Why  : hall[] / today[] 的 points 是 int、player 是 char*，都是未初始化的
+       │         成员。原代码只在「文件不存在」分支里逐项赋值；文件存在却打不开
+       │         （权限不对、路径是目录）时两个分支都不走，display() 拿未初始化的
+       │         player 指针去 QLabel::setText()——野指针；文件比预期短时 QDataStream
+       │         读到一半失败，后面的项同样没被赋值
+       │ Who  : Score::read()（Score 构造、每次 setScore 时调用）
+       │ When : 每次读高分文件
+       │ Where: ksnake/score.cpp
+       │ How  : 伪代码——
+       │         对 5 个名额：分数清 0、名字指针置空、日期设为无效
+       │         → 随后照旧：文件存在且能打开 → 用流覆盖；不存在 → 给当天日期并写盘
+       │         player 为空指针时 ScoreBox::setScore() 因分数为 0 走清空分支，
+       │         QDataStream 写空指针也有专门的标记，不会解引用 */
+    for ( int x = 0; x < 5; x++) {
+	hall[x].points = 0;
+	hall[x].player = 0;
+	hall[x].date = QDate();
+	today[x].points = 0;
+	today[x].player = 0;
+	today[x].date = QDate();
+    }
 
     if ( file.exists() ) {
 	if (file.open( IO_ReadOnly )) {

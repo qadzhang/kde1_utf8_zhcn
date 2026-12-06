@@ -3,6 +3,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <math.h>
 #include <kapp.h>
@@ -367,6 +370,22 @@ void KAsteroidsView::processMissiles()
 	    }
 	    else if ( hit->rtti() == SMALL_ROCK )
 		emit rockHit( 2 );
+	    /* ┌─ What : 被击中的若是另一发子弹，把它从弹链表移除（autoDelete 即销毁）
+	       │  Why  : 原代码对任何命中目标只做 hide()，不是石头的目标（子弹、爆炸碎片、提示文字）就留在
+	       │         各自的链表里。留在链表里的隐形子弹每拍仍做碰撞查询——看得见的效果是"没有子弹却把
+	       │         石头打爆了"的幽灵子弹（最多再飞 60 拍）；它已不在任何块里，查询遍历到空块时还会
+	       │         触发 QwSpriteField 库里对空链表头排序的崩溃（见 QwPublicList.cpp 的说明）。
+	       │         碎片与提示文字不做碰撞查询，隐形后只是不再显示，无害，保持原样
+	       │  Who  : KAsteroidsView::processMissiles（每拍的子弹处理）
+	       │  When : 两发子弹的碰撞掩码重叠时——相向而行交叉（掉头朝自己刚发的方向再打一发），
+	       │         或推进速度恰好约等于弹速时同向连发的前后两发
+	       │  Where: 本函数的命中分支
+	       │  How  : 伪代码——命中目标的 rtti 是子弹 → 从弹链表 removeRef（TQPtrList 删别的节点时会
+	       │         通知受影响的迭代器，这里的迭代器指向攻击方子弹的节点，不受影响）→ 其后照旧
+	       │         移除攻击方子弹
+	      */
+	    else if ( hit->rtti() == RTTI_MISSILE )
+		missiles.removeRef( (KMissile *)hit );
 	    rocks.removeRef( (const QwRealMobileSprite *)hit );
 	    if ( rocks.count() == 0 )
 		emit rocksRemoved();
@@ -413,6 +432,15 @@ void KAsteroidsView::processShip()
 	    ship->next( sp );
 	    hit = ship->at( sp );
 	}
+	/* ┌─ What : 回收上面碰撞遍历用的迭代器（Pix）
+	   │  Why  : QwVirtualSprite::next() 走到末尾时迭代器自行销毁，但撞毁飞船走的是 break——
+	   │         此时 sp 仍是活着的迭代器，原代码没有 end()，每损毁一艘飞船泄漏一个
+	   │         QwSpriteFieldIterator 对象（一局五艘、局局累积；不崩，但属确定的泄漏）
+	   │  Who  : KAsteroidsView::processShip（每拍调用）
+	   │  When : 遍历循环结束之后：正常走完时 sp 已为 0，break 时为有效迭代器
+	   │  Where: 本函数；How  : 伪代码——sp 非空则删除并置 0（end 对 0 无操作）
+	  */
+	ship->end( sp );
 
 	if ( rotateSlow )
 	    rotateSlow--;

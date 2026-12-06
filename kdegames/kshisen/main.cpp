@@ -39,6 +39,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kapp.h"
 #include "app.h"
 
@@ -54,5 +57,15 @@ int main(int argc, char **argv) {
   app->show();
   a.setMainWidget(app);
   a.getConfig()->sync();
-  return a.exec();
+  int rc = a.exec();
+  /* ┌─ What: 事件循环返回后删除主窗口
+     │ Why  : 原代码从不删除 App（退出命令原先在槽里 delete this，那条路径已改掉，
+     │         见 App::menuCallback 的「退出」分支）；由窗口管理器关闭主窗口的路径
+     │         本来就不删除，对象在进程退出时遗落。现在两条路径都在这里析构
+     │ Who  : kshisen 的 main()
+     │ When : 事件循环结束之后、KApplication 析构之前
+     │ Where: kshisen/main.cpp
+     │ How  : delete app；此时不在任何槽的调用栈里，子对象随之上树析构 */
+  delete app;
+  return rc;
 }

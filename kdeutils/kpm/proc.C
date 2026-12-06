@@ -6,6 +6,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <sys/types.h>
 #include <dirent.h>
@@ -49,12 +52,24 @@ Procinfo::~Procinfo()
 }
 
 // return number of bytes read if ok, -1 if failed
+/* ┌─ [KDE1 Revival 2026-12] read_file 读到的内容一律以 NUL 结尾
+// │  What : 最多读 max - 1 字节，末尾补 NUL（调用方传的是缓冲容量）
+// │  Why  : 原来读满 max 字节且不补结尾；/proc/stat、/proc/meminfo、/proc/loadavg 这几处的调用方
+// │        直接对缓冲做 strstr/sscanf（不像 readproc 那样自己补 NUL）——读满 4096 字节时
+// │        sscanf/strstr 一路读出缓冲区之外，是未定义行为（多核机器的 /proc/stat 轻松超过 4K）。
+// │        readproc 里 sbuf[statlen] = '\0' 的写法保留，重复补 NUL 无害
+// │  When : 每次 /proc 文件读取
+// │  How  : 伪代码：open → read(max - 1) → close → buf[读到的字节数] = 0 */
 int Procinfo::read_file(char *name, char *buf, int max)
 {	
     int fd = open(name, O_RDONLY);
     if(fd < 0) return -1;
-    int r = read(fd, buf, max);
-    if(r < 0) return -1;
+    int r = read(fd, buf, max - 1);
+    if(r < 0) {
+	close(fd);
+	return -1;
+    }
+    buf[r] = '\0';
     close(fd);
     return r;
 }
@@ -64,6 +79,9 @@ int Procinfo::readproc(int proc_pid)
     char path[256];
     char buf[256];
     char sbuf[384];		// should be enough to acommodate /proc/X/stat
+    /* [KDE1 Revival 2026-12] /proc/PID/status 单独用大缓冲：现代内核该文件约 1.4 KB，
+     *   原来与 stat 共用 384 字节的 sbuf，后面的行都被截掉 */
+    char statusbuf[4096];
     char cmdbuf[MAX_CMD_LEN];
 
     sprintf(path, "%s/%d", procdir, proc_pid);
@@ -91,12 +109,18 @@ int Procinfo::readproc(int proc_pid)
     int statlen;
     if((statlen = read_file(buf, sbuf, sizeof(sbuf) - 1)) <= 0) return -1;
     sbuf[statlen] = '\0';
+    /* [KDE1 Revival 2026-12] 解析 /proc/PID/stat 的三道检查：
+     *   ① 找不到 ')'（进程名被截断/内容异常）原来直接对空指针写——按进程已消失处理；
+     *   ② sscanf 返回值原来不查：字段数不足时各成员保持未初始化的栈/堆垃圾，
+     *     进程表显示乱值——33 个字段必须全部读到；
+     *   ③ 进程名取"最后一个右括号"之前的内容（strrchr），名中含空格或 ')' 均正确 */
     char *p = strrchr(sbuf, ')');
+    if(!p) return -1;
     *p = '\0';			// split in two parts
     memset(buf, 0, sizeof(buf));
     sscanf(sbuf, "%d (%39c", &pid, buf);
     comm = buf;
-    sscanf(p + 2, "%c %d %d %d %d %d %u %u %u %u %u "
+    if(sscanf(p + 2, "%c %d %d %d %d %d %u %u %u %u %u "
 	   "%d %d %d %d %d %d %u %u %d %u %u %u %u %u %u %u %u "
 	   "%d %d %d %d %u",
 	   &state, &ppid, &pgrp, &session, &tty, &tpgid,
@@ -104,7 +128,8 @@ int Procinfo::readproc(int proc_pid)
 	   &utime, &stime, &cutime, &cstime, &priority, &nice,
 	   &timeout, &itrealvalue, &starttime, &vsize, &rss, &rlim,
 	   &startcode, &endcode, &startstack, &kstkesp, &kstkeip,
-	   &signal, &blocked, &sigignore, &sigcatch, &wchan);
+	   &signal, &blocked, &sigignore, &sigcatch, &wchan) != 33)
+	return -1;
     rss *= pagesize / 1024;	// rss given in pages, display in Kbytes
     pmem = 100.0 * rss / mem_total;
 
@@ -113,8 +138,9 @@ int Procinfo::readproc(int proc_pid)
     strcat(buf, "/statm");
     if((statlen = read_file(buf, sbuf, sizeof(sbuf) - 1)) <= 0) return -1;
     sbuf[statlen] = '\0';
-    sscanf(sbuf, "%u %u %u %u %u %u %u",
-	   &size, &resident, &share, &trs, &lrs, &drs, &dt);
+    if(sscanf(sbuf, "%u %u %u %u %u %u %u",
+	   &size, &resident, &share, &trs, &lrs, &drs, &dt) != 7)
+	return -1;
     size *= pagesize / 1024;
     resident *= pagesize / 1024;
     share *= pagesize / 1024;
@@ -125,14 +151,21 @@ int Procinfo::readproc(int proc_pid)
     // read /proc/XX/status
     strcpy(buf, path);
     strcat(buf, "/status");
-    if((statlen = read_file(buf, sbuf, sizeof(sbuf) - 1)) <= 0) return -1;
-    sbuf[statlen] = '\0';
-    p = sbuf;
-    for(int i = 0; i < 4; i++)
-	p = strchr(p + 1, '\n');	// skip four lines
-    sscanf(p + 1, "Uid: %d %d %d %d Gid: %d %d %d %d",
+    /* [KDE1 Revival 2026-12] Uid/Gid 行按关键字定位而不是数行：
+     *   现代内核的 status 开头是 Name/Umask/State/Tgid/Ngid/Pid/PPid/TracerPid（2.6 起多了 Umask），
+     *   「跳过前四行」落在 Ngid 上，格式 "Uid: ..." 根本匹配不上；返回值又不查，uid/euid/…
+     *   八个成员保持未初始化——进程表的「用户」列显示的是随机用户名，按用户过滤/高亮全错。
+     *   行数不够时 strchr 还会返回 NULL，原代码接着对 NULL+1 做 sscanf（原注释：skip four lines）。
+     *   现在：先把八个成员清零，用 strstr 找行首的 "Uid:"，sscanf 必须读到 8 个字段 */
+    if((statlen = read_file(buf, statusbuf, sizeof(statusbuf) - 1)) <= 0) return -1;
+    statusbuf[statlen] = '\0';
+    uid = euid = suid = fsuid = gid = egid = sgid = fsgid = -1;
+    p = strstr(statusbuf, "\nUid:");
+    if(p
+       && sscanf(p + 1, "Uid: %d %d %d %d Gid: %d %d %d %d",
 	   &uid, &euid, &suid, &fsuid,
-	   &gid, &egid, &sgid, &fsgid);
+	   &gid, &egid, &sgid, &fsgid) != 8)
+	return -1;
 
     gettimeofday(&tv, 0);
     policy = -1;		// will get it when needed
@@ -171,11 +204,31 @@ void Procinfo::read_loadavg()
     sscanf(buf, "%f %f %f", &loadavg[0], &loadavg[1], &loadavg[2]);
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 从 /proc/meminfo 文本里按行首的键取整数值
+// │  What : 找到行首的 key（如 "MemTotal:"），读其后的整数到 value；找不到或读不到返回 false，value 不动
+// │  Why  : "Cached:" 也出现在 "SwapCached:" 里，必须限定行首才能取对；
+// │        返回值不查会造成未初始化/残留值，调用方据此判断
+// │  When : read_common 解析 meminfo
+// │  How  : 伪代码：从头找子串 → 命中位置不是行首（前一字符不是 '\n' 且不是缓冲开头）则继续往后找
+// │        → sscanf(键之后, " %d") == 1 即成功 */
+static bool meminfo_value(const char *buf, const char *key, int *value)
+{
+    const char *p = buf;
+    while((p = strstr(p, key)) != 0) {
+	if(p == buf || p[-1] == '\n')
+	    return sscanf(p + strlen(key), " %d", value) == 1;
+	p++;
+    }
+    return false;
+}
+
 // read information common to all processes
 void Procinfo::read_common()
 {
     char path[80];
-    char buf[4096];    // fix for segfault in 2.2.x kernels
+    /* [KDE1 Revival 2026-12] 缓冲加大到 16 KB：/proc/stat 在中断数多的机器上（软中断行逐个中断列出）
+     *   轻松超过 4 KB，btime 在文件末尾，原来读不到就退回「当前时间」当启动时间 */
+    char buf[16384];    // fix for segfault in 2.2.x kernels
 
     // read memory info
     strcpy(path, procdir);
@@ -184,11 +237,17 @@ void Procinfo::read_common()
 
     // Skip the old /meminfo cruft, making this work in post-2.0.42 kernels
     // as well.  (values are now in kB)
-    char *p = strstr(buf, "MemTotal:");
-    sscanf(p, "MemTotal: %d kB\nMemFree: %d kB\nMemShared: %d kB\nBuffers: %d"
-              " kB\nCached: %d kB\nSwapTotal: %d kB\n SwapFree: %d",
-	   &mem_total, &mem_free, &mem_shared, &mem_buffers,
-	   &mem_cached, &swap_total, &swap_free);
+    /* [KDE1 Revival 2026-12] /proc/meminfo 逐键取值：
+     *   原来用一个跨七行的固定格式串 sscanf，而 2.6 内核起已没有 "MemShared:" 行——
+     *   匹配到第三个字段就断，Buffers/Cached/SwapTotal/SwapFree 永远停在 0，
+     *   kpm 的内存页从不显示缓冲/缓存/交换区。现在每个键单独定位（要求在行首），缺谁谁保持原值 */
+    meminfo_value(buf, "MemTotal:", &mem_total);
+    meminfo_value(buf, "MemFree:", &mem_free);
+    meminfo_value(buf, "MemShared:", &mem_shared);
+    meminfo_value(buf, "Buffers:", &mem_buffers);
+    meminfo_value(buf, "Cached:", &mem_cached);
+    meminfo_value(buf, "SwapTotal:", &swap_total);
+    meminfo_value(buf, "SwapFree:", &swap_free);
 
     // read system status
     strcpy(path, procdir);
@@ -199,7 +258,7 @@ void Procinfo::read_common()
     sscanf(buf, "cpu %u %u %u %u",
 	   &cpu_time[CPU_USER], &cpu_time[CPU_NICE],
 	   &cpu_time[CPU_SYSTEM], &cpu_time[CPU_IDLE]);
-    p = strstr(buf, "btime");
+    char *p = strstr(buf, "btime");
     if(!p) {
       fprintf(stderr, "Warning: btime not found, unknown btime!\n");
       boot_time = time(NULL);
@@ -256,9 +315,11 @@ bool Procinfo::read_socket_inodes()
 	int len;
 	if((len = readlink(path, buf, sizeof(buf) - 1)) >= 0) {
 	    buf[len] = '\0';
-	    unsigned dev, ino;
+	    /* [KDE1 Revival 2026-12] 先清零再解析：sscanf 失败时（链接目标不是 "[xx]:inode" 形式，
+	     *   即普通文件/管道）dev/ino 原来是未初始化的值，照样拿去查套接字表 */
+	    unsigned dev = 0, ino = 0;
 	    sscanf(buf, "[%x]:%d", &dev, &ino);
-	    if(dev == 0 && Procinfo::socks[ino] != 0)
+	    if(dev == 0 && ino != 0 && Procinfo::socks[ino] != 0)
 		sock_inodes->add(ino);
 	}
     }
@@ -276,15 +337,25 @@ bool Procinfo::read_socket_list(Sockinfo::proto_t proto, char *pseudofile)
     if(!f) return FALSE;
 
     char buf[256];
+    /* [KDE1 Revival 2026-12] 跳过表头行、核对 sscanf 返回值：
+     *   原来对第一行表头（"sl  local_address ..."）也解析，必然失败，13 个字段全是未初始化值，
+     *   再以垃圾 inode 为键插进套接字表；字段数不足的行现在直接丢弃并释放 */
+    if(!fgets(buf, sizeof(buf), f)) {	// 跳过表头
+	fclose(f);
+	return FALSE;
+    }
     while(fgets(buf, sizeof(buf), f) != 0) {
 	Sockinfo *si = new Sockinfo();
 	si->proto = proto;
-	unsigned local_port, rem_port, st, tr;
-	sscanf(buf + 6, "%x:%x %x:%x %x %x:%x %x:%x %x %d %d %d",
+	unsigned local_port = 0, rem_port = 0, st = 0, tr = 0;
+	if(sscanf(buf + 6, "%x:%x %x:%x %x %x:%x %x:%x %x %d %d %d",
 	       &si->local_addr, &local_port, &si->rem_addr, &rem_port,
 	       &st, &si->tx_queue, &si->rx_queue,
 	       &tr, &si->tm_when, &si->rexmits,
-	       &si->uid, &si->timeout, &si->inode);
+	       &si->uid, &si->timeout, &si->inode) != 13) {
+	    delete si;
+	    continue;
+	}
 	// fix fields that aren't sizeof(int)
 	si->local_port = local_port;
 	si->rem_port = rem_port;

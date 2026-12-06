@@ -51,6 +51,7 @@ FloppyData::FloppyData
 	formating = false;
 	quickerase = false;
 	abort = false;
+	fsExitOk = false;
 	counter = 0;
 	tracks = 0;
 	blocks = 0;
@@ -255,7 +256,7 @@ bool FloppyData::findDevice()
     }
     else{
       device = "/dev/fd0h360";
-      blocks = 720;
+      blocks = 360;   /* [KDE1 Revival 2026-12] 5.25" DD 为 360 KB（原写 720），数值用于进度范围与「原始容量」提示 */
       tracks = 40;
       mdev = "/dev/fd0";
     }
@@ -264,7 +265,7 @@ bool FloppyData::findDevice()
   if((QString) deviceComboBox->currentText() == (QString) FLOPPYB3){
     if((QString) densityComboBox->currentText() == (QString)i18n( "HD")){
       device = "/dev/fd1H1440";
-      blocks = 1400;
+      blocks = 1440;  /* [KDE1 Revival 2026-12] 3.5" HD 为 1440 KB（原写 1400），与 A: 盘同规格 */
       tracks = 80;
       mdev = "/dev/fd1";
       if(access(device.data(),W_OK) < 0){
@@ -290,9 +291,11 @@ bool FloppyData::findDevice()
       mdev = "/dev/fd1";
     }
     else{
-      device = "/dev/fd1h720";
-      blocks = 720;
-      tracks = 80;
+      /* [KDE1 Revival 2026-12] 5.25" DD 的设备名是 h360（fd1h720 并不存在，原来靠密度别名回退才落到 /dev/fd1），
+	 容量 360 KB、40 磁道——数值用于进度范围与「原始容量」提示 */
+      device = "/dev/fd1h360";
+      blocks = 360;
+      tracks = 40;
       mdev = "/dev/fd1";
     }
   }
@@ -442,9 +445,14 @@ void FloppyData::reset(){
   formating = false;
   quickerase = false;
 
+  /* [KDE1 Revival 2026-12] 进程对象：在跑的只 kill（processExited 稍后到达，由对应的 *done 槽按发送者
+   *   指针销毁）；已经不在跑的（启动失败、或已退出）不再有信号来收尸，这里直接删掉——原来两种情况
+   *   都是成员指针一置了之，每中止/失败一次漏一个 KProcess 及其管道 */
   if(proc){
     if(proc->isRunning())
       proc->kill();
+    else
+      delete proc;
   }
   proc = 0L;
   progress->setValue(0);
@@ -522,18 +530,42 @@ void FloppyData::format(){
 }
 
 
-void FloppyData::formatdone(KProcess*){
+/* ┌─ [KDE1 Revival 2026-12] 低级格式化结束：按发送者销毁进程对象、核对退出码
+// │  What : kfdformat 正常退出且退出码为 0 才接着建文件系统；否则按失败处理
+// │  Why  : ① 原来对成员指针操作：用户按「中止」后 reset() 已把成员清零，这里 delete 的是空指针，
+// │           真正的 KProcess 对象（信号的发送者）从此无人回收；
+// │        ② 原来不看退出码——kfdformat 以非 0 退出但没往 stderr 写东西时（例如被内核 OOM 杀掉），
+// │           照样在没格式化好的盘上建文件系统，最后还弹「格式化成功」
+// │  When : kfdformat 退出
+// │  How  : 伪代码：成员指针若正是发送者则清零 → 发送者不在跑就销毁 → abort 已置位则到此为止
+// │        → 退出码非 0：置 abort、errstring 记下退出码、交给 errslot 报错 → 否则建文件系统 */
+void FloppyData::formatdone(KProcess *p){
 
-  if(proc){
-    if(proc->isRunning())
-      proc->kill();
+  if (proc == p)
+    proc = 0L;
+
+  int exitcode = -1;
+  if (p) {
+    if (p->isRunning())
+      p->kill();
+    else if (p->normalExit())
+      exitcode = p->exitStatus();   // 必须在销毁之前读取
   }
 
-  delete proc;
-  proc = 0L;
+  delete p;
 
-  if(!abort)
-    createfilesystem();
+  if (abort)
+    return;
+
+  if (exitcode != 0) {
+    // 非 0 退出（或被信号杀死）而 stderr 没有任何输出：把退出码补进错误串，交 errslot 弹「无法格式化」
+    abort = true;
+    errstring += "kfdformat: " + QString::number(exitcode) + "\n";
+    errtimer->start(0, true);
+    return;
+  }
+
+  createfilesystem();
 
 }
 
@@ -764,11 +796,30 @@ void FloppyData::fserrslot(){
 }
 
 
-void FloppyData::cfdone(KProcess*){
+/* ┌─ [KDE1 Revival 2026-12] 建文件系统命令结束：按发送者销毁、记下退出码
+// │  What : mke2fs/kmkdosfs 正常退出且退出码为 0 记入 fsExitOk；否则把退出码补进 fserrstring
+// │  Why  : ① 原来对成员指针 delete：与 formatdone 同理，用户中止后成员已清零，发送者对象无人回收；
+// │        ② 原来完全不看退出码——命令失败但没往 stderr 写（被信号杀死等）时 cf2done 照样报
+// │           「格式化成功」。有 stderr 输出的失败原本由 readfsStderr → fserrslot 报错，不受影响
+// │  When : 建文件系统命令退出
+// │  How  : 伪代码：成员指针若正是发送者则清零 → 销毁前读取退出状态 → 销毁 → 定时触发 cf2done */
+void FloppyData::cfdone(KProcess *p){
 
-    delete proc;
+  if (proc == p)
     proc = 0L;
-    mytimer->start(10,TRUE);
+
+  fsExitOk = false;
+  int exitcode = -1;
+  if (p && p->normalExit()) {
+    exitcode = p->exitStatus();
+    fsExitOk = (exitcode == 0);
+  }
+  delete p;
+
+  if (!fsExitOk && fserrstring.isEmpty())
+    fserrstring = "mkfs: " + QString::number(exitcode) + "\n";
+
+  mytimer->start(10,TRUE);
 
 }
 
@@ -785,10 +836,19 @@ void FloppyData::cf2done(){
   if(abort)
     return;
 
+  /* [KDE1 Revival 2026-12] 非 0 退出而没有 stderr 输出：按失败报告（fserrslot 弹框并复位），
+   *   而不是落到下面的「格式化成功」 */
+  if(!fsExitOk){
+    fserrslot();
+    return;
+  }
+
   if(!lcquick){
     QString str;
 
-    str.sprintf(
+    /* [KDE1 Revival 2026-12] 译文作格式串的 sprintf 改 kde_sprintf：TQString::sprintf 把格式串里的
+     *   多字节译文按 Latin-1 逐字节升位，中文整段变成豆腐块 */
+    str = kde_sprintf(
 		i18n(
 		"The floppy was sucessfully formatted.\n"\
 		"Blocks marked bad: %d\n"\
@@ -920,9 +980,9 @@ void FloppyData::createfilesystem(){
     QMessageBox::critical(this,
 		       i18n("KFloppy"),
 		       str.data());
-    frame->setText("");
-    proc = 0L;
-    progress->setValue(0);
+    /* [KDE1 Revival 2026-12] 改走 reset()：启动失败不会有 processExited 来收尸，原来只把成员指针
+     *   置零，进程对象漏掉；按钮也仍停在「中止」字样 */
+    reset();
   }
 
 

@@ -429,10 +429,31 @@ static QString kdvi_program_path()
 	return argv0;
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 给 C 层的报错装上翻译
+// │  What : util.c 的 dvi_msg_translator 指向 dvi_translate_hook，C 层（oops / tell_oops / dvi_oops）的
+// │        英文报错格式串经 i18n 换成译文再排版
+// │  Why  : kdvi 的 C 文件编译为 C、没有 i18n；报错串的参数（字体名、字符码、字节数……）只有 C 层知道，
+// │         在界面侧对排好版的英文串做模式匹配既脆弱又取不回参数（tell_oops 交给界面的原来连参数都没排）。
+// │         把「格式串」的翻译放在 C 层排版之前做最干净：四十多处调用点一行不改，译文在 po 里带
+// │         c-format 标记、由 msgfmt --check 核对转换符一一对应
+// │  Who  : dviWindow::initDVI（首次打开文档时装上）
+// │  When : initDVI 之后（KApplication 已建好、译文目录已加载）；此前没有会走到界面的 C 层报错
+// │  How  : 伪代码：i18n(串) 返回的指针交给 C 层，由它在当次报错里排版用掉 */
+extern "C" {
+	extern const char *(*dvi_msg_translator)(const char *);
+}
+
+static const char *dvi_translate_hook( const char *s )
+{
+	return i18n( s );
+}
+
 void dviWindow::initDVI()
 {
 	prog = "kdvi";
 	n_files_left = OPEN_MAX;
+	/* [KDE1 Revival 2026-12] C 层报错的翻译钩子（见文件前部 dvi_translate_hook 的说明） */
+	dvi_msg_translator = dvi_translate_hook;
 	/* [KDE1 Revival 2026] modern kpathsea API；
 	   [KDE1 Revival 2026-12] 第一个参数改传本程序的真实路径（原来写死 "xdvi"，见 kdvi_program_path） */
 	kpse_set_program_name (kdvi_program_path().utf8().data(), "kdvi");

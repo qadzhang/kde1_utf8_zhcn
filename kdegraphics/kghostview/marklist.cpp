@@ -7,6 +7,9 @@
 **
 *****************************************************************************/
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "marklist.h"
 #include <qtabdlg.h>
 #include <qmlined.h>
@@ -42,6 +45,9 @@ MarkListTable::MarkListTable( QWidget * parent , const char * name )
 	pup->insertItem( i18n("Toggle page marks"), this, SLOT(toggleMarks()) );
 	pup->insertItem( i18n("Remove page marks"), this, SLOT(removeMarks()) );
 //	items.setAutoDelete( TRUE );
+	/* [KDE1 Revival 2026-12] 行项目随表释放：自动删除没打开，clear() 只断链不删，每打开一次文档
+	   就漏掉一页一个项目（上面注释掉的那行是 1999 年的原样，保留不动） */
+	items.setAutoDelete( TRUE );
 	selectColor = QColor( black );
 	selectTextColor = QColor( white );
 	
@@ -66,6 +72,9 @@ void	MarkListTable::clear()
 	if( backgroundColor() != cg.base() )
 		setBackgroundColor(cg.base());
 	items.clear();
+	/* [KDE1 Revival 2026-12] 表的行数要跟着清零：原来只清项目不清行数，表的行数停在旧值，
+	   在重新填入之前一旦重画，paintCell 对越界的行取不到项目就去解引用空指针 */
+	setNumRows( 0 );
 	sel = -1;
 	update();
 }
@@ -241,19 +250,30 @@ void MarkListTable::mouseMoveEvent ( QMouseEvent *e )
 
 const char * MarkListTable::text( int index )
 {
-	if( index < 0 || index > (int) items.count() ) {
-		printf("MarkList: Index out of range");
+	/* [KDE1 Revival 2026-12] 原来的判断是 index > count()：index == count() 时漏过去，
+	   items.at() 返回空指针，下一行就解引用崩溃（当前页序号已失效时打印「当前页」即走到这里） */
+	if( index < 0 || index >= (int) items.count() ) {
+		tqWarning( "kghostview: 页表取第 %d 行的文字时下标越界（共 %u 行）", index, items.count() );
 		return 0;
 	}
-	
+
 	MarkListTableItem *it = items.at( index );
 	return it->text();
 }
 
-void MarkListTable::select( int i )
+/* ┌─ [KDE1 Revival 2026-12] 只移动高亮、不发信号
+// │  What : 把第 index 行设为选中行（原 select() 里发信号之前的那一段），并让这一行在表里露出来
+// │  Why  : show_page() 显示完一页后要让页表的高亮跟上——重新扫描 / 自动重载之后高亮原来停在第 0 行，
+// │         画面却是另一页；再点第 0 行，因为它「已经是选中行」而毫无反应。走 select() 会发信号再进
+// │         一次 show_page()，同一页发两遍，所以这里只动高亮
+// │  Who  : KGhostview::setup（重建页表后置第 0 行）、KGhostview::show_page（接受某一页之后）
+// │  When : 每次页表重建或换页
+// │  How  : 伪代码：index 越界或就是当前行 → 返回假；旧行取消高亮、新行加高亮；
+// │        上下相邻行露不出来 → 滚到让它在表中间；返回真 */
+bool MarkListTable::setCurrentItem( int i )
 {
 	if ( i < 0 || i >= (signed) items.count() || i == sel )
-		return ;
+		return false;
 
 	MarkListTableItem *it = items.at( i );
 	if ( sel != -1 )
@@ -268,12 +288,24 @@ void MarkListTable::select( int i )
 	updateCell( i, 0 );
 	updateCell( i, 1 );
 	//updateCell( i, 2 );
-	emit selected( i );
-	emit selected( it->text() );
+
 	if ( ( i<=0 || rowIsVisible( i-1 ) ) &&
 	     ( i>= (signed) items.count()-1 || rowIsVisible( i+1 ) ) )
-		return;
+		return true;
 	setTopCell( QMAX( 0, i - viewHeight()/cellHeight()/2 ) );
+	return true;
+}
+
+void MarkListTable::select( int i )
+{
+	/* [KDE1 Revival 2026-12] 选中处理挪进 setCurrentItem（含滚动）。先发文字信号、再发序号信号：
+	   序号信号同步走到 KGhostview::show_page，文件变了会重扫、重建这张表（旧行项目随之释放），
+	   发完序号信号再去取行项目的文字就是读已释放的内存 */
+	if ( !setCurrentItem( i ) )
+		return;
+
+	emit selected( items.at( i )->text() );
+	emit selected( i );
 }
 
 void MarkListTable::markSelected()
@@ -343,9 +375,12 @@ QStrList *MarkListTable::markList()
 {
 	QStrList *l = new QStrList;
 
+	/* [KDE1 Revival 2026-12] 记的是行号而不是页标签：打印按行号到 doc->pages 里取页。原来记标签，
+	   打印时又拿标签 toInt() 当下标——页标签是罗马数字、字母（扉页「i」「ii」）时得到 -1，越界读；
+	   页序为 Descend 的文档则取到别的页。行文字本身可能是重复的标签，只有行号才唯一 */
 	for ( int i=0 ; i < (signed) items.count(); i++ )
 		if ( ( items.at( i ) )->mark() )
-			l->append( items.at( i )->text() );
+			l->append( QString::number( i ) );
 	return l;
 }
 
@@ -414,6 +449,11 @@ void MarkList::clear()
 void MarkList::select(int index)
 {
 	listTable->select( index );
+}
+
+void MarkList::setCurrentItem(int index)
+{
+	listTable->setCurrentItem( index );
 }
 
 void MarkList::selectSig(int index)

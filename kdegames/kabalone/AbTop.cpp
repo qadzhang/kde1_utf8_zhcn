@@ -1,5 +1,8 @@
 /* Class AbTop */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpopmenu.h>
 #include <qkeycode.h>
 #include <qtimer.h>
@@ -23,6 +26,8 @@ AbTop::AbTop()
   moveNo = 0;
   actValue = 0;
   stop = false;
+  searching = false;
+  pendingAction = noAction;
 
   setupMenu();
   setupStatusBar();
@@ -136,6 +141,17 @@ void AbTop::readProperties(KConfig *config)
     timerState = entry.toInt();
   if (timerState == noGame) return;
 
+  // ┌─ What : 会话恢复时把定时器状态归一为 notStarted（「轮到一方走子」的静止态）
+  // │  Why  : 保存会话时程序可能正处在走子动画 / 提示动画的中间态（showMove+k、showSugg+k），
+  // │         这些状态离开正在跑的定时器就没有意义；原样恢复后，用户走子的第一手里
+  // │         takeBack()（要求 notStarted）静默失灵、提示被禁用，直到一个回合走完才恢复。
+  // │  Who  : AbTop::readProperties（KTopLevelWidget::restore → 会话恢复）
+  // │  When : 程序带 -session 参数启动、恢复局面之后
+  // │  Where: 保存在会话配置里的 TimerState 条目（saveProperties 所写）
+  // │  How  : 伪代码——TimerState 不是 noGame（说明存盘时有对局在进行）→ 一律按 notStarted 处理，
+  // │          后面 playGame() 会按轮到谁走子接着进行（电脑走则重新搜索，用户走则等输入）
+  timerState = notStarted;
+
   if (entry = config->readEntry("MoveNumber"))
     moveNo = entry.toInt();
 
@@ -218,6 +234,9 @@ void AbTop::savePosition()
 
 void AbTop::restorePosition()
 {
+  // 电脑搜索着法期间：只登记，搜索返回后由 playGame 代为执行（见 deferDuringSearch）
+  if (deferDuringSearch(pendingRestore)) return;
+
   KConfig* config = kapp->getConfig();
   config->setGroup("SavedPosition");
   QString  entry = config->readEntry("Position");
@@ -527,7 +546,18 @@ void AbTop::playGame()
   }
   updateStatus();
   updateToolBar();
-  if (stop) return;
+  // ┌─ What : 从这里起不再等用户在棋盘上输入（本局结束，或轮到电脑走子）→ 让棋盘退出取着模式
+  // │  Why  : 取着模式原来只能由用户成功选到一步棋来退出。轮到用户时新开一局 / 恢复位置后，
+  // │         电脑思考与走子动画期间棋盘仍按上一局的旧着法表接受点击，点中即把一步旧着法当成
+  // │         用户的手落到高亮状态的棋盘上（详见 BoardWidget::choseMove 的说明）。
+  // │  Who  : AbTop::playGame → BoardWidget::choseMove(0)
+  // │  When : playGame 每次走到「stop」或「电脑走子」分支时，且在下面第一次 processEvents 之前
+  // │  Where: AbTop::playGame
+  // │  How  : 伪代码——stop 为真 → 退出取着模式并返回；轮到电脑 → 退出取着模式后继续搜索 / 试走
+  if (stop) {
+    boardWidget->choseMove(0);
+    return;
+  }
 
   moveNo++;
 
@@ -535,25 +565,105 @@ void AbTop::playGame()
     userMove();
     return;
   }
-	
+  boardWidget->choseMove(0);
+
   kapp->processEvents();
   if (moveNo <4) {
     /* Chose a random move making the position better for actual color */
 
     /* If comparing ratings among color1/2 on move, we have to negate one */
     int v = -board->calcValue(), vv;
+    // ┌─ What : 随机试走，直到找到一步「不劣于当前局面」的着法；最多试 1000 步，无着可走立即退出
+    // │  Why  : 原 do-while 没有任何出口：着法表为空时 randomMove() 对 0 取模直接崩溃（已在
+    // │         Board::randomMove 改为返回空着法，这里据此退出）；另外若局面上每一步都会降低
+    // │         评分（「恢复位置」后的残局可能出现），循环永远不满足条件，界面整个冻住。
+    // │         实测 2 万多个随机对局面上最多试了 1536 步，1000 步的上限只在病态局面才触及，
+    // │         触及时电脑这一步略差一点，无其他影响。
+    // │  Who  : AbTop::playGame（电脑走子的前 4 步）
+    // │  When : moveNo < 4 且轮到电脑
+    // │  Where: 当前局面（试走后立即 takeBack 复原）
+    // │  How  : 伪代码——
+    // │          循环：取随机着法；空着法 → 退出；试走算评分、悔回；
+    // │                已试满 1000 步 或 着法不劣于当前局面（红方 vv >= v，黄方 vv <= v）→ 退出
+    int tries = 0;
     do {
       actMove = board->randomMove();
+      if (actMove.type == Move::none) break;
       board->playMove(actMove);
       vv = board->calcValue();
       board->takeBack();
-    } while( (board->actColor() == Board::color1) ? (vv<v) : (vv>v) );
+    } while( ++tries < 1000 &&
+	     ((board->actColor() == Board::color1) ? (vv<v) : (vv>v)) );
   }
-  else
+  else {
+    // ┌─ What : 同步跑完电脑的着法搜索，期间把会改变局面的界面动作挡下来
+    // │  Why  : Board::search 在靠上的层里 emit searchBreak() → kapp->processEvents() 让界面保持
+    // │         响应，于是「新对局 / 悔棋 / 恢复位置」等槽会在搜索的调用栈中途被重入执行：
+    // │         棋盘被换掉而搜索还在按旧着法表 playMove/takeBack，或嵌套起第二场搜索，
+    // │         结果是子力凭空消失、计数错乱、高亮残留（一局棋就废了）。
+    // │         这里置 searching 标志：这些槽见标志只登记动作并 stopSearch()，不碰棋盘；
+    // │         搜索返回后由下面的 switch 代为执行，然后直接 return（本步不再走子）。
+    // │  Who  : takeBack / newGame / restorePosition → deferDuringSearch
+    // │  When : 搜索开始前置 true，返回后置 false
+    // │  Where: AbTop::playGame
+    // │  How  : 伪代码——
+    // │          searching = true → actMove = bestMove() → searching = false
+    // │          若登记了动作：清掉登记，按类型执行（悔棋 / 新对局 / 恢复位置），return
+    searching = true;
     actMove = (board->bestMove());
+    searching = false;
+    if (pendingAction) {
+      int action = pendingAction;
+      pendingAction = noAction;
+      switch (action) {
+      case pendingTakeBack:  takeBack();         return;
+      case pendingNewGame:   newGame();          return;
+      case pendingRestore:   restorePosition();  return;
+      }
+    }
+  }
+
+  // ┌─ What : 电脑轮到走子却没有任何合法着法（着法表为空）→ 判负、本局结束
+  // │  Why  : 原流程会把「空着法」当成一步棋去演动画、playMove：showMove 往 field[0]（盘外的 out
+  // │         环）写值，打穿用来防越界的外圈，之后搜索逻辑就乱了。子力被围死到无子可动在实战里
+  // │         几乎不会出现（4 万局随机自对弈未见），这里是给恢复位置的残局兜底。
+  // │  Who  : AbTop::playGame（两条取着路径汇合处）
+  // │  When : 电脑取着之后
+  // │  Where: actMove.type == Move::none
+  // │  How  : 伪代码——stop = true、timerState = gameOver → 刷新状态栏（按轮到走子的一方判负：
+  // │         updateStatus 的「X won」正是按 actColor 的另一方报出）与工具栏 → return
+  if (actMove.type == Move::none) {
+    stop = true;
+    timerState = gameOver;
+    updateStatus();
+    updateToolBar();
+    return;
+  }
 
   timerState = showMoveLong ? showMove : showMove+3;
   timerDone();
+}
+
+/* 伪代码：
+     电脑正在搜索 → 登记 <action>（覆盖先前登记的动作），让搜索尽快收束，返回 true（调用方不要继续）
+     否则 → 返回 false（调用方照常执行）
+ */
+bool AbTop::deferDuringSearch(int action)
+{
+  // ┌─ What : 电脑搜索着法期间，把会改变局面的动作推迟到搜索返回之后
+  // │  Why  : 见 playGame 里 searching 标志处的说明（processEvents 重入导致棋盘错乱）
+  // │  Who  : takeBack()、newGame()、restorePosition() 三个槽
+  // │  When : 只在 Board::bestMove() 运行期间返回 true
+  // │  Where: 动作编号存在 pendingAction，由 playGame 在搜索返回后执行
+  // │  How  : 伪代码——
+  // │          1. 不在搜索中 → 返回 false
+  // │          2. pendingAction = action（后按的动作覆盖先按的，只执行最后一个）
+  // │          3. board->stopSearch()：搜索在当前分支走完后于最近的循环判断处退出
+  // │          4. 返回 true
+  if (!searching) return false;
+  pendingAction = action;
+  board->stopSearch();
+  return true;
 }
 
 void AbTop::moveChoosen(Move& m)
@@ -565,6 +675,9 @@ void AbTop::moveChoosen(Move& m)
 
 void AbTop::newGame()
 {
+  // 电脑搜索着法期间：只登记，搜索返回后由 playGame 代为执行（见 deferDuringSearch）
+  if (deferDuringSearch(pendingNewGame)) return;
+
   timerState = notStarted;
   timer->stop();	
   board->begin(Board::color1);
@@ -603,6 +716,9 @@ void AbTop::continueGame()
 
 void AbTop::takeBack()
 {
+  // 电脑搜索着法期间：只登记，搜索返回后由 playGame 代为执行（见 deferDuringSearch）
+  if (deferDuringSearch(pendingTakeBack)) return;
+
   if (timerState != notStarted) return;
   if (moveNo > 1) {
     board->takeBack();
@@ -639,6 +755,16 @@ Move AbTop::haveHint()
 
 void AbTop::suggestion()
 {
+  // ┌─ What : 电脑正在搜索着法时忽略「提示」
+  // │  Why  : 搜索期间 timerState 恰为 notStarted，原判断拦不住；此时提示动画会用 showMove 在
+  // │         搜索用的棋盘上涂高亮，并嵌套启动定时器动画（见 playGame 里 searching 标志处的说明）。
+  // │         提示是给走子的一方看的，电脑思考时按它本来也没有意义，直接忽略即可。
+  // │  Who  : AbTop::suggestion（菜单 / 工具栏 / H 键）
+  // │  When : 仅 Board::bestMove() 运行期间
+  // │  Where: AbTop
+  // │  How  : 伪代码——searching 为真 → 返回；否则按原逻辑处理
+  if (searching) return;
+
   if (timerState != notStarted) return;
   Move m = haveHint();
   if (m.type == Move::none) return;
@@ -682,6 +808,15 @@ void AbTop::setIplay(int id, int v)
   _iplay->setItemChecked(iplay_id, false);
   _iplay->setItemChecked(iplay_id = id, true);
   iplay = v;
+  // ┌─ What : 电脑正在搜索着法时不再调 continueGame()
+  // │  Why  : 搜索期间 timerState 为 notStarted，continueGame 会嵌套调 playGame：再起一场搜索或
+  // │         让用户输入，都发生在当前搜索的调用栈中途（见 playGame 里 searching 标志处的说明）。
+  // │         新的「电脑执子」设置无需立刻接手：当前这步走完后 playGame 自会按新设置轮转。
+  // │  Who  : AbTop::setIplay（「电脑执…」菜单三项）
+  // │  When : 选项被点击时；仅 Board::bestMove() 运行期间生效
+  // │  Where: AbTop
+  // │  How  : 伪代码——searching 为真 → 到此为止；否则照旧 continueGame()
+  if (searching) return;
   continueGame();
 }
 

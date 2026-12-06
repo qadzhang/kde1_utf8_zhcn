@@ -29,6 +29,9 @@ unimplemented flags: alsoFaceDown
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "patience.h"
 #include "rnd.h"
 #include <stdio.h>
@@ -70,6 +73,18 @@ Card* Deck::getCard() {
 
   c = next();  // Dealing from bottom of deck ....
   if (c) c->unlink();
+  // ┌─ What : 从牌堆发牌后作废「撤销」记录（mov/source 清零）
+  // │  Why  : 撤销记录只认「最后一次拖动的牌及其来源牌堆」。重开（restart）、Grandf/Mod3 的
+  // │         Redeal 等内部发牌之后，被记录的那张牌位置已变、上面还可能压了新发的牌；
+  // │         此时选「Undo」，undoLastMove() 会把它从所在牌堆中间摘走（链在此截断，
+  // │         其上的牌全部丢失），再硬放到旧来源牌堆上——牌局被悄悄损坏。
+  // │         Klondike/MicroSolitaire/Napoleon 的发牌槽早已各自调 dont_undo，这里统一兜住
+  // │         所有经牌堆发牌的路径（getCard 与 collectAndShuffle）
+  // │  Who  : 各玩法的 deal()/dealNext()/redeal() 与 restart()
+  // │  When : 每次从牌堆取牌
+  // │  Where: kdegames/kpat/patience.cpp
+  // │  How  : 伪代码——取下一张 → 摘链 → 若当前没有拖动进行则 mov = source = 0 → 返回
+  Card::dont_undo();
   return c;
 }
 
@@ -107,6 +122,7 @@ Deck::~Deck() {
 
 void Deck::collectAndShuffle() { 
   unlinkAll(); 
+  Card::dont_undo();  // 重开后上一局的撤销记录作废（理由见 getCard 上方说明）
   shuffle(); 
   addToDeck(); 
 }

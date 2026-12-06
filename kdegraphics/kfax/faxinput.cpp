@@ -36,7 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 #include <kapp.h>
 
 void statusbarupdate(char* name,int width,int height,char* res);
-extern void kfaxerror(char* title,char* error);
+extern void kfaxerror(const char* title,const char* error);
 
 #define	FAXMAGIC	"\000PC Research, Inc\000\000\000\000\000\000"
 
@@ -61,7 +61,7 @@ notefile(char *name, int type)
 
     newnode->pathname = (char*) malloc (strlen(name) +1);
     if(!newnode->pathname){
-      kfaxerror("Sorry","Out of memory\n");
+      kfaxerror("Sorry", i18n("Out of memory\n"));	/* [KDE1 Revival 2026-12] 报错正文送翻译 */
       exit(1);
     }
 
@@ -168,7 +168,8 @@ notetiff(char *name)
 	}
 	if (fseek(tf, IFDoff, SEEK_SET) < 0) {
 	realbad:
-	  str = QString("             Invalid tiff file:         \n%s\n").replace(QString("%s"), QString(name));
+	  /* [KDE1 Revival 2026-12] 提示送翻译（原来是硬编码英文） */
+	  str = QString(i18n("Invalid TIFF file:\n%1\n")).arg(QString(name));
 	  kfaxerror("Sorry",str.data());
 	bad:
 	    if (strips)
@@ -284,8 +285,9 @@ notetiff(char *name)
 		if (count != nstrips) {
 		  /* [2026-08-31] %ls→%d：TQt3 vsprintf 按 const ushort* 取参，
 		     传 int 实参会读野指针崩溃（仅畸形 StripByteCounts 的 TIFF 触发） */
-		  str.sprintf("In file %s\nStrpisPerImage tag 273=%d,tag279=%ld\n",
-			      name, nstrips,(long int) count);
+		  /* [KDE1 Revival 2026-12] 提示送翻译（原来是 TQString::sprintf 的英文串，还带着拼写错误） */
+		  str = QString(i18n("In file %1:\ntag 273 (StripOffsets) = %2, tag 279 (StripByteCounts) = %3\n"))
+			  .arg(QString(name)).arg(nstrips).arg((long int) count);
 		  kfaxerror("Message",str.data());
 		  goto realbad;
 		}
@@ -333,7 +335,7 @@ notetiff(char *name)
 	free(dir);
 	dir = NULL;
 	if (comp < 2 || comp > 4) {
-	  kfaxerror("Sorry","This version can only handle Fax files\n");
+	  kfaxerror("Sorry", i18n("This version can only handle Fax files\n"));
 	    goto bad;
 	}
 	pn = notefile(name,FAX_TIFF);
@@ -367,7 +369,7 @@ badfile(struct pagenode *pn)
 	perror(pn->pathname);
     if (pn == firstpage) {
       if (pn->next == NULL){
-	  kfaxerror("Sorry","             Bad Fax File          ");
+	  kfaxerror("Sorry", i18n("Bad Fax File"));
 	  return;
       }
       else{
@@ -456,7 +458,7 @@ getstrip(struct pagenode *pn, int strip)
 	pn->length = pn->strips[strip].size;
     }
     else {
-      str = QString("Trying to expand too many strips\n%s\n").replace(QString("%s"), QString(pn->pathname));
+      str = QString(i18n("Trying to expand too many strips:\n%1\n")).arg(QString(pn->pathname));
       kfaxerror("Warning",str.data());
       return NULL;
     }
@@ -492,9 +494,8 @@ getstrip(struct pagenode *pn, int strip)
     if (pn->strips == NULL && memcmp(Data, FAXMAGIC, sizeof(FAXMAGIC)) == 0) {
 	/* handle ghostscript / PC Research fax file */
       if (Data[24] != 1 || Data[25] != 0){
-	str.sprintf(
-        "Only the first page of the PC Research multipage file\n%s\nwill be shown\n",
-	pn->pathname);
+	str = QString(i18n("Only the first page of the PC Research multipage file\n%1\nwill be shown\n"))
+	      .arg(QString(pn->pathname));
 	kfaxerror("Message",str.data());
       }
 	pn->length -= 64;
@@ -508,7 +509,7 @@ getstrip(struct pagenode *pn, int strip)
 	pn->height = G3count(pn, pn->expander == g32expand);
     if (pn->height == 0) {
 
-      str = QString("No fax found in file:\n%s\n").replace(QString("%s"), QString(pn->pathname));
+      str = QString(i18n("No fax found in file:\n%1\n")).arg(QString(pn->pathname));
       kfaxerror("Sorry",str.data());
       errno = 0;
       badfile(pn);

@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 
 #include <qpushbt.h>
@@ -52,8 +55,11 @@ StartRoom::StartRoom( int init, int *newRoom, QWidget *parent, const char *name)
 
     connect( roomRange, SIGNAL(valueChanged(int)), SLOT(loadPixmap(int)));
 
+    /* [KDE1 Revival 2026-12] 原写作 loadPixmap( init )：init 是配置里的起始房间号，
+       没有经过滚动条范围的夹取；它越界（被手改、或存过的自定义关卡已删）时
+       Levels::getPixmap 拿不到路径。改用滚动条夹过的当前值 */
     roomRange->setValue( init );
-    loadPixmap( init );
+    loadPixmap( roomRange->value() );
     setFixedSize(340, 220);
 }
 

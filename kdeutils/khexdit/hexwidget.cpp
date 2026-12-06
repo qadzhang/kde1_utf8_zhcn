@@ -15,6 +15,7 @@
 #endif
 
 #include <unistd.h>
+#include <errno.h>
 #include <time.h>
 #include <qpopmenu.h>
 #include <qkeycode.h>
@@ -273,14 +274,24 @@ void HexWidget::openURL(const char *_url, KIND_OF_OPEN _mode)
 	return;
     }
     
-    /* [2026-08-31] 可预测临时名（同秒碰撞/符号链接竞争）改 mkstemp */
+    /* ┌─ [KDE1 Revival 2026-12] 下载中转文件放进 mkdtemp 建的私有目录
+    // │  What : mkdtemp 建 0700 目录，中转文件为其中的 <目录>/transfer，URL 记在 tmpFile
+    // │  Why  : 上一轮改成了 mkstemp 预建文件——但中转文件是 kfm 进程写的，它对已存在的目标会弹
+    // │        「覆盖确认」框（kiojob.cpp 的复制任务），每次打开网络文件都多出一个询问；
+    // │        失败时还回退成固定名 /tmp/khexdit.tmp（又回到可预测）。私有目录里别人无法抢先建任何
+    // │        东西，文件名不必保密，kfm 也只在空目录里新建
+    // │  When : 打开非 file: 协议的 URL
+    // │  How  : 伪代码：mkdtemp(/tmp/khexditXXXXXX) → 失败告警返回 → tmpFile = file:<目录>/transfer
+    // │        → 交给 kfm 复制（用完由 slotKFMFinished 删文件、删目录） */
     char tmpl[] = "/tmp/khexditXXXXXX";
-    int tfd = mkstemp( tmpl );
-    if ( tfd < 0 )
-      strcpy( tmpl, "/tmp/khexdit.tmp" );
-    else
-      close( tfd );
-    tmpFile = TQString( "file:" ) + tmpl;
+    if ( !mkdtemp( tmpl ) ) {
+      tqWarning("khexdit：创建临时目录失败（%s）：%s", tmpl, strerror(errno));
+      QMessageBox::warning (0, i18n("Error"), i18n("Could not start KFM"));
+      delete kfm;
+      kfm = 0L;
+      return;
+    }
+    tmpFile = TQString( "file:" ) + tmpl + "/transfer";
     connect( kfm, SIGNAL( finished() ), SLOT( slotKFMFinished() ) );
   
     kfm->copy( netFile.data(), tmpFile.data() );
@@ -291,21 +302,22 @@ void HexWidget::openURL(const char *_url, KIND_OF_OPEN _mode)
 
 void HexWidget::slotKFMFinished()
 {
+    /* [KDE1 Revival 2026-12] 清理中转文件与私有目录：下载路径原来根本不删（每打开一个网络文件
+     *   在 /tmp 留一份），上传路径 unlink 的是 URL 串（"file:/tmp/…"）从来删不掉。
+     *   路径从 URL 里取（KURL::path），目录 = 路径去掉最后一段 */
+    const QString tmppath( KURL( tmpFile.data() ).path() );
+    const QString tmpdir = tmppath.left( tmppath.findRev('/') );
+    unlink( tmppath.data() );
+    rmdir( tmpdir.data() );
+
     if ( kfmAction == HexWidget::GET ) {
 	KURL u(tmpFile);
 	QString decoded( u.path() );
 	KURL::decodeURL( decoded );
 	open( decoded, netFile, READWRITE );
-		
-	delete kfm;
-	kfm = 0L;
     }
-    if ( kfmAction == HexWidget::PUT )
-    {
-	unlink( tmpFile.data() );
-	delete kfm;
-	kfm = 0L;
-    }
+    delete kfm;
+    kfm = 0L;
 }
 
 void HexWidget::saveProperties(KConfig *config )
@@ -399,9 +411,9 @@ int main(int argc, char **argv) {
 		
 		if ( f.find( ":/" ) == -1 && f.left(1) != "/" )
 		    {
-			char buffer[ 1024 ];
-			getcwd( buffer, 1023 );
-			f.sprintf( "file:%s/%s", buffer, argv[i] );
+			/* [KDE1 Revival 2026-12] 当前目录改用 QDir 取：原来 getcwd(buffer, 1023) 不查返回值，
+			 *   路径超过 1023 字节时返回 NULL、buffer 未定义，照样拼进 URL */
+			f = "file:" + QDir::currentDirPath() + "/" + argv[i];
 		    }
 		
 		dummy = new HexWidget(f.data());

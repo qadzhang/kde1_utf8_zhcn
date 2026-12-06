@@ -40,6 +40,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "misc.h"
 #include <kapp.h>
 #include "app.h"
@@ -59,5 +62,14 @@ int main(int argc, char **argv) {
   a.setMainWidget(app);
   a.setTopWidget(app);
 
-  return a.exec();
+  // ┌─ What : 事件循环返回后再删除主窗口
+  // │  Why  : 主窗口不再在菜单槽里 delete this（见 App::processEvent 的 ID_FQUIT），改由这里统一释放，
+  // │         此时没有任何信号发射或电脑搜索还压在这个对象的调用栈上。
+  // │  Who  : main()；配合 App::processEvent 的退出分支
+  // │  When : exec() 返回之后、main 返回之前
+  // │  Where: kreversi 的 main()
+  // │  How  : 伪代码——取 exec() 的返回码 → delete app（子部件随 TQObject 父子关系一并释放）→ 返回
+  int res = a.exec();
+  delete app;
+  return res;
 }

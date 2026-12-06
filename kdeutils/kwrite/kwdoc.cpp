@@ -746,16 +746,33 @@ void KWriteDoc::loadFile(QIODevice &dev) {
 //  updateLines();
 }
 
-void KWriteDoc::writeFile(QIODevice &dev) {
+/* ┌─ [KDE1 Revival 2026-12] 写出文档并核对每一笔写入
+// │  What : 把全部文本行（行间补 '\n'）写进 dev，任何一笔没写够字节数即返回 false
+// │  Why  : 原实现不看守卫 writeBlock/putch 的返回值——磁盘满、配额超限、I/O 错误时
+// │        文件已被 IO_Truncate 截成 0 字节、只写进去一部分，上层却照常回报「已写入」
+// │        并清掉修改标记：用户以为保存成功，实际文件残缺，关闭即丢数据
+// │  Who  : KWrite::writeFile(QIODevice&) → 本函数；本地保存、另存为、远程 PUT 落临时文件
+// │        三条路径共用
+// │  When : 每次保存
+// │  Where: kwdoc.cpp；数据来源 contents（每行 UTF-8 字节）
+// │  How  : 伪代码：
+// │          对每一行：写 text[0,len) → 返回值 ≠ len → 失败
+// │                    不是最后一行 → 写 '\n' → 返回值 < 0 → 失败
+// │          全部写完 → 成功
+// │        注：空行的 getText() 为 NULL，writeBlock(NULL, 0) 直接返回 0，与长度相等，不算失败 */
+bool KWriteDoc::writeFile(QIODevice &dev) {
   TextLine *textLine;
 
   textLine = contents.first();
+  if (!textLine) return true;
   do {
-    dev.writeBlock(textLine->getText(),textLine->length());
+    int len = textLine->length();
+    if (dev.writeBlock(textLine->getText(),len) != (TQ_LONG)len) return false;
     textLine = contents.next();
     if (!textLine) break;
-    dev.putch('\n');
+    if (dev.putch('\n') < 0) return false;
   } while (true);
+  return true;
 }
 
 void KWriteDoc::insertChar(KWriteView *view, VConfig &c, char ch) {
@@ -1537,6 +1554,22 @@ void KWriteDoc::invertSelection() {
 }
 
 
+/* ┌─ [KDE1 Revival 2026-12] 文档字节 → TQString
+// │  What : 把文档里的原始字节按 UTF-8 解码成一个 TQString（text() / currentWord() / markedText() 共用）
+// │  Why  : 文档按 UTF-8 字节存（一个汉字 3 字节）。这三处原先都是逐字节 `s[len] = textLine->getChar(i)`
+// │         往 TQString 里写——TQt3 的下标写的是一个 TQChar，等于把每个字节当成一个 Latin-1 字符：
+// │         汉字变成 3 个乱码字符，从 kwrite 复制出去的中文全是乱码（Qt1 的 QString 才是可写的字节数组）；
+// │         末尾补的 '\0' 还成了字符串里多出来的一个 NUL 字符
+// │  Who  : KWriteDoc::copy（写剪贴板）、KWrite::text / markedText / currentWord 的调用方
+// │  When : 取整篇正文、取当前词、取选区文本
+// │  Where: kwdoc.cpp
+// │  How  : 伪代码：先数出字节数 → 字节收进 QCString → QString::fromUtf8(缓冲, 字节数)。
+// │          字节数必须显式传：按 strlen 数的话正文里的 NUL 字节会让字符串提前截断 */
+static QString kwBytesToString(const QCString &bytes, int len)
+{
+  return QString::fromUtf8(bytes.data(), len);
+}
+
 QString KWriteDoc::text() {
   TextLine *textLine;
   int len, last, z, end, i;
@@ -1547,18 +1580,17 @@ QString KWriteDoc::text() {
     textLine = contents.at(z);
     len += textLine->length() + 1;
   }
-  TQString s;  /* TQt3 迁移：容量构造已删 */
+  QCString buf(len);  /* [KDE1 Revival 2026-12] 字节缓冲，收齐后经 kwBytesToString 解码 */
   len = 0;
   for (z = 0; z <= last; z++) {
     textLine = contents.at(z);
     end = textLine->length();
-    for (i = 0; i < end; i++) s[len + i] = textLine->getChar(i);
+    for (i = 0; i < end; i++) buf[len + i] = textLine->getChar(i);
     len += end;
-    s[len] = '\n';
+    buf[len] = '\n';
     len++;
   }
-  s[len] = '\0';
-  return s;
+  return kwBytesToString(buf, len);
 }
 
 QString KWriteDoc::currentWord(PointStruc &cursor) {
@@ -1571,10 +1603,9 @@ QString KWriteDoc::currentWord(PointStruc &cursor) {
   while (start > 0 && highlight->isInWord(textLine->getChar(start - 1))) start--;
   while (end < len && highlight->isInWord(textLine->getChar(end))) end++;
   len = end - start;
-  TQString s;  /* TQt3 迁移 */
-  for (z = 0; z < len; z++) s[z] = textLine->getChar(start + z);
-  s[len] = '\0';
-  return s;
+  QCString buf(len + 1);  /* [KDE1 Revival 2026-12] 字节缓冲，经 kwBytesToString 解码 */
+  for (z = 0; z < len; z++) buf[z] = textLine->getChar(start + z);
+  return kwBytesToString(buf, len);
 }
 
 void KWriteDoc::setText(const char *s) {
@@ -1607,7 +1638,7 @@ QString KWriteDoc::markedText(int flags) {
       len += textLine->numSelected();
       if (textLine->isSelected()) len++;
     }
-    TQString s;  /* TQt3 迁移：容量构造已删 */
+    QCString buf(len);  /* [KDE1 Revival 2026-12] 字节缓冲，收齐后经 kwBytesToString 解码 */
     len = 0;
     for (z = selectStart; z <= selectEnd; z++) {
       textLine = contents.at(z);
@@ -1616,23 +1647,22 @@ QString KWriteDoc::markedText(int flags) {
         start = textLine->findUnSelected(end);
         end = textLine->findSelected(start);
         for (i = start; i < end; i++) {
-          s[len] = textLine->getChar(i);
+          buf[len] = textLine->getChar(i);
           len++;
         }
       } while (start < end);
       if (textLine->isSelected()) {
-        s[len] = '\n';
+        buf[len] = '\n';
         len++;
       }
     }
-    s[len] = '\0';
-    return s;
+    return kwBytesToString(buf, len);
   } else {
     for (z = selectStart; z <= selectEnd; z++) {
       textLine = contents.at(z);
       len += textLine->numSelected() + 1;
     }
-    TQString s;  /* TQt3 迁移：容量构造已删 */
+    QCString buf(len);  /* [KDE1 Revival 2026-12] 字节缓冲，收齐后经 kwBytesToString 解码 */
     len = 0;
     for (z = selectStart; z <= selectEnd; z++) {
       textLine = contents.at(z);
@@ -1641,15 +1671,14 @@ QString KWriteDoc::markedText(int flags) {
         start = textLine->findUnSelected(end);
         end = textLine->findSelected(start);
         for (i = start; i < end; i++) {
-          s[len] = textLine->getChar(i);
+          buf[len] = textLine->getChar(i);
           len++;
         }
       } while (start < end);
-      s[len] = '\n';
+      buf[len] = '\n';
       len++;
     }
-    s[len] = '\0';
-    return s;
+    return kwBytesToString(buf, len);
   }
 }
 
@@ -1959,6 +1988,14 @@ bool KWriteDoc::doSearch(SConfig &sc, const char *searchFor) {
   memcpy(s,searchFor,slen);
   if (!(sc.flags & sfCaseSensitive)) downcase(s,slen);
 
+  /* ┌─ [KDE1 Revival 2026-12] 查找用堆缓冲的释放
+  // │  What : s（查找串副本）与 b（逐行复制的行缓冲）在本函数的三个出口一律释放
+  // │  Why  : 原实现两个缓冲从不释放，且 b 以 new char[] 分配却用 delete（非 delete[]）
+  // │        释放——每次查找/替换（含「全部替换」内层每匹配一次）都漏掉 slen + 最长行长
+  // │        字节；替换大文件时内存随匹配数线性增长
+  // │  Who  : searchAgain / doReplaceAction 的四处调用
+  // │  When : 本函数返回前
+  // │  How  : 伪代码：三个出口（扫描到头、回绕后越过起点、命中）各自 delete[] 两缓冲再 return */
   blen = -2;
   b = 0;
   t = 0;
@@ -1980,7 +2017,7 @@ bool KWriteDoc::doSearch(SConfig &sc, const char *searchFor) {
       textLine = contents.at(line);
       tlen = textLine->length();
       if (tlen > blen) {
-        delete b;
+        delete[] b;
         blen = (tlen + 257) & (~255);
         b = new char[blen];
         blen -= 2;
@@ -2032,7 +2069,7 @@ bool KWriteDoc::doSearch(SConfig &sc, const char *searchFor) {
       textLine = contents.at(line);
       tlen = textLine->length();
       if (tlen > blen) {
-        delete b;
+        delete[] b;
         blen = (tlen + 257) & (~255);
         b = new char[blen];
         blen -= 2;
@@ -2071,14 +2108,22 @@ bool KWriteDoc::doSearch(SConfig &sc, const char *searchFor) {
     }
   }
   sc.flags |= sfWrapped;
+  delete[] s;
+  delete[] b;
   return false;
 found:
   if (sc.flags & sfWrapped) {
     if ((line > sc.startCursor.y || (line == sc.startCursor.y && col >= sc.startCursor.x))
-      ^ ((sc.flags & sfBackward) != 0)) return false;
+      ^ ((sc.flags & sfBackward) != 0)) {
+      delete[] s;
+      delete[] b;
+      return false;
+    }
   }
   sc.cursor.x = col;
   sc.cursor.y = line;
+  delete[] s;
+  delete[] b;
   return true;
 }
 
@@ -2496,6 +2541,15 @@ void KWriteDoc::unIndent(KWriteView *view, VConfig &c) {
       }
     }
     c.cursor.y--;
+    /* ┌─ [KDE1 Revival 2026-12] 选区内没有一行带前导空白时不收尾
+    // │  What : 只有确实动过文本（recordStart 已建撤销组）才调 recordEnd
+    // │  Why  : 选区各行都以非空白开头（如刚打开的文件里选中几行按 Ctrl+U）时 started 为假，
+    // │        原实现照样 recordEnd → 取 undoList.getLast()：刚打开/清空后的文档撤销表是空的，
+    // │        空指针解引用直接崩溃；撤销表非空时则把上一条撤销组的结束光标改写并凭空把文档
+    // │        标成已修改（没改一个字却出现「*」，关闭时被问要不要保存）
+    // │  When : 对选区减少缩进而没有任何一行命中时
+    // │  How  : 伪代码：started 为真 → recordEnd；否则什么都不做（光标原地不动） */
+    if (!started) return;
   }
   recordEnd(view,c);
 }

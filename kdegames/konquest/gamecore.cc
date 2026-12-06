@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "gamecore.h"
 #include "gamecore.moc"
 
@@ -68,7 +71,17 @@ CoreLogic::roll( void )
 {
     // 0 - 100 //// ??? Looks like 0 - 1 to me ! David.
     //return (1.00*rand()/(RAND_MAX+1.0));
-    return (random()%30000/30000);    // don't rely on RAND_MAX
+    // ┌─ What : 产生 [0, 1) 内均匀分布的随机数（战斗中攻守双方的「点数」）
+    // │  Why  : 原式 random()%30000/30000 两侧都是整数，按 C 的整除语义恒为 0——每轮攻守
+    // │         点数都是 0，必小于各自的杀伤率：战斗退化成「每轮各损一舰、大者胜」的
+    // │         确定性比大小，行星的杀伤百分比形同虚设（注释与被注释掉的 rand 版都表明
+    // │         本意是 0 到 1 的实数）
+    // │  Who  : GameBoard::doFleetArrival 的战斗循环 → attackerRoll / defenderRoll
+    // │  When : 舰队到达敌对行星时每轮各掷一次
+    // │  Where: konquest/gamecore.cc
+    // │  How  : 伪代码——取 random() 对 30000 取模（0..29999）→ 除以 30000.0 得实数
+    // └─ [KDE1 Revival 2026]
+    return (random()%30000)/30000.0;    // don't rely on RAND_MAX
 }
 
 //---------------------------------------------------------------------------
@@ -462,6 +475,17 @@ Player::Player( QString newName, QColor newColor, int newPlrNum ) : name( newNam
 playerNum( newPlrNum ), inPlay( true ), shipsBuilt(0), planetsConquered(0), fleetsLaunched(0),
 enemyFleetsDestroyed(0), enemyShipsDestroyed(0)
 {
+    // ┌─ What : 让攻击舰队列表在析构时负责释放其中的 AttackFleet 对象
+    // │  Why  : 舰队由 DefenseFleet::spawnAttackFleet new 出来并挂到列表；到达目的地时由
+    // │         GameBoard::resolveShipsInFlight 先 removeRef 再 delete，这条路径不受影响
+    // │         （removeRef 只摘链不删除）。但一局结束时仍在途的舰队原来无人释放——
+    // │         cleanupGame 逐个 delete Player，列表本身不负责对象，每局泄漏若干舰队
+    // │  Who  : Player 构造函数；~Player → ~QList 逐个删除剩余项
+    // │  When : 构造时设置；效果在 Player 被删除（一局收场）时体现
+    // │  Where: konquest/gamecore.cc
+    // │  How  : 伪代码——列表置自动删除 → 以后 clear / 析构时连带 delete 每个舰队
+    // └─ [KDE1 Revival 2026]
+    attackList.setAutoDelete( true );
 }
 
 Player::~Player()

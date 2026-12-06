@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "net.h"
 
 #include <string.h>
@@ -11,6 +14,59 @@
 #include <ctype.h>
 
 #include <qmsgbox.h>
+
+// ┌─ What : 名字进出协议定长字段（char[NAME_LENGTH]，10 字节）的三件小工具：
+// │         clipName（从 C 串取）、fieldName（从定长字段取）、putName（写进定长字段）
+// │  Why  : 协议里的名字字段都不保证有终止符。原来一律 strncpy(dst, src, 10)：源串够长就不写
+// │         终止符，之后 pl[i]->name = 字段 这种 char* 用法会一路读进相邻成员；客户端发送
+// │         自己的名字时更是 strncpy 后直接 strlen(name)，越过 name[10] 读到后面的对象内存，
+// │         再把多出来的字节原样发给对方（既泄露内存，对方也因「消息过长」拒绝连接）。
+// │         名字输入框的 maxLength 是按字符数的（10 个字符），4 个汉字就有 12 字节——
+// │         中文环境下很容易踩到；而且 strncpy 会把汉字从中间切断。
+// │         统一在入口处截到 NAME_LENGTH-1 字节、在 UTF-8 字符边界上截断，之后所有 strncpy
+// │         都能带上终止符。
+// │  Who  : checkParam（本方名字）、服务器读客户端名字、双方收发 names_msg / s_msg
+// │  When : 名字进出协议字段的每一处
+// │  Where: net.cpp 内部
+// │  How  : 伪代码——
+// │           len = strnlen(s, maxScan)（最多扫 maxScan 字节，不越界）
+// │           若 len > NAME_LENGTH-1：len = NAME_LENGTH-1；截断点落在续字节（10xxxxxx）上就回退
+// │           返回 QString::fromUtf8(s, len)
+// │         putName：strncpy 写入 NAME_LENGTH-1 字节，末尾强制补 '\0'
+static QString nameFrom(const char *s, int maxScan)
+{
+	if ( s==0 ) return QString();
+	int len = strnlen(s, maxScan);
+	if ( len > NAME_LENGTH-1 ) {
+		len = NAME_LENGTH-1;
+		while ( len > 0 && ((unsigned char)s[len] & 0xc0)==0x80 ) len--;
+	}
+	return QString::fromUtf8(s, len);
+}
+/* 来源是以 NUL 结尾的 C 串 */
+static QString clipName(const char *s) { return nameFrom(s, s ? strlen(s) : 0); }
+/* 来源是协议里的 char[NAME_LENGTH] 定长字段（不保证有终止符） */
+static QString fieldName(const char *p) { return nameFrom(p, NAME_LENGTH); }
+/* 写进 char[NAME_LENGTH] 字段 */
+static void putName(char *dst, const char *src)
+{
+	QString s = clipName(src);
+	strncpy(dst, s, NAME_LENGTH-1);
+	dst[NAME_LENGTH-1] = '\0';
+}
+
+// ┌─ What : 往socket发送一条协议消息（write 的替代）
+// │  Why  : 对方进程被杀、网络复位之后本端再写，write 会触发 SIGPIPE；TQt3 与 KApplication 都
+// │         没有忽略它，进程直接被杀——「对方一崩，这一端也跟着消失」，连报错框都来不及出。
+// │         用 send 带 MSG_NOSIGNAL：连接断了只是返回 -1/EPIPE，由随后的 read 判出对方已退出。
+// │  Who  : 本文件所有向socket写消息的地方
+// │  When : 收发协议消息时
+// │  Where: Linux 的 <sys/socket.h> 提供 MSG_NOSIGNAL
+// │  How  : 伪代码——return send(sock, buf, len, MSG_NOSIGNAL)
+static int sendMessage(int sock, const void *buf, int len)
+{
+	return (int)send(sock, buf, len, MSG_NOSIGNAL);
+}
 
 
 Player::Player( NetObject *pa )
@@ -30,7 +86,7 @@ Player::~Player()
 	if ( sock!=-1 ) {
 		parent->writeSelect();
 		if ( parent->writeIsset(sock) ) {
-			write( sock, END_MSG, (int)strlen(END_MSG) );
+			sendMessage( sock, END_MSG, (int)strlen(END_MSG) ); /* [2026-12] 见 sendMessage */
 		}
 		close(sock);
 	}
@@ -68,7 +124,7 @@ void NetObject::init( )
 	
 	/* create a first player */
 	nb_pl = 0;
-	pl = new Player *;
+	pl = new Player *[1];          /* [2026-12] 与各处的 new[] 统一，释放时一律 delete [] */
 	pl[0] = new Player(this);
 }
 
@@ -76,7 +132,7 @@ void NetObject::clean()
 {
 	for (int i=0; i<=nb_pl; i++)
 		delete pl[i];
-	delete pl;
+	delete [] pl;
 
 	init();
 }
@@ -120,7 +176,7 @@ bool NetObject::checkParam( const char *nname, const char *naddress,
 	
 	/* set address and name of the first player */
 	pl[0]->address = naddress;
-	pl[0]->name = nname;
+	pl[0]->name = clipName(nname);   /* [2026-12] 按协议字段长度/字符边界截断，见 nameFrom */
 
 	/* test & set the port */
 	t_port = nport;
@@ -129,28 +185,52 @@ bool NetObject::checkParam( const char *nname, const char *naddress,
 		serror = i18n("Illegal port");
 		return FALSE;
 	}
-	
+
 	/* test the address */
 	if ( naddress[0]==0 ) {
 		serror = i18n("Null address");
 		return FALSE;
 	}
-	if ( isdigit(naddress[0]) ) {
-		netaddr = inet_addr(naddress);
-		if ( netaddr>=0 ) host = gethostbyname(naddress);
-		if ( host==0 ) {
-			serror = i18n("Unknown address");
-			return FALSE;
-		}
-		netaddr = *(long *)(host->h_addr);
+	// ┌─ What : 把服务器地址（数字形式或主机名）解析成 IPv4 地址
+	// │  Why  : 原来的代码只处理数字开头的地址（isdigit 才去 gethostbyname），主机名直接跳过，
+	// │         netaddr 保持未初始化就去 connect；而对话框预填的默认地址正是本机名（uname），
+	// │         照默认值点「连接」只会得到 Connect error。gethostbyname 对数字地址不需要 DNS，
+	// │         对主机名才去解析——两种形式统一交给它。
+	// │  Who  : NetDialog::connecting → checkParam
+	// │  When : 点击「连接」时
+	// │  Where: netaddr（in_addr_t，32 位，与 struct in_addr 等长）；原来是 *(long *)host->h_addr，
+	// │         在 x86-64 上从 4 字节的地址里多读 4 字节
+	// │  How  : 伪代码——
+	// │           host = gethostbyname(地址)；失败或不是 IPv4 → Unknown address
+	// │           memcpy(netaddr ← host->h_addr, sizeof(netaddr))
+	host = gethostbyname(naddress);
+	if ( host==0 || host->h_addrtype!=AF_INET || host->h_addr==0 ) {
+		serror = i18n("Unknown address");
+		return FALSE;
 	}
+	memcpy(&netaddr, host->h_addr, sizeof(netaddr));
 	return TRUE;
 }
 
 bool NetObject::createSocket( QString& serror )
 {
 	int sock;
-	
+
+	// ┌─ What : 创建套接字之前，先把本对象上一只socket关掉
+	// │  Why  : 对话框里 connect/bind 失败后可以改参数重试，每次重试都重新走这里；
+	// │         原来直接覆盖 pl[0]->sock，上一只socket再没人关——每重试一次泄漏一个描述符
+	// │         （客户端 connect 成功但发送失败的那只还是已连接的）。
+	// │  Who  : NetDialog::connecting
+	// │  When : 每次点击「连接」
+	// │  Where: 第一玩家 pl[0] 的socket
+	// │  How  : 伪代码——若 pl[0]->sock != -1：从 fd 集合里摘掉、close、置回 -1
+	if ( pl[0]->sock!=-1 ) {
+		FD_CLR(pl[0]->sock, &read_set);
+		FD_CLR(pl[0]->sock, &write_set);
+		close(pl[0]->sock);
+		pl[0]->sock = -1;
+	}
+
 	/* create socket */
 	sock = socket(PF_INET, SOCK_STREAM, 0);
 	if ( sock<0 ) {
@@ -243,8 +323,8 @@ bool ClientNetObject::connectSocket( QString &serror )
 		serror = i18n("Server unreachable");
         return FALSE;    
 	}
-	strncpy(name, (const char *)pl[0]->name, NAME_LENGTH);
-    write( pl[0]->sock, name, (int)strlen(name)+1 );
+	putName(name, (const char *)pl[0]->name);   /* [2026-12] 见 putName */
+    sendMessage( pl[0]->sock, name, (int)strlen(name)+1 );
 	
 	return TRUE;
 }
@@ -279,18 +359,16 @@ bool ClientNetObject::initGame( QString& serror )
 	/* create the previous and the next opponent ie the players #1 & #2 */
 	new_pl = new Player *[3];
 	new_pl[0] = pl[0];
-	delete pl;
+	delete [] pl;
 	pl = new_pl;
 	pl[1] = new Player(this);
 	pl[2] = new Player(this);
 	nb_pl = 2;
 	
 	/* read name of these opponents */
-	strncpy( names_msg.prev, &(buff[strlen(PLAY_MSG)]), NAME_LENGTH );
-	strncpy( names_msg.next, &(buff[strlen(PLAY_MSG)+NAME_LENGTH]),
-			 NAME_LENGTH );
-	pl[1]->name = names_msg.next;
-	pl[2]->name = names_msg.prev;
+	/* [2026-12] buff 是 read() 读进来的，不保证有终止符：按字段宽度取（见 nameFrom） */
+	pl[2]->name = fieldName( &buff[strlen(PLAY_MSG)] );
+	pl[1]->name = fieldName( &buff[strlen(PLAY_MSG)+NAME_LENGTH] );
 	
 	/* send READY_MSG to server */
 	writeSelect();
@@ -299,7 +377,7 @@ bool ClientNetObject::initGame( QString& serror )
 		serror = i18n("Server unreachable");
 		return FALSE;
 	}
-	write( pl[0]->sock, READY_MSG, (int)strlen(READY_MSG) );
+	sendMessage( pl[0]->sock, READY_MSG, (int)strlen(READY_MSG) );
 	
 	return TRUE;
 }
@@ -315,7 +393,7 @@ bool ClientNetObject::playTimeout( QString& serror )
 	c_msg.height = pl[0]->height;
 	c_msg.lines = pl[0]->lines;
 	c_msg.end = 0;
-	write(pl[0]->sock, &c_msg, sizeof(c_msg));
+	sendMessage(pl[0]->sock, &c_msg, sizeof(c_msg));
 	fsync(pl[0]->sock);
 
 	/* read server message */
@@ -334,9 +412,9 @@ bool ClientNetObject::playTimeout( QString& serror )
 		return FALSE;
 	}
 	pl[2]->height = s_msg.height_prev;
-	pl[2]->name = s_msg.name_prev;
+	pl[2]->name = fieldName(s_msg.name_prev);   /* [2026-12] 见 nameFrom */
 	pl[1]->height = s_msg.height_next;
-	pl[1]->name = s_msg.name_next;
+	pl[1]->name = fieldName(s_msg.name_next);
 	/* the full lines done by the previous opponent */
 	pl[2]->lines = s_msg.lines;
 	
@@ -397,7 +475,7 @@ bool ServerNetObject::dialogTimeout( QString& serror )
 		for (int k=0; k<=(nb_pl-1); k++)
 			new_pl[k] = pl[k];
 		new_pl[nb_pl] = new Player(this);
-		delete pl;
+		delete [] pl;
 		pl = new_pl;
 		
 		/* set the new player parameters */
@@ -405,13 +483,18 @@ bool ServerNetObject::dialogTimeout( QString& serror )
 		pl[nb_pl]->name = "";
 		
 		addr = inet_ntoa(sin.sin_addr);
-		netaddr = inet_addr( (const char *)addr );
-		host = gethostbyaddr( (char *)&netaddr, sizeof(netaddr), AF_INET );
-		pl[nb_pl]->address = host->h_name;
-		pl[nb_pl]->address += " (";
-		pl[nb_pl]->address += addr;
-		pl[nb_pl]->address += ")";
-			
+		// ┌─ What : 新玩家的地址直接记数字地址（inet_ntoa 的结果）
+		// │  Why  : 原来这里做反向域名解析：gethostbyaddr( (char *)&netaddr, sizeof(netaddr), AF_INET )
+		// │         里的 netaddr 是 long，x86-64 上 sizeof 是 8，而 IPv4 地址只认 4——实测恒返回 NULL
+		// │         （h_errno=HOST_NOT_FOUND，连 127.0.0.1 也一样），紧接着的 host->h_name 就是
+		// │         空指针解引用：客户端一连上来，服务器端立刻崩溃。即使长度改对，在没有反向解析
+		// │         的网络（如今的家用的内网正是如此）这一步也会阻塞到 DNS 超时，对话框卡死几秒。
+		// │  Who  : ServerNetObject::dialogTimeout（NetDialog 的定时器槽）
+		// │  When : 每有客户端接入
+		// │  Where: pl[nb_pl]->address，供对话框的玩家列表显示
+		// │  How  : 伪代码——address = inet_ntoa(对方地址)
+		pl[nb_pl]->address = addr;
+
 		FD_SET(new_sock, &read_set);
 		FD_SET(new_sock, &write_set);
 		if ( new_sock>max_fd )
@@ -442,15 +525,18 @@ bool ServerNetObject::dialogTimeout( QString& serror )
 					else
 						new_pl[k] = pl[k+1];
 				}
-				delete pl;
+				delete [] pl;
 				pl = new_pl;
-			} else {
-				if ( nb_b>NAME_LENGTH ) {
-					serror = i18n("Unknown message from client");
-					return FALSE;
+				} else {
+					/* 客户端发来的是「名字 + 终止符」，正常不超过 NAME_LENGTH 字节 */
+					if ( nb_b>NAME_LENGTH ) {
+						serror = i18n("Unknown message from client");
+						return FALSE;
+					}
+					/* [2026-12] read 不会补终止符：补上，并按字段长度/字符边界截断（见 nameFrom） */
+					buff[nb_b] = '\0';
+					pl[i]->name = clipName(buff);
 				}
-				pl[i]->name = buff;
-			}
 			return TRUE;
 		}
 
@@ -464,17 +550,16 @@ bool ServerNetObject::initGame( QString& serror)
 		writeSelect(1);
 		if ( writeIsset(pl[i]->sock) ) {
 			/* send PLAY_MSG to clients */
-			write( pl[i]->sock, PLAY_MSG, (int)strlen(PLAY_MSG) );
+			sendMessage( pl[i]->sock, PLAY_MSG, (int)strlen(PLAY_MSG) );
 			
 			/* send opponents' names */
-			strncpy(names_msg.prev, (const char *)pl[i-1]->name, NAME_LENGTH);
-			if ( i!=nb_pl )
-				strncpy( names_msg.next, (const char *)pl[i+1]->name,
-						NAME_LENGTH );
-			 else
-				strncpy( names_msg.next, (const char *)pl[0]->name,
-						NAME_LENGTH );
-			write( pl[i]->sock, &names_msg, sizeof(names_msg) );
+				/* [2026-12] 名字经 putName 写入：必带终止符（见 putName） */
+				putName(names_msg.prev, (const char *)pl[i-1]->name);
+				if ( i!=nb_pl )
+					putName( names_msg.next, (const char *)pl[i+1]->name );
+				else
+					putName( names_msg.next, (const char *)pl[0]->name );
+			sendMessage( pl[i]->sock, &names_msg, sizeof(names_msg) );
 		}
 	 }
 
@@ -550,17 +635,17 @@ bool ServerNetObject::playTimeout( QString& serror )
 			serror = i18n("Cannot send to client");
 			return FALSE;
 		}
-		strncpy(s_msg.name_prev, (const char *)pl[i-1]->name, NAME_LENGTH);
+			putName(s_msg.name_prev, (const char *)pl[i-1]->name); /* [2026-12] 见 putName */
 		s_msg.height_prev = pl[i-1]->height;
 		s_msg.lines = pl[i-1]->lines;
 		if ( i!=nb_pl ) {
 			s_msg.height_next = pl[i+1]->height;
-			strncpy(s_msg.name_next, (const char *)pl[i+1]->name, NAME_LENGTH);
+				putName(s_msg.name_next, (const char *)pl[i+1]->name);
 		} else {
 			s_msg.height_next = pl[0]->height;
-			strncpy(s_msg.name_next, (const char *)pl[0]->name, NAME_LENGTH);
+				putName(s_msg.name_next, (const char *)pl[0]->name);
 		}
-		write(pl[i]->sock, &s_msg, sizeof(s_msg));
+		sendMessage(pl[i]->sock, &s_msg, sizeof(s_msg));
 		fsync(pl[i]->sock);
 	}
 	return TRUE;
@@ -578,7 +663,7 @@ void ServerNetObject::endClientConnection()
 		
 		new_pl = new Player*[1];
 		new_pl[0] = pl[0];
-		delete pl;
+		delete [] pl;
 		pl = new_pl;
 
 		nb_pl = 0;

@@ -26,6 +26,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qmsgbox.h>
 #include <qtimer.h> 
 #include <qaccel.h>
@@ -515,6 +518,19 @@ void BoardWidget::stopDemoMode()
 // ---------------------------------------------------------
 void BoardWidget::demoMoveTimeout()
 {
+    // ┌─ What : 演示模式已停止（或切到别的计时状态）时，尚未触发的那一步不再执行
+    // │  Why  : 每一步都经 QTimer::singleShot 排队，停止演示只改 TimerState，撤不掉已排队的
+    // │         那一步。原实现只有第 1、3 步（高亮）检查 TimerState，第 2、4、5 步照做——
+    // │         用户点鼠标停止演示后，排队的第 5 步照样 removeTile：若用户已亲手把这对牌消掉，
+    // │         TileNum 被多减 2（之后归零时 USHORT 回绕成 65535，MoveList[65535] 写穿数组）；
+    // │         若还没消，则是停止之后电脑又替玩家走了一步
+    // │  Who  : startDemoMode 直接调用与 singleShot 排队 → 本槽
+    // │  When : 每 200 ms 一步的演示动画
+    // │  Where: kdegames/kmahjongg/kmahjongg.cpp
+    // │  How  : 伪代码——若 TimerState != Demo → 返回；否则按步号执行
+    if( TimerState != Demo )
+        return;
+
     switch( iTimerStep++ % 6 )
     {
         // at firts, find new matching tiles
@@ -682,6 +698,16 @@ void BoardWidget::findFreePositions( POSITION& Pos )
         short E = Pos.e + PosOffset[0];
         short Y = Pos.y + PosOffset[1];
         short X = Pos.x + PosOffset[2];
+
+        // ┌─ What : 邻位所在层越出最上层（E == EMax）时跳过，不读 Board[EMax]
+        // │  Why  : Pos.e 可达 4（最上层，Classic 布局的塔尖有牌），层偏移 +1 得 E = 5；
+        // │         Game.Board[5][Y][X] / Game.Mask[5][Y][X] 越出各自的第一维，读到结构体里
+        // │         后面的 TileNum、Mask 与 MoveList 的字节上——数组越界读，属未定义行为
+        // │  Who  : generateStartPosition → findFreePositions
+        // │  When : 生成新局时在最上层牌的周围找空位
+        // │  Where: kdegames/kmahjongg/kmahjongg.cpp
+        // │  How  : 伪代码——若 E >= EMax → continue
+        if( E >= EMax ) continue;
 
         if( Y<YBorder || Y>=YMax-YBorder || X<XBorder || X>=XMax-XBorder ) continue;
         if( Game.Board[E][Y][X] || Game.Mask[E][Y][X] != (UCHAR)'1' ) continue;
@@ -1180,6 +1206,18 @@ void BoardWidget::hilightTile( POSITION& Pos )
     short E = Pos.e;
     short Y = Pos.y;
     short X = Pos.x;
+    // ┌─ What : 该位置已无牌时直接返回，不取牌面图像
+    // │  Why  : 下面用 Board 值减 TILE_OFFSET 当 Tiles[] 的下标；牌已不在时 Board 为 0，
+    // │         F 回绕成 254，src 指到 Tiles（45 张牌面）之外约 46 万字节处读取——堆越界读。
+    // │         触发路径：「Help me」的高亮经 singleShot 分 8 步排队，玩家照提示在 1.6 秒内
+    // │         把这对牌消掉，排队的奇数步随即对空位高亮
+    // │  Who  : helpMoveTimeout / demoMoveTimeout / matchAnimationTimeout / 鼠标选牌 → 本函数
+    // │  When : 对一个位置高亮时
+    // │  Where: kdegames/kmahjongg/kmahjongg.cpp
+    // │  How  : 伪代码——若 Board[E][Y][X] 为 0 → 返回
+    if( ! Game.Board[E][Y][X] )
+        return;
+
     BYTE  F = Game.Board[E][Y][X] - TILE_OFFSET;
     BYTE* src =  Tiles + F*TX*TY + TSOX;
     BYTE* dest = TileBuffer + TSOX;
@@ -1668,6 +1706,23 @@ bool BoardWidget::loadBackground(
             showMessage( strMsg );
 	}
         return( false );
+    }
+
+    // ┌─ What : 非 8 位索引色的背景图先转成 8 位索引色
+    // │  Why  : 下面按「每像素 1 字节的调色板下标」逐像素读 scanLine，而 QImage::load 对 JPEG/PNG
+    // │         给出 32 位真彩、对单色 BMP 给出 1 位：真彩图读出来是错位的字节（画面错乱），
+    // │         1 位图每行只有 width/8 字节却读 width 字节——堆越界读；两者 numColors() 为 0，
+    // │         还绕过了颜色数检查。转成 8 位后像素读取有界，颜色数检查也真正生效
+    // │  Who  : 构造函数加载默认背景、菜单「Load Background image...」→ loadBackground
+    // │  When : 每次加载背景图
+    // │  Where: kdegames/kmahjongg/kmahjongg.cpp
+    // │  How  : 伪代码——若 图像深度 != 8 → 图像 = 图像.convertDepth(8)；转换后为空图 → 返回失败；
+    // │         后续按原逻辑检查颜色数
+    if( qiBgnd.depth() != 8 )
+    {
+        qiBgnd = qiBgnd.convertDepth( 8 );
+        if( qiBgnd.isNull() )
+            return( false );
     }
 
     if( iTilesNumColors + qiBgnd.numColors() > 128 )

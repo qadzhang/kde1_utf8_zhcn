@@ -196,21 +196,22 @@ print_stubs() {
 #!/bin/sh
 # 沙箱打印桩（由 tests/gui/sim.sh 生成，仅 :95 沙箱会话的 PATH 里可见）：不送系统 CUPS，作业落盘。
 # 参数解析：带单独参数的选项（lpr 的 -P 队列 / -J 标题…，lp 的 -d 目标 / -n 份数…）连参数一起跳过，
-# 其余非选项参数都当文件；没有文件就读标准输入。
+# 其余非选项参数都当文件，逐个带引号追加进作业（文件名带空格也完整拷贝——拼成一条命令再不带引号
+# 展开的话，带空格的路径会被拆开，作业落成 0 字节）；没有文件就读标准输入。
 ROOT=\${K1T_ROOT:-/tmp/k1sim}
 mkdir -p "\$ROOT/print"
 f="\$ROOT/print/\$(date +%Y%m%d-%H%M%S)-\$\$.prn"
-files=""
+n=0
 skip=""
 for a in "\$@"; do
   if [ -n "\$skip" ]; then skip=""; continue; fi
   case "\$a" in
     -P|-J|-T|-C|-U|-i|-o|-\#|-d|-n|-t|-q) skip=1 ;;
     -*) ;;
-    *) files="\$files \$a" ;;
+    *) n=\$((n+1)); cat "\$a" >> "\$f" 2>/dev/null ;;
   esac
 done
-if [ -n "\$files" ]; then cat \$files > "\$f" 2>/dev/null; else cat > "\$f"; fi
+[ "\$n" = 0 ] && cat > "\$f"
 echo "\$(date '+%F %T') $stub \$* -> \$f (\$(wc -c < "\$f") bytes)" >> "\$ROOT/print/jobs.log"
 exit 0
 STUB

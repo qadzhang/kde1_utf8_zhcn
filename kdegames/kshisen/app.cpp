@@ -39,6 +39,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "app.h"
 #include "version.h"
 
@@ -89,6 +92,50 @@
 static int size_x[5] = {14, 18, 24, 26, 30};
 static int size_y[5] = { 6,  8, 12, 14, 16};
 static int DELAY[5] = {125, 250, 500, 750, 1000};
+
+/* ┌─ What: 把配置里读回的命令号夹到它所属菜单项的编号区间内
+   │ Why  : 三个「Speed / Size / Level」键读回来后直接交给 menuCallback() 执行，
+   │         不查范围。菜单项编号与命令编号是同一套数字：值被手改成 101 时
+   │         启动即执行「退出」，改成别的编号就执行别的命令
+   │ Who  : App::App() 读配置的三个调用点
+   │ When : 每次启动
+   │ Where: kshisen/app.cpp
+   │ How  : 伪代码——v 落在 [lo, hi] 内原样返回；否则返回 def（越界值当作没配置） */
+static int idInRange(int v, int lo, int hi, int def)
+{
+  return (v >= lo && v <= hi) ? v : def;
+}
+
+/* ┌─ What: 把定长缓冲里的 UTF-8 串收尾到最后一个完整字符
+   │ Why  : 名字按字节数截断（31 字节 / 读回的 30 字节）可能落在一个汉字的中间，
+   │         残缺的尾巴显示成替换符，写回配置后每次读出都带着
+   │ Who  : App::slotEndOfGame()（写入前）、App::readHighscore()（读出后）
+   │ When : 每次对 HighScore::name 截断之后
+   │ Where: kshisen/app.cpp
+   │ How  : 伪代码——
+   │         缓冲为空 → 返回
+   │         p 从末尾回溯到最后一个非续字节（前导或 ASCII）
+   │         由前导字节得出该字符应有几个字节 need
+   │         实际剩的字节数 < need → 最后一个字符残缺，在前导处截断 */
+static void utf8TrimTail(char *buf)
+{
+  int L = strlen(buf);
+  if (L <= 0)
+    return;
+  int p = L - 1;
+  while (p > 0 && ((unsigned char)buf[p] & 0xC0) == 0x80)
+    p--;
+  unsigned char lead = (unsigned char)buf[p];
+  int need = 1;
+  if ((lead & 0xE0) == 0xC0)
+    need = 2;
+  else if ((lead & 0xF0) == 0xE0)
+    need = 3;
+  else if ((lead & 0xF8) == 0xF0)
+    need = 4;
+  if (L - p < need)
+    buf[p] = '\0';
+}
 
 extern int MAX(int, int);
 
@@ -209,10 +256,14 @@ App::App() : KTopLevelWidget() {
   // load default settings
   KConfig *conf = kapp->getConfig();
   int i;
-  i = conf->readNumEntry("Speed", ID_OSPEED3);
+  /* [KDE1 Revival 2026-12] 三个键读回后先夹到各自的编号区间（见 idInRange）：
+     越界值按「没配置」处理，走缺省项 */
+  i = idInRange(conf->readNumEntry("Speed", ID_OSPEED3),
+		ID_OSPEED1, ID_OSPEED5, ID_OSPEED3);
   menuCallback(i); // what a hack
 
-  i = conf->readNumEntry("Size", ID_OSIZE2);
+  i = idInRange(conf->readNumEntry("Size", ID_OSIZE2),
+		ID_OSIZE1, ID_OSIZE5, ID_OSIZE2);
   //if(i == ID_OSIZECUSTOM)
   //printf("CUSTOM SIZE, TODO\n");
   //  else
@@ -234,7 +285,8 @@ App::App() : KTopLevelWidget() {
 		     b->getSolvableFlag());
 
   kapp->processEvents();
-  i = conf->readNumEntry("Level", ID_OLVL2);
+  i = idInRange(conf->readNumEntry("Level", ID_OLVL2),
+		ID_OLVL1, ID_OLVL3, ID_OLVL2);
   menuCallback(i);
 
   sizeChanged();
@@ -256,7 +308,18 @@ void App::menuCallback(int id) {
 
   switch(id) {
   case ID_FQUIT:
-    delete this;
+    /* ┌─ What: 退出只通知事件循环结束，删除 App 的工作交给 main()（事件循环返回之后）
+       │ Why  : 原写作 delete this; kapp->quit();——在槽里删除自己。发信号的 KMenuBar /
+       │         工具栏 / 弹出菜单都是本对象的子对象，delete this 会把它们一并析构；
+       │         信号发射代码（TQObject::activate_signal 的连接表迭代器、菜单项激活
+       │         之后的收尾）返回后还要访问发送者，访问的是刚释放的内存（释放后使用）。
+       │         菜单项、Ctrl+Q、工具栏退出按钮三条路径都经过这里
+       │ Who  : App::menuCallback() 的「退出」分支
+       │ When : 用户退出时
+       │ Where: kshisen/app.cpp；配套改动在 main.cpp（exec() 返回后 delete app）
+       │ How  : 伪代码——
+       │         kapp->quit() 让主事件循环返回 → main() 里 delete app → 析构在事件循环
+       │         之外、槽栈之外进行；窗口管理器关闭主窗口的路径同样走 main() 的删除 */
     kapp->quit();
     return;
     break;
@@ -393,7 +456,11 @@ void App::slotEndOfGame() {
 		     i18n("No more moves possible!"));
   else {
     // create highscore entry
+    /* [KDE1 Revival 2026-12] HighScore 是栈上的聚合，原代码只给 seconds/x/y/date 赋值，
+       name 靠 strncpy 填：名字达到 31 字节时 strncpy 不写终止符、第 32 字节保持栈上
+       的旧值，名人堂与配置文件里的名字后面拖着乱码直到碰到 0。先整体清零 */
     HighScore hs;
+    memset(&hs, 0, sizeof(hs));
     hs.seconds = b->getTimeForGame();
     hs.x = b->x_tiles();
     hs.y = b->y_tiles();
@@ -407,7 +474,11 @@ void App::slotEndOfGame() {
 
     if(isHighscore) {
       QString name = getPlayerName();
-      strncpy(hs.name, (const char *)name, sizeof(hs.name) - 1);
+      /* [KDE1 Revival 2026-12] 名字最多保留 30 字节（与 writeHighscore/readHighscore
+         的 %30c 对称），按 UTF-8 字符边界收尾：31 字节处可能截在汉字中间 */
+      strncpy(hs.name, (const char *)name, sizeof(hs.name) - 2);
+      hs.name[sizeof(hs.name) - 2] = '\0';
+      utf8TrimTail(hs.name);
       hs.date = time((time_t*)0);
       hs.x = b->x_tiles();
       hs.y = b->y_tiles();
@@ -493,7 +564,11 @@ QString App::getPlayerName() {
 
 int App::getScore(HighScore &hs) {
   double ntiles = hs.x*hs.y;
-  double tilespersec = ntiles/(double)hs.seconds;
+  /* [KDE1 Revival 2026-12] 配置里的成绩用时为 0 或负数（条目损坏）时，原来的
+     ntiles/0.0 得到无穷大，再转 int 是未定义行为（x86 上得到 INT_MIN）。
+     非正的用时按 1 秒计 */
+  int seconds = (hs.seconds > 0) ? hs.seconds : 1;
+  double tilespersec = ntiles/(double)seconds;
   
   double sizebonus = sqrt(ntiles/(double)(14.0 * 6.0));
   double points = tilespersec / 0.14 * 100.0;
@@ -559,12 +634,23 @@ void App::readHighscore() {
     s.sprintf("Highscore_%d", i);
     if(conf->hasKey(s)) {
       e = conf->readEntry(s.data());
-      highscore.resize(i+1);
 
+      /* ┌─ What: 读回一条名人堂记录；前四项解析不全就不收
+         │ Why  : 原代码只清了 name，x/y/seconds/date 在 sscanf 失败时是栈上的旧值
+         │         （棋盘尺寸、用时是垃圾数——显示天文数字，getScore 还可能除以 0）
+         │ Who  : App::readHighscore()
+         │ When : 每次启动
+         │ Where: kshisen/app.cpp；配置的 [Hall of Fame] 组 Highscore_N
+         │ How  : 伪代码——
+         │         整条清零 → sscanf("%d %d %d %ld %30c") → 不足四项：条目损坏，
+         │         表当作到此为止 → break；否则 %30c 按字节截的名字做 UTF-8 收尾 */
       HighScore hs;
-      memset(hs.name, 0, sizeof(hs.name));
-      sscanf((const char *)e, "%d %d %d %ld %30c",
-	     &hs.x, &hs.y, &hs.seconds, &hs.date, (char*)&hs.name);
+      memset(&hs, 0, sizeof(hs));
+      if (sscanf((const char *)e, "%d %d %d %ld %30c",
+		 &hs.x, &hs.y, &hs.seconds, &hs.date, (char*)&hs.name) < 4)
+	break;
+      utf8TrimTail(hs.name);
+      highscore.resize(i+1);
       highscore[i] = hs;
     } else
       eol = TRUE;

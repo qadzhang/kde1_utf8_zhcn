@@ -12,6 +12,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpainter.h>
 #include <qpixmap.h>
 #include <qcolor.h> 
@@ -31,6 +34,9 @@ KBBGraphic::KBBGraphic( QPixmap **p, QWidget* parent, const char* name )
   int i;
 
   curRow = curCol = 0;
+  // [KDE1 Revival 2026] 行列数先置 0：setSize() 靠「与当前行列数不同」决定是否重建棋盘，
+  // 不初始化的话首次调用读到的是栈/堆上的垃圾值
+  numCols = numRows = 0;
   setFocusPolicy( NoFocus );
   setBackgroundColor( gray );
   setCellWidth( CELLW );		// set width of cell in pixels
@@ -338,6 +344,29 @@ void KBBGraphic::resizeEvent( QResizeEvent* e )
 /*
    Handles mouse press events for the KBBGraphic widget.
 */
+// ┌─ What : 把鼠标坐标换算成棋盘格的（列，行），并夹在 [0, 列数-1]×[0, 行数-1] 之内
+// │  Why  : 控件不保证恰好是格宽的整数倍：窗口被用户拖到任意尺寸时 格宽 = 宽 / 列数 取整，
+// │         右侧/下方会余出 0 到 列数-1 像素的窄条；按住左键拖出控件时事件坐标还能是负数
+// │         或超出控件。原代码直接拿坐标除格宽当数组下标，越界后 KBBGame::gotInputAt 对
+// │         RectOnArray 越界读写（余条里点一下 = 以下标 列数 读数组尾后的堆内存，垃圾值
+// │         恰是「内区」时再越界写）
+// │  Who  : KBBGraphic::mousePressEvent / mouseMoveEvent → 信号 inputAt → KBBGame::gotInputAt
+// │  When : 鼠标按下、以及按住拖动时的每次移动（未开鼠标跟踪）
+// │  Where: 本文件；夹取只影响落在窄条或控件外的点（归到最近的边格）
+// │  How  : 伪代码——列 = x / 格宽，行 = y / 格高；小于 0 取 0，大于等于列数/行数取最大下标
+// └─ [KDE1 Revival 2026]
+static inline void locateCell( const QPoint &pos, int cw, int ch,
+			       int cols, int rows,
+			       int &col, int &row )
+{
+  col = pos.x() / cw;
+  row = pos.y() / ch;
+  if (col < 0) col = 0;
+  if (col >= cols) col = cols - 1;
+  if (row < 0) row = 0;
+  if (row >= rows) row = rows - 1;
+}
+
 void KBBGraphic::mousePressEvent( QMouseEvent* e )
 {
   if (inputAccepted) {
@@ -351,11 +380,11 @@ void KBBGraphic::mousePressEvent( QMouseEvent* e )
     int oldRow = curRow;
     int oldCol = curCol;
     QPoint pos = e->pos();		// extract pointer position
-    curRow = pos.y() / cellH;
-    curCol = pos.x() / cellW;
+    // [KDE1 Revival 2026] 坐标 → 格下标并夹到棋盘范围内，见 locateCell 的说明
+    locateCell( pos, cellW, cellH, numCols, numRows, curCol, curRow );
     //tqDebug("%d %d %d ", e->state(), LeftButton, e->state()&LeftButton);
     updateElement( oldCol, oldRow );
-    emit inputAt( curCol, curRow, e->button() ); 
+    emit inputAt( curCol, curRow, e->button() );
   }
 }
 
@@ -369,8 +398,9 @@ void KBBGraphic::mouseMoveEvent( QMouseEvent* e ) {
     int oldRow = curRow;
     int oldCol = curCol;
     QPoint pos = e->pos();                 // extract pointer position
-    int movRow = pos.y() / cellH;
-    int movCol = pos.x() / cellW;
+    // [KDE1 Revival 2026] 按住拖动时坐标可为负或超出控件，夹到棋盘范围内，见 locateCell 的说明
+    int movRow, movCol;
+    locateCell( pos, cellW, cellH, numCols, numRows, movCol, movRow );
     // tqDebug("%d %d", movRow,curRow);
     if ( (curRow != movRow) 			// if current cell has moved,
 	|| (curCol != movCol) ) {

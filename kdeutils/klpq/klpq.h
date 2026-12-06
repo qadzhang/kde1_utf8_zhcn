@@ -21,12 +21,16 @@
 //  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef klpq_included
 #define klpq_included
 
 #include <qapp.h>
 #include <qwidget.h>
 #include <qstring.h>
+#include <qcstring.h>
 #include <qchkbox.h>
 #include <qcombo.h>
 #include <qframe.h>
@@ -82,7 +86,7 @@ protected slots:
   void configureAuto();
   void configureSpooler();
   void recvLpq( KProcess *, char *buffer, int buflen );
-  void exitedLpq(KProcess *) { lpq_running = FALSE; updateList(); enable(); }
+  void exitedLpq(KProcess *);
   void recvLpc( KProcess *, char *buffer, int buflen );
   void exitedLpc(KProcess *);
   void urlDroped(KDNDDropZone *);
@@ -90,7 +94,7 @@ protected slots:
   void popupMenu();
 
 protected:
-  enum LpcCommand { NotRunning = 0, Status, Queuing, Printing, MakeTop };
+  enum LpcCommand { NotRunning = 0, Status, Queuing, Printing, MakeTop, Remove };
   void enable();
   void disable();
   void updateList();
@@ -128,6 +132,7 @@ protected:
   LpcCommand   lpc_com;
   bool         lpq_running;
   QString      lpq_in_buffer;
+  QCString     lpq_raw;      /* [KDE1 Revival 2026-12] lpq 输出的原始字节（见 klpq.cpp 的 recvLpq） */
 
   ConfAutoUpdate *conf_auto;
   SpoolerConfig  *conf_spooler;

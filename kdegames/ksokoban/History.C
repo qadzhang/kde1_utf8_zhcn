@@ -17,6 +17,9 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qlist.h>
 
 #include "History.H"
@@ -66,10 +69,20 @@ History::load (LevelMap *map, const char *_str) {
   int y = map->ypos ();
 
   clear ();
+  // ┌─ What : 从书签串重放走法历史（'-' 之前是已走的，之后是撤销掉可重做的）
+  // │  Why  : 走法串非法（Move::load 返回 0）时原来直接 return 0，刚 new 出来、还没挂进
+  // │         past_/future_ 的那个 Move 就泄漏了；书签每损坏一次漏一个（几百字节）。
+  // │         补上 delete，让「书签损坏」这条路径不留垃圾。
+  // │  Who  : Bookmark::goTo 调用；返回 0 表示书签损坏
+  // │  When : 读入书签（PlayField::goToBookmark）时
+  // │  Where: History::load；m 归 past_/future_ 列表所有（自动删除）
+  // │  How  : 伪代码——
+  // │           清空历史；依次取走法：解析失败 → delete m，返回 0；否则挂进 past_ 并在棋盘上重放
+  // │           遇到 '-' 后的走法只挂进 future_（不重放）
   while (*_str != '\0' && *_str != '-') {
     m = new Move (x, y);
     _str = m->load (_str);
-    if (_str == 0) return 0;
+    if (_str == 0) { delete m; return 0; }
     x = m->finalX ();
     y = m->finalY ();
     past_.append (m);
@@ -85,7 +98,7 @@ History::load (LevelMap *map, const char *_str) {
   while (*_str != '\0') {
     m = new Move (x, y);
     _str = m->load (_str);
-    if (_str == 0) return 0;
+    if (_str == 0) { delete m; return 0; }
     x = m->finalX ();
     y = m->finalY ();
     future_.append (m);

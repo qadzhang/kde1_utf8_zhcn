@@ -34,6 +34,7 @@
 #include <qpainter.h>
 #include <qdir.h>
 #include <qtabdlg.h>
+#include <qstringlist.h>
 
 #include "kedit.h"
 #include "urldlg.h"
@@ -53,6 +54,9 @@
 QList<TopLevel> TopLevel::windowList;
 
 KApplication *mykapp;
+
+/* [KDE1 Revival 2026-12] 命令模板分词函数的前置声明：定义在 print() 之前、首次使用在 mail() */
+static QStringList kedit_split_command( const QString &cmd, const QStringList &subst );
 
 int default_open = KEdit::OPEN_READWRITE;
 
@@ -433,10 +437,9 @@ void TopLevel::saveProperties(KConfig* config){
 
       if (eframe->getName().data()[0] != '/'){
 
-	char* s = new char[1024];
-	fullname =(getcwd(s, 1024));
-	fullname +="/";
-	delete [] s;
+	/* [KDE1 Revival 2026-12] 当前目录改用 QDir 取：原来 getcwd(s, 1024) 失败（路径超过 1024 字节）
+	 *   时返回 NULL，fullname 退化成空串，会话恢复文件就存到相对路径下去了 */
+	fullname = QDir::currentDirPath() + "/";
 
       }
 
@@ -920,52 +923,99 @@ void TopLevel::mail(){
   maildlg = new Mail(this,"maildialog");
 
   if(!maildlg->exec()){
+    delete maildlg;
     return;
   }
 
-  mykapp->processEvents();
-  mykapp->flushX();
-
-  FILE* mailpipe;
-
-  QString cmd;
+  /* ┌─ [KDE1 Revival 2026-12] 发邮件改走 KProcess（不经 shell）
+  // │  What : 把 MailCmd 模板与主题/收件人切成参数表（kedit_split_command），fork+execvp 启动
+  // │        邮件命令，正文经 stdin 异步送入
+  // │  Why  : 原来把主题、收件人 sprintf 进命令串再 popen()：两者都是用户在对话框里随手输入的文本，
+  // │        含引号/分号/反引号/$(...) 即被 shell 当作命令执行；pclose 之前界面一直阻塞
+  // │  When : 用户在邮件对话框确认之后
+  // │  How  : 伪代码：
+  //           取主题/收件人 → 切参数表 → 建进程、接「发完/退出」两个信号
+  //           参数表为空或启动失败 → 告警返回
+  //           正文（每行后补换行）的 UTF-8 字节存进成员缓冲 → 整块交给 writeStdin
+  //           （之后 mailWroteStdin 关 stdin、mailExited 收尾） */
   /*  cmd = mailcmd;*/
-  /* [2026-08-31] 格式串来自配置（mailcmd），译文/主题/收件人均可含中文——
-     改 kde_sprintf：格式串与 %s 参数全链 UTF-8 安全 */
-  cmd = kde_sprintf(mailcmd.data(),
-		    maildlg->getSubject().data(),maildlg->getRecipient().data());
+  const QString subject = maildlg->getSubject();
+  const QString recipient = maildlg->getRecipient();
+  delete maildlg;
+
+  QStringList subst;
+  subst.append(subject);
+  subst.append(recipient);
+  QStringList args = kedit_split_command(mailcmd, subst);
 
   /*  printf("%s\n",cmd.data());*/
 
-  delete maildlg;
+  KProcess *proc = new KProcess();
+  for (uint i = 0; i < args.size(); i++)
+    *proc << args[i];
 
-  mailpipe = popen(cmd.data(),"w");
+  connect(proc, SIGNAL(processExited(KProcess*)), this, SLOT(mailExited(KProcess*)));
+  connect(proc, SIGNAL(wroteStdin(KProcess*)), this, SLOT(mailWroteStdin(KProcess*)));
 
-  if(mailpipe == NULL){
-    QString str;
-    str = kde_sprintf(i18n("Could not pipe the contents"\
-				 "of this Document into:\n %s"),cmd.data());
-
+  if (args.empty() || !proc->start(KProcess::NotifyOnExit, KProcess::Stdin)) {
     QMessageBox::warning(
 			 this,
 			 i18n("Sorry"),
-			 str.data(),
+			 kde_sprintf(i18n("Could not pipe the contents"
+					  "of this Document into:\n %s"), mailcmd.data()).data(),
 			 i18n("OK"),
 			 "",
 			 "",
 			 0,0);
+    delete proc;
     return;
   }
 
-  QTextStream t(mailpipe,IO_WriteOnly );
-
+  QString text;
   int line_count = eframe->numLines();
 
-  for(int i = 0 ; i < line_count ; i++){
-    t << eframe->textLine(i) << '\n';
-  }
-  pclose(mailpipe);
+  for(int i = 0 ; i < line_count ; i++)
+    text += eframe->textLine(i) + '\n';
 
+  mailBuffer = text.utf8();
+  proc->writeStdin(mailBuffer.data(), mailBuffer.length());
+
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 正文已全部进入邮件命令的 stdin：关掉写端让对方见到文件尾
+// │  What : KProcess::wroteStdin 的槽，调用 closeStdin()
+// │  Why  : writeStdin 只负责把数据灌进管道，邮件命令（mail 等）要读到 EOF 才认为正文结束并投递，
+// │        不关写端子进程会一直等
+// │  When : writeStdin 交接的缓冲全部写完时（正文为空时 writeStdin 内部同步发一次） */
+void TopLevel::mailWroteStdin(KProcess *proc)
+{
+  proc->closeStdin();
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 邮件命令退出：核对退出状态、收尾进程对象
+// │  What : 非 0 退出或被信号杀死时在状态栏报失败；进程对象 deleteLater() 销毁
+// │  Why  : 原 pclose() 的返回值从不检查，命令不存在/投递失败用户毫无察觉；
+// │        用 deleteLater 而不是直接 delete：TQt3 信号发射路径里在槽内直接销毁发送者并不安全
+// │  When : 收到 processExited */
+void TopLevel::mailExited(KProcess *proc)
+{
+  if (!proc->normalExit() || proc->exitStatus() != 0)
+    setGeneralStatusField(kde_sprintf(i18n("Could not pipe the contents"
+					   "of this Document into:\n %s"), mailcmd.data()));
+  proc->deleteLater();
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 打印命令退出：删临时文件、收尾进程对象
+// │  What : 进程对象名上记着临时文件路径的（见 print()）就 unlink 掉，然后 deleteLater()
+// │  Why  : 原来靠命令串里的 "; rm %s &" 清理，改走 KProcess 后由这里负责；打印的是磁盘上
+// │        已有文件时对象名为空，不删任何东西
+// │  When : 收到 processExited */
+void TopLevel::printJobExited(KProcess *proc)
+{
+  const char *tmpname = proc->name();
+  if (tmpname && *tmpname)
+    unlink(tmpname);
+  proc->deleteLater();
 }
 
 
@@ -1203,14 +1253,146 @@ static int kedit_write_text( QFile &file, const QString &text )
   return file.writeBlock( bytes.data(), bytes.size() - 1 );
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 创建独占的临时文件，返回路径（失败返回空串）
+// │  What : 在 /tmp 下以 mkstemp 建立 0600 的独占文件并立即关闭，返回其路径
+// │  Why  : 原来用 tmpnam(NULL) 取名再 QFile::open(IO_WriteOnly) 创建——名字可预测（glibc 为
+// │        /tmp/fileXXXXXX 顺序递增），创建也不带 O_EXCL：他人抢先在同名处放一个符号链接，
+// │        编辑器就把要打印的正文覆盖写到链接指向的文件里。mkstemp 以 O_CREAT|O_EXCL 原子创建，
+// │        名字猜不出、抢不到
+// │  Who  : TopLevel::print()——打印「尚未命名」文档或选区时正文落盘
+// │  When : 每次需要临时文件时；调用方用完自行 unlink
+// │  How  : 伪代码：按 pid 组模板 /tmp/kedit-<pid>-XXXXXX → mkstemp → 失败告警返回空串 →
+// │        成功则关闭描述符返回路径 */
+static QString kedit_make_temp_file()
+{
+  char pattern[64];
+  snprintf(pattern, sizeof(pattern), "/tmp/kedit-%ld-XXXXXX", (long)getpid());
+  int fd = mkstemp(pattern);
+  if (fd < 0) {
+    tqWarning("kedit: 创建临时文件失败（%s）：%s", pattern, strerror(errno));
+    return QString();
+  }
+  close(fd);
+  return QString(pattern);
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 创建私有的临时目录（0700），返回路径（失败返回空串）
+// │  What : mkdtemp 建一个仅本用户可进入的目录，供 kfm 中转文件落在其中
+// │  Why  : 经 kfm 上传/下载的中转文件由 kfm 进程创建（它对已存在的目标会弹「覆盖」确认，不能预建），
+// │        而原来固定用 /tmp/kedit<秒数>：同一秒开两个窗口即互相覆盖，名字人人可猜——谁都能抢先
+// │        在那里放一个符号链接，让下载的内容写进任意文件。放在 0700 的私有目录里，别人无法在其中
+// │        创建任何东西，文件名本身也就不必再保密
+// │  Who  : TopLevel::saveNetFile() / openNetFile()，用完由 slotKFMFinished() 删文件、删目录
+// │  When : 每次发起网络传输时
+// │  How  : 伪代码：模板 /tmp/kedit-<pid>-XXXXXX → mkdtemp → 失败告警返回空串 → 返回目录路径 */
+static QString kedit_make_temp_dir()
+{
+  char pattern[64];
+  snprintf(pattern, sizeof(pattern), "/tmp/kedit-%ld-XXXXXX", (long)getpid());
+  if (!mkdtemp(pattern)) {
+    tqWarning("kedit: 创建临时目录失败（%s）：%s", pattern, strerror(errno));
+    return QString();
+  }
+  return QString(pattern);
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 把用户配置的命令模板切成参数表（不经 shell）
+// │  What : 按 POSIX sh 的分词规则把 cmd 切成 argv：空白分词、单引号/双引号成组（引号本身去掉）、
+// │        反斜杠转义下一个字符；模板里的 %s 依次替换为 subst 中的参数（替换值原样并入所在的词）
+// │  Why  : 原来把主题/收件人/文件名直接 sprintf 进命令串再 popen()/system()——文本里带引号、
+// │        分号、反引号或 $(...) 即被 shell 当作命令执行（邮件对话框的收件人里输入 x`; rm -rf ~`
+// │        就会中招；文件名含单引号时打印命令的引号被截断同理）。KProcess 直接 fork+execvp 传参数表，
+// │        不经 shell，参数内容再特殊也只是数据
+// │  Who  : TopLevel::mail()（MailCmd 模板，两个 %s）、TopLevel::print()（打印命令，无占位符）
+// │  When : 用户确认邮件/打印对话框之后
+// │  How  : 伪代码：
+// │          对模板逐字符扫描，word 为当前词、quoted 记录本词是否出现过引号或占位符：
+// │            词外空白          → word 非空或带引号则收尾入表
+// │            ' … '             → 两个单引号之间的内容原样并入 word
+// │            " … "             → 两个双引号之间的内容并入 word，其中反斜杠转义 " 与 \
+// │            \                 → 转义下一个字符
+// │            %s 且 subst 还有  → 替换值原样并入 word（值本身不再解析：含空格/引号也只属于这一个
+// │                                 参数，与 shell 的 -s"%s" 得到一个参数同理）
+// │            其他              → 并入 word
+// │          结尾把未收尾的 word 入表；返回参数表（空模板得到空表，调用方按失败处理） */
+static QStringList kedit_split_command( const QString &cmd, const QStringList &subst )
+{
+  QStringList args;
+  QString word;
+  bool quoted = false;
+  const int n = cmd.length();
+  const int nSubst = (int)subst.size();
+  int nextSubst = 0;
+
+  for (int i = 0; i < n; ) {
+    TQChar c = cmd.at(i);
+    if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+      if (!word.isEmpty() || quoted) {
+	args.append(word);
+	word = "";
+	quoted = false;
+      }
+      i++;
+      continue;
+    }
+    if (c == '\'') {
+      quoted = true;
+      i++;
+      while (i < n && cmd.at(i) != '\'') {
+	if (cmd.at(i) == '%' && i + 1 < n && cmd.at(i + 1) == 's' && nextSubst < nSubst) {
+	  word += subst[nextSubst++];         // 占位符按模板语义替换，单引号内也一样
+	  i += 2;
+	  continue;
+	}
+	word += cmd.at(i++);
+      }
+      if (i < n)
+	i++;                                  // 跳过收尾单引号（引号没闭合就取到串尾为止）
+      continue;
+    }
+    if (c == '"') {
+      quoted = true;
+      i++;
+      while (i < n && cmd.at(i) != '"') {
+	if (cmd.at(i) == '%' && i + 1 < n && cmd.at(i + 1) == 's' && nextSubst < nSubst) {
+	  word += subst[nextSubst++];         // 占位符按模板语义替换，双引号内也一样
+	  i += 2;
+	  continue;
+	}
+	if (cmd.at(i) == '\\' && i + 1 < n && (cmd.at(i + 1) == '"' || cmd.at(i + 1) == '\\'))
+	  i++;                                // 双引号内反斜杠只转义 " 与 \，其余原样保留
+	word += cmd.at(i++);
+      }
+      if (i < n)
+	i++;
+      continue;
+    }
+    if (c == '\\') {
+      i++;
+      if (i < n) {
+	word += cmd.at(i);
+	i++;
+      }
+      continue;
+    }
+    if (c == '%' && i + 1 < n && cmd.at(i + 1) == 's' && nextSubst < nSubst) {
+      word += subst[nextSubst++];
+      quoted = true;
+      i += 2;
+      continue;
+    }
+    word += c;
+    i++;
+  }
+  if (!word.isEmpty() || quoted)
+    args.append(word);
+  return args;
+}
+
 void TopLevel::print(){
 
-
-  QString command;
-  QString com;
-  QString file;
-
   int result;
+
   /*  if(strcmp(eframe->getName(), i18n("Untitled"))!= 0){*/
 
 
@@ -1275,114 +1457,124 @@ void TopLevel::print(){
 
     pi = printing->getCommand();
 
-  if(strcmp(eframe->getName(), i18n("Untitled"))== 0){
-
-      // we go through all of this so that we can print an "Untitled" document
-      // quickly without going through the hassle of saving it. This will
-      // however result in a temporary filename and your printout will
-      // usually show that temp name, such as /tmp/00432aaa
-      // for a non "untitled" document we don't want that to happen so
-      // we asked the user to save before we print the document.
-
-      // TODO find a smarter solution for the above!
-
-      QString tmpname = tmpnam(NULL);
-
-      QFile file(tmpname);
-      file.open(IO_WriteOnly);
-
-
-      if(pi.selection){
-	if(kedit_write_text(file, eframe->markedText()) == -1) {
-	  result = KEdit::KEDIT_OS_ERROR;
-	}
-	else {
-	  result = KEdit::KEDIT_OK;
-	}
-      }
-      else{
-	if(kedit_write_text(file, eframe->text()) == -1) {
-	  result = KEdit::KEDIT_OS_ERROR;
-	}
-	else {
-	  result = KEdit::KEDIT_OK;
-	}	
-      }
-
-      file.close();
-      // TODO error handling
-
-      if (pi.raw){
-	command = "lpr";
-      }	
-      else{
-	command = pi.command;
-      }
-
-      com.sprintf("%s %s ; rm %s &",command.data(),
-		  tmpname.data(),tmpname.data());
-
-      system(com.data());
-      QString string;
-      if(pi.selection)
-	string = kde_sprintf(i18n("Printing: %s Untitled (Selection)")
-		       , command.data());
-      else
-	string = kde_sprintf(i18n("Printing: %s Untitled")
-		       , command.data());
-      setGeneralStatusField(string);
-
+    QString command;
+    if (pi.raw){
+      command = "lpr";
+    }	
+    else{
+      command = pi.command;
     }
-    else{ // document name != Untiteled
 
+    /* ┌─ [KDE1 Revival 2026-12] 打印流程加固：独占临时文件 + 命令经 KProcess 启动
+    // │  What : 「尚未命名」文档或选区先落进 mkstemp 建的独占临时文件（打开/写入结果都核对），
+    // │        打印命令按分词规则切成参数表、末尾追加要打印的文件，经 KProcess fork+execvp 启动，
+    // │        命令退出后由 printJobExited() 删临时文件
+    // │  Why  : ① 原用 tmpnam(NULL) 取名（可预测、不带 O_EXCL），QFile::open 的返回值从不检查——
+    // │           打开失败照样把空路径交给打印命令，写入失败（磁盘满）也照常「打印」；
+    // │        ② 原命令串 sprintf("%s '%s' &") 交给 system()：文件名含单引号时引号被截断、
+    // │           后面的字符被 shell 当命令执行；临时文件靠命令串里的 "; rm %s &" 清理，同样可被注入；
+    // │        ③ 原命令末尾的 & 让 system() 立即返回，界面不卡——KProcess 本就不等待子进程，保持这一点
+    // │  When : 打印对话框确认之后
+    // │  How  : 伪代码：
+    //            尚未命名 或 只打印选区 → 建独占临时文件（失败即提示返回）→ 写入选区或全文
+    //                                      → 写失败则删文件、提示返回；否则要打印的就是磁盘上的原文件
+    //            切参数表、追加文件路径 → 建进程（临时文件路径记在对象名上）→ 接退出信号
+    //            参数表为空或启动失败 → 删临时文件、告警返回
+    //            状态栏提示 */
+    // we go through all of this so that we can print an "Untitled" document
+    // quickly without going through the hassle of saving it. This will
+    // however result in a temporary filename and your printout will
+    // usually show that temp name, such as /tmp/00432aaa
+    // for a non "untitled" document we don't want that to happen so
+    // we asked the user to save before we print the document.
 
-      QString tmpname = tmpnam(NULL);
-      if (pi.selection){ // print only the selection
+    // TODO find a smarter solution for the above!
+    const bool untitled = (strcmp(eframe->getName(), i18n("Untitled")) == 0);
+    QString fileToPrint = eframe->getName();
+    bool is_temp = false;
 
+    if (untitled || pi.selection){
+      fileToPrint = kedit_make_temp_file();
+      is_temp = true;
+      bool ok = !fileToPrint.isEmpty();
 
-	QFile file(tmpname);
-	file.open(IO_WriteOnly);
-
-
-	if(kedit_write_text(file, eframe->markedText()) == -1) {
-	  result = KEdit::KEDIT_OS_ERROR;
-	}
+      if (ok){
+	QFile file(fileToPrint);
+	ok = file.open(IO_WriteOnly | IO_Truncate);
+	if (ok)
+	  ok = (kedit_write_text(file, pi.selection ? eframe->markedText() : eframe->text()) != -1);
 	file.close();
 
-	// TODO error handling
+      // TODO error handling
       }
 
-      if (pi.raw){
-	command = "lpr";
-      }	
-      else{
-	command = pi.command;
+      if (!ok){
+	result = KEdit::KEDIT_OS_ERROR;
+	if (!fileToPrint.isEmpty())
+	  unlink(fileToPrint.data());
+	QMessageBox::warning(
+			     this,
+			     i18n("Sorry"),
+			     i18n("Could not save the document\n"),
+			     i18n("OK"),
+			     "",
+			     "",
+			     0,0);
+	delete printing;
+	return;
       }
-
-      if(!pi.selection){ // print the whole file
-	
-	com.sprintf("%s '%s' &",command.data(), eframe->getName().data());
-	system(com.data());
-	QString string;	
-	string = kde_sprintf(i18n("Printing: %s"),com.data());
-	setGeneralStatusField(string);
-
-      }
-      else{ // print only the selection
-	
-	com.sprintf("%s %s ; rm %s &",command.data(),
-		  tmpname.data(),tmpname.data());
-	system(com.data());
-	QString string;	
-	string = kde_sprintf(i18n("Printing: %s %s (Selection)"),
-		       command.data(), eframe->getName().data());
-	setGeneralStatusField(string);
-
-      }
-      printf("%s\n",com.data());
     }
 
+    QStringList args = kedit_split_command(command, QStringList());
+    args.append(fileToPrint);
+
+    KProcess *proc = new KProcess();
+    for (uint i = 0; i < args.size(); i++)
+      *proc << args[i];
+    if (is_temp)
+      proc->setName(fileToPrint);           // 退出后按对象名找到临时文件删掉（见 printJobExited）
+    connect(proc, SIGNAL(processExited(KProcess*)), this, SLOT(printJobExited(KProcess*)));
+
+    if (args.size() < 2 || !proc->start(KProcess::NotifyOnExit)) {
+      if (is_temp)
+	unlink(fileToPrint.data());
+      delete proc;
+      QMessageBox::warning(
+			   this,
+			   i18n("Sorry"),
+			   kde_sprintf(i18n("Could not pipe the contents"
+					    "of this Document into:\n %s"), command.data()).data(),
+			   i18n("OK"),
+			   "",
+			   "",
+			   0,0);
+      delete printing;
+      return;
+    }
+
+    QString string;
+    if (untitled){
+      if (pi.selection)
+	string = kde_sprintf(i18n("Printing: %s Untitled (Selection)")
+			     , command.data());
+      else
+	string = kde_sprintf(i18n("Printing: %s Untitled")
+			     , command.data());
+    }
+    else{ // document name != Untiteled
+      if (!pi.selection){ // print the whole file
+	string = kde_sprintf(i18n("Printing: %s"), command.data());
+      }
+      else{ // print only the selection
+	string = kde_sprintf(i18n("Printing: %s %s (Selection)"),
+			     command.data(), eframe->getName().data());
+      }
+    }
+    setGeneralStatusField(string);
+
   }
+
+  delete printing;
 }
 
 
@@ -1465,10 +1657,34 @@ void TopLevel::saveNetFile( const char *_url )
 	return;
     }
 
-    tmpFile.sprintf( "file:/tmp/kedit%li", time( 0L ) );
+    /* ┌─ [KDE1 Revival 2026-12] 上传中转文件放进私有临时目录
+    // │  What : kedit_make_temp_dir() 建 0700 目录，正文存为其中的 <目录>/transfer，URL 记在 tmpFile
+    // │  Why  : 原固定为 /tmp/kedit<秒数>——同一秒开两个窗口即相互覆盖，名字人人可猜（见
+    // │        kedit_make_temp_dir 说明）；中转文件已存在时 saveFile 会按「备份拷贝」设置先把它改名成
+    // │        「~」留在 /tmp，故保存期间暂关备份
+    // │  When : 用户选「保存到 URL」且目标不是本地文件
+    // │  How  : 伪代码：建目录（失败提示返回）→ doSave 写正文（期间关备份）→ kfm 从中转文件复制到目标 */
+    const QString tmpdir = kedit_make_temp_dir();
+    if (tmpdir.isEmpty()) {
+      QMessageBox::warning(
+			   this,
+			   i18n("Sorry"),
+			   i18n("Could not save the document\n"),
+			   i18n("OK"),
+			   "",
+			   "",
+			   0,0);
+      delete kfm;
+      kfm = 0L;
+      return;
+    }
+    const QString tmppath = tmpdir + "/transfer";
+    tmpFile = QString("file:") + tmppath;
 
     eframe->toggleModified( TRUE );
-    eframe->doSave( tmpFile.data() + 5 );
+    eframe->saveBackupCopy( FALSE );
+    eframe->doSave( tmppath.data() );
+    eframe->saveBackupCopy( backup_copies_is_set );
     eframe->toggleModified( TRUE );
 
     connect( kfm, SIGNAL( finished() ), this, SLOT( slotKFMFinished() ) );
@@ -1481,20 +1697,21 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 
   QString string;
   netFile = _url;
-  KURL *u = new KURL( netFile.data() );
-  if ( u->isMalformed() )
+  /* [KDE1 Revival 2026-12] KURL 改为栈对象：原 new 出来的指针在「kfm 忙」「找不到 kfm」两条
+   *   返回路径上从不 delete，每失败一次漏一个 KURL */
+  KURL u( netFile.data() );
+  if ( u.isMalformed() )
     {
-        delete u;
 
         if (netFile.data()[0] == '/'){
 	  // absolute path
-          u=new KURL( QString(QString("file:")+QString(netFile.data())) );
+          u = KURL( QString(QString("file:")+QString(netFile.data())) );
 	}
         else{
-          u=new KURL( QString(QString("file:")+
-			      QDir::currentDirPath()+QString(netFile.data())) );
+          u = KURL( QString(QString("file:")+
+				      QDir::currentDirPath()+QString(netFile.data())) );
 	}
-        if (u->isMalformed()){
+        if (u.isMalformed()){
 	  QString string;
 	  string = kde_sprintf(i18n( "Malformed URL\n%s"),netFile.data());
 
@@ -1505,15 +1722,14 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 			       "",
 			       "",
 			       0,0);
-	  delete u;
-          return;
+	  return;
 	}
     }
 
     // Just a usual file ?
-    if ( strcmp( u->protocol(), "file" ) == 0 && !u->hasSubProtocol() )
+    if ( strcmp( u.protocol(), "file" ) == 0 && !u.hasSubProtocol() )
     {
-	QString decoded( u->path() );
+	QString decoded( u.path() );
 	KURL::decodeURL( decoded );
 	QString string;
 	string = kde_sprintf(i18n("Loading '%s'"),decoded.data() );
@@ -1521,7 +1737,6 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 	eframe->loadFile( decoded, _mode );
 	add_recent_file( decoded );
 	setGeneralStatusField("Done");
-	delete u;
 	return;
     }
 
@@ -1531,9 +1746,9 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 				 this,
 				 i18n("Sorry"),
 				 i18n("KEdit is already waiting\n"\
-						    "for an internet job to finish\n"\
-						    "Please wait until has finished\n"\
-						    "Alternatively stop the running one."),
+					    "for an internet job to finish\n"\
+					    "Please wait until has finished\n"\
+					    "Alternatively stop the running one."),
 				 i18n("OK"),
 				 "",
 				 "",
@@ -1559,8 +1774,25 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 	return;
     }
 
+    /* [KDE1 Revival 2026-12] 下载中转文件放进 mkdtemp 建的私有目录（原来固定 /tmp/kedit<秒数>：
+     *   同一秒两个窗口互相覆盖、名字人人可猜，详见 kedit_make_temp_dir 说明）。中转文件由 kfm 创建——
+     *   它对已存在的目标会弹「覆盖」确认，所以这里只建目录不建文件 */
     setGeneralStatusField(i18n("Starting Job"));
-    tmpFile.sprintf( "file:/tmp/kedit%li", time( 0L ) );
+    const QString tmpdir = kedit_make_temp_dir();
+    if (tmpdir.isEmpty()) {
+	QMessageBox::warning(
+			     this,
+			     i18n("Sorry"),
+			     i18n("An Error occured while trying to open this Document"),
+			     i18n("OK"),
+			     "",
+			     "",
+			     0,0);
+	delete kfm;
+	kfm = 0L;
+	return;
+    }
+    tmpFile = QString("file:") + tmpdir + "/transfer";
     connect( kfm, SIGNAL( finished() ), this, SLOT( slotKFMFinished() ) );
     setGeneralStatusField(i18n("Connected"));
     kfm->copy( netFile.data(), tmpFile.data() );
@@ -1575,7 +1807,13 @@ void TopLevel::slotKFMFinished()
   string = kde_sprintf(i18n("Finished '%s'"),tmpFile.data());
   setGeneralStatusField(string);
 
-    if ( kfmAction == TopLevel::GET )
+  /* [KDE1 Revival 2026-12] 清理中转文件与私有目录：原来 unlink(tmpFile) 传的是 URL
+   *   （"file:/tmp/kedit…"），unlink 自然失败，中转文件一直留在 /tmp。
+   *   kfm 未把文件复制成功时中转文件不存在，unlink 失败属正常，目录照删 */
+  const QString tmppath( KURL( tmpFile.data() ).path() );          // 中转文件路径
+  const QString tmpdir = tmppath.left( tmppath.findRev('/') );     // 它所在的私有目录
+
+  if ( kfmAction == TopLevel::GET )
     {
 	KURL u( tmpFile.data() );
 	eframe->loadFile( u.path(), openMode );
@@ -1583,19 +1821,20 @@ void TopLevel::slotKFMFinished()
 	setCaption( netFile.data() );
 	add_recent_file(netFile.data());
 	// Clean up
-	unlink( tmpFile.data() );
+	unlink( tmppath.data() );
+	rmdir( tmpdir.data() );
 	delete kfm;
 	kfm = 0L;
     }
-    if ( kfmAction == TopLevel::PUT )
+  if ( kfmAction == TopLevel::PUT )
     {
 	eframe->toggleModified( FALSE );
-	unlink( tmpFile.data() );
+	unlink( tmppath.data() );
+	rmdir( tmpdir.data() );
 	delete kfm;
 	kfm = 0L;
     }
 }
-
 void TopLevel::slotDropEvent( KDNDDropZone * _dropZone )
 {
     QStrList & list = _dropZone->getURLList();
@@ -2044,9 +2283,9 @@ int main (int argc, char **argv)
 	
 	    if ( f.find( ":/" ) == -1 && f.left(1) != "/" )
 	    {
-		char buffer[ 1024 ];
-		getcwd( buffer, 1023 );
-		f.sprintf( "%s/%s", buffer, argv[i] );
+		/* [KDE1 Revival 2026-12] 当前目录改用 QDir 取：原来 getcwd(buffer, 1023) 不查返回值，
+		 *   工作目录路径超过 1023 字节时返回 NULL、buffer 内容未定义，照样拼进文件名 */
+		f = QDir::currentDirPath() + "/" + argv[i];
 	    }
 	    if( f.find(":/") == -1){
 	      // a normal file, let's see whether it exists. If it doesn't

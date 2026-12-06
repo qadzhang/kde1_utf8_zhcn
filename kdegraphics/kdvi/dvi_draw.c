@@ -323,6 +323,24 @@ tell_oops(va_alist)
 	va_start(args);
 	message = va_arg(args, _Xconst char *);
 #endif
+	message = dvi_translate_msg(message);	/* [KDE1 Revival 2026-12] 格式串换成译文（见 util.c） */
+#ifdef KDVI
+	/* ┌─ [KDE1 Revival 2026-12] 报给界面的是排好版的信息
+	// │  What : 把格式串与参数排进静态缓冲，交给界面（dvi_oops_msg）
+	// │  Why  : 原来交给界面的是没有排版的格式串——报错框里显示的是「unknown op-code %d」
+	// │         「non-existent font #%d」，究竟错在第几个操作码、第几个字体只有 stderr 里有
+	// │  When : draw_page 期间的任何 tell_oops
+	// │  How  : 伪代码：复制一份参数（必须在 vfprintf 用掉 args 之前）→ vsnprintf 排进缓冲 → 界面拿到的就是这一条 */
+	{
+	    static char msg_buf[1024];
+	    va_list copy;
+
+	    va_copy(copy, args);
+	    (void) vsnprintf(msg_buf, sizeof(msg_buf), message, copy);
+	    va_end(copy);
+	    dvi_oops_msg = msg_buf;
+	}
+#endif
 	(void) vfprintf(stderr, message, args);
 	va_end(args);
 	if (currinf.virtual)
@@ -330,7 +348,7 @@ tell_oops(va_alist)
 	else
 	    Fprintf(stderr, ", offset %ld\n", xtell(currinf.pos - 1));
 #ifdef KDVI
-	dvi_oops_msg = (message), longjmp(dvi_env, 1); /* dvi_oops */
+	longjmp(dvi_env, 1); /* dvi_oops */
 #endif
 	exit(1);
 }

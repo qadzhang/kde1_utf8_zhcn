@@ -10,6 +10,7 @@
 //   Modifications written with GLM-5.4 (Z.ai)
 #include<stdio.h>
 #include<unistd.h>
+#include<stdlib.h>
 #include<assert.h>
 
 #include<qcolor.h>
@@ -20,6 +21,7 @@
 #include<qimage.h>
 #include<qpainter.h>
 #include<qpen.h>
+#include<qpaintdevicemetrics.h>
 
 #include"canvas.h"
 
@@ -235,6 +237,10 @@ void KImageCanvas::maxpectToDesktop() const
 
 static void maxpect( QWidget *dest, QPixmap *image )
 {
+	/* [KDE1 Revival 2026-12] 目标还没有尺寸时不缩放（同 maxToWin），也避开按 0 除 */
+	if ( dest->width() <= 0 || dest->height() <= 0
+	     || image->width() <= 0 || image->height() <= 0 )
+		return;
 	double dh = (double)dest->height()/(double)image->height();
 	double dw = (double)dest->width()/(double)image->width();
 	double d = ( dh < dw ? dh : dw );
@@ -253,7 +259,10 @@ void KImageCanvas::resizeEvent( QResizeEvent *ev )
 
 QImage KImageCanvas::getImage() const
 {
-	return _client->pixmap()->convertToImage();
+	/* [KDE1 Revival 2026-12] 没打开图像时像素图为空指针，原来直接解引用。滤镜菜单在第一次成功载入后才可用，
+	   但之后图像仍可能变空（缩到没有像素、滤镜送回空图像），这时再选滤镜就走到这里 */
+	const QPixmap *pix = _client->pixmap();
+	return pix ? pix->convertToImage() : QImage();
 }
 
 void KImageCanvas::setImage( const QImage& image )
@@ -318,8 +327,19 @@ static QString loadStdin()
 
 	/* [KDE1 Revival 2026] Qt1 QString::data() writable buffer is gone in
 	   TQt3; use a plain char buffer with tmpnam then wrap it. */
-	char tmpbuf[ L_tmpnam ];
-	if( tmpnam( tmpbuf ) == 0  ) {
+	/* ┌─ [KDE1 Revival 2026-12] 临时文件改用 mkstemp
+	// │  What : 把标准输入的内容存进一个用 mkstemp 建出来的临时文件，返回文件名
+	// │  Why  : 上面这段迁移写法用 tmpnam 取名再 fopen("w")：名字可以预测，别人先在临时目录放一个
+	// │         同名符号链接，这里就顺着链接把数据写进别的文件——与上一批 ps.c 的同类问题
+	// │  When : 以「-」为文件名从标准输入载入图像时
+	// │  How  : 伪代码：目录取 TMPDIR（没有或为空则 /tmp）→ 目录 + "/kviewXXXXXX" → mkstemp，失败返回空；
+	// │          fdopen 成写流（失败关描述符、删文件）→ 分块抄标准输入，读不到就停 → 关闭 → 返回文件名 */
+	const char *dir = getenv( "TMPDIR" );
+	char tmpbuf[ 1024 ];
+	snprintf( tmpbuf, sizeof tmpbuf, "%s/kviewXXXXXX",
+		   ( dir && *dir ) ? dir : "/tmp" );
+	int fd = mkstemp( tmpbuf );
+	if( fd < 0 ) {
 		return "";
 	}
 	QString name( tmpbuf );
@@ -327,8 +347,10 @@ static QString loadStdin()
 	char buffer[ BUF_SIZE ];
 	FILE *o;
 
-	o = fopen( name, "w" );
+	o = fdopen( fd, "w" );
 	if( o == 0 ) {
+		close( fd );
+		unlink( tmpbuf );
 		return "";
 	}
 
@@ -336,6 +358,8 @@ static QString loadStdin()
 		size_t bytes = fread( buffer, sizeof(char), BUF_SIZE,
 			stdin );
 
+		if ( bytes == 0 )
+			break;
 		fwrite( buffer, sizeof( char ), bytes, o );
 	}
 	fclose( o );
@@ -351,6 +375,10 @@ void KImageCanvas::maxToWin()
 	if( _client->pixmap() == 0 )
 		return;
 	
+	/* [KDE1 Revival 2026-12] 窗口还没有尺寸（宽或高为 0）时不缩放：smoothScale(0, …) 得到空图像，
+	   画面上的图像就这么消失了 */
+	if ( width() <= 0 || height() <= 0 )
+		return;
 	QPixmap image = *(_client->pixmap());
 
 	image.convertFromImage(image.convertToImage().smoothScale(
@@ -367,6 +395,9 @@ void KImageCanvas::maxpectToWin()
 	if( _client->pixmap() == 0 )
 		return;
 	
+	/* [KDE1 Revival 2026-12] 同 maxToWin：窗口还没有尺寸时不缩放 */
+	if ( width() <= 0 || height() <= 0 )
+		return;
 	QPixmap image = *(_client->pixmap());
 
 
@@ -384,11 +415,31 @@ void KImageCanvas::maxpectToWin()
 
 void KImageCanvas::copyImage( QPaintDevice *dest ) const
 {
-	/* [KDE1 Revival 2026-12] 没打开图像时像素图为空指针：打印走到这里，原来直接解引用即崩溃 */
-	if ( _client->pixmap() == 0 )
+	/* ┌─ [KDE1 Revival 2026-12] 打印时按可打印区域缩放
+	// │  What : 图像比一页（可打印区域）还大时等比缩小到正好放得下，再画到打印设备上
+	// │  Why  : 原来把屏幕像素图原样画在 (0,0)：一像素对一个打印点，一张 4000×3000 的照片在 A4 上
+	// │         只印得出左上角一小块。没打开图像时像素图为空指针，原来直接解引用即崩溃
+	// │  Who  : Viewer 的「打印」
+	// │  When : 用户在打印对话框里确定之后
+	// │  How  : 伪代码：没有图像 → 返回；取不到页面尺寸 → 原样画；宽或高超出页 → 取较小的缩放比，
+	// │        smoothScale 后 drawImage；放得下 → 原样 drawPixmap */
+	const QPixmap *pix = _client->pixmap();
+	if ( pix == 0 )
 		return;
 	QPainter painter( dest );
-	painter.drawPixmap( 0, 0, *(_client->pixmap()) );
+	TQPaintDeviceMetrics metrics( dest );
+	const int pw = metrics.width();
+	const int ph = metrics.height();
+	if ( pw > 0 && ph > 0 && ( pix->width() > pw || pix->height() > ph ) ) {
+		double s = QMIN( (double)pw / pix->width(), (double)ph / pix->height() );
+		int w = (int)( s * pix->width() );
+		int h = (int)( s * pix->height() );
+		if ( w < 1 ) w = 1;
+		if ( h < 1 ) h = 1;
+		painter.drawImage( 0, 0, pix->convertToImage().smoothScale( w, h ) );
+	} else {
+		painter.drawPixmap( 0, 0, *pix );
+	}
 }
 
 void KImageCanvas::mouseReleaseEvent( QMouseEvent *ev )

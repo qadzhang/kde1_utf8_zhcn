@@ -26,6 +26,9 @@ extern "C" {
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <unistd.h>
 };
 
@@ -46,6 +49,7 @@ extern "C" {
 #include <kprocess.h>
 #include <kmsgbox.h>
 #include <kfm.h>
+#include <kurl.h>
 #include <drag.h>
 #include "klpq.h"
 #include "klpq.moc"
@@ -347,6 +351,7 @@ void Klpq::update()
   if( !isEnabled() )
     return;
   lpq_in_buffer.truncate(0);  /* TQt3 迁移:TQString 无 resize,清空用 truncate */
+  lpq_raw.truncate(0);        /* [KDE1 Revival 2026-12] 原始字节缓冲同步清空（见 recvLpq） */
   lpq->clearArguments();
 
   spooler->updateCommand( lpq, cb_printer->text( cb_printer->currentItem() ) );
@@ -408,10 +413,21 @@ void Klpq::remove()
   ask = kde_sprintf( klocale->translate("Do you really want to remove job No %d"), job );
   if( KMsgBox::yesNo( this, "Klpq", (const char *) ask ) == 1 )
     {
-      QString progname;
-      progname = spooler->removeCommand( cb_printer->text( cb_printer->currentItem() ), word );
-      system( (const char *) progname);
-      update();
+      /* ┌─ [KDE1 Revival 2026-12] 删除任务改走与「置顶」相同的 KProcess 通路
+      // │  What : lprm 以参数向量启动，命令期间界面禁用，结束后由 exitedLpc 刷新队列
+      // │  Why  : 原实现让 spooler 拼出一条命令串交给 system()：队列名来自 printcap，带空格
+      // │        或 shell 元字符的名字会把参数拆散甚至被 shell 解释成别的命令。改成参数向量
+      // │        后每个参数原样到达 lprm；输出送 recvLpc 做「权限不足」识别（与 MakeTop 同一支）
+      // │  When : 用户确认删除某个任务后
+      // │  How  : 伪代码：清参数 → spooler 填 lprm 参数 → 启动成功 → 记状态 Remove、禁用界面；
+      // │        进程退出 → exitedLpc → 重新启用并 update() */
+      lpc->clearArguments();
+      spooler->removeCommand( lpc, cb_printer->text( cb_printer->currentItem() ), word );
+      if( lpc->start( KProcess::NotifyOnExit, KProcess::Stdout ) )
+	{
+	  lpc_com = Remove;
+	  disable();
+	}
     }
 }
 
@@ -546,6 +562,19 @@ void Klpq::updateList()
     }
 }
 
+/* ┌─ [KDE1 Revival 2026-12] lpq 的输出按原始字节收集，进程结束时整体按 UTF-8 解码
+// │  What : recvLpq 把每段输出原样接到 lpq_raw 尾部；exitedLpq 把攒下的字节一次解码成
+// │        lpq_in_buffer 再刷新列表
+// │  Why  : 原实现逐字节 lpq_in_buffer += *(buffer+i)——TQString::operator+=(char) 把每个
+// │        字节当一个 Latin-1 字符，UTF-8 的一个汉字变成三个假字符，队列里带中文的文件名
+// │        显示成乱码（状态行同理）；即使逐段 fromUtf8 也不行，KProcess 每次 read 最多
+// │        1024 字节，一个多字节字符可能被切在两段里，碎成替换符。按字节攒齐后解码
+// │        没有这两个问题
+// │  Who  : recvLpq 由 KProcess 的 receivedStdout 触发；exitedLpq 由 processExited 触发
+// │  When : 每次 lpq 刷新
+// │  Where: klpq.cpp；消费方 Spooler::parseUpdate / SpoolerLprng::parseUpdate 按字符读
+// │  How  : 伪代码：recvLpq：长度 ≤ 0 → 返回；旧长 ← lpq_raw.length()；扩容 旧长+len+1；
+// │          memcpy 进去；末尾补 NUL。exitedLpq：lpq_in_buffer ← fromUtf8(lpq_raw) → 刷新 */
 void Klpq::recvLpq( KProcess *, char *buffer, int len )
 {
   if( !lpq_running )
@@ -553,11 +582,20 @@ void Klpq::recvLpq( KProcess *, char *buffer, int len )
       tqDebug("lpq not running");
       return;
     }
-  int i;
-  for( i = 0; i < len; i++ )
-    {
-      lpq_in_buffer += *(buffer+i);
-    }
+  if( len <= 0 )
+    return;
+  uint old = lpq_raw.length();
+  lpq_raw.resize( old + len + 1 );
+  memcpy( lpq_raw.data() + old, buffer, len );
+  lpq_raw[old + len] = '\0';
+}
+
+void Klpq::exitedLpq( KProcess * )
+{
+  lpq_running = FALSE;
+  lpq_in_buffer = TQString::fromUtf8( lpq_raw.data() );
+  updateList();
+  enable();
 }
 
 void Klpq::recvLpc( KProcess *, char *buffer, int len )
@@ -584,8 +622,11 @@ void Klpq::recvLpc( KProcess *, char *buffer, int len )
 				klocale->translate("This is a privileged command\n"
 "and you do not have permission to execute it.") );
     break;
+  case Remove:   /* [KDE1 Revival 2026-12] 删除任务（lprm）的输出与置顶同样识别权限不足 */
   case MakeTop:
-    while( (c = *(buffer+j)) && j < len )
+    /* [KDE1 Revival 2026-12] 先查长度再取字节：KProcess 的缓冲不以 NUL 结尾，原写法在
+       j==len 时多读一字节 */
+    while( j < len && (c = *(buffer+j)) != 0 )
       {
 	j++;
 	if ( c >= 128) break;
@@ -620,6 +661,25 @@ void Klpq::exitedLpc(KProcess *)
   update();
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 运行 lpr：参数向量，不经 shell
+// │  What : 以 KProcess 同步运行 lpr [-P 队列] 文件
+// │  Why  : 原先三处（拖放、远程下载完成、命令行）都是拼一条命令串交给 system()：
+// │        文件名里的空格把参数拆散，; | & $() " ` 被 shell 解释（拖一个名字带分号的文件
+// │        进来就是一条任意命令）。KProcess 用 execvp 启动，每个参数原样到达程序。
+// │        用 Block 模式保持原先 system() 的同步语义（下载链路依赖「打印完再删临时文件」）
+// │  Who  : urlDroped、slotKFMJobDone
+// │  When : 拖放本地文件 / 远程文件下载完成
+// │  How  : 伪代码：进程 << "lpr"；队列非空 → << "-P" << 队列；<< 文件 → 同步启动 */
+static void klpq_run_lpr( const QString &queue, const QString &file )
+{
+  KProcess lpr;
+  lpr << "lpr";
+  if( !queue.isNull() )
+    lpr << "-P" << queue;
+  lpr << file;
+  lpr.start( KProcess::Block, KProcess::NoCommunication );
+}
+
 void Klpq::urlDroped(KDNDDropZone *zone)
 {
   if( zone->getDataType() != DndURL )
@@ -636,10 +696,10 @@ void Klpq::urlDroped(KDNDDropZone *zone)
       else
 	{
 	  name = name.remove(0,5);
-	  QString progname;
-	  progname = (QString) "lpr -P " + cb_printer->text( cb_printer->currentItem() ) + " "
-	    + name;
-	  system( (const char *) progname);
+	  /* [KDE1 Revival 2026-12] 拖来的 URL 是百分号转义过的（空格→%20、中文→%E4%B8%AD…），
+	     原实现去掉 "file:" 前缀就交给 lpr，带空格或中文的文件名永远找不到文件 */
+	  KURL::decodeURL(name);
+	  klpq_run_lpr( cb_printer->text( cb_printer->currentItem() ), name );
 	}
     }
   update();
@@ -669,12 +729,9 @@ void Klpq::slotKFMJobDone()
   if( fi.exists() )
     {
       queue = queue.left( queue.find(':') );
-      QString progname;
-      if( queue.isEmpty() )
-	progname = (QString) "lpr " + current_file;
-      else
-	progname = (QString) "lpr -P " + queue + " " + current_file;
-      system( (const char *) progname);
+      /* [KDE1 Revival 2026-12] 同步运行 lpr，结束后再删临时文件（见 klpq_run_lpr）；
+         队列名为空时不带 -P（与原先 "lpr 文件" 的分支一致） */
+      klpq_run_lpr( queue.isEmpty() ? QString() : queue, current_file );
       QDir dir("/tmp");
       dir.remove(current_file);
     }

@@ -106,7 +106,10 @@ extern int qwindow_height;
 
 extern void setstatusbarmem(int);
 extern void setfaxtitle(char*);
-extern void kfaxerror(char* title,char* error);
+extern void kfaxerror(const char* title,const char* error);
+/* [KDE1 Revival 2026-12] 建不出传真图像（内存不足）的提示：翻译在 kfax.cpp 里做（这个文件 X11 头文件在前，
+   不能再包含 kapp.h——X11 的 Bool 等宏会弄坏 Qt 头文件） */
+extern void kfax_nomem_image();
 
 struct pagenode *firstpage, *lastpage, *thispage, *helppage, *auxpage;
 struct pagenode defaultpage;
@@ -807,7 +810,7 @@ XImage *NewImage(int w, int h, char *data, int bit_order){
 	size_t nbytes = (((size_t) w + 31) & ~(size_t) 31) * (size_t) h / 8;
 
 	if (w <= 0 || h <= 0 || nbytes > ((size_t) 1 << 28)) {
-	    kfaxerror("Sorry","Can not allocate Memory for a new Fax Image\n");
+	    kfax_nomem_image();
 	    return NULL;
 	}
 	data = xmalloc(nbytes);
@@ -827,7 +830,7 @@ XImage *NewImage(int w, int h, char *data, int bit_order){
     }
 
     if (returncode == 0){
-      kfaxerror("Sorry","Can not allocate Memory for a new Fax Image\n");
+      kfax_nomem_image();
       return NULL;
     }
 

@@ -675,3 +675,19 @@ msgstr "KWrite 已在等待\n一个网络任务完成\n"
 msgid "Color:"
 msgstr "颜色："
 
+
+# [KDE1 Revival 2026-12] 保存失败警告（译法对齐 KDE 6 KTextEditor 同类文案：
+# 「无法保存文档，原因是无法写入 %1。请检查您是否有此文件的写权限，或者磁盘空间是否充足。」）
+#: kwview.cpp:1253
+msgid ""
+"Could not write to %s.\n"
+"\n"
+"The document has not been saved.\n"
+"Check that you have write access to this file\n"
+"or that enough disk space is available."
+msgstr ""
+"无法写入 %s。\n"
+"\n"
+"文档尚未保存。\n"
+"请检查您是否有此文件的写权限，\n"
+"或者磁盘空间是否充足。"

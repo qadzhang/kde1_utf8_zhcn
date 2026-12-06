@@ -77,11 +77,17 @@ tests/gui/verify_installed.sh
 - **面板里的任务一个不丢**（`regression.py` 的 `t_panel_tasks`）：面板设置「在面板中显示任务」（`[kpanel] ShowTasksInPanel`）缺省关，关着时主面板里没有任务按钮；打开后（改 HOME 副本 kpanelrc + `kwmcom kpanel:restart`）主面板里一个窗口一个按钮、等宽、排在启动器之后托盘/时钟之前，点非活动窗口的按钮激活它、点活动窗口的按钮最小化、再点恢复，关窗按钮消失；窗口多到放不下时出现「更多任务」按钮，列表里选得到被收起的任务。定位全靠按钮窗口上的 `_KDE1_PANEL_TASK`（值 = 任务窗口 id）与 `_KDE1_TASK_MORE` X 属性和 xwininfo 子窗树的绝对坐标；主面板按「含 `_KDE1_TASK_MORE` 子窗的 kpanel 窗口」认——独立任务栏在任务多时会增高成多行，按高度认会认错。任务挤满不变量：长标题（自然宽度远大于可用宽度/任务数）+ 任务数 1、2、5、7、9 时任务条最右像素（含「更多」按钮，若映射）严格在托盘区左缘之左——`max(x + w) ≤ dock_area.x`；托盘由一个假 SNI 条目钉住，dock_area 的几何经其子窗口（条目）的父窗取（`panel_dock_area()`），K = 7、9 另核对按钮宽 == (avail − (K−1)) / K 证明落在「按钮填满」区间——原排布 w = avail/n 在此区间末按钮压托盘 1..n−1 像素。子窗口坐标只用 xwininfo 的绝对值：本机 xdotool getwindowgeometry 对子窗口把偏移算两遍。
 - **名字存在**（`qt3_signal_slot_scan.py`）：`SIGNAL()/SLOT()` 字符串里的名字必须在 KDE1 或 TQt3 的 signals/slots 段里有声明。
 - **译文存在**（`i18n_coverage.py`）：按运行时真实的查找链（程序目录 → kde 回退目录）核对。
+- **关窗不是关描述符**（`qt3_semantics_scan.py` 的 R11）：QWidget 派生类的成员函数里不出现裸写的 `close(fd)`——它解析到的是 `TQWidget::close(bool alsoDelete)`，等于关窗并删除自己；要关描述符必须写 `::close(fd)`。类归属按全仓 `class` 定义连同 `tqt3/` 头文件的继承链判定（项目里的类名写 `QFoo`、TQt 头文件里写 `TQFoo`，当成同一个），`close(TRUE)` 这类有意关窗不报。
 
 - **一格一字**（`regression.py` 的 `t_kvt_grid_render`）：制表符、中文标点、替换符、希腊字母、DEC 图形字符、汉字之后的绿标记与纯 ASCII 行在同一列，且每一格都有墨迹；Unicode 制表符与 DEC 图形字符集画的方框横竖线都连贯；反显之下留一个孤立的 ESC 再发 reset，反显被关掉；一屏乱码之后 reset + 清屏，文字区与「只印这一行」的参考画面逐像素相同。绿标记用「█0123456789█」——█ 由终端自己画、占满整格，格子的左右上下缘、列宽、行高都由它精确量出，不在截图里搜索暗像素（窗口边框与光标会干扰）。
 - **常见操作不致崩溃**（`regression.py` 的 `t_app_crash_guards`）：十六进制编辑器在空文档里敲键、连按翻页与下移；计算器带参数启动；kghostview 没打开文档时按 Ctrl+P 并关掉提示框；kiconedit 在剪贴板是纯文本时按 Ctrl+V——程序都必须还活着、窗口还在。
 - **缺字体的 DVI 只报错**（`regression.py` 的 `t_kdvi_missing_font`）：打开一个按 tex.web 的格式定义手造的最小 DVI（字体 cmr10，本机没有 TeX 的像素字体）——kdvi 建出窗口并存活；回车关掉报错框后按 `-` 缩小（字形表重建）、按 `+` 放大、改窗口大小都仍存活；stderr 里没有 kpathsea 的致命报错（解析不了程序名时它在建窗口之前就 `exit(1)`）。
 - **解压落下的是选中的那一项**（`regression.py` 的 `t_ark_extract`）：含中文文件名的 tar.gz 在 ark 里「解压缩至」手输的目录——选「选中的文件」只有那一个文件落下、内容正确；「全部文件」解到含中文和空格的新目录时归档内容齐全；正常退出后 `/tmp` 下不留 ark 的临时目录。
+- **kwrite 的中文替换与复制原样**（`regression.py` 的 `t_kwrite_replace_utf8`）：把「甲乙」全部替换成 XY 后正文是「XY丙丁」两行（匹配按 UTF-8 字节进行）；全选复制出来是原样的 UTF-8；粘贴一段中文再复制出来原样。kwrite 的「全选」没有快捷键（Ctrl+A 是到行首），用例走菜单的助记符（Alt+E、S）。
+- **klipper 历史菜单选谁就是谁**（`regression.py` 的 `t_klipper_history`）：往剪贴板放两条中文内容后按 Ctrl+Alt+V 弹出历史菜单，下移一格回车 → 剪贴板是最近那条，下移两格 → 是更早那条（历史菜单最新的在最上面）。
+- **带文件启动不出事**（`regression.py` 的 `t_apps_open_file`）：kedit、kwrite1 打开中文文本，khexdit 打开二进制，kghostview1 打开 PostScript，kview1 / kpaint1 打开 PNG——各启动后存活 3 秒且窗口在。冒烟巡检不带参数启动，抓不到「一打开文件就崩」。
+- **kedit 跳至行数与打印**（`regression.py` 的 `t_kedit_goto_print`）：菜单「跳至行数」输入 4，光标落在第四行；文件名带空格和中文时打印出的作业与文件逐字节相同（沙箱的 lpr 桩逐个带引号追加文件）。
+- **游戏与玩具退出得干净**（`regression.py` 的 `t_games_quit`）：kdegames 的 14 个游戏与 kodo、kworldwatch，窗口管理器关窗（点窗口取焦点后 Alt+F4）与 Ctrl+Q 两条路径都正常退出、退出码为 0。
 
 ## 豁免表
 
@@ -106,6 +112,7 @@ gcc -O2 -o /tmp/utf8-boundary-fuzz tools/utf8-boundary-fuzz.c && /tmp/utf8-bound
 - `sim.sh start` 以退出码区分成败：Xvfb 5 秒内连不上、或 kwm/kpanel/kfm 40 秒内没到齐，向 stderr 报失败位置与原因并退出 1（一键脚本据此判沙箱是否就绪）；成功时桌面已经画完并静止（连续两次「相隔 1 秒的两张全屏截图相同」才算静止，至多等 25 秒，超时只警告不失败）：回归电池拿启动后的第一帧当参考帧，壁纸或桌面图标晚几秒才画上来会被当成残影。
 - `sim.sh` 的清场按「环境里写着 `DISPLAY=:95`」认进程，但不碰自身的祖先进程链——在 `export DISPLAY=:95` 过的终端里执行 `stop` 不会把自己的 shell/终端杀掉。
 - 回归电池与冒烟巡检在同一个沙箱会话里先后运行时，先跑回归（`run_all.sh` 即此顺序）：冒烟的随机交互可能把会话恢复出来的终端关掉，随后跑回归会让 `t_session_restore`（恢复的终端数为 0）与 `t_panel_tasks`（独立任务栏里没有任务按钮）误报；两者在新起的会话上复跑通过，就是这种情况。
+- 要检验「正常退出」不能用 `xdotool windowclose`——它是直接销毁窗口（XDestroyWindow），不是窗口管理器的关闭请求，客户程序不会走关闭事件；用点击取得焦点后 Alt+F4，由 kwm 发关闭请求。kwm 不支持 `_NET_ACTIVE_WINDOW`，`xdotool windowactivate` 无效。
 - 测试里起 xclip 持有剪贴板时把它的输出丢开（`stdout` / `stderr` 指向 `DEVNULL`）：xclip 会派生一个常驻子进程持有选区，子进程若继承了本进程的输出，把输出接在管道上的调用方（`… | tail`）会一直等它关闭管道。
 - 改过 kvt 的屏幕缓冲（`screen.c`）之后，除回归电池与终端模糊外，再用 `gui/kvt_asan.sh` 编一份带 AddressSanitizer 的 kvt 跑一遍模糊测试——屏幕缓冲的分配大小与搬动逻辑出错时，普通构建往往只是「偶尔花屏」，消毒器构建会直接报出来（报告在 `$K1T_ROOT/asan/Report.*`）。
 - 延迟门禁不能用 ImageMagick 的 `import` 轮询像素——它截屏时抓住 X 服务器，会把被测程序的绘制饿住（观测者效应），所以用 `xprobe.c`。

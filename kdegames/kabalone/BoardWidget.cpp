@@ -6,6 +6,9 @@
  * Josef Weidendorfer, 9/97
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include <qbitmap.h>
 #include <qpainter.h>
@@ -277,7 +280,27 @@ void BoardWidget::clearPosition()
 }
 
 void BoardWidget::choseMove(MoveList *pl)
-{ 
+{
+  // ┌─ What : 进入取着模式（pl 非空）或退出取着模式（pl == 0）
+  // │  Why  : 原来 pl == 0 什么都不做，「正在取着」一旦置上就只能由 mouseReleaseEvent 在用户
+  // │         成功选到一步棋时清掉。于是「轮到用户走子时按 F2 新开一局 / 恢复位置」之后，
+  // │         轮到电脑走子的整个搜索与动画期间棋盘仍处在取着模式，手里拿的还是上一局的旧着法表：
+  // │         此时点击棋盘会被旧表判为合法着法，moveChoosen 把这步棋当作用户的手落下去，
+  // │         而且落在动画高亮状态的棋盘上——子力丢失、高亮残留、走子方错乱。
+  // │  Who  : AbTop::playGame 在「不再等用户输入」（轮到电脑 / 本局结束）时传 0；AbTop::userMove 传着法表
+  // │  When : pl == 0：立即退出取着模式；pl != 0 且当前不在取着模式：进入（原行为不变）
+  // │  Where: BoardWidget 的 gettingMove / pList / startValid / mbDown
+  // │  How  : 伪代码——
+  // │          pl == 0 → gettingMove = false、pList = 0、startValid = mbDown = false，返回
+  // │          已在取着模式 → 不重复进入（原行为）
+  // │          否则记下着法表指针、置取着标志、算一次局面评分（原行为）
+  if (pl == 0) {
+    gettingMove = false;
+    pList = 0;
+    startValid = false;
+    mbDown = false;
+    return;
+  }
   if (!gettingMove && pl != 0) {
     pList = pl;
     gettingMove = true;

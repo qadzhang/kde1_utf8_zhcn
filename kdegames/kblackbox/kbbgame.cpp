@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 
 #include <qpopmenu.h>
@@ -133,8 +136,17 @@ KBBGame::KBBGame() : KTopLevelWidget()
       if (!pix[i]->isNull()) {
 	tqDebug( "Pixmap \"%s\" loaded.", pFNames[i] );
       } else {
-	pix[i] = pix[i-1];
-	pix[i]->detach();
+	// ┌─ What : 某一格的位图找不到时，用上一格位图的独立副本顶替
+	// │  Why  : 原来写的是 pix[i] = pix[i-1]（两个下标指向同一个 QPixmap，刚 new 出来的那个
+	// │         泄漏），而 ~KBBGraphic 对数组逐个 delete——同一对象被释放两次，缺图时程序
+	// │         退出即堆破坏。detach() 只是分离数据，不改变指针相等的事实
+	// │  Who  : KBBGame 构造函数（加载 pics/ 下 8 张格子位图）→ KBBGraphic 析构函数
+	// │  When : 图标目录缺文件或图标加载失败时（正常安装不触发）
+	// │  Where: 本文件 KBBGame::KBBGame() 的加载循环
+	// │  How  : 伪代码——释放刚 new 的空位图；以拷贝构造得到独立副本；下标各持有各的对象
+	// └─ [KDE1 Revival 2026]
+	delete pix[i];
+	pix[i] = new QPixmap( *pix[i-1] );
 	tqDebug( "Cannot find pixmap \"%s\". Using previous one.", pFNames[i] );
       }
     }
@@ -199,6 +211,20 @@ KBBGame::KBBGame() : KTopLevelWidget()
   kConf->setGroup( "KBlackBox Setup" );
   if (kConf->hasKey( "Balls" )) {
     i = kConf->readNumEntry( "Balls" );
+    // ┌─ What : 配置里的球数、棋盘宽高只接受菜单给出的三档，其余一律回到缺省值
+    // │  Why  : 这三个值直接变成数组尺寸与随机取模的除数。缺 Height 时读回 0、或被手改成
+    // │         负数/0，棋盘就没有内区：randomBalls 永远找不到空格（启动即卡死），宽为 0
+    // │         时 resizeEvent 里的 w / numC() 除零；球数超过格子数时同样死循环
+    // │         （原条件把 hasKey("Height") 误写成 hasKey("Balls")，缺 Height 时不设防）
+    // │  Who  : KBBGame 构造函数读 kderc 的 "KBlackBox Setup" 组 → KBBGraphic::setSize /
+    // │         RectOnArray / randomBalls
+    // │  When : 程序启动恢复上次的设置时；值只可能是本程序自己写的 4/6/8 与 8/10/12，
+    // │         越界值只来自外部改动或损坏的配置
+    // │  Where: 本文件 KBBGame::KBBGame()
+    // │  How  : 伪代码——读出球数 → 不是 4/6/8 之一则取 4；读出宽、高 → 各自不是 8/10/12
+    // │         之一则取 8；之后按原逻辑建板、勾选对应菜单项
+    // └─ [KDE1 Revival 2026]
+    if (i != 4 && i != 6 && i != 8) i = 4;
     balls = i;
     switch (i) {
     case 4: ballsm->setItemChecked( balls1id, TRUE ); break;
@@ -210,9 +236,11 @@ KBBGame::KBBGame() : KTopLevelWidget()
     ballsm->setItemChecked( balls1id, TRUE );
   }
   if ((kConf->hasKey( "Width" )) &&
-      (kConf->hasKey( "Balls" ))) {
+      (kConf->hasKey( "Height" ))) { // [KDE1 Revival 2026] 原为 hasKey("Balls")，笔误
     i = kConf->readNumEntry( "Width" );
     j = kConf->readNumEntry( "Height" );
+    if (i != 8 && i != 10 && i != 12) i = 8; // [KDE1 Revival 2026] 见上方球数处的说明
+    if (j != 8 && j != 10 && j != 12) j = 8;
     gr->setSize( i+4, j+4 ); // +4 is the space for "lasers" and an edge...
     gameBoard = new RectOnArray( gr->numC(), gr->numR() );
     switch (i) {
@@ -494,18 +522,30 @@ void KBBGame::gameFinished()
       /* [2026-08-31] 翻译格式串走 kde_sprintf：TQString::sprintf 逐字节 Latin-1
          升位格式串，zh_CN 译文「你的最后得分是: %d.」必乱码 */
       s = kde_sprintf( trans->translate("Your final score is: %d."), score );
+      // [KDE1 Revival 2026] 按钮文字见下方说明：TQt3 的 setButtonText 第一参数是按钮标识，不是序号
       if (score <= (balls*3))
-	mb.setButtonText( 0, trans->translate("Wow!") );
+	mb.setButtonText( QMessageBox::Ok, trans->translate("Wow!") );
       else
-	mb.setButtonText( 0, trans->translate("Damned!") );
+	mb.setButtonText( QMessageBox::Ok, trans->translate("Damned!") );
     } else {
       s = kde_sprintf( trans->translate(
                  "You should place %d balls!\nYou have placed %d."),
 		balls, ballsPlaced );
-      mb.setButtonText( 0, trans->translate("D'accord") );
+      mb.setButtonText( QMessageBox::Ok, trans->translate("D'accord") );
     }
     mb.setText( s );
-    mb.show();  
+    // ┌─ What : 让「结束游戏」的结果框真正显示出来，并恢复它原本的按钮文字
+    // │  Why  : 栈上的消息框调 show() 立即返回，函数一结束对象即销毁——用户按 Done（或中键）
+    // │         后「最后得分 / 还差几个球」的提示从未显示过，看上去像按钮失灵。另外 TQt3 的
+    // │         TQMessageBox::setButtonText(int button, …) 的第一参数是按钮标识（Ok=1…），
+    // │         缺省构造的框只有一个 Ok 按钮；原代码传 0（Qt1 的序号语义）等于「没有这个
+    // │         按钮」，被静默忽略，按钮永远显示 Ok 而不是「噢! / 该死的! / 就这些」
+    // │  Who  : KBBGame::gameFinished()（菜单 Done、工具栏按钮、棋盘中键 → endMouseClicked）
+    // │  When : 一局按下 Done 时；ballsPlaced 与球数相等则先结算再报告得分，否则报告差多少
+    // │  Where: 本文件 KBBGame::gameFinished()
+    // │  How  : 伪代码——按 Ok 标识改按钮文字 → exec() 模态等待用户关闭 → 返回后栈对象销毁
+    // └─ [KDE1 Revival 2026]
+    mb.exec();
   }
 }
 
@@ -668,8 +708,18 @@ void KBBGame::randomBalls( int n )
     srandom( (int) time( NULL ) );
     int x=0, y=0; // there is OUTERBBT...
     while (gameBoard->get( x, y ) != INNERBBT ) {
-      x =  2 + random() % gameBoard->width() - 3;
-      y =  2 + random() % gameBoard->height() - 3;
+      // ┌─ What : 随机挑一个内区格子（去掉四周各 2 格的激光环与外框）
+      // │  Why  : 原式 `2 + random() % width - 3` 按 C 优先级等于 (random() % width) - 1，
+      // │         取值范围 [-1, width-2]：下标 -1 会越过数组头读堆（行 0 时是数组前 4 字节，
+      // │         其余行是上一行末格），读到的垃圾恰为 INNERBBT 时还会越界写 BALLBBT
+      // │  Who  : KBBGame::newGame() → randomBalls()，写 gameBoard（RectOnArray 一维数组）
+      // │  When : 每局开始放球时，每放一个球抽一次
+      // │  Where: 本文件 KBBGame::randomBalls()；前提是棋盘至少 2×2 内区（构造函数已把
+      // │         配置尺寸夹到 8/10/12，菜单也只能选这三档，width-4 ≥ 8，不会除零）
+      // │  How  : 伪代码——对（宽 - 4）取模得 [0, width-5]，加 2 即内区列 [2, width-3]；行同理
+      // └─ [KDE1 Revival 2026]
+      x =  2 + random() % (gameBoard->width() - 4);
+      y =  2 + random() % (gameBoard->height() - 4);
     }
     gameBoard->set( x, y, BALLBBT );
   }

@@ -8,6 +8,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "hexfile.h"
 #include <qfile.h> 
 #include <stdlib.h>
@@ -48,8 +51,11 @@ HexFile::HexFile(const char *filename,QWidget *parent, const char* name) :
 
 HexFile::HexFile(QWidget *parent)  : QWidget(parent,"HexFile") {
     init();
-    filename=new char[20];
-    strcpy(filename,i18n("Untitled"));
+    /* [KDE1 Revival 2026-12] 按译文实际长度分配（原 new char[20] + strcpy）：
+     *   i18n("Untitled") 的译文超过 19 字节（中文「尚未命名」UTF-8 已占 12 字节）就写穿过缓冲区 */
+    const char *untitled = i18n("Untitled");
+    filename = new char[strlen(untitled) + 1];
+    strcpy(filename, untitled);
 }
 
 void HexFile::init() {
@@ -420,12 +426,24 @@ void HexFile::mouseReleaseEvent (QMouseEvent *e) {
         return;
     }
 
+    /* ┌─ [KDE1 Revival 2026-12] 松键位置换算结果先核对是否落在数据范围内
+    // │  What : translate() 给出的 (列, 行) 对应的字节下标 ≥ 数据长度时，不移动光标（只切换左右编辑区）
+    // │  Why  : 行号直接取自像素纵坐标，点到数据区下方的空白、或文件末行右边的空位时行/列都越过
+    // │        数据长度，原来照单全收：光标画到数据之外；接着敲十六进制键，changeByte 虽被下标保护
+    // │        拦下，但「已修改」标记照样置位（关窗时被要求保存一个没改过的文件）。
+    // │        行号（cury）也不再用于任何带下标的访问，下标越界的源头到此为止
+    // │  When : 在编辑区松开鼠标键
+    // │  How  : 伪代码：
+    // │          pos ← translate(松键点)
+    // │          数据非空 且 indexOf(pos) < 数据长度 → curx/cury 取 pos（右侧区减去 16 的列偏移）
+    // │          按 pos.x() ≥ 16 切换到右/左编辑区 → 重绘 */
     QPoint pos = translate(e->pos());
-    curx = pos.x();
-    cury = pos.y();
+    if (data->size() != 0 && indexOf(pos) < data->size()) {
+	cury = pos.y();
+	curx = pos.x() >= 16 ? pos.x() - 16 : pos.x();
+    }
     
     if (pos.x() >= 16) {
-	curx-=16;
 	if (sideEdit != RIGHT)
 	    changeSide();
     } else {

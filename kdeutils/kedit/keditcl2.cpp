@@ -35,6 +35,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "keditcl.h"
 #include <klocale.h>
 #include <kmsgbox.h>
@@ -425,7 +428,9 @@ void KEdit::replace_search_slot(){
     col = col  - pattern.length() -1;
     if (col < 0 ) {
       if(line !=0){
-	col = strlen(textLine(line - 1));
+	/* [KDE1 Revival 2026-12] 取上一行的码元数而不是字节数：TQt3 的 strlen(TQString) 走 data()
+	 *   按的是 UTF-8 字节，中文行得到的列号超过行长，findRev 的起点落到行外 */
+	col = textLine(line - 1).length();
 	line --;
       }
       else{

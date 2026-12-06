@@ -25,6 +25,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef FloppyData_included
 #define FloppyData_included
 
@@ -127,6 +130,7 @@ private:
 	QString fsstring;
 	QString fserrstring;
 	QString errstring;
+	bool fsExitOk;   /* [KDE1 Revival 2026-12] 建文件系统命令是否以 0 退出（cfdone 记录、cf2done 判读） */
 	int badblocks;
 	int blocks;
 	int tracks;

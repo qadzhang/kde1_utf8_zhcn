@@ -90,6 +90,9 @@ KPSWidget::KPSWidget( QWidget *parent ) : QWidget( parent )
 	// I usually forget a few important ones resulting in nasty seg. faults.
 
 	background_pixmap = None;
+	/* [KDE1 Revival 2026-12] mwin 原来没有初值：它是 ghostscript 报上来的通信窗口，报上来之前
+	   nextPage() 里「mwin == None」的判断读的是随机值 */
+	mwin = None;
 	llx = 0;
 	lly = 0;
 	urx = 0;
@@ -676,6 +679,17 @@ void KPSWidget::startInterpreter()
 	gs_call[gs_arg++] = "-dNOPAUSE";
 	gs_call[gs_arg++] = "-dQUIET";
 	gs_call[gs_arg++] = "-dSAFER";
+	/* ┌─ [KDE1 Revival 2026-12] 对正文运行时要自行打开的文件放行
+	// │  What : permitReadFile 非空时追加 --permit-file-read=<路径>
+	// │  Why  : PDF 经 pdf2dsc 转成 DSC 后按页经管道送入，setup 段里有 (<PDF 路径>) (r) file；
+	// │         ghostscript 9.50 起缺省 -dSAFER，读 /home 下的 PDF 被拒（/invalidfileaccess），
+	// │         有页表却一页也画不出来。不关 SAFER，只按路径放行（2026-12 实测 10.00.0 通过）
+	// │  How  : 路径是 psscan 写进 DSC 的那串原始字节（permitReadFile）；参数串放在成员里，
+	// │        execvp 之前一直有效 */
+	if ( !permitReadFile.isEmpty() ) {
+		permitReadArg.sprintf( "--permit-file-read=%s", permitReadFile.data() );
+		gs_call[gs_arg++] = permitReadArg.data();
+	}
 	gs_call[gs_arg++] = "-";
 	gs_call[gs_arg++] = 0;
 	
@@ -687,6 +701,15 @@ void KPSWidget::startInterpreter()
 		}
     } else if (strcmp(filename, "-")) {
 		std_in[0] = open(filename, O_RDONLY, 0);
+		/* ┌─ [KDE1 Revival 2026-12] 文件打不开就不启动
+		// │  What : open 失败时直接返回，不创建管道、不 fork
+		// │  Why  : 原来照常 vfork，子进程里 dup2(-1, 0) 失败，ghostscript 读的变成 kghostview 自己的标准输入
+		// │         ——从终端启动时它就挂在等输入，画面一直是等待光标（文档在查看期间被删掉或暂时不可读）
+		// │  How  : 伪代码：open 的结果为负 → 释放刚建的 GC，返回（busy 仍为假，之后换页会重试） */
+		if ( std_in[0] < 0 ) {
+			XFreeGC( gs_display, gc );
+			return;
+		}
 		//printf("opened %s\n", filename.data());
     }
 

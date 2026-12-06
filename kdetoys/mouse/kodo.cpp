@@ -91,6 +91,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
@@ -119,6 +122,21 @@
 
 
 /*
+ * ┌─ What : 指针位置轮询间隔由 10ms 改为 50ms（distanceInterval）
+ * │  Why  : 10ms 即每秒 100 次 XQueryPointer——那是必须等服务器应答的往返请求，
+ * │         每次都把进程从休眠里叫醒并阻塞等回复；指针静止时也照做，是常驻的 CPU 占用，
+ * │         也拖累同会话的其他程序（服务器优先处理等应答的客户端）。里程按两次采样的
+ * │         直线距离累加，50ms 采样对正常鼠标移动的误差在 1% 以内，对里程表足够。
+ * │  Who  : Kodometer::timerEvent()（唯一的定时器事件处理）
+ * │  When : 构造时取一次常量，startTimer() 用它
+ * │  Where: kdetoys/mouse/kodo.cpp
+ * │  How  : 伪代码——
+ * │         1. 构造：distanceInterval = 50.0
+ * │         2. 只启动距离定时器（速度定时器不再启动，见下方 startTimer 处说明）
+ * │         3. 每次到点：取指针位置 → 与上次位置求直线距离 → 累加 → 仅当显示值变了才重画
+ * │            （重画的去重在 KImageNumber::setValue 里做）
+ */
+/*
  * Set the program up, do lots of ugly initialization.
  * Note that we use installEventFilter on the two KImgNum's
  * to make clicks on them bring up the context-menu.
@@ -126,7 +144,7 @@
 Kodometer::Kodometer(QWidget* parent,const char* name)
     : AnPanel(parent,name),
       speedInterval(500.0),
-      distanceInterval(10.0),
+      distanceInterval(50.0),
       speedSamples(10)
 {
     debug        = 0;
@@ -213,8 +231,9 @@ Kodometer::Kodometer(QWidget* parent,const char* name)
     menu->setItemChecked(autoResetID,AutoReset);
     menu->setItemChecked(enabledID,Enabled);
 
+    // 轮询间隔与依据见构造函数前的说明块。原先还启动了一个 500ms 的速度定时器（speedID），
+    // 但速度采样代码自 1998 年起整段注释掉（见 timerEvent），它每次醒来都无事可做——不再启动。
     distanceID=startTimer((int)distanceInterval);
-    speedID=startTimer((int)speedInterval);
 
 
     // Evil GridBagLayout code, the way REAL men do layout.
@@ -274,6 +293,19 @@ void Kodometer::FindAllScreens(void)
     screenCount = ScreenCount(display);
 //    if (debug) printf("Display has %d screen%s\n", screenCount, (screenCount == 1 ? "" : "s"));
 
+    /* ┌─ What : 屏幕数超过 screenInfo[] 的容量（MAX_SCREEN）时只记录前 MAX_SCREEN 个
+       │  Why  : 下面的 while 循环按屏幕数逐个写 screenInfo[i]，不夹取就会写穿数组（越界写堆/对象）。
+       │         现实里 X 服务器很少有多块屏幕，这里只做防御。
+       │  Who  : Kodometer::CalcDistance()（按 root 窗口查 screenInfo）共用这张表
+       │  When : 构造时执行一次
+       │  How  : 伪代码——屏幕数 > MAX_SCREEN → 告警并截到 MAX_SCREEN；指针落到没记录的屏幕上时
+       │         CalcDistance 查不到表项，走「不计量」分支 */
+    if (screenCount > MAX_SCREEN) {
+	tqWarning("kodo: 显示器有 %d 块屏幕，超出 kodo 支持的 %d 块，多出的屏幕上不计量里程",
+		  screenCount, MAX_SCREEN);
+	screenCount = MAX_SCREEN;
+    }
+
     while (i < screenCount)
     {
 //	if (debug) printf("Screen %d\n", i);
@@ -291,8 +323,19 @@ void Kodometer::FindAllScreens(void)
 	    printf("\tWidth is %d pixels (%d mm).\n", Dw, DwMM);
 	    }*/
 	
-	vPixelsPerMM = (double)Dh / (double)DhMM;
-	hPixelsPerMM = (double)Dw / (double)DwMM;
+	/* ┌─ What : 服务器报告的屏幕物理尺寸为 0 毫米时，按每英寸 96 像素的名义值折算
+	   │  Why  : DhMM/DwMM 为 0 时下面的除法得 inf，之后 dist / inf 恒为 0——里程表永远不走字，
+	   │         且不报任何错。有的无头/虚拟 X 服务器可能报告 0 尺寸（未见实例，属防御）。
+	   │  Who  : FindAllScreens() 自己；结果供 CalcDistance() 把像素换算成毫米
+	   │  When : 构造时每块屏幕判一次
+	   │  How  : 伪代码——任一方向尺寸 ≤ 0 → PixelsPerMM = 96 / 25.4（约 3.78）；否则取横竖平均 */
+	if (DhMM <= 0 || DwMM <= 0) {
+	    tqWarning("kodo: 屏幕 %d 报告的物理尺寸为 0 毫米，按每英寸 96 像素折算", i);
+	    vPixelsPerMM = hPixelsPerMM = 96.0 / 25.4;
+	} else {
+	    vPixelsPerMM = (double)Dh / (double)DhMM;
+	    hPixelsPerMM = (double)Dw / (double)DwMM;
+	}
 	screenInfo[i].PixelsPerMM = (vPixelsPerMM + hPixelsPerMM) / 2.0;
 
 /*	if (debug)
@@ -574,6 +617,24 @@ int Kodometer::CalcDistance(void)
 	    else
 		i++;
 
+    /* ┌─ What : 指针所在的根窗口不在 screenInfo[] 里时，本轮不计量
+       │  Why  : 查不到时 i 走到 screenCount，下面 screenInfo[pointerScreen] 就按下标 screenCount
+       │         读数组外（读到的是未初始化的 PixelsPerMM，可能为 0 或垃圾）。会在两种情况下发生：
+       │         屏幕数超过 MAX_SCREEN 而被截断；服务器返回的根窗口异常。
+       │  Who  : Kodometer::timerEvent() 每次轮询调用本函数
+       │  When : 每轮采样一次
+       │  Where: kdetoys/mouse/kodo.cpp
+       │  How  : 伪代码——
+       │         1. i >= screenCount（没找到）→ pointerScreen 置 -1，位置基线清成 (0,0) 哨兵，返回 FALSE
+       │         2. 清基线是为了下一轮不从旧屏幕的旧坐标拉一条直线计里程（CalcDistance 开头
+       │            把 (0,0) 当作「尚无基线」，会直接放弃该轮并重新同步）
+       │         3. 找到了 → 照旧 pointerScreen = i */
+    if (i >= screenCount) {
+	pointerScreen = -1;
+	XCoord = YCoord = 0;
+	return FALSE;
+    }
+
     pointerScreen = i;
     
 //    if (debug) printf("CalcDistance: screen: %d, x: %d, y: %d\n", pointerScreen, XCoord, YCoord);
@@ -764,6 +825,17 @@ void Kodometer::FormatDistance(double in_dist, Units unit,QString& string)
  * happens here overrides the defaults, but there's not much
  * sanity-checking.
  */
+
+/* ┌─ What : 判断一个里程值能否使用：负数、NaN、无穷都不可用
+   │  Why  : 配置里的值来自外部（手工编辑、旧版本、损坏），atof 对垃圾串可能给出 NaN/inf；
+   │         NaN 一旦进入 Distance 就会随 saveSettings 写回配置，永久烂掉
+   │  Who  : Kodometer::readSettings()
+   │  How  : 伪代码——NaN 与任何数比较都为假 → v >= 0 判假即排除；上界 1e300 排除 inf */
+static bool kodoDistanceIsSane(double v)
+{
+    return v >= 0.0 && v < 1e300;
+}
+
 void Kodometer::readSettings(void)
 {
     KConfig *config = KApplication::getKApplication()->getConfig();
@@ -778,6 +850,36 @@ void Kodometer::readSettings(void)
 
     tripDistanceUnit=config->readNumEntry("TripUnit");
     distanceUnit=config->readNumEntry("DistanceUnit");
+
+    /* ┌─ What : 单位与里程值取自配置文件，这里做范围校验
+       │  Why  : 单位是 ConversionTable[] 的下标，表只有 MAX_UNIT（3）项；配置里的值若是 5 或 -1
+       │         （手工编辑、损坏），refresh()/toggleUnits()/FormatDistance() 就读表外——读到的是
+       │         垃圾 char*，随后被当成 "%s" 的实参打印，程序一启动就段错误，且每次启动都如此。
+       │         里程值为负或非有限值同属坏数据。
+       │  Who  : 构造函数在读配置后、建标签之前调用；坏值在此被纠正，不影响后续流程
+       │  When : 仅启动时读一次
+       │  Where: kdetoys/mouse/kodo.cpp
+       │  How  : 伪代码——
+       │         1. 单位不在 [inch, mile] → 告警并退回 inch
+       │         2. 里程不可用（负/NaN/inf）→ 告警并归 0 */
+    if (distanceUnit < inch || distanceUnit >= MAX_UNIT) {
+	tqWarning("kodo: 配置 [Settings] DistanceUnit=%d 不是合法单位，已按英寸处理",
+		  (int)distanceUnit);
+	distanceUnit = inch;
+    }
+    if (tripDistanceUnit < inch || tripDistanceUnit >= MAX_UNIT) {
+	tqWarning("kodo: 配置 [Settings] TripUnit=%d 不是合法单位，已按英寸处理",
+		  (int)tripDistanceUnit);
+	tripDistanceUnit = inch;
+    }
+    if (!kodoDistanceIsSane(Distance)) {
+	tqWarning("kodo: 配置 [Settings] Distance 不是可用的里程值，已归 0");
+	Distance = 0.0;
+    }
+    if (!kodoDistanceIsSane(TripDistance)) {
+	tqWarning("kodo: 配置 [Settings] Trip 不是可用的里程值，已归 0");
+	TripDistance = 0.0;
+    }
 
 
     // If the user has AutoReset on, set the trip value to 0.

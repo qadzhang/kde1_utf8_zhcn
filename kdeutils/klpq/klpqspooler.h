@@ -21,6 +21,9 @@
 //  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 //
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef klpqspooler_included
 #define klpqspooler_included
 
@@ -38,7 +41,9 @@ public:
 
   virtual void    updateCommand ( KProcess *proc, QString queue );
   virtual void    setQueuingCommand ( KProcess *proc, QString queue, bool b );
-  virtual QString removeCommand ( QString queue, QString id );
+  /* [KDE1 Revival 2026-12] 删除任务改为往 KProcess 里填参数向量（原先拼命令串交给 system()，
+     队列名里的 shell 元字符会被解释） */
+  virtual void    removeCommand ( KProcess *proc, QString queue, QString id );
   virtual void    makeTopCommand ( KProcess *proc, QString queue, QString id );
   virtual void    setPrintingCommand ( KProcess *proc, QString queue, bool b);
   virtual void    statusCommand ( KProcess *proc, QString queue );
@@ -75,7 +80,7 @@ public:
 
   void    updateCommand ( KProcess *proc, QString queue );
   void    setQueuingCommand ( KProcess *proc, QString queue, bool b );
-  QString removeCommand ( QString queue, QString id );
+  void    removeCommand ( KProcess *proc, QString queue, QString id );
   void    makeTopCommand ( KProcess *proc, QString queue, QString id );
 };
 

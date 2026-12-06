@@ -68,6 +68,9 @@
 
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "sunclock.h"
 
 
@@ -111,6 +114,19 @@ double dec;
 
 		ilat = ydots - (lat + 90) * (ydots / 180.0);
 		ilon = lon * (xdots / 360.0);
+
+		/* [KDE1 Revival 2026-12] ilat 夹到 [0, ydots-1]。
+		   ┌─ What : 赤纬（dec）恰为 0 时 lat 精确等于 -90，ilat 算出 ydots，
+		   │        下面 wtab[(ydots - 1) - ilat] 就写到 wtab[-1]——新分配的 short 数组
+		   │        前面两个字节的堆块头，updateMap() 里 delete[] wtab 时崩溃。
+		   │ Why  : 负号方向的舍入：ilat 随 lat 单调，lat = -90 这一点只在太阳穿过赤道
+		   │        的瞬间出现，窗口不到一秒；正常日期 |dec| > 0，ilat ≤ ydots-1，
+		   │        本行不改任何结果，纯防御。
+		   │ Who  : World::updateMap() 每次重画都调用
+		   │ How  : ilat 大于 ydots-1 就取 ydots-1（下一轮 lilat 与之相等，不再访问
+		   │        负下标） */
+		if (ilat > ydots - 1)
+		    ilat = ydots - 1;
 
 		if (ftf) {
 

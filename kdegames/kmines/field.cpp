@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "field.h"
 #include "defines.h"
 
@@ -305,13 +308,24 @@ void Field::mousePressEvent( QMouseEvent *e )
 
 void Field::mouseReleaseEvent( QMouseEvent *e )
 {
+	// ┌─ What : 松键即清除「左键/中键按着」的状态标志，与松键位置、游戏状态无关
+	// │  Why  : 原来两个标志只在松键点落在棋盘内且游戏未停时才清零。按住拖出棋盘后松开
+	// │         （或按住期间按 P 暂停再松开）标志一直为真：此后按住右键拖动时
+	// │         mouseMoveEvent 会按残留的 left_down / mid_down 把经过的格子画成按下状态
+	// │  Who  : 鼠标松键事件 → 本函数；标志供 mouseMoveEvent 判断是否高亮
+	// │  When : 鼠标松键时；之后棋盘内的松键仍按原逻辑处理（首次点击布雷、翻格、连翻）
+	// │  Where: kmines/field.cpp
+	// │  How  : 伪代码——左键松开 → left_down = 假；中键松开 → mid_down = 假；再走原流程
+	// └─ [KDE1 Revival 2026]
+	if (e->button() == LeftButton) left_down = FALSE;
+	else if (e->button() == MidButton) mid_down = FALSE;
+
 	if ( _stop || isPaused ) return;
 
 	/* if not out of the limits of the field */
 	if (ic>=1 && ic<=nb_w && jc>=1 && jc<=nb_h) {
 		if (e->button()==LeftButton) {
-			left_down = FALSE;
-			
+
 			if ( first_click ) {
 				// set mines positions on field ; must avoid the first 
 				// clicked case
@@ -331,7 +345,6 @@ void Field::mouseReleaseEvent( QMouseEvent *e )
 			
 			uncoverCase(ic, jc);
 		} else if (e->button()==MidButton) {
-			mid_down = FALSE;
 			clearFunction(ic, jc);
 		}
 	}
@@ -459,10 +472,11 @@ void Field::pause()
 
 	emit freezeTimer();
 
-	QPainter *p = new QPainter;
-	p->begin(this);
-	p->eraseRect(0, 0, width(), height());
-	p->end();
+	// [KDE1 Revival 2026] 画笔改栈对象：原来 new 出来从不 delete，每暂停一次泄漏一个 QPainter
+	QPainter p;
+	p.begin(this);
+	p.eraseRect(0, 0, width(), height());
+	p.end();
 	
 	msg->show();
 	pb->show();

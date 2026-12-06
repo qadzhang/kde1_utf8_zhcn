@@ -22,6 +22,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "pwidget.h"
 #include "version.h"
 #include "global.h"
@@ -167,6 +170,15 @@ pWidget::pWidget(QWidget *, const char *)
   if(config) {
     config->setGroup("General Settings");
     int bg = config->readNumEntry("Backside", 0);
+    // ┌─ What : 牌背图案编号夹到菜单给过的 0..3（KDE / Classic blue / Classic red / Technical）
+    // │  Why  : 越界的编号会去拼不存在的 back%d.bmp，加载失败后在构造函数里弹模态报错框——
+    // │         主窗口还没出现就先弹「Could not load background image!」，且每次启动如此
+    // │  Who  : pWidget 构造 → setBackSide
+    // │  When : 每次启动读配置
+    // │  Where: kdegames/kpat/pwidget.cpp
+    // │  How  : 伪代码——若 bg 不在 [0, 3] → bg = 0；再调 setBackSide(bg)
+    if (bg < 0 || bg > 3)
+      bg = 0;
     setBackSide(bg);
 
     // move the toolbar to it's default position
@@ -302,7 +314,15 @@ void pWidget::actionNewGame(int id) {
 	    i18n("kpat: unimplemented game type %d\n"), 
 	    type);
     kapp->quit();
-    break;
+    // ┌─ What : 玩法编号不认识时到此为止，不再往下走（原为 break）
+    // │  Why  : 这个分支里 dill 仍是 0，break 出 switch 后照样执行 dill->setFixedSize()，
+    // │         空指针崩溃——本该是安静退出，结果变成段错误
+    // │  Who  : pWidget::actionNewGame 的 default 分支（缺省玩法已由 getDefaultType 夹过范围，
+    // │         这里只对将来新增菜单编号时漏写分支的情况兜底）
+    // │  When : 玩法编号没有对应分支
+    // │  Where: kdegames/kpat/pwidget.cpp
+    // │  How  : 伪代码——打印原因 → 请求退出 → 直接 return
+    return;
   }
 
   dill->setFixedSize(dill->sizeHint());
@@ -330,7 +350,21 @@ int pWidget::getDefaultType() {
     return PT_KLONDIKE;
   else {
     config->setGroup("General Settings");
-    return config->readNumEntry("DefaultGame", PT_KLONDIKE);
+    // ┌─ What : 读出的缺省玩法先夹到已知玩法编号（PT_KLONDIKE..PT_FREECELL），越界退回 Klondike
+    // │  Why  : 配置值没有校验：手改过的 kpatrc（或写成 0）会让 actionNewGame 落到 default
+    // │         分支，在主窗口出现之前就退出/崩溃；缺省值没被改写，此后每次启动都如此，
+    // │         用户无从在界面里改回。夹到合法值后程序照常起来，选一次玩法即自愈
+    // │  Who  : pWidget 构造时选开局玩法
+    // │  When : 每次启动
+    // │  Where: kdegames/kpat/pwidget.cpp
+    // │  How  : 伪代码——
+    // │           t = 读配置（缺省 Klondike）
+    // │           若 t 不在 [PT_KLONDIKE, PT_FREECELL] → t = PT_KLONDIKE
+    // │           返回 t
+    int defaultType = config->readNumEntry("DefaultGame", PT_KLONDIKE);
+    if (defaultType < PT_KLONDIKE || defaultType > PT_FREECELL)
+      return PT_KLONDIKE;
+    return defaultType;
   }
 }
 

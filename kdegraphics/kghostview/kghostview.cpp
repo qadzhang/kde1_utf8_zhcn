@@ -134,6 +134,13 @@ KGhostview::KGhostview( QWidget *, char *name )
 	current_ury = 0;
 	hide_toolbar = FALSE;
 	hide_statusbar = FALSE;
+	/* [KDE1 Revival 2026-12] 下面几个成员原来没有初值：setup() 拿旧的 toc_entry_length 与新值比较来决定
+	   布局有没有变，首次打开时读的是随机值；shrinkWrapID 从未赋值，createMenubar / setup() 却拿它去置灰 */
+	toc_text = 0;
+	toc_length = 0;
+	toc_entry_length = 0;
+	hide_pagelist = FALSE;
+	shrinkWrapID = 0;
 	
 	
 	//
@@ -303,6 +310,8 @@ KGhostview::KGhostview( QWidget *, char *name )
 	    setup();
 	    //show_page( 0 );
 	    //marklist->select( 0 );
+	    /* [KDE1 Revival 2026-12] setup() 不再经页表信号去显示第 0 页（原因见 new_file），由调用方显示 */
+	    show_page( 0 );
 	  }
 }
 
@@ -1295,19 +1304,34 @@ void KGhostview::goToPage()
 {
     //printf("KGhostview::goToPage\n");
 
+	/* ┌─ [KDE1 Revival 2026-12] 没有分页表的文档不开这个对话框
+	// │  What : 扫描失败或文档不分页（页表只有一行）时直接返回——菜单和工具栏的入口在这种状态下本来就是置灰的，
+	// │        但快捷键（Ctrl+G）不经菜单，照样能调进来
+	// │  Why  : 不分页时 pages_in_part 全是 0，GoTo::init 的分段循环走到底后读 pages_in_part[10]（越界读），
+	// │        对话框显示「Section 11 of 1」「Page 1 of 0」，按确定返回 current_page = -1——之后
+	// │        打印选「当前页」时拿 -1 去页表取行 */
+	if ( !toc_text || doc == 0 )
+		return;
+
 	GoTo gt(this, "Go to");
 	gt.setCaption(i18n("Go to ..."));
 	gt.current_page=current_page;
 	gt.num_parts=num_parts;
 	for( int j=0; j < 10; j++ ) {
-	
+
 		gt.pages_in_part[j]=pages_in_part[j];
 	}
 	gt.init();
 	if( gt.exec() ) {
-		current_page=gt.current_page;
-		
-		marklist->select(current_page);
+		int page = gt.current_page;
+
+		/* [KDE1 Revival 2026-12] 序号越界一律不理（对话框开着时文档可能已被换成别的）；原来先把
+		   current_page 改掉再 select，序号无效时页表不动，当前页序号却已经被改坏。有效时经页表
+		   信号走 show_page（高亮、画面、当前页三者由它统一改） */
+		if ( page < 0 || (unsigned int) page >= doc->numpages )
+			return;
+
+		marklist->select(page);
 		//show_page(current_page);
 	}
 }
@@ -1321,8 +1345,11 @@ void KGhostview::print()
 		KMsgBox::message(0, i18n("Sorry"), i18n("No file name was specified.\nNo document was loaded.\n"));
 		return;
 	}
-	pd = new PrintDialog( this, "print dialog", doc->numpages, 
-								( marklist->markList()->count() > 0 ) );
+	/* [KDE1 Revival 2026-12] markList() 新建一张表，看有没有页标记之后要放掉（原来每次打印漏一张） */
+	QStrList *marked = marklist->markList();
+	bool hasMarks = ( marked->count() > 0 );
+	delete marked;
+	pd = new PrintDialog( this, "print dialog", doc->numpages, hasMarks );
 	pd->setCaption(i18n("Print"));
 
 
@@ -1336,9 +1363,9 @@ void KGhostview::print()
 					QString( pd->leStart->text() ).toInt(),
 					QString( pd->leEnd->text() ).toInt() );
 	}
-
+	delete pd;	/* [KDE1 Revival 2026-12] 对话框用完即放（原来每次打印漏一个） */
+	pd = 0;
 }
-
 
 void KGhostview::viewControl()
 {
@@ -1568,42 +1595,66 @@ void KGhostview::dummy()
 
 
 
-void KGhostview::printStart( int mode, bool reverseOrder, 
+/* ┌─ [KDE1 Revival 2026-12] 打印：按对话框的选择列出要打印的页
+// │  What : 把 All / Current / Marked / Range 四种选择统一变成一张「页表行号」表 ml（0 起，按输出顺序）
+// │  Why  : 原来表里放的是页表的行文字（页标签），psCopyDoc 再拿它 toInt() 当页下标：标签是罗马数字或
+// │         字母（扉页「i」「ii」）时得到 -1 越界读，页序为 Descend 的文档取到别的页；范围 / 当前页越界时
+// │         text() 返回空指针或直接崩溃（text 的判断差一个等号，已修）。页标签可以重复，只有行号唯一
+// │  Who  : print()（对话框确定之后）
+// │  When : 每次打印
+// │  How  : 伪代码：
+// │            All     → 全部行
+// │            Current → 当前页在范围内才列入
+// │            Marked  → marklist->markList()（本身即行号）
+// │            Range   → 两个端点夹到 [1, 行数]，从小的到大的依次列入（与原来一样只认升序）
+// │          勾了逆序 → 整张表倒过来；交给打印到文件 / 打印到打印机；有错误串就弹「打印错误」 */
+void KGhostview::printStart( int mode, bool reverseOrder,
 			     bool toFile,
 			     QString printerName, QString spoolerCommand,
 			     QString printerVariable,
 			     int pgStart, int pgEnd )
 {
   unsigned int i;
+  const unsigned int rows = marklist->count();	/* 页表行数：分页文档即页数 */
 
   // Little memory leak here (fix in 2.0)
   QStrList *ml = new QStrList;
-  
+
   switch( mode )
     {
     case PrintDialog::All:
-      for (i=0;i<marklist->count();i++)
-	ml->append (marklist->text (i));
+      for (i=0;i<rows;i++)
+	ml->append( QString::number(i) );
       break;
-      
+
     case PrintDialog::Current:
-      ml->append( marklist->text( current_page ) );
+      if ( (unsigned int) current_page < rows )
+	ml->append( QString::number(current_page) );
       break;
-      
+
     case PrintDialog::Marked:
+      /* [KDE1 Revival 2026-12] 先建的那张表用不上了，放掉（1999 年的注释里写着「这里有个小内存泄漏」） */
+      delete ml;
       ml = marklist->markList();
       break;
-      
+
     case PrintDialog::Range:
-      if ( pgStart <= pgEnd )
-	for( int j = pgStart-1; j< pgEnd; j++ )
-	  ml->append( marklist->text( j ) );
-      else 
-	for( int j = pgEnd-1; j< pgStart; j++ )
-	  ml->append( marklist->text( j ) );
+      {
+	int first = pgStart, last = pgEnd;
+
+	if ( first < 1 ) first = 1;
+	if ( last < 1 ) last = 1;
+	if ( first > (int) rows ) first = (int) rows;
+	if ( last > (int) rows ) last = (int) rows;
+	if ( first > last ) {
+	  int t = first; first = last; last = t;
+	}
+	for( int j = first-1; j< last; j++ )
+	  ml->append( QString::number(j) );
+      }
       break;
     }
-  
+
   if ( reverseOrder )
     {
       QStrList *sl = new QStrList;
@@ -1612,19 +1663,19 @@ void KGhostview::printStart( int mode, bool reverseOrder,
       *ml = *sl;
       delete sl;
     }
-	
+
   QString error;
-  
+
   if ( toFile )
     {
       error = printToFile( ( mode == PrintDialog::All ), ml );
     }
-  else 
-    { 
+  else
+    {
       error = printToPrinter( printerName, spoolerCommand, printerVariable,
 			      ( mode == PrintDialog::All ), ml );
     }
-  
+
   if ( error )
     KMsgBox::message (0, i18n( "Error printing" ),
 		      error, KMsgBox::STOP | KMsgBox::DB_FIRST);
@@ -1637,38 +1688,55 @@ QString
 KGhostview::printToFile( bool allMode, QStrList *ml )
 {
   FILE *pswrite;
-  
-  
+
+
   // Printing all to a file is ok  (especially if we're viewing a .pdf file
   //    or any temporary file)
 
-  
+
   QString dir;
   if ( filename )
-    dir = QFileInfo( filename ).dirPath();	
-  
+    dir = QFileInfo( filename ).dirPath();
+
   QString s = KFileDialog::getSaveFileName( dir, "*.*ps*", this);
 
   if ( s.isNull() ) {
-    QString buf( i18n(	"No file name was given so\n"\
+    QString buf( i18n(	"No file name was given so\n"
 			"nothing could be printed to a file.\n") );
     return buf;
   }
-  
+
   if ( ( pswrite = fopen( s.data(), "w" ) ) == 0L ) {
-    QString buf;
-    buf.sprintf( "Attempt to open file for writing failed.\n\n"\
-		 "Error: %s\n", strerror( errno ) );
-    return buf;
+    /* [KDE1 Revival 2026-12] 这条报错原来没送翻译（硬编码英文）。走 kde_sprintf：TQString::sprintf
+       把格式串按 Latin-1 逐字节升位，中文译文会乱码 */
+    return kde_sprintf( i18n( "Attempt to open file for writing failed.\n\n"
+			      "Error: %s\n" ), strerror( errno ) );
   } else {
-    psCopyDoc( pswrite, ml );
+    /* ┌─ [KDE1 Revival 2026-12] 往文件里写什么
+    // │  What : PDF 一律交给 ghostscript 转成 PostScript；PostScript 文档选页时抄原文的对应段，
+    // │        整份或不分页的文档原样抄扫描流
+    // │  Why  : 原来不分「选页 / 整份」，也不分 PDF，一律 psCopyDoc：扫描失败（doc 为空）或不分页的
+    // │         文档（页表为空）打印到文件就是空指针解引用；PDF 的 doc 指向的是临时 DSC，抄的却该是 PDF。
+    // │         psCopyDoc 与解释器读的是同一个流，所以先停解释器，写完重新显示当前页
+    // │  When : 用户在打印对话框里勾了「打印到文件」并确定 */
+    if ( doc != 0 && doc->pdffile != 0 ) {
+	psPdfToStream( pswrite, ml );
+    } else if ( toc_text && !allMode ) {
+	page->disableInterpreter();
+	psCopyDoc( pswrite, ml );
+	show_page( current_page );
+    } else {
+	page->disableInterpreter();
+	psRawCopy( pswrite );
+	show_page( current_page );
+    }
     fclose( pswrite );
     return 0;
   }
 }
 
 QString KGhostview::printToPrinter( QString printerName, QString spoolerCommand,
-						QString printerVariable, bool allMode, QStrList *ml )
+					QString printerVariable, bool allMode, QStrList *ml )
 {
 //    printf("KGhostview::print_file\n");
 
@@ -1679,14 +1747,25 @@ QString KGhostview::printToPrinter( QString printerName, QString spoolerCommand,
     Bool failed;
     QString ret_val;
 
+    /* ┌─ [KDE1 Revival 2026-12] 送什么给打印命令
+    // │  What : PDF——整份打印时原样送出 PDF（CUPS 自己转换），选页时交给 ghostscript 转成 PostScript；
+    // │        PostScript 文档选页时抄原文的对应段，整份或不分页的文档原样抄扫描流
+    // │  Why  : 选页抄出来的 DSC 段要回去读原 PDF，CUPS 那边的 ghostscript 在 -dSAFER 下拒绝；整份原样
+    // │         输出时 gzip 压缩的 PostScript 不能送压缩字节——抄扫描流（它才是程序实际在读的内容）
+    // │  When : 用户在打印对话框里选了打印机并确定
+    // │  How  : 伪代码：非 PDF 先停解释器（抄扫描流与它读的是同一个流）→ 设打印机环境变量 → popen 打开
+    // │          打印命令（失败给出错误串）→ 按上面三条路之一写 → pclose 取退出状态 → 重新显示当前页 */
+    const bool fromPdf = ( doc != 0 && doc->pdffile != 0 );
+
+    if ( !fromPdf )
 	page->disableInterpreter();
 
-	// For SYSV, SVR4, USG printer variable="LPDEST", print command=lp
-	// Other systems printer variable="PRINTER", print command=lpr
-	
+    // For SYSV, SVR4, USG printer variable="LPDEST", print command=lp
+    // Other systems printer variable="PRINTER", print command=lpr
+
         // Why add double quotes ? It breaks setenv... David Faure.
-	// printerVariable.append("\"");
-	// printerVariable.prepend("\"");
+        // printerVariable.append("\"");
+        // printerVariable.prepend("\"");
 
     if ( !printerName.isEmpty() ) {
         if ( !printerVariable.isEmpty() ) {
@@ -1696,30 +1775,104 @@ QString KGhostview::printToPrinter( QString printerName, QString spoolerCommand,
     }
     oldsig = signal( SIGPIPE, SIG_IGN );
     printer = popen( spoolerCommand.data(), "w" );
-	
-    if ( toc_text && !allMode ) {
-		psCopyDoc( printer, ml );
-    } else {
-		FILE *tmpfile = ::fopen( filename, "r" );
 
-		while ( ( bytes = ::read( fileno(tmpfile), buf, BUFSIZ ) ) ) {
-	   		bytes = ::write( fileno(printer), buf, bytes);
-	   	}
-		::fclose( tmpfile );
-    }
-	
-    failed = ( pclose( printer ) != 0 );
-	
-    if ( failed ) {
-		sprintf( buf, 
-			i18n( "Print failure : %s" ), spoolerCommand.data() );
-		ret_val = QString( buf );
-    } else {
-		ret_val = TQString();
-    }
-	
+    /* [KDE1 Revival 2026-12] 打印命令没起来：原来不判空，下面 fileno(空指针) 就崩溃 */
+    if ( printer == 0 ) {
+	ret_val = kde_sprintf( i18n( "Attempt to start the spooler failed.\n\n"
+				     "Error: %s\n" ), strerror( errno ) );
 	signal( SIGPIPE, oldsig );
+	return( ret_val );
+    }
+
+    if ( fromPdf ) {
+	if ( allMode ) {
+	    FILE *in = ::fopen( filename, "r" );
+
+	    if ( in == 0 ) {
+		ret_val = kde_sprintf( i18n( "Attempt to open file for reading failed.\n\n"
+					     "Error: %s\n" ), strerror( errno ) );
+	    } else {
+		while ( ( bytes = ::read( fileno(in), buf, BUFSIZ ) ) > 0 ) {
+		    if ( ::write( fileno(printer), buf, bytes) != bytes )
+			break;
+		}
+		::fclose( in );
+	    }
+	} else {
+	    psPdfToStream( printer, ml );
+	}
+    } else if ( toc_text && !allMode ) {
+	psCopyDoc( printer, ml );
+    } else {
+	psRawCopy( printer );
+    }
+
+    failed = ( pclose( printer ) != 0 );
+
+    if ( failed ) {
+	sprintf( buf,
+		i18n( "Print failure : %s" ), spoolerCommand.data() );
+	ret_val = QString( buf );
+    } else {
+	ret_val = TQString();
+    }
+
+    signal( SIGPIPE, oldsig );
+
+    if ( !fromPdf )
+	show_page( current_page );
+
     return( ret_val );
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 整份原样输出：把扫描流从头抄给 to
+// │  What : rewind(psfile) 后分块抄到写不下去或文件尾
+// │  Why  : 原来打印整份文档是重新 fopen(filename)：gzip 压缩的 PostScript 抄过去的是压缩字节；
+// │         文件在打开之后被改短时 read 返回 -1，while 循环永不结束。扫描流才是程序实际在读的内容
+// │  When : 调用方已先停掉解释器（它与这里读的是同一个流）
+// │  How  : 伪代码：读一块 → 写一块，写不全就停 */
+void KGhostview::psRawCopy( FILE *to )
+{
+	char buf[ BUFSIZ ];
+	size_t n;
+
+	if ( psfile == 0 || to == 0 )
+		return;
+	rewind( psfile );
+	while ( ( n = fread( buf, sizeof (char), sizeof buf, psfile ) ) > 0 ) {
+		if ( fwrite( buf, sizeof (char), n, to ) != n )
+			break;
+	}
+}
+
+/* ┌─ [KDE1 Revival 2026-12] PDF 的选页打印
+// │  What : 把 ml 里的页（页表行号，0 起，按输出顺序）交给 ps_pdf_to_ps（ghostscript 的 ps2write）转成
+// │        PostScript 写到 to
+// │  Why  : 见 ps.c 的 ps_pdf_to_ps
+// │  When : 文档来自 PDF 且不是原样整份送出时
+// │  How  : 伪代码：行号转成 1 起的页号，不是数字或超出页数的不送；一个都不剩 → 弹「打印页列表为空」；
+// │        否则调用 ps_pdf_to_ps */
+void KGhostview::psPdfToStream( FILE *to, QStrList *ml )
+{
+	int *pages = new int[ ml->count() + 1 ];
+	unsigned int n = 0;
+
+	for ( QStrListIterator it( *ml ); it.current(); ++it ) {
+		bool ok;
+		long p = QString( it.current() ).toLong( &ok );
+
+		if ( !ok || p < 0 || (unsigned long) p >= doc->numpages )
+			continue;
+		pages[n++] = (int) p + 1;
+	}
+	if ( n == 0 ) {
+		KMsgBox::message( 0, i18n( "Error printing" ),
+			i18n(	"Printing failed because the list of\n"
+				"pages to be printed was empty.\n" ) );
+	} else {
+		ps_pdf_to_ps( doc->pdffile, pages, n, _PATH_TMP"/kghostview", to );
+	}
+	delete[] pages;
 }
 
 // length calculates string length at compile time
@@ -1733,7 +1886,8 @@ void KGhostview::psCopyDoc( FILE *fp, QStrList *ml )
 {
 //    printf("KGhostview::pscopydoc\n");
 
-    FILE *psfile;
+    FILE *psstream = psfile;	/* [KDE1 Revival 2026-12] 读扫描流（成员 psfile）。原来重新 fopen(filename)：
+				   PDF 的页偏移指向临时 DSC，抄的却是 PDF 本身；打开失败也不查 */
     char text[ PSLINELENGTH ];
     char *comment;
     Bool pages_written = False;
@@ -1743,82 +1897,91 @@ void KGhostview::psCopyDoc( FILE *fp, QStrList *ml )
     unsigned int i;
     long here;
 
-    psfile = fopen( filename, "r" );
+    if ( fp == 0 || doc == 0 || doc->pages == 0 )
+	return;
 
 	pages = ml->count();
-    if ( pages == 0 ) {
+	if ( pages == 0 ) {
 		KMsgBox::message( 0, i18n( "Error printing" ),
-			i18n(	"Printing failed because the list of\n"\
-					"pages to be printed was empty.\n" ) );
+			i18n(	"Printing failed because the list of\n"
+				"pages to be printed was empty.\n" ) );
 		return;
-    }
+	}
 
     here = doc->beginheader;
-    while ( ( comment = pscopyuntil( psfile, fp, here,
-				doc->endheader, "%%Pages:" ) ) ) {
-		here = ftell( psfile );
-		if ( pages_written || pages_atend ) {
-	    	free( comment );
-	    	continue;
-		}
-		sscanf( comment + length("%%Pages:" ), "%s", text );
-		if ( strcmp( text, "(atend)" ) == 0 ) {
-	    	fputs( comment, fp );
-	    	pages_atend = True;
-		} else {
-	    	switch ( sscanf( comment + length( "%%Pages:" ), "%*d %d", &i ) ) {
-			case 1:
-		    	fprintf( fp, "%%%%Pages: %d %d\n", pages, i );
-		    	break;
-			default:
-		    	fprintf( fp, "%%%%Pages: %d\n", pages );
-		    	break;
-	    	}
-	    	pages_written = True;
-		}
-		free(comment);
+    while ( ( comment = pscopyuntil( psstream, fp, here,
+					doc->endheader, "%%Pages:" ) ) ) {
+	here = ftell( psstream );
+	if ( pages_written || pages_atend ) {
+	   	free( comment );
+		continue;
+	}
+	/* [KDE1 Revival 2026-12] 先清空：注释后面没有文字时 sscanf 什么都不写，原来拿 text 的旧内容去比较 */
+	text[0] = '\0';
+	(void) sscanf( comment + length("%%Pages:" ), "%s", text );
+	if ( strcmp( text, "(atend)" ) == 0 ) {
+    	fputs( comment, fp );
+    	pages_atend = True;
+	} else {
+    	switch ( sscanf( comment + length( "%%Pages:" ), "%*d %d", &i ) ) {
+		case 1:
+	    	fprintf( fp, "%%%%Pages: %d %d\n", pages, i );
+	    	break;
+		default:
+	    	fprintf( fp, "%%%%Pages: %d\n", pages );
+	    	break;
+    	}
+    	pages_written = True;
+	}
+	free(comment);
     }
-    pscopy( psfile, fp, doc->beginpreview, doc->endpreview );
-    pscopy( psfile, fp, doc->begindefaults, doc->enddefaults );
-    pscopy( psfile, fp, doc->beginprolog, doc->endprolog );
-    pscopy( psfile, fp, doc->beginsetup, doc->endsetup );
-	
+    pscopy( psstream, fp, doc->beginpreview, doc->endpreview );
+    pscopy( psstream, fp, doc->begindefaults, doc->enddefaults );
+    pscopy( psstream, fp, doc->beginprolog, doc->endprolog );
+    pscopy( psstream, fp, doc->beginsetup, doc->endsetup );
+
 	QStrListIterator it( *ml );
-	
+
 	for(; it.current(); ++it ) {
-		
-		i = QString( it.current() ).toInt() - 1;
-	
-	    comment = pscopyuntil( psfile, fp, doc->pages[i].begin,
-				  					doc->pages[i].end, "%%Page:" );
-	    
-		fprintf( fp, "%%%%Page: %s %d\n",
-		    		doc->pages[i].label, page++ );
-	    
-		free( comment );
-	    pscopy( psfile, fp, -1, doc->pages[i].end );
+		bool ok;
+		long p = QString( it.current() ).toLong( &ok );
+
+		/* [KDE1 Revival 2026-12] ml 里是页表行号（0 起）。原来是页标签 toInt() 减一——标签不是「行号 + 1」
+		   时减出 -1（按无符号成了 40 多亿）去读 doc->pages[]，越界读 / 段错误；不是数字或超出页数的行不抄 */
+		if ( !ok || p < 0 || (unsigned long) p >= doc->numpages )
+			continue;
+		i = (unsigned int) p;
+
+	    comment = pscopyuntil( psstream, fp, doc->pages[i].begin,
+					  					doc->pages[i].end, "%%Page:" );
+
+	    fprintf( fp, "%%%%Page: %s %d\n",
+		    		doc->pages[i].label ? doc->pages[i].label : "", page++ );
+
+	    free( comment );
+	    pscopy( psstream, fp, -1, doc->pages[i].end );
 	}
 
     here = doc->begintrailer;
-    while ( ( comment = pscopyuntil(psfile, fp, here,
-				 			doc->endtrailer, "%%Pages:" ) ) ) {
-		here = ftell( psfile );
-		if ( pages_written ) {
-	    	free( comment );
-	    	continue;
-		}
-		switch ( sscanf( comment + length( "%%Pages:" ), "%*d %d", &i ) ) {
-	    	case 1:
-			fprintf( fp, "%%%%Pages: %d %d\n", pages, i );
-			break;
-	    	default:
-			fprintf( fp, "%%%%Pages: %d\n", pages );
-			break;
-		}
-		pages_written = True;
-		free( comment );
+    while ( ( comment = pscopyuntil(psstream, fp, here,
+					 			doc->endtrailer, "%%Pages:" ) ) ) {
+	here = ftell( psstream );
+	if ( pages_written ) {
+	   	free( comment );
+	   	continue;
+	}
+	switch ( sscanf( comment + length( "%%Pages:" ), "%*d %d", &i ) ) {
+    	case 1:
+		fprintf( fp, "%%%%Pages: %d %d\n", pages, i );
+		break;
+    	default:
+		fprintf( fp, "%%%%Pages: %d\n", pages );
+		break;
+	}
+	pages_written = True;
+	free( comment );
     }
-    fclose( psfile );
+    /* [KDE1 Revival 2026-12] 读的是成员流，这里不再 fclose（原来中途返回时还把它漏掉） */
 }
 
 #undef length
@@ -1876,10 +2039,11 @@ KGhostview::openFile( QString name )
       if ( ( fp = fopen(name, "r") ) == 0 )
 	{
 	  
-	  QString s;
-	  s.sprintf( "The document could not be opened.\n"\
-		     "No document has been loaded.\n\n"\
-		     "%s\nError: %s", name.data(), strerror( errno ) );
+	  /* [KDE1 Revival 2026-12] 这条报错原来没送翻译（硬编码英文），而且走 TQString::sprintf——格式串按
+	     Latin-1 逐字节升位，中文文件名在报错框里是乱码。改走 i18n + kde_sprintf */
+	  QString s = kde_sprintf( i18n( "The document could not be opened.\n"
+				     "No document has been loaded.\n\n"
+				     "%s\nError: %s" ), name.data(), strerror( errno ) );
 	  KMsgBox::message (0, i18n( "Error opening file" ),
 			    s,
 			    KMsgBox::STOP | KMsgBox::DB_FIRST);
@@ -2154,7 +2318,7 @@ void KGhostview::build_pagemedia_menu()
 	/*	if you've got an eps file need bounding box in menu too */
 	
 	if(doc && doc->epsf) {
-		vc->mediaComboBox->insertItem("EPS Box");
+		vc->mediaComboBox->insertItem(i18n("EPS Box"));	/* [KDE1 Revival 2026-12] 界面串送翻译 */
 		 offset=2;
 	} else {
 		offset=1;
@@ -2250,6 +2414,14 @@ KGhostview::setup()
     //if (doc == 0) //printf(" 0 FILE - ");
     //printf ("scanned\n");
   }
+  
+  /* ┌─ [KDE1 Revival 2026-12] PDF：正文运行时要打开原 PDF，给显示用的解释器登记放行路径
+  // │  What : doc 来自 pdf2dsc 转换时把原 PDF 的路径交给 page->permitReadFile，否则清空
+  // │  Why  : 转出的 DSC 在 setup 段里按路径打开 PDF，ghostscript 9.50 起缺省 -dSAFER，不放行
+  // │         一页也画不出来（见 KPSWidget::startInterpreter）。换成非 PDF 文档时要清掉，
+  // │         上一份文档的放行不能留到下一个文档
+  // │  When : 每次重新扫描之后、显示任何一页之前 */
+  page->permitReadFile = ( doc != 0 && doc->pdffile != 0 ) ? QCString( doc->pdffile ) : QCString();
   
   //
   // Build table of contents
@@ -2487,7 +2659,12 @@ KGhostview::setup()
 
   marklist->setAutoUpdate( TRUE );
   marklist->update();
-  marklist->select(0);
+  /* [KDE1 Revival 2026-12] 只把高亮放在第 0 行，不发信号。原来是 select(0)：经页表信号走
+     show_page(0)——显示某一页这一步藏在「建页表」里，调用方（new_file）并不知道已经画过一页。
+     自动重载时 show_page 发现文件变了调 new_file，这里先画第 0 页，回到 show_page 再画目标页：
+     解释器起了两次，页表高亮停在第 0 行而画面是目标页，再点第 0 行毫无反应。
+     现在统一由 new_file 末尾的 show_page 显示目标页 */
+  marklist->setCurrentItem(0);
 
   //printf("Setup finished\n");
   return oldtoc_entry_length != toc_entry_length;
@@ -2635,6 +2812,14 @@ KGhostview::new_file( int number )
 	shrinkWrap();
       }
 
+  /* ┌─ [KDE1 Revival 2026-12] 显示目标页
+  // │  What : 重新扫描、布局处理完之后显示第 number 页（页表高亮由 show_page 跟着改）
+  // │  Why  : 这一步原来藏在 setup() 末尾的 marklist->select(0) 里（经页表信号走 show_page(0)）：
+  // │         自动重载时 show_page 发现文件变了调到这里，先画第 0 页，回到 show_page 再画目标页，
+  // │         解释器起了两次，页表高亮停在 0 而画面是目标页。打开新文件（number 为 0）效果不变
+  // │  Who  : openFile（首次打开）、show_page（文件变了之后的重载）
+  // │  How  : number 已由上面「Coerce page number to fall in range」夹到页数之内；不分页的文档 show_page 不用这个数 */
+  show_page(number);
 }
 
 void KGhostview::show_page(int number)
@@ -2654,9 +2839,22 @@ void KGhostview::show_page(int number)
     	if (!stat(filename, &sbuf) && mtime != sbuf.st_mtime) {
 			fclose(psfile);
 			psfile = fopen(filename, "r");
+			const int open_errno = errno;
 			mtime = sbuf.st_mtime;
 			oldfilename = filename;   /* [2026-08-31] Qt1 sprintf 拷贝惯用法改赋值：sprintf 格式串逐字节 Latin-1 升位，中文文件名变乱码（且文件名含 % 即 UB） */
+			/* ┌─ [KDE1 Revival 2026-12] 文件变了、但重新打开失败（正被改写、瞬间读不了）
+			// │  What : 给出提示，按「没能加载」处理
+			// │  Why  : 原来把空指针当作扫描流往下传；mtime 又已更新，下一次换页不会再试。提示复用已有的两条译文 */
+			if ( psfile == 0 ) {
+				KMsgBox::message( 0, i18n( "Error opening file" ),
+					kde_sprintf( i18n( "The document could not be opened.\nNo document has been loaded.\n\n%s\nError: %s" ),
+						filename.data(), strerror( open_errno ) ),
+					KMsgBox::STOP | KMsgBox::DB_FIRST );
+			}
+			/* [KDE1 Revival 2026-12] 新文件已重新扫描并显示了第 number 页（见 new_file 末尾），这里直接返回：
+			   原来回到这里把前言和这一页再发给解释器一遍 */
 			new_file(number);
+			return;
 		}
     }
     
@@ -2680,6 +2878,9 @@ void KGhostview::show_page(int number)
     
     if (toc_text) {
 		current_page = number;
+		/* [KDE1 Revival 2026-12] 页表的高亮跟着显示的页走（只动高亮、不发信号）。自动重载之后高亮原来停在
+		   第 0 行而画面是另一页，再点第 0 行因为「已是选中行」没有反应 */
+		marklist->setCurrentItem( number );
 		if ( page->isInterpreterReady() ) {
 			//printf("Interpreter ready - Fire off next page\n");
 			page->nextPage();

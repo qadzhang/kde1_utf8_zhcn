@@ -36,6 +36,9 @@
  *******************************************************************
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "misc.h"
 #include "board.h"
 #include <qpainter.h>
@@ -85,8 +88,22 @@ Board::Board(QWidget *parent) : QWidget(parent) {
 
   connect(this, SIGNAL(signalFieldClicked(int, int)),
 	  this, SLOT(slotFieldClicked(int, int)));
-  
+
   scaleTimerID = -1;
+  // ┌─ What : 补齐构造函数没初始化的状态成员
+  // │  Why  : _status（getState() 的来源）与 initTimerID 原是未初始化的堆内存：start() 里第一次
+  // │         updateBoard() 发 score 信号 → enableItems() 读 getState() 时拿到的还是随机值
+  // │         （可能恰好等于 THINKING，工具栏短暂误显示「可停止思考」）；timerEvent 也拿 initTimerID
+  // │         与定时器号比较。重入保护用的三个成员一并置初值。
+  // │  Who  : Board 构造函数
+  // │  When : 对象构造时
+  // │  Where: board.cpp
+  // │  How  : 伪代码——状态置 READY、initTimerID 置 -1（表示没有定时器）、搜索标志清零、对局代号置 0
+  _status = READY;
+  initTimerID = -1;
+  searching = false;
+  gameGeneration = 0;
+  resumePending = false;
 }
 
 
@@ -178,12 +195,43 @@ void Board::interrupt() {
 }
 
 bool Board::interrupted() {
-  return ((g.GetWhoseTurn() == computerIs()) && (getState() == THINKING));
+  // ┌─ What : 「电脑轮到走子、却没有在思考」——即可以被「继续」接上的状态
+  // │  Why  : 原判断要求状态是 THINKING，而搜索被打断后 computerMakeMove 已把状态置回 READY，
+  // │         于是「停止思考」之后 interrupted() 永远为假：「继续」菜单项再也点不亮，只能由用户
+  // │         替电脑走子（之后人机角色就错位了）；反过来搜索进行当中它却为真，「继续」在电脑思考时
+  // │         可点，点了就嵌套再起一场搜索。改为按 READY 判断后两处都对了。
+  // │  Who  : App::enableItems（「继续」是否可用）、Board::doContinue / requestResume、
+  // │         App::loadGame 之后的接续
+  // │  When : 每次刷新菜单与工具栏、每次请求电脑走子
+  // │  Where: board.cpp
+  // │  How  : 伪代码——轮到电脑且状态为 READY → 真；其余（思考中、提示闪烁中、轮到用户、终局）→ 假
+  // 中文更正：原为 `getState() == THINKING`。
+  return ((g.GetWhoseTurn() == computerIs()) && (getState() == READY));
 }
 
 
 /// continues a move if it was prior interrupted
 void Board::doContinue() {
+  if(interrupted())
+    computerMakeMove();
+}
+
+// ┌─ What : 「若轮到电脑走子就让它开始想」的统一入口：没有搜索在栈上就立即开始，否则登记待其后处理
+// │  Why  : 存盘、读档、新对局都可能发生在电脑思考期间（Engine::yield 让出事件循环时经菜单触发）。
+// │         此时旧的搜索还压在调用栈上，如果在这里同步再起 computerMakeMove() 就是嵌套搜索：
+// │         新搜索会把引擎的中断标志清掉，旧搜索醒来后一路搜到底，再把针对旧局面的着法落到
+// │         刚换好的棋局上。改成只登记 resumePending，由旧搜索返回处（computerMakeMove）接着做。
+// │  Who  : Board::saveGame / loadGame / newGame；菜单「继续」仍走 doContinue（READY 态下没有搜索在栈上）
+// │  When : 任何需要电脑走子的时刻
+// │  Where: board.cpp
+// │  How  : 伪代码——
+// │          搜索在栈上 → resumePending = true，返回
+// │          否则 interrupted()（轮到电脑且 READY）→ computerMakeMove()
+void Board::requestResume() {
+  if(searching) {
+    resumePending = true;
+    return;
+  }
   if(interrupted())
     computerMakeMove();
 }
@@ -217,7 +265,17 @@ int  Board::computerIs() {
 
 
 /// starts a new game
-void Board::newGame() {  
+void Board::newGame() {
+  // ┌─ What : 新开一局前先打断正在进行的搜索，并把对局代号加一
+  // │  Why  : 「新对局」可能在电脑思考期间经菜单触发（见 requestResume 的说明）。打断让旧搜索
+  // │         在最近的检查点退出；代号变化让它在返回处作废自己的结果，不把旧局面的着法落到新局上。
+  // │  Who  : App::processEvent（ID_GNEW）、Board::start
+  // │  When : 每次新开一局
+  // │  Where: board.cpp
+  // │  How  : 伪代码——interrupt() → gameGeneration++ → 其余照旧
+  interrupt();
+  gameGeneration++;
+
   //  return;
   g.Reset();
   updateBoard(TRUE);
@@ -246,6 +304,17 @@ void Board::mousePressEvent(QMouseEvent *e) {
 
 /// handles piece settings
 void Board::slotFieldClicked(int row, int col) {
+  // ┌─ What : 点击位置换算出的行列不在 0..7 之内就丢弃这次点击
+  // │  Why  : 下面的着法直接拿 col+1 / row+1 去查棋盘，而 Position 的越界保护只有一圈
+  // │         （下标 0 和 9）；部件是对着 sizeHint() 定死的尺寸，正常点击换算出的行列本就在 0..7，
+  // │         这里只是把「正常」变成「保证」。
+  // │  Who  : Board::mousePressEvent → signalFieldClicked → 本槽
+  // │  When : 每次点击棋盘
+  // │  Where: board.cpp
+  // │  How  : 伪代码——isField(row, col) 为假 → 返回；否则照旧
+  if(!isField(row, col))
+    return;
+
   if(getState() == READY) {
     int color = g.GetWhoseTurn();
 
@@ -275,6 +344,19 @@ void Board::slotFieldClicked(int row, int col) {
 
 /// makes a computer move
 void Board::computerMakeMove() {
+  // ┌─ What : 已有一场搜索压在调用栈上时不嵌套再搜，只登记「轮到电脑走子」
+  // │  Why  : Engine::yield() 在搜索途中处理事件，菜单上的「新对局 / 读档 / 存档 / 继续」都可能在
+  // │         这里被重入调用。嵌套搜索会清掉引擎的中断标志，旧搜索醒来后一路搜到底，再把针对
+  // │         旧局面的着法落到刚换好的棋局上（详见 requestResume 的说明）。
+  // │  Who  : 所有调用 computerMakeMove 的入口
+  // │  When : 仅当 searching 为真（搜索在栈上）
+  // │  Where: board.cpp
+  // │  How  : 伪代码——searching → resumePending = true，返回
+  if(searching) {
+    resumePending = true;
+    return;
+  }
+
   // check if the computer can move
   int color = g.GetWhoseTurn();
   int opponent = g.GetWhoseTurnOpponent();
@@ -292,9 +374,33 @@ void Board::computerMakeMove() {
 	return;
       }
 
+      // ┌─ What : 同步跑一场搜索；返回后先核对对局代号，再处理被打断与被推迟的走子请求
+      // │  Why  : 搜索期间事件循环照常运转：局面可能已被「新对局 / 读档」整个换掉（代号变了，
+      // │         这一步的结果必须作废，否则旧局面的着法会落到新局上）；搜索也可能被「停止思考」
+      // │         或存盘打断；思考期间被挡下的走子请求（resumePending）要在这里接着做。
+      // │  Who  : Board::computerMakeMove / hint 的搜索返回处
+      // │  When : 每次 ComputeMove 返回之后
+      // │  Where: board.cpp
+      // │  How  : 伪代码——
+      // │          1. 记下当前对局代号 gen；searching = true；m = ComputeMove(g)；searching = false
+      // │          2. 代号变了 → 局面已被替换（新对局 / 读档 / 存盘后的重放）：这步作废，跳到第 4 步
+      // │          3. m 无效（被「停止思考」或存盘打断）→ 跳到第 4 步
+      // │          4. 状态一律置回 READY：此刻已没有任何搜索在跑，而存盘的重放并不会改状态
+      // │             （否则会停在 THINKING：点击只蜂鸣、「继续」也点不亮）
+      // │          5. 若有被推迟的走子请求：清掉标志，仍轮到电脑且 READY → 重新 computerMakeMove()
+      // │          6. 到此 return，不再落子、不再改状态栏
+      int gen = gameGeneration;
+      searching = true;
       m = e.ComputeMove(g);
-      if(m.GetX() == -1) {
+      searching = false;
+
+      if(gen != gameGeneration || m.GetX() == -1) {
 	setState(READY);
+	if(resumePending) {
+	  resumePending = false;
+	  if(interrupted())
+	    computerMakeMove();
+	}
 	return;
       }
 
@@ -303,6 +409,8 @@ void Board::computerMakeMove() {
       animateChanged(m);
       updateBoard();
     } while(!g.MoveIsPossible(opponent));
+    // 搜索期间登记的走子请求到这里已经过时（电脑刚走完；若仍轮到它，上面的循环已接着走）
+    resumePending = false;
     emit turn(opponent);
     setState(READY);
 
@@ -374,10 +482,23 @@ int Board::getStrength() {
 
 void Board::hint() {
   if(getState() == READY) {
+    // ┌─ What : 提示用的搜索同样登记 searching 并核对对局代号
+    // │  Why  : 这场搜索也会经 Engine::yield 处理事件，期间同样可能被「新对局 / 读档 / 存档」重入：
+    // │         局面换掉之后不能再按旧着法闪烁；搜索在栈上时被挡下的走子请求要在返回处接着做。
+    // │  Who  : App::processEvent（ID_HHINT）
+    // │  When : 用户请求提示时
+    // │  Where: board.cpp
+    // │  How  : 伪代码——
+    // │          1. 记下对局代号 gen；searching = true；m = ComputeMove(g)；searching = false
+    // │          2. 代号没变且 m 有效 → 按原逻辑闪烁（期间点击棋盘或换局会让状态离开 HINT 而提前结束）
+    // │          3. 状态置回 READY；有被推迟的走子请求 → 仍轮到电脑且 READY 则 computerMakeMove()
+    int gen = gameGeneration;
     setState(THINKING);
+    searching = true;
     Move m = e.ComputeMove(g);
+    searching = false;
     setState(HINT);
-    if(m.GetX() != -1) {
+    if(gen == gameGeneration && m.GetX() != -1) {
       for(int flash = 0; (flash < 100) && (getState() != READY); flash++) {
 	if(flash & 1)
 	  drawOnePiece(m.GetY() - 1, m.GetX() - 1, Score::NOBODY);
@@ -390,11 +511,16 @@ void Board::hint() {
 	  qApp->processEvents();
 	}
       }
-      
-      drawOnePiece(m.GetY() - 1, m.GetX() - 1, 
+
+      drawOnePiece(m.GetY() - 1, m.GetX() - 1,
 		   g.GetSquare(m.GetX(), m.GetY()));
     }
     setState(READY);
+    if(resumePending) {
+      resumePending = false;
+      if(interrupted())
+	computerMakeMove();
+    }
   }
 }
 
@@ -517,6 +643,18 @@ bool Board::canZoomOut() {
 
 
 void Board::setZoom(int _new) {
+  // ┌─ What : 只接受 20%..200% 的缩放比例
+  // │  Why  : 这个值也从配置读回（App 构造函数的 "Zoom" 条目）。缩放比例 ≤ 2% 时 mousePressEvent 里
+  // │         把像素换算成格子的除数 (32*5/4) * zoom / 100 等于 0，点一下棋盘就是 SIGFPE；比例离谱地大
+  // │         则是一次巨大的像素图缩放。菜单给的固定比例是 50%..200%，工具栏步进 ±20% 在 60%..200%，
+  // │         界面上本来到不了 20% 以下，这个下界只是挡坏数据。
+  // │  Who  : App 构造函数（配置）、缩放菜单与工具栏
+  // │  When : 每次设置缩放
+  // │  Where: board.cpp
+  // │  How  : 伪代码——超出 [20, 200] → 忽略；否则照旧（受 canZoomIn / canZoomOut 约束）
+  if(_new < 20 || _new > 200)
+    return;
+
   if(((_new < _zoom) && canZoomOut()) ||
      ((_new > _zoom) && canZoomIn())) {
     if(_new != _zoom) {
@@ -708,7 +846,9 @@ void Board::saveGame(KConfig *config) {
 
   // all moves must be redone
   loadGame(config, TRUE);
-  doContinue(); // continue possible move
+  // 中文更正：原为 doContinue()——搜索在栈上时它要么无事发生、要么（旧语义下）嵌套起搜索；
+  // 现由 requestResume() 统一处理「仍轮到电脑则接着想」。
+  requestResume(); // continue possible move
 }
 
 // loads the game. Only one game at a time can be saved
@@ -716,36 +856,68 @@ void Board::loadGame(KConfig *config, bool noupdate) {
   interrupt(); // stop thinking
   int nmoves = config->readNumEntry("NumberOfMoves", -1);
   if(nmoves > 0) {
+    // ┌─ What : 重放存档里的着法，逐条校验；遇到坏数据就地停住
+    // │  Why  : 原实现不查 sscanf 的返回值：条目缺失时 readEntry() 返回空指针，直接喂给
+    // │         sscanf(s.data(), ...) 就是段错误；条目内容残缺时 x/y/pl 是未初始化的栈值，
+    // │         而 Position::MoveIsLegal 直接拿它们做 m_board[x][y] 的下标（只有一圈越界保护），
+    // │         乱值即越界读写。着数也不设上限（正常一局最多 60 步）。
+    // │  Who  : App::processEvent（ID_FLOAD）、会话恢复 readProperties、Board::saveGame 的重放
+    // │  When : 每次读档
+    // │  Where: ~/.kderc 的 [Savegame] 组 NumberOfMoves / Move_N / WhoseTurn 条目
+    // │  How  : 伪代码——
+    // │          1. 着数夹到 60 以内；g.Reset()
+    // │          2. 逐条：条目为空、或 sscanf 读不足三个整数、或坐标不在 1..8、或颜色不是红蓝之一、
+    // │             或 MakeMove 判定这步不合法 → 中文告警并停止重放（已重放的前缀保留）
+    // │          3. 对局代号加一（让栈上旧搜索的结果作废）；noupdate（存盘后的复原）到此返回
+    // │          4. 人类执子颜色不是红蓝之一 → 回缺省的蓝；重画；状态一律按 READY
+    // │             （存盘时的「思考中 / 提示中」没有对应的搜索或动画在跑）
+    // │          5. 已终局 → 结算；否则刷新走子方，再按「仍轮到电脑」决定是否接着想
+    if(nmoves > 60)
+      nmoves = 60;
     g.Reset();
     int movenumber = 1;
-    while(nmoves--) {
+    bool badMove = FALSE;
+    while(nmoves-- && !badMove) {
       // read one move
       QString idx;
       idx.sprintf("Move_%d", movenumber++);
       QString s = config->readEntry(idx);
-      
+
       int x, y, pl;
-      sscanf(s.data(), "%d %d %d", &x, &y, &pl);
-      Move m(x, y, pl);
-      g.MakeMove(m);
+      if(s.isNull() ||
+	 sscanf(s.data(), "%d %d %d", &x, &y, &pl) != 3 ||
+	 x < 1 || x > 8 || y < 1 || y > 8 ||
+	 (pl != Score::WHITE && pl != Score::BLACK) ||
+	 !g.MakeMove(Move(x, y, pl))) {
+	tqWarning("kreversi: 存档的 %s 不是一步合法着法，其后的着法不再重放", idx.data());
+	badMove = TRUE;
+      }
     }
+
+    gameGeneration++;
 
     if(noupdate)
       return;
 
     human = config->readNumEntry("WhoseTurn");
-  
-    updateBoard(TRUE);
-    setState(config->readNumEntry("State"));
+    if(human != Score::WHITE && human != Score::BLACK)
+      human = Score::BLACK;
 
-    if(interrupted())
-      doContinue();
-    else {      
-      emit turn(Score::BLACK);
-      // computer makes first move
-      if(human == Score::WHITE)
-	computerMakeMove();
+    updateBoard(TRUE);
+    // 中文更正：原为 setState(config->readNumEntry("State"))——读回的可能是动画/思考的中间态或
+    // 任意数字，而此刻并没有搜索在跑，按中间态恢复会让棋盘卡死（点击只是蜂鸣）。一律按 READY。
+    setState(READY);
+
+    if(g.GetWhoseTurn() == Score::NOBODY) {
+      gameEnded();
+      return;
     }
+
+    // 中文更正：原为 emit turn(Score::BLACK)（人执红时要轮到谁走子显示反了），现按实际轮到的一方刷新。
+    emit turn(g.GetWhoseTurn());
+    // 中文更正：原为 if(interrupted()) doContinue(); else if(human == WHITE) computerMakeMove();
+    // 现统一走 requestResume()：搜索在栈上时登记，否则轮到电脑就让它开始想。
+    requestResume();
   }
 }
 

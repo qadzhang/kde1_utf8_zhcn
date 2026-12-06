@@ -2,6 +2,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include<ctype.h>
 #include<qfile.h>
 #include<stdlib.h>
@@ -138,7 +141,16 @@ bool TaskBroker::writeToFile( const char *fname )
 
 	_taskList->at();
 
-	fclose( file );
+	/* [KDE1 Revival 2026-12] 核对写入结果：文件以 "w" 打开时旧数据已被截断，磁盘满/配额用尽/写入
+	 *   中途出错时原来照样返回成功，用户看到的是「已保存」而数据文件实际是残缺的。
+	 *   stdio 缓冲的错误要到 fclose 才暴露，所以 flush 与 close 两处都要看 */
+	bool ok = ( fflush( file ) == 0 && !ferror( file ) );
+	if ( fclose( file ) != 0 )
+		ok = FALSE;
+	if ( !ok ) {
+		emit fileError( fname );
+		return FALSE;
+	}
 
 	emit dataChanged();
 

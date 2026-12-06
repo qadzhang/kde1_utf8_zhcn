@@ -21,6 +21,9 @@
 
     */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _KEDIT_H_
 #define _KEDIT_H_
 
@@ -60,6 +63,7 @@
 #include <ktoolbar.h>
 #include <kspell.h>
 #include <ksconfig.h>
+#include <kprocess.h>
 
 
 #include "kstatusbar.h"
@@ -177,7 +181,11 @@ private:
 
     //QString helpurl;
 
-    // Session management 
+    /* [KDE1 Revival 2026-12] 发邮件时交给 KProcess::writeStdin 的正文缓冲——写入是分块异步进行的，
+     *   数据发完之前（wroteStdin 信号到来之前）缓冲必须一直有效，故须是成员而不能是局部变量 */
+    QCString mailBuffer;
+
+    // Session management
 
     void saveProperties(KConfig*);
     void readProperties(KConfig*);
@@ -195,6 +203,11 @@ public slots:
     void gotoLine();
     void fill_column_slot();
     void mail();
+    /* [KDE1 Revival 2026-12] 邮件命令经 KProcess 异步送正文：正文发完关 stdin、子进程退出收尾 */
+    void mailWroteStdin(KProcess *proc);
+    void mailExited(KProcess *proc);
+    /* [KDE1 Revival 2026-12] 打印命令退出后删除临时文件与进程对象 */
+    void printJobExited(KProcess *proc);
     /*    void fancyprint();*/
     void set_foreground_color();
     void set_background_color();

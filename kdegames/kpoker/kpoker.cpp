@@ -167,7 +167,16 @@ kpok::kpok(QWidget *parent, const char *name)
 	LHLabel->setAutoResize(true);
         LHLabel->setFont(myFixedFont);
 	
-	for (w=0; w<= highestCard / 4; w++)
+	// ┌─ What : 建立「牌号 → 点数序号」对照表 cardHelp[1..52]，下标不越过 52
+	// │  Why  : cardHelp 只有 highestCard+1 = 53 项（下标 0..52）。原循环条件是 w <= 52/4，
+	// │         w = 13 那一轮写 cardHelp[53..56]，越过数组末尾 4 个 int，写进紧随其后的
+	// │         foundCards[0..1]（cardNum/cardType 被改成 13）——未定义行为的越界写，
+	// │         目前只因随后 cleanFoundCard() 把 cardType 清零才没露馅
+	// │  Who  : kpok 构造函数
+	// │  When : 每次启动
+	// │  Where: kdegames/kpoker/kpoker.cpp
+	// │  How  : 伪代码——对 w = 0..12：cardHelp[4w+1..4w+4] = w
+	for (w=0; w < highestCard / 4; w++)
 	    cardHelp[w*4+1]=cardHelp[w*4+2]=cardHelp[w*4+3]=cardHelp[w*4+4]=w;
 	
 	blinkTimer = new QTimer(this);
@@ -220,6 +229,25 @@ void kpok::initPoker()
 
    waveActive = 0;
    fCount =0;
+
+   // ┌─ What : 新开局时取消还在排队的发牌、闪烁与波浪动画，并复位按住标志与按钮
+   // │  Why  : initPoker 也是快捷键 F2「New game」的槽，可在发牌动画进行中触发。原实现只重置
+   // │         牌面与状态位、不停定时器：挂着的 drawCardsEvent 链接着把清空后的空牌一张张
+   // │         「发」完并放翻牌音效，最后把 status 置 1——新的一局停在「点击按牌」却没有牌，
+   // │         再按「Draw !」走 status==1 分支，不扣钱就白得一手牌的评判；赢了之后的闪烁、
+   // │         波浪定时器同理空转
+   // │  Who  : 构造函数末尾、F2、菜单「New game」→ initPoker
+   // │  When : 每次新开局
+   // │  Where: kdegames/kpoker/kpoker.cpp
+   // │  How  : 伪代码——
+   // │           停 发牌定时器 / 闪烁定时器 / 波浪定时器
+   // │           绘牌按钮恢复可用；五张牌的按住标志清零
+   drawTimer->stop();
+   stopBlinking();
+   stopWave();
+   drawButton->setEnabled(true);
+   for (w=0;w<5;w++)
+      cardW[w]->setHeld(0);
 
 }
 

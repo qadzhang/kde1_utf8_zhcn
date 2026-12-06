@@ -24,6 +24,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 #include <qcombo.h>
 #include "rnd.h"
@@ -64,8 +67,16 @@ void Computation::initByDiffLevel() {
   int n = (5 - diffLevel) % 5;   // How many cards do we give?
 
   while ( n-- ){
+    // ┌─ What : 随机挑 1~4 中的一个牌值，下标夹在 0..3
+    // │  Why  : Rnd::rInt(Range) 实现是 random()%(Range+1)，返回 0..Range（含端点），
+    // │         rInt(4) 会取到 4：used[4] 越出 int used[4] 的栈上写穿，且 getCardByValue(5)
+    // │         取出的 5 在 switch 里没有分支，被摘离牌堆后无处安放——牌局少一张牌
+    // │  Who  : Computation 按难度开局（Easy/Hard 各档）→ initByDiffLevel
+    // │  When : 新局与每次 restart；难度档位给牌数 ≥ 1 时
+    // │  Where: kdegames/kpat/computation.cpp
+    // │  How  : 伪代码——循环 { i = 随机 0..3 } 直到 used[i] 为 0；标记 used[i]
     do {
-      i = rand.rInt(4);
+      i = rand.rInt(3);
     } while ( used[i] );
     used[i] = 1;
 
@@ -152,6 +163,17 @@ Computation::Computation( QWidget *parent, const char *name )
 }
 
 Computation::~Computation() {
+  // ┌─ What : 析构一开始就结束进行中的拖动（等价于把被拖的牌放回原处）
+  // │  Why  : 本类的牌堆 p01..p14 是值成员，析构顺序在值成员 Deck d 之前。拖动进行中
+  // │         （鼠标按着时按 Ctrl+K 等玩法快捷键、或 Ctrl+Q 退出）dill 被删除，
+  // │         等 ~Deck 调 Card::stopMoving() 把 mov 放回 source 时，source 若是牌堆占位符
+  // │         （被拖的正是某牌堆最底一张时），它已随成员析构释放——释放后使用。
+  // │         其余玩法都是先 delete deck 再删牌堆，没有这个问题
+  // │  Who  : pWidget::actionNewGame / pWidget 析构 → delete dill
+  // │  When : Computation 对象析构
+  // │  Where: kdegames/kpat/computation.cpp
+  // │  How  : 伪代码——先 Card::stopMoving()（此时各成员都还活着），再走默认的成员析构
+  stopActivity();
 }
 
 void Computation::restart() {

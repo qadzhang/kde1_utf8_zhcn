@@ -1,3 +1,15 @@
+kde1 (1.2.0~rc1-12) unstable; urgency=medium
+
+  * 稳定性与流畅性排查第四批：kdeutils 全部应用、kdegames、kdetoys 与 kdegraphics 遗留项的崩溃、
+    越界、悬空指针与外部命令拼接修复。
+  * kwrite：含中文的查找替换不再把正文改坏；复制出去的中文不再乱码。
+  * kedit：「跳至行数」生效；发邮件与打印不再经 shell 拼命令。
+  * klipper：剪贴板历史菜单可以选了。ksnake：高分文件改存用户目录（系统目录那份普通用户写不进去）。
+  * kghostview：PDF 分页显示与选页打印（ghostscript 10 的文件放行）；kdvi、kfax 的报错信息中文化。
+  * 测试：语义扫描新增第 11 条规则；回归电池新增 6 个用例。
+
+ -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 06 Dec 2026 22:00:00 +0800
+
 kde1 (1.2.0~rc1-11) unstable; urgency=medium
 
   * 稳定性与流畅性排查第三批：图形模块（kdvi、kfax、kiconedit、kpaint、kghostview、kview、kfract）与

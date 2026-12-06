@@ -201,6 +201,12 @@ void Game::pixChecked(int id)
     for ( unsigned int x = 0; x < backgroundPixmaps.count(); x++)
 	pix->setItemChecked( pixID[x] , pixID[x] == id );
 
+    /* [KDE1 Revival 2026-12] 一张背景图都没有时（背景目录缺失），菜单里只剩一项
+       「无」，点它原代码照样去 backgroundPixmaps.at(0)：空表取到 0，接着 ->filePath()
+       就是空指针解引用。没有图可换就不动配置 */
+    if (id < 0 || (unsigned int)id >= backgroundPixmaps.count())
+	return;
+
 	conf->writeEntry("Background", 2);
 	conf->writeEntry("BackgroundPixmap",
 				      backgroundPixmaps.at(id)->filePath());
@@ -208,11 +214,25 @@ void Game::pixChecked(int id)
 	rattler->reloadRoomPixmap();
 }
 
+/* ┌─ What: 把配置里读回的「球数 / 电脑蛇数 / 难度」夹到 0..3
+   │ Why  : 原代码拿读回的值直接做 ballsID[4] / snakesID[4] / skillID[4] 的下标，
+   │         值不在 0..3 时数组越界读；下标很大时（例如 100000000）读的是几百 MB
+   │         外的地址，启动即段错误。这个函数在 Rattler 构造之前执行，
+   │         所以要在这里单独夹一次（Rattler 自己也夹）
+   │ Who  : Game 构造函数 → checkMenuItems()
+   │ When : 每次启动
+   │ Where: ksnake/game.cpp
+   │ How  : 伪代码——v 在 0..3 内原样采用；否则用缺省值 1 */
+static int optionInRange(int v, int def)
+{
+    return (v >= 0 && v <= 3) ? v : def;
+}
+
 void Game::checkMenuItems()
 {
-    balls->setItemChecked( ballsID[conf->readNumEntry("Balls", 1)], TRUE );
-    snakes->setItemChecked( snakesID[conf->readNumEntry("ComputerSnakes", 1)], TRUE );
-    options->setItemChecked( skillID[conf->readNumEntry("Skill", 1)], TRUE );
+    balls->setItemChecked( ballsID[optionInRange(conf->readNumEntry("Balls", 1), 1)], TRUE );
+    snakes->setItemChecked( snakesID[optionInRange(conf->readNumEntry("ComputerSnakes", 1), 1)], TRUE );
+    options->setItemChecked( skillID[optionInRange(conf->readNumEntry("Skill", 1), 1)], TRUE );
 
     QString path = conf->readEntry("BackgroundPixmap");
     for ( unsigned int x = 0; x < backgroundPixmaps.count(); x++) {

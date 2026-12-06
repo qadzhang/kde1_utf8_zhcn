@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KPSWIDGET_H
 #define KPSWIDGET_H
 
@@ -11,6 +14,7 @@
 #include <qscrbar.h>
 #include <qbitmap.h>
 #include <qsocknot.h>
+#include <qcstring.h>
 #define	 GC GC_QQQ				// avoid type mismatch
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -142,6 +146,11 @@ public:
 	Bool	changed;
 	Bool disable_start;
 	QString filename;
+	/* [KDE1 Revival 2026-12] 正文经管道送入时，解释器运行中还要自行打开的文件：pdf2dsc 转出的 PostScript
+	   在 setup 段里按路径打开原 PDF。ghostscript 9.50 起缺省 -dSAFER，不放行就 /invalidfileaccess、
+	   一页也画不出来。非空时启动参数里追加 --permit-file-read=<该路径>（见 startInterpreter）。
+	   存原始字节（与写进 DSC 的是同一串），不经 TQString 转一手 */
+	QCString permitReadFile;
 	int llx, lly, urx, ury;
 	int left_margin, right_margin, bottom_margin, top_margin;
 	int foreground, background_pixel;
@@ -177,6 +186,7 @@ private:
 	
 	char *gs_call[100];
 	int gs_arg;
+	TQCString permitReadArg;	/* [KDE1 Revival 2026-12] 上面的 --permit-file-read=… 参数串，execvp 前要一直有效 */
 	int interpreter_pid;
 	struct record_list *ps_input;	
 	char *input_buffer;	

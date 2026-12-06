@@ -33,6 +33,10 @@
 # │             inherits("QLineEdit") 恒为 0，按类名找对象/判类型的代码静默失效（2026-11 一次
 # │             清出 35 处：kfm 地址栏焦点判断、菜单栏浮动时的快捷键修复、ksirc 的 puke 远程
 # │             控制插件全部类型分派等）
+# │          R11 关窗当关描述符：QWidget 派生类的成员函数里裸写 close(fd)——解析到的是
+# │             TQWidget::close(bool alsoDelete)，等于关掉窗口并删除自己，编译通过、运行即崩
+# │             （2026-12 kedit 的载入函数就这么崩过）。类归属靠全仓 class 定义的继承关系判定，
+# │             close(TRUE/FALSE/true/false) 是有意关窗，不报
 # │        每条发现 = 规则|相对路径|代码片段。known_issues.txt 里登记过的（附理由）不告警——同一键
 # │        登记几行就只豁免几次出现；理由仍是 TODO 占位的视同未豁免（见 load_known / classify）。
 # └────────────────────────────────────────────────────────────────────────────
@@ -81,6 +85,54 @@ R8 = re.compile(r'QFont\s*\(\s*"\s*(helvetica|times|courier|charter|lucida|new c
 # 按类名查找/判断的调用上下文 + 不带 TQ 前缀的 Qt 类名字面量（"QUIT" 之类不在此列：它不在这些调用的参数位上）
 R10_CTX = re.compile(r'\binherits\s*\(|\bisA\s*\(|\bqueryList\s*\(|\bclassName\s*\(\s*\)|\bqt_cast\s*\(|->\s*child\s*\(|\.child\s*\(|::child\s*\(')
 R10 = re.compile(r'"Q[A-Z][A-Za-z0-9]+"')
+# R11：成员函数头（返回类型可含 ::、指针、引用；函数体在下一行的列 0 花括号里）与裸 close(标识符)
+MEMBER_SIG = re.compile(r'\b(\w+)\s*::\s*~?\w+\s*\([^;{}]*\)\s*(?:const\s*)?(?:throw\s*\([^)]*\))?\s*$')
+R11 = re.compile(r'(?<![:.\w>])close\s*\(\s*([A-Za-z_]\w*)\s*\)')
+R11_BOOL = {'TRUE', 'FALSE', 'true', 'false'}
+_WIDGET_CLASSES = None
+
+def iter_tqt_headers():
+    """tqt3 快照里的类定义头文件：公共头（include/ntq*.h）与实现头（src/**\/*.h）"""
+    import glob
+    seen = set()
+    for pat in ('tqt3/include/ntq*.h', 'tqt3/src/**/*.h'):
+        for path in glob.glob(os.path.join(REPO, pat), recursive=True):
+            if path not in seen:
+                seen.add(path); yield path
+
+def widget_classes():
+    """QWidget 的全部后代类名（含带 TQ 前缀与不带前缀两种写法），首次调用时从全仓的 class 定义算出来并缓存。
+    ┌─ What : 收集所有「class X : public A, public B」的继承边，从 QWidget 出发求可达类
+    │  Why  : R11 要判断「这个成员函数属于谁」——是不是窗口部件，只有看继承链才知道
+    │  When : 扫描开始后第一次用到时
+    │  How  : 伪代码：遍历各模块的源文件与头文件，加上 tqt3/include 与 tqt3/src 下的头文件（项目里的类多半
+    │          直接继承 TQt 自己的部件，不连上它们继承链就断在半路）→ 记继承边 → 自 QWidget 做宽度优先
+    │          → 类名去掉 TQ 前缀再并进集合
+    └────────────────────────────────────────────────────────────────"""
+    global _WIDGET_CLASSES
+    if _WIDGET_CLASSES is not None: return _WIDGET_CLASSES
+    parents = {}
+    cls = re.compile(r'\b(?:class|struct)\s+(?:T?Q_EXPORT\s+)?(\w+)\s*:\s*([^{;]+)')
+    base = re.compile(r'(?:public|protected|private|virtual)\s+(\w+)')
+    for path in list(iter_files()) + list(iter_tqt_headers()):
+        for m in cls.finditer(strip_comments(read(path))):
+            parents.setdefault(m.group(1), set()).update(base.findall(m.group(2)))
+    kids = {}
+    for c, bs in parents.items():
+        for b in bs: kids.setdefault(b, set()).add(c)
+    # 同一个类在仓库里写 QFoo（经 port/ 映射到 TQFoo）、在 tqt3 头文件里写 TQFoo：两种写法当成同一个节点
+    def aliases(name):
+        if name[:1] == 'Q' and len(name) > 1: return {name, 'TQ' + name[1:]}
+        if name.startswith('TQ') and len(name) > 2: return {name, name[1:]}
+        return {name}
+    names = set(); stack = ['QWidget', 'TQWidget']
+    while stack:
+        for k in sum((list(kids.get(a, ())) for a in aliases(stack.pop())), []):
+            if k not in names:
+                names.add(k); stack.append(k)
+    names = set(sum((list(aliases(n)) for n in names), []))
+    _WIDGET_CLASSES = names
+    return names
 
 KNOWN_HEAD = '''# tests/static/known_issues.txt — Qt1→TQt3 语义扫描的豁免表
 #
@@ -276,6 +328,20 @@ def scan_file(path):
             for i, a in enumerate(args):
                 if a in vnames and (i < len(specs) or not specs):
                     out.append(('R9', btext[m.start():m.end()].split('\n')[0].strip()[:160], lineno))
+    # R11：QWidget 派生类的成员函数体内裸调 close(标识符)。函数头独占一行、函数体在列 0 的花括号里
+    wc = widget_classes()
+    cur = None
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if cur is not None:
+            for m in R11.finditer(s):
+                if m.group(1) not in R11_BOOL and cur in wc:
+                    out.append(('R11', s[:160], i + 1))
+        if l.startswith('}'):
+            cur = None
+        elif cur is None and '(' in s and ';' not in s and '"' not in s and not s.startswith(('return', 'if', 'while', 'else')):
+            m = MEMBER_SIG.search(s)
+            if m: cur = m.group(1)
     # R2a：单行写法  const T &f(...) const { return x->byValue(); }
     for i, l in enumerate(lines):
         code = l.strip()

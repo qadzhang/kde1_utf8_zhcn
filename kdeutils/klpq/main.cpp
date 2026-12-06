@@ -42,6 +42,8 @@ extern "C" {
 #include <qstrlist.h>
 
 #include <kapp.h>
+#include <kprocess.h>
+#include <kurl.h>
 #include <drag.h>
 
 #include "klpq.h"
@@ -55,7 +57,7 @@ int main( int argc, char **argv )
   KConfig *config = a.getConfig();
   config->setGroup("klpq");
 
-  QString progname, choice, version, last_printer;
+  QString choice, version, last_printer;
   QStrList file_list;
   choice = (QString) getenv("PRINTER");
   last_printer = config->readEntry("lastQueue", "lp");
@@ -94,25 +96,33 @@ int main( int argc, char **argv )
       QString file;
       for( i = optind; i < argc; i++ )
 	{
-	  progname = (QString) "lpr ";
-	  if ( !choice.isNull() )
-	    {
-	      progname += "-P \"" + choice + "\" ";
-	    }
 	  file = (QString) argv[i];
-	  if( file.left(5) == "file:" )
-	    {
-	      progname += file.remove(0,5);
-	      system((const char *) progname);
-	    }
-	  else if( file.left(5) == "http:" || file.left(4) == "ftp:" )
+	  if( file.left(5) == "http:" || file.left(4) == "ftp:" )
 	    {
 	      file_list.append( (QString) choice + ":" + file);
 	    }
 	  else
-	    {	    
-	      progname += (QString) argv[i];
-	      system((const char *) progname);
+	    {
+	      /* ┌─ [KDE1 Revival 2026-12] 命令行打印改用 KProcess，参数向量不经 shell
+	      // │  What : lpr [-P 队列] 文件 以 execvp 启动，Block 模式同步等待（与原 system() 一致）
+	      // │  Why  : 原实现把文件名直接拼进命令串交给 system()：带空格的文件名被拆成多个
+	      // │        参数，带 ; | & 等字符的文件名被 shell 解释成命令。另外 file: 形式的
+	      // │        参数是百分号转义过的 URL，原实现只去掉前缀不解码，带空格/中文的路径
+	      // │        永远找不到文件
+	      // │  When : klpq [选项] 文件… 的每个本地文件参数
+	      // │  How  : 伪代码：file: 前缀 → 去前缀并解码百分号转义；进程 << "lpr"；
+	      // │        队列已指定 → << "-P" << 队列；<< 文件 → 同步启动 */
+	      if( file.left(5) == "file:" )
+		{
+		  file = file.remove(0,5);
+		  KURL::decodeURL(file);
+		}
+	      KProcess lpr;
+	      lpr << "lpr";
+	      if ( !choice.isNull() )
+		lpr << "-P" << choice;
+	      lpr << file;
+	      lpr.start( KProcess::Block, KProcess::NoCommunication );
 	    }
 	}
     }

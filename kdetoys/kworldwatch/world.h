@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _WORLD_H_
 #define _WORLD_H_
 
@@ -11,6 +14,9 @@
 
 
 const int GREENWICH = 235;
+
+// 配置里最多读入多少个旗标（防配置被写坏成巨大的数后启动卡死）；见 World::loadFlags()
+const int MAX_FLAGS = 1000;
 
 class TimeTip : public QToolTip
 {

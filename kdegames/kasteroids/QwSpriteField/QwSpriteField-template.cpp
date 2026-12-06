@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "QwSpriteField.h"
 
 /*!
@@ -382,10 +385,23 @@ bool QwMobilePositionedSprite<COORD>::outOfBounds()
 Override to implement bounds action.
 */
 
+/* ┌─ What : 环绕 / 反弹折回用的取模 a mod m（a 为越界量，恒 >= 0；m 为场的宽或高）
+   │  Why  : 原式 a-((int)(a/m))*a 把余数乘在 a 上而不是 m 上——越界量小于场宽时 (int)(a/m)==0，
+   │         碰巧等于 a，所以小位移一直正常；越界量一旦不小于场宽结果就错：
+   │         [m, 2m) 得 0（贴边），[2m, 3m) 得 -a（被送到场外），再往前越发越远、再也回不来。
+   │         独立测试（不依赖显示）：场界 0..639、左越界 4000 → 落点 20639 而不是 473。
+   │  Who  : QwMobilePositionedSprite<COORD>::moveTo 的 Wrap / Bounce 分支
+   │  When : 精灵一步跨出边界时。kasteroids 里只有飞船推力不设上限（每拍 shipDx += cos），
+   │         同方向连续推进约 105 秒后单拍位移超过一个场宽（越界量落在 [m, 2m) 时只是贴边，
+   │         无害），约 210 秒后越过两个场宽——极少见，但一出现飞船就永久离场
+   │  Where: QwSpriteField-template.cpp（int / double 两份显式实例化共用）
+   │  How  : 伪代码——返回 a 减去 (a/m 取整) 个 m，即标准取模
+  */
 template <class COORD>
 COORD QwMobilePositionedSprite<COORD>::mod(COORD a,COORD m)
 {
-   return a-((int)(a/m))*a;
+   // 中文更正：原为 a-((int)(a/m))*a（乘在 a 上），应为乘在 m 上
+   return a-((int)(a/m))*m;
 }
 
 

@@ -411,7 +411,9 @@ void QtCalculator::EnterDecimal()
     // if the last input was a DIGIT and we don't have already a period in our 
     // display string then display a period 
     
-    calc_display->setText(strcat(display_str, "."));
+    /* [KDE1 Revival 2026-12] 有界拼接：原来裸 strcat，显示串已满时会写过头（同 kcalc_strcat 说明） */
+    kcalc_strcat(".");
+    calc_display->setText(display_str);
   }
   else {
     
@@ -574,7 +576,11 @@ void QtCalculator::EnterNegate()
 	display_str[pos+1] = '+';
       else{
 	string.insert(pos +1,'-');
+	/* [KDE1 Revival 2026-12] 拷回时补结尾 NUL：显示串已满（DSP_SIZE 字符）时再插一个负号，
+	 *   strncpy 正好拷 DSP_SIZE 个字符而不写 NUL，display_str 从此没有结尾，
+	 *   下一次 strcat/strlen/strtod 都读出界 */
 	strncpy(display_str,string.data(),DSP_SIZE);
+	display_str[DSP_SIZE] = '\0';
       }
     }
     DISPLAY_AMOUNT = (CALCAMNT)strtod(display_str,0);
@@ -632,6 +638,9 @@ void QtCalculator::EnterInt()
 	  DISPLAY_AMOUNT = work_amount2 ;
 	    }
 	else {
+	  /* [KDE1 Revival 2026-12] 反函数分支（Inv + Int 取整数部分）原来直接用 work_amount1，而它只在上面的正函数分支里
+	  *   经 MODF 赋过值——这里读的是未初始化的栈变量，按 Inv+Int 显示的是一个随机数。先取整数部分再用 */
+	  MODF(DISPLAY_AMOUNT, &work_amount1);
 	  DISPLAY_AMOUNT = work_amount1;
 	  inverse = FALSE;
 	}
@@ -805,6 +814,7 @@ void QtCalculator::ComputeSin()
       DISPLAY_AMOUNT = SINH( work_amount);
     }
     else {
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ASINH( work_amount);
       if (errno == EDOM || errno == ERANGE)
 	display_error = 1;
@@ -830,6 +840,7 @@ void QtCalculator::ComputeSin()
     }
     else {
       // arcsine
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ASIN(work_amount);
             switch (angle_mode) {
       case ANG_DEGREE:
@@ -925,6 +936,7 @@ void QtCalculator::ComputeCos()
       DISPLAY_AMOUNT = COSH( work_amount);
     }
     else {
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ACOSH( work_amount);
       if (errno == EDOM || errno == ERANGE)
 	display_error = 1;
@@ -950,6 +962,7 @@ void QtCalculator::ComputeCos()
     }
     else {
       // arccosine
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ACOS(work_amount);
       switch (angle_mode) {
       case ANG_DEGREE:
@@ -1046,6 +1059,7 @@ void QtCalculator::ComputeTan()
       DISPLAY_AMOUNT = TANH( work_amount);
     }
     else {
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ATANH( work_amount);
       if (errno == EDOM || errno == ERANGE)
 	display_error = 1;
@@ -1067,12 +1081,14 @@ void QtCalculator::ComputeTan()
 	work_amount = DISPLAY_AMOUNT;
 	break;
       }
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = TAN( work_amount);
       if (errno == EDOM || errno == ERANGE)
 	display_error = 1;
     }
     else {
       // arctan
+      errno = 0;/* [KDE1 Revival 2026-12] 先清 errno：后面按 EDOM/ERANGE 判错，残留的 errno（如 strtod 下溢的 ERANGE）会让正确结果显示成 Error */
       DISPLAY_AMOUNT = ATAN(work_amount);
       switch (angle_mode) {
       case ANG_DEGREE:
@@ -1334,6 +1350,11 @@ void QtCalculator::EE()
   else{
     if(eestate == true)
       eestate = false;
+    /* [KDE1 Revival 2026-12] 显示串里已经有指数记号（如 "1.5e+20"）时不再进入指数输入态：
+     *   原来照样接一个 "e"，显示成 "1.5e+20e"，随后输入的指数位数被 strtod 忽略——显示与实际值不一致 */
+    else if (strpbrk(display_str, "eE")){
+      QApplication::beep();
+    }
     else{
       eestate = true;
       kcalc_strcat("e");
@@ -1490,84 +1511,116 @@ void QtCalculator::UpdateDisplay()
 		}
 	}
 
+	/* ┌─ [KDE1 Revival 2026-12] 显示串的全部格式化改为有界写入（snprintf，容量 sizeof(display_str)）
+	// │  What : 精度取值先夹到配置对话框的上限之内；定点格式的「数值过大」判断改按绝对值；
+	// │        任何一次格式化写不下（返回值 ≥ 容量）都按「Error」显示
+	// │  Why  : ① display_str 只有 DSP_SIZE+1 = 51 字节，原来全是裸 sprintf；
+	// │        ② 定点模式（fixed）只在 DISPLAY_AMOUNT > 1e16 时退回科学计数法——负数不满足该条件：
+	// │          定点模式下得到 -1e300 再刷新显示，"%.2f" 写出 300 多位，直接冲过缓冲区、踩坏
+	// │          相邻全局量（precedence_base、display_data 等），程序随后行为错乱或崩溃；
+	// │        ③ 精度从配置文件原样读入不做检查（readSettings），手工改成 100 或从别的版本沿用，
+	// │          "%.*g" 就能写出 100 多位；
+	// │        ④ 「正在输入小数」分支同样改为有界的 %.*f
+	// │  When : 每次刷新显示
+	// │  How  : 伪代码：
+	// │          prec ← clamp(配置精度, 0, 12 或 16)，fixprec ← clamp(定点精度, 0, 10 或 14)
+	// │          二/八/十六进制 → 原有 cvb / %lo / %lX（输出本身有界）
+	// │          十进制：非定点 或 正在输入 或 |值| > 1e16 → %.*g(prec+1)；否则 → %.*f(fixprec)
+	// │                   输入中且串里没有科学计数法记号 → %.*f(输入的小数位数)
+	// │          返回值 ≥ sizeof(display_str) → 置 display_error */
+	const int prec_max = (sizeof(CALCAMNT) > sizeof(double)) ? 16 : 12;   // 与 configdlg 的上限一致
+	const int fixprec_max = (sizeof(CALCAMNT) > sizeof(double)) ? 14 : 10;
+	int prec = kcalcdefaults.precision;
+	int fixprec = kcalcdefaults.fixedprecision;
+	if (prec < 0) prec = 0;
+	if (prec > prec_max) prec = prec_max;
+	if (fixprec < 0) fixprec = 0;
+	if (fixprec > fixprec_max) fixprec = fixprec_max;
+	const int dsp_cap = (int)sizeof(display_str);
+
 	if (!display_error) {
 
 		if (current_base == NB_BINARY)
-			str_size = cvb(display_str, 
-			  	       boh_work, 
+			str_size = cvb(display_str,
+				       boh_work,
 				       BOH_SIZE);
 		else if (current_base == NB_OCTAL)
-			str_size = sprintf(display_str, 
-					   "%lo", 
+			str_size = snprintf(display_str,
+					   dsp_cap,
+					   "%lo",
 					   boh_work);
 		else if (current_base == NB_DECIMAL) {
 
 		  if(!kcalcdefaults.fixed || last_input == DIGIT
-		     || (DISPLAY_AMOUNT > 1.0e+16)){
+		     || (FABS(DISPLAY_AMOUNT) > 1.0e+16)){
 
 		    // if I don't guard against the DISPLAY_AMOUNT being too large
 		    // kcalc will segfault on larger amount. Such as from typing
 		    // from 5*5*******
-		    
-		    str_size = sprintf(display_str, 
+
+		    str_size = snprintf(display_str,
+					dsp_cap,
 
 #ifdef HAVE_LONG_DOUBLE
 				     "%.*Lg", // was *Lg
-				  
-				     kcalcdefaults.precision  +1, 
+
+				     prec + 1,
 #else
 					   "%.*g",
 
-				     kcalcdefaults.precision  +1,
+					   prec + 1,
 #endif
 					     DISPLAY_AMOUNT);
 		  }
 		  else{//fixed
 
-		  str_size = sprintf(display_str, 
+		  str_size = snprintf(display_str,
+				       dsp_cap,
 
 #ifdef HAVE_LONG_DOUBLE
 				     "%.*Lf", // was *Lg
-				  
-				     kcalcdefaults.fixedprecision  , 
+
+				     fixprec,
 #else
 					   "%.*f",
 
-				     kcalcdefaults.fixedprecision  ,
+					   fixprec,
 #endif
 					     DISPLAY_AMOUNT);
 
 		  }// fixed
 
 		  if ( input_count > 0 && !strpbrk(display_str,"e") &&
-					   last_input == DIGIT   ) {
+						   last_input == DIGIT   ) {
 
+		    int decimals = (prec + 1 > input_count) ? input_count : prec;
 #ifdef HAVE_LONG_DOUBLE
-		    str_size = sprintf(display_str, 
-					   "%.*Lf",
-			    (kcalcdefaults.precision +1 > input_count)? 
-			     input_count : kcalcdefaults.precision ,
-			     DISPLAY_AMOUNT);
+		    str_size = snprintf(display_str,
+					dsp_cap,
+					"%.*Lf",
+					decimals,
+					DISPLAY_AMOUNT);
 #else
-		    str_size = sprintf(display_str, 
-					   "%.*f",
-			    (kcalcdefaults.precision +1 > input_count)? 
-			     input_count : kcalcdefaults.precision ,
-			     DISPLAY_AMOUNT);
+		    str_size = snprintf(display_str,
+					dsp_cap,
+					"%.*f",
+					decimals,
+					DISPLAY_AMOUNT);
 #endif
 		  }
 
 		}
 		else 
 		  if (current_base == NB_HEX)
-			str_size = sprintf(display_str, 
-					   "%lX", 
+			str_size = snprintf(display_str,
+					   dsp_cap,
+					   "%lX",
 					   boh_work);
 		  else
 			display_error = 1;
 	      }
 
-	if (display_error || str_size < 0) { 
+	if (display_error || str_size < 0 || str_size >= dsp_cap) {
 	  display_error = 1;
 	  strcpy(display_str,"Error");
 	  if(kcalcdefaults.beep)
@@ -1649,10 +1702,14 @@ int UpdateStack(int run_precedence)
 
 		return_value = 1;
 
-		if ((top_item = PopStack())->s_item_type != ITEM_AMOUNT){
+		/* [KDE1 Revival 2026-12] 三次出栈都先判空再解引用：栈被破坏/项数不足时 PopStack 返回 NULL，
+		 *   原来第一处直接 ->s_item_type，后两处报完错照样往下解引用——都是空指针崩溃。现在报错即停 */
+		if (!(top_item = PopStack()) ||
+		    top_item->s_item_type != ITEM_AMOUNT){
 		  QMessageBox::message( i18n("Error"), 
 					i18n("Stack processing error - right_op"), i18n("OK") );
 
+		  break;
 		}
 		right_op = top_item->s_item_data.item_amount;
 
@@ -1661,6 +1718,7 @@ int UpdateStack(int run_precedence)
 		  QMessageBox::message( i18n("Error"), 
 					i18n("Stack processing error - function"), i18n("OK") );
 
+		  break;
 		}
 		op_function = 
 			top_item->s_item_data.item_func_data.item_function;	
@@ -1669,6 +1727,7 @@ int UpdateStack(int run_precedence)
 		top_item->s_item_type == ITEM_AMOUNT)) {
 		  QMessageBox::message( i18n("Error"), 
 					i18n("Stack processing error - left_op"), i18n("OK") );
+		  break;
 		}
 		left_op = top_item->s_item_data.item_amount;
 	
@@ -1963,6 +2022,17 @@ CALCAMNT ExecPwrRootP(CALCAMNT left_op, CALCAMNT right_op, CALCAMNT result)
 
 
 
+/* ┌─ [KDE1 Revival 2026-12] 计算栈满时的替身项
+// │  What : 栈满（已用满 STACK_SIZE = 100 格）时 AllocStackItem 返回它的地址而不是越界地址
+// │  Why  : 原实现栈满时返回 &process_stack[stack_next]，即 process_stack[100]——数组只有 0..99 格，
+// │        这是紧挨着数组末尾之后的全局变量（inverse、precedence_base、current_base……），
+// │        PushStack 紧接着往里写 prior_item/prior_type/item_value 三个字段，把计算器的状态变量
+// │        整个改写。嵌套括号每层可压 2 项，连按约 50 次「(」加运算符就能把栈压满触发
+// │  Who  : AllocStackItem / PushStack 配合
+// │  How  : 伪代码：有闲位 → 原样分配；否则告警、置 display_error，返回替身项的地址，
+// │        由 PushStack 识别出替身后丢弃这一项（不入链、不改栈顶），见 PushStack */
+static stack_item overflow_item;
+
 stack_ptr AllocStackItem (void) {
 
 	if (stack_next <= stack_last) {
@@ -1973,7 +2043,8 @@ stack_ptr AllocStackItem (void) {
 	}
 
 	QMessageBox::message( i18n("Emergency"), i18n("Stack Error!"), i18n("OK") );
-	return &process_stack[stack_next];
+	display_error = 1;
+	return &overflow_item;
 }
 
 void UnAllocStackItem (stack_ptr return_item) {
@@ -1996,6 +2067,13 @@ void PushStack(item_contents *add_item)
 	new_item->item_value.s_item_type == add_item->s_item_type)) {
 
 		new_item = AllocStackItem();	/* Get a new item    */
+
+		/* [KDE1 Revival 2026-12] 栈满：AllocStackItem 给的是替身项（见其说明）——这一项直接丢弃，
+		 *   不入链。若把它当真项链接，替身会成为栈顶，之后的弹出永远弹到它自己、循环停不下来 */
+		if (new_item == &overflow_item) {
+			overflow_item.item_value = *add_item;
+			return;
+		}
 
 		/*
 		 * Chain new item to existing stacks 

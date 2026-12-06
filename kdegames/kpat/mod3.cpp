@@ -21,6 +21,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdialog.h>
 #include <kapp.h>
 #include "mod3.h"
@@ -144,9 +147,24 @@ void Mod3::redeal()
 	{
 		Card *card;
 
+		// ┌─ What : 发牌途中牌堆取空即停，不再对空指针取牌面
+		// │  Why  : 开局后牌堆剩 72 张 = 64 张非 A + 8 张 A；每次重发 8 列、途中跳过的 A 被丢弃，
+		// │         一轮发不满 8 列牌堆就空的情况只发生在尾部：只要最后一批牌里夹着 A，
+		// │         就会在中途取到空牌堆（Deck::getCard 空堆返回 0），
+		// │         原代码随即 card->Value() 解引用空指针，段错误
+		// │  Who  : Mod3 的「Redeal」按钮 → redeal()
+		// │  When : 牌堆中途取空的那次重发（连按若干次「Redeal」之后）
+		// │  Where: kdegames/kpat/mod3.cpp
+		// │  How  : 伪代码——
+		// │           循环 { card = 取牌 } 直到 card 为空 或 card 非 A 或 牌堆已空
+		// │           若 card 为空 → 结束本次发牌（余下各列不发）
+		// │           否则把 card 放到第四行第 c 列
 		do
 			card = deck->getCard();
-		while ((card->Value() == Card::Ace) && deck->next());
+		while (card && (card->Value() == Card::Ace) && deck->next());
+
+		if (!card)
+			break;
 
 		stack[3][c]->add (card, FALSE, TRUE);
 	}

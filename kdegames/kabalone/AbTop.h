@@ -3,6 +3,9 @@
  * Josef Weidendorfer, 9/97
 */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _ABTOP_H_
 #define _ABTOP_H_
 
@@ -85,6 +88,11 @@ private:
   Move haveHint();
   void readOptions(KConfig *);
   void writeOptions(KConfig *);
+  /* 电脑搜索着法期间把会改变局面的界面动作登记下来，搜索返回后由 playGame 代为执行 */
+  bool deferDuringSearch(int action);
+
+  /* 搜索期间被推迟的动作编号（0 = 无） */
+  enum { noAction = 0, pendingTakeBack, pendingNewGame, pendingRestore };
 
   Move actMove;
   Board* board;
@@ -96,6 +104,10 @@ private:
   int timerState;
   int depth, moveNo;
   bool showMoveLong, stop, showSpy;
+
+  /* 电脑是否正在搜索着法（Board::bestMove 运行中；其间会经 processEvents 让出事件循环） */
+  bool searching;
+  int pendingAction;
 
   int iplay;
   enum { none, cYellow, cRed, cBoth };

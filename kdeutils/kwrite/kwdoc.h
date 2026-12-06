@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _KWDOC_H_
 #define _KWDOC_H_
 
@@ -152,7 +155,8 @@ class KWriteDoc : QObject {
     void insert(KWriteView *, VConfig &, const char *);
     void insertFile(KWriteView *, VConfig &, QIODevice &);
     void loadFile(QIODevice &);
-    void writeFile(QIODevice &);
+    /* [KDE1 Revival 2026-12] 返回写出是否完整（见 kwdoc.cpp 的 writeFile） */
+    bool writeFile(QIODevice &);
 
     void insertChar(KWriteView *, VConfig &, char);
     void newLine(KWriteView *, VConfig &);

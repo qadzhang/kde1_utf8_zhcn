@@ -34,6 +34,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "bwdatetime.h"
 #include <kapp.h>
 
@@ -129,10 +132,16 @@ void BWDateTime::setTime(QDateTime dt) {
    hour	->value(myhour);
    minute->value(dt.time().minute());
    
-   if(dt.time().hour() < 12)
+   /* [KDE1 Revival 2026-12] 下午时段应选中 PM：原写法 pm->setChecked(FALSE) 只是取消勾选，
+      单选组里原先选中的 AM 原样留着，时间被悄悄当成上午 */
+   if(dt.time().hour() < 12){
      am->setChecked(TRUE);
-   else
      pm->setChecked(FALSE);
+   }
+   else{
+     pm->setChecked(TRUE);
+     am->setChecked(FALSE);
+   }
 
 }
 

@@ -36,6 +36,9 @@
  *******************************************************************
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __BOARD__H__
 #define __BOARD__H__
 
@@ -121,7 +124,9 @@ signals:
 private:  
   void gameEnded();
   void computerMakeMove();
-  
+  /* 若轮到电脑走子就让它开始想；搜索还在调用栈上时只登记，待其返回后处理（见 computerMakeMove） */
+  void requestResume();
+
   void updateBoard(bool force = FALSE);
   void drawPiece(int row, int col, bool force = FALSE);
   void drawOnePiece(int row, int col, int color);
@@ -151,6 +156,13 @@ private:
   QPixmap *allchips, *chip[25];
 
   int anim_speed;
+
+  /* 电脑搜索是否正在调用栈上运行（其间 Engine::yield 会处理事件，槽可能被重入） */
+  bool searching;
+  /* 对局代号：每次换局（新对局、读档重放）加一；搜索返回时代号已变则结果作废 */
+  int gameGeneration;
+  /* 搜索在栈上期间有「轮到电脑走子」的请求被挡下，搜索返回后处理 */
+  bool resumePending;
 };
 
 #endif

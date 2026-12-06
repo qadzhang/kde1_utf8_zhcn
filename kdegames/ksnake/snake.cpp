@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 
 #include <qstring.h>
@@ -348,6 +351,25 @@ samyState SamySnake::nextMove(int direction)
     }
 
     int index = board->getNext(direction, sam->index);
+
+    /* ┌─ What: 玩家蛇的蛇头从棋盘内的格子走到界外，判为撞死
+       │ Why  : isEmpty() 对界外下标返回 TRUE，蛇走到边上会走出棋盘：蛇头变成 OUT
+       │         后每帧都被强制朝北、永远停在 OUT，蛇不见了，球和电脑蛇照跑，这一局
+       │         既输不了也过不了，只能手动开新局。唯一的合法出界是从北门出去（上面
+       │         已把方向改成朝北），出门过程中蛇头保持 OUT。
+       │         25 个内置关卡四周边界都是墙，蛇碰不到边；只有用户放进
+       │         ~/.kde/share/apps/ksnake 的自制关卡会走到这里。南边原来因 getNext()
+       │         的下界笔误得到的是越界下标（下一帧蛇头不在棋盘数据上，判死），
+       │         getNext() 修正后那里也返回 OUT，所以要在这一并处理，否则南边出界
+       │         从「判死」变成「卡住」
+       │ Who  : SamySnake::nextMove()（Rattler::timerEvent 每帧调用）
+       │ When : 每帧
+       │ Where: ksnake/snake.cpp
+       │ How  : 伪代码——
+       │         新位置是 OUT，且蛇头此刻还在棋盘内（既不在北门、也不是出门中的 OUT）
+       │         → 返回 ko（Rattler 据此走 newTry） */
+    if (index == OUT && sam->index != NORTH_GATE && sam->index != OUT)
+	return ko;
 
     if (board->isApple(index)) {
 	grow+=6;

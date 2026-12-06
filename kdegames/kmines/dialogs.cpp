@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "dialogs.h"
 #include "defines.h"
 #include "version.h"
@@ -232,9 +235,22 @@ void Custom::heightChanged(int newHeight)
 void Custom::nbMinesChanged(int newNbMines)
 {
 	char str[30];
-	
-	*nbM = (uint)newNbMines;
+
+	// ┌─ What : 以雷数滚动条夹取后的值更新 *nbM 与「雷数 (百分比)」标签
+	// │  Why  : 原先先写 *nbM 再 setRange(1, 宽×高-2)：调小宽/高时 setRange 会把滚动条的值
+	// │         夹进新范围并回调本槽（内层已把 *nbM 改成夹取值），外层返回后却仍拿旧值写
+	// │         标签——标签显示的雷数与实际采用的不一致（如显示 99、实取 62）。先设范围、
+	// │         再取 sm->value() 则两者恒一致，也保证 *nbM ≤ 宽×高-2：首次点击布雷时必须
+	// │         留出至少两个空格，否则 Field::mouseReleaseEvent 的随机布雷循环找不到空格
+	// │         而死循环
+	// │  Who  : Custom 对话框的雷数滚动条、宽/高变化（widthChanged / heightChanged）、构造函数
+	// │  When : 雷数、宽、高任一变化时；内层回调因范围未再改变而不再递归
+	// │  Where: kmines/dialogs.cpp；*nbM 指向 KMines::nb_m，确定后作为新一局的雷数
+	// │  How  : 伪代码——范围设为 [1, 宽×高-2] → 取夹取后的滚动条值 → 写回 *nbM 与标签
+	// └─ [KDE1 Revival 2026]
 	sm->setRange(1, (*nbW)*(*nbH)-2);
+	newNbMines = sm->value();
+	*nbM = (uint)newNbMines;
 	sprintf(str, "%d (%d%%)", newNbMines, 100*newNbMines/((*nbW)*(*nbH)));
 	lm->setText(str);
 }
@@ -242,7 +258,7 @@ void Custom::nbMinesChanged(int newNbMines)
 /** HighScore dialog *********************************************************/
 WHighScores::WHighScores(bool show, int newSec, int newMin, uint Mode,
 						 int &res, QWidget *parent)
-: QDialog(parent, 0, TRUE), mode(Mode)
+: QDialog(parent, 0, TRUE), mode(Mode), recMin(0), recSec(0)
 {
 	kconf = kapp->getConfig();
 
@@ -309,34 +325,48 @@ WHighScores::WHighScores(bool show, int newSec, int newMin, uint Mode,
 								qle->sizeHint().height() );
 			connect(qle, SIGNAL(returnPressed()), SLOT(writeName()));
 			gl->addWidget(qle, k, 2);
-			
-			kconf->writeEntry(HS_MIN_KEY, newMin);
-			kconf->writeEntry(HS_SEC_KEY, newSec);
+
+			// [KDE1 Revival 2026] 新成绩先记在成员里，等名字输入后再连同名字一起写入配置，
+			// 见 writeName 的说明（原来在这里就写时间，用户直接关框则旧名字配上新成绩）
+			recMin = newMin;
+			recSec = newSec;
 		}
-		
+
 		lab = new QLabel(i18n("in"), this);
 		lab->setAlignment(AlignCenter);
 		lab->setMinimumSize( lab->sizeHint() );
 		gl->addWidget(lab, k, 3);
-		
-		int min = kconf->readNumEntry(HS_MIN_KEY);
-		int sec = kconf->readNumEntry(HS_SEC_KEY);
-		
+
+		// ┌─ What : 取第 k 行要显示的分钟、秒数：新纪录行用刚打出的成绩，其余行读配置
+		// │  Why  : 新成绩的时间不再在构造时就写入配置（见 writeName），所以不能再去读
+		// │  Who  : WHighScores 构造函数
+		// │  When : 显示名人堂（show）或破纪录后输入名字（!show 且 k == mode）时
+		// │  Where: kmines/dialogs.cpp
+		// │  How  : 伪代码——若是「破纪录输入名字」且当前行是所破的那一档 → 用 recMin/recSec；
+		// │         否则读该档配置里的分钟、秒
+		// └─ [KDE1 Revival 2026]
+		bool newRecordRow = ( !show && (k == mode) );
+		int min = newRecordRow ? recMin : kconf->readNumEntry(HS_MIN_KEY);
+		int sec = newRecordRow ? recSec : kconf->readNumEntry(HS_SEC_KEY);
+		// 数字标签的文本同理：新纪录行由数值生成，其余行照旧读配置里的原串
+		QString minText = newRecordRow ? QString::number( min ) : kconf->readEntry( HS_MIN_KEY );
+		QString secText = newRecordRow ? QString::number( sec ) : kconf->readEntry( HS_SEC_KEY );
+
 		if (min) {
-			lab = new QLabel(kconf->readEntry(HS_MIN_KEY), this);
+			lab = new QLabel(minText, this);
 			lab->setFont(f);
 			lab->setAlignment(AlignCenter);
 			lab->setMinimumSize( lab->sizeHint() );
 			gl->addWidget(lab, k, 4);
-			
+
 			tmp = i18n("minutes");
 			if ( sec==0 ) tmp += '.';
 			lab = new QLabel(tmp, this);
 			lab->setAlignment(AlignCenter);
 			lab->setMinimumSize( lab->sizeHint() );
 			gl->addWidget(lab, k, 5);
-		}	
-			
+		}
+
 		if (sec) {
 			if (min) {
 				lab = new QLabel(i18n("and"), this);
@@ -344,8 +374,8 @@ WHighScores::WHighScores(bool show, int newSec, int newMin, uint Mode,
 				lab->setMinimumSize( lab->sizeHint() );
 				gl->addWidget(lab, k, 6);
 			}
-			
-			lab = new QLabel(kconf->readEntry(HS_SEC_KEY), this);
+
+			lab = new QLabel(secText, this);
 			lab->setFont(f);
 			lab->setAlignment(AlignCenter);
 			lab->setMinimumSize( lab->sizeHint() );
@@ -380,10 +410,23 @@ WHighScores::WHighScores(bool show, int newSec, int newMin, uint Mode,
 
 void WHighScores::writeName()
 {
+	// ┌─ What : 把新纪录（名字 + 分钟 + 秒）一并写入配置
+	// │  Why  : 原来时间在构造函数里就写了，名字要等按回车才写：用户不输名字直接关框（Esc 或
+	// │         窗口关闭钮，此时「关闭」按钮尚未显示）→ 上一任的名字配上新的最好成绩，记录
+	// │         错配。改为名字与时间同一次写入，关框不输名字则本条不作数（旧纪录保持可再破）
+	// │         另外 TQt3 的 TQLineEdit::text() 对空输入返回空串而非空指针串，isNull()
+	// │         恒为假，空名就被原样存进去，名人堂显示空白——按 Qt1 原意改判 isEmpty()
+	// │  Who  : 名字输入框的 returnPressed 信号 → 本槽
+	// │  When : 破纪录后在输入框按回车
+	// │  Where: kmines/dialogs.cpp；配置组 HS_GRP[mode]（Easy/Normal/Expert level）
+	// │  How  : 伪代码——取输入文本 → 为空则用「匿名」→ 在该档的组里依次写名字、分钟、秒
+	// └─ [KDE1 Revival 2026]
 	QString str = qle->text();
-	if ( str.isNull() ) str = i18n("Anonymous");
-	
+	if ( str.isEmpty() ) str = i18n("Anonymous");
+
 	kconf->setGroup(HS_GRP[mode]);
+	kconf->writeEntry(HS_MIN_KEY, recMin);
+	kconf->writeEntry(HS_SEC_KEY, recSec);
 	kconf->writeEntry(HS_NAME_KEY, str);
 	
 	/* show the entered highscore */

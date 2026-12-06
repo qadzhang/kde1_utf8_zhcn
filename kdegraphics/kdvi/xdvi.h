@@ -633,6 +633,10 @@ extern	FILE	*font_open ARGS((_Xconst char *, char **, double, int *, int,
 extern	void	applicationDoSpecial ARGS((char *));
 #if	NeedVarargsPrototypes
 extern	NORETURN void	oops(_Xconst char *, ...);
+/* [KDE1 Revival 2026-12] 报错格式串的翻译钩子（实现在 util.c）：界面（dviwin.cpp 的 initDVI）把 i18n 装到
+   dvi_msg_translator 上，C 层的英文报错格式串经 dvi_translate_msg 换成译文再排版 */
+extern	const char *(*dvi_msg_translator)(_Xconst char *);
+extern	char *dvi_translate_msg(_Xconst char *);
 #else
 extern	NORETURN void	oops();
 #endif

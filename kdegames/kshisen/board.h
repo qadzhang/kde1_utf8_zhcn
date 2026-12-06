@@ -39,6 +39,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __BOARD__H__
 #define __BOARD__H__
 
@@ -75,6 +78,7 @@ public:
 
   virtual void paintEvent(QPaintEvent *);
   virtual void mousePressEvent(QMouseEvent *);
+  virtual void timerEvent( TQTimerEvent * );  // [KDE1 Revival 2026-12] 擦箭头的对象定时器（见 drawArrow）
   virtual QSize sizeHint();
 
   void setDelay(int);
@@ -147,6 +151,8 @@ private:
   QList<Move> _undo;
   QList<Move> _redo;
 
+  /* [KDE1 Revival 2026-12] 擦箭头用的对象定时器 id；0 表示当前没有排定的擦除。
+     1999 年的原代码声明了这个成员却没用上，实际用 QTimer::singleShot 排擦除 */
   int undraw_timer_id;
   int mark_x;
   int mark_y;

@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "krowtable.moc"
 #include "qkeycode.h"
 
@@ -103,6 +106,24 @@ void KRowTable::setNumCols( int cols )
 
 void KRowTable::setNumRows( int rows )
 {
+	/* ┌─ [KDE1 Revival 2026-12] 行数收缩时先释放被挤掉的行对象
+	// │  What : 新行数小于当前行数时，把下标 [rows, 旧行数) 里的 KRow 删掉再缩数组
+	// │  Why  : QArray::resize 到更小只是丢弃指针、不负责删除——klpq 每次刷新队列都走
+	// │        MyRowTable::clear() → setNumRows(0)，上一轮的全部 MyRow（各带 4 个 TQString）
+	// │        从此无人回收；开着自动刷新时内存随刷新次数无限增长。lb_list 设了
+	// │        setAutoDelete(TRUE)，本意就是交给表来删
+	// │  Who  : MyRowTable::clear / insertItem（每次 lpq 刷新）
+	// │  When : setNumRows 传入的行数小于现有行数
+	// │  How  : 伪代码：开了 autoDelete 且 rows < m_rows.size() → 逐个 delete 非空的 m_rows[i]；
+	// │        然后照旧缩数组、补零 */
+	if( rows < (int) m_rows.size() && autoDelete() )
+	{
+		for( int i = rows ; i < (int) m_rows.size() ; i++ )
+		{
+			if( m_rows[i] != NULL )
+				delete m_rows[i];
+		}
+	}
 	int oldsize = m_rowHeights.size();
 	m_rowHeights.resize( rows );
 	m_rows.resize( rows );

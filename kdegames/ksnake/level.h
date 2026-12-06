@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef LEVEL_H
 #define LEVEL_H
 
@@ -13,7 +16,7 @@ class Level {
 public:
     Level  (Board *);
     void    up();
-    void    set(int l) { lev = l; }
+    void    set(int l);   // [KDE1 Revival 2026-12] 夹到 1..leV->max()，实现在 level.cpp
     int     get() { return lev; }
     void    create(Img);
 

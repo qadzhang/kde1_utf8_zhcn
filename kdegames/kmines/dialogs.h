@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef DIALOGS_H
 #define DIALOGS_H
 
@@ -69,6 +72,7 @@ class WHighScores : public QDialog
   
  private:
 	uint mode;
+	int recMin, recSec;	// [KDE1 Revival 2026] 破纪录时刚打出的分钟、秒，随名字一起写入（见 writeName）
 	KConfig *kconf;
 	QLineEdit *qle;
 	QPushButton *pb;

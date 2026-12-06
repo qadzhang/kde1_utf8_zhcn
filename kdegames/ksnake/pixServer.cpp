@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qcolor.h>
 #include <qpainter.h>
 #include <qpixmap.h>
@@ -184,8 +187,12 @@ void PixServer::initBrickPixmap()
 
     PIXMAP.load((const char *)(pixDir + "brick.xpm"));
     if (PIXMAP.isNull()) {
+	/* [KDE1 Revival 2026-12] 原代码 kapp->quit() 之后接着往下走：quit() 只是让
+	   事件循环退出，并不中断当前函数。下面 pw 为 0，平铺循环 x += pw 永不前进，
+	   程序在退出前先死循环、界面冻住。缺图（安装不完整）时提示后直接返回 */
 	printf(klocale->translate("error loading %s, aborting\n"), (const char *)(pixDir + "brick.xpm"));
 	kapp->quit();
+	return;
     }
     int pw = PIXMAP.width();
     int ph = PIXMAP.height();

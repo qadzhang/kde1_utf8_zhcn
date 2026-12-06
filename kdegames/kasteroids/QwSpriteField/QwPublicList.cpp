@@ -2,6 +2,9 @@
  * Warwick Allison 1/07/95 - Lists with public head/next.
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "QwPublicList.h"
 
 template <class T>
@@ -45,6 +48,8 @@ void QwPublicList<T>::uniqueify()
 template <class T>
 int QwPublicList<T>::size() const
 {
+    // 中文说明：下面的 `if (!this)` 是"空 this"惯用法（未定义行为），优化器可将其折叠——
+    // 调用方必须保证 this 非空；唯一的调用方 sort() 已在调用前判空（理由见该函数）
     if (!this) return 0;
 
     int count=1;
@@ -55,13 +60,22 @@ int QwPublicList<T>::size() const
     return count;
 }
 
+/* ┌─ What : 复制整条链表（逐节点深拷贝，返回新链表的头）
+   │  Why  : 原实现在函数体里判 `if (!this) return 0;`，并靠 `next->copy()` 在空指针上调用成员函数来
+   │         结束递归——"空 this"惯用法，1990 年代的编译器照做。这是未定义行为：GCC 12 在 -O1/-O2 下
+   │         直接把该判定折叠掉（真实二进制里 copy() 一上来就读 this->next 与 next->next），
+   │         复制到表尾即段错误。独立测试（不依赖显示，-O2）：原实现复制 5 节点链表崩溃，改后正常
+   │  Who  : QwSpriteFieldIterator::newList / protectFromChange（"受保护"的遍历与 all() 要用副本）
+   │  When : Pix 遍历被 protectFromChange 之后换块，或 all() 的迭代换块
+   │  Where: QwPublicList.cpp；How  : 伪代码——next 非空则递归复制 next，否则以空指针收尾；
+   │         不再在空指针上调用成员（调用方须自行判空，见 QwSpriteField.cpp 的两处调用）
+  */
 template <class T>
 QwPublicList<T>* QwPublicList<T>::copy() const
 {
-    if (!this)
-        return 0;
-    else
-        return new QwPublicList<T>(element,next->copy());
+    // 中文更正：原为 if (!this) return 0; else return new QwPublicList<T>(element,next->copy());
+    //（在空指针上调用成员，判定会被优化器折叠）
+    return next ? new QwPublicList<T>(element, next->copy()) : new QwPublicList<T>(element, 0);
 }
 
 template<class T>
@@ -104,7 +118,20 @@ void sort(QwPublicList<T>*& list, int compare(void*, void*), bool ascending_not_
     // XXX YUCK!  Convert to array to sort with quicksort...
     // XXX    Better to use a list-based sort (merge?).
 
-    int s=list->size();
+    /* ┌─ What : 排序前先取链表长度；链表头为空（空块）时直接返回
+       │  Why  : 原写作 list->size()，而 size() 靠函数体里的 `if (!this) return 0;` 容忍空指针——
+       │         "空 this"惯用法属未定义行为，GCC 12 在 -O1/-O2 下把该判定折叠掉（真实二进制里
+       │         sort() 第一条指令就解引用链表头）。QwSpriteField::listAtChunkTopFirst 对每个被遍历到的
+       │         块无条件调用本函数，块里没有图形时链表头为空 → 段错误。
+       │         独立测试（不依赖显示，-O2）：原实现 ::sort(0, …) 立即崩溃，改后正常
+       │  Who  : QwSpriteField::listAtChunkTopFirst（Pix 遍历每进入一个新块调用一次）
+       │  When : 遍历范围内出现空块时——QwSpriteField::topAt / lookIn 查没有图形的区域、已 hide() 的
+       │         精灵再做查询、或按别的位置查询 neighbourhood(x,y)。kasteroids 原有一处可达：被另一发
+       │         子弹打中而 hide() 却仍留在弹链表里的子弹，下一拍再做 neighbourhood()，所在块多半是空的
+       │         （该源头已在 view.cpp 一并修掉；本处是库的根治）
+       │  Where: 本函数开头；How  : 伪代码——链表头非空才调 size()，否则长度按 0
+      */
+    int s = list ? list->size() : 0;    // 中文更正：原为 list->size()（空块的头为空指针）
 
     if (!s) return;
 

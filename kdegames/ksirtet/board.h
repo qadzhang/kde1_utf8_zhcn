@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KTETRIS_B_H
 #define KTETRIS_B_H
 
@@ -30,6 +33,18 @@ class Board : public QFrame, public GenericTetris
     virtual ~Board();
 
     void initMultiGame(NetObject *net_obj);
+
+    // ┌─ What : 结束联机对局并放掉对 NetObject 的引用（不再解引用它）
+    // │  Why  : Field::multiGame 会先 delete 掉旧的 NetObject；而联机对局期间本板的定时器
+    // │         每个周期都经 net_obj 收发消息。棋盘若不先放手，下一个周期就是对已释放对象的
+    // │         调用（use-after-free）。顺带清掉 multiGame 标志，让之后开的新局回到单人模式。
+    // │  Who  : Field::multiGame 在释放 NetObject 之前调用
+    // │  When : 联机对局进行中或已散场时，用户再次打开「多人游戏」对话框
+    // │  Where: Board；net_obj 成员置空，状态回到 NoGame
+    // │  How  : 伪代码——
+    // │           若正在联机：对局未结束 → 按 gameOver 收场（不记高分）；否则只停表
+    // │           multiGame = FALSE；net_obj = 0
+    void endMultiGame();
 
  public slots:
     void updateNext()       { GenericTetris::updateNext(); }
@@ -99,6 +114,9 @@ class Board : public QFrame, public GenericTetris
 
     int removedLines, oldFullLines;
     bool multiGame;
+
+    /* [2026-12] 暂停那一刻是否处在消行闪烁阶段（WaitingAfterLine），见 pause() */
+    bool wasWaitingAfterLine;
     
     bool isConfigWritable;
     KConfig *kconf;

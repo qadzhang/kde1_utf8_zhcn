@@ -39,6 +39,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "board.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -65,8 +68,22 @@
 extern QString PICDIR;
 
 Board::Board(QWidget *parent) : QWidget(parent) {
+  /* ┌─ What: 构造时给 _x_tiles / _y_tiles / time_for_game / undraw_timer_id 赋初值
+    │ Why  : 原代码没有初始化这四个成员。紧接着的 setSize(18, 8) 开头是「尺寸没变
+    │         就返回」的比较，比的正是未初始化的 _x_tiles/_y_tiles：堆里的旧值恰好是
+    │         18、8 时直接返回，field 保持 0，之后读写棋盘都是空指针解引用。
+    │         time_for_game 只在消完最后一张牌时赋值，先清零免得被当成成绩读走；
+    │         undraw_timer_id 是擦箭头的定时器号（见 drawArrow），0 表示没有排定
+    │ Who  : Board 构造函数（App 构造时 new Board）
+    │ When : 仅构造时一次，先于 setSize 执行
+    │ Where: kshisen/board.cpp
+    │ How  : 直接赋 0 */
   trying = FALSE;
   _solvable_flag = TRUE;
+  _x_tiles = 0;
+  _y_tiles = 0;
+  time_for_game = 0;
+  undraw_timer_id = 0;
 
   // randomze
   setShuffle(DEFAULTSHUFFLE);
@@ -100,7 +117,9 @@ Board::Board(QWidget *parent) : QWidget(parent) {
 }
 
 Board::~Board() {
-  for(int i = 0; i < 36; i++)
+  /* [KDE1 Revival 2026-12] 原循环只删 36 张：loadTiles 按 9x5 切出并 new 了 45 张
+     （下标 36..44 在牌面映射里用得到），其余 9 张从不释放。改为与 loadTiles 一致 */
+  for(int i = 0; i < 45; i++)
     if(pm_tile[i])
       delete pm_tile[i];  
 }
@@ -114,7 +133,11 @@ int Board::y_tiles() {
 }
 
 void Board::setField(int x, int y, int value) {
-  if(x < x_tiles() && y < y_tiles())
+  /* [KDE1 Revival 2026-12] 原判断只拦上界：x 或 y 为负时同样满足 x < x_tiles()，
+     field[y*x_tiles()+x] 写到数组前面去，而下面的报错分支反而不会走到。
+     现有调用方（newGame/shuffle/undo/redo/marked/solvable）传的都是棋盘内的
+     非负坐标，这里补上「x、y 均非负」，让非法写入一律落到报错分支 */
+  if(x >= 0 && y >= 0 && x < x_tiles() && y < y_tiles())
     field[y * x_tiles() + x] = value;
   else {
     fprintf(stderr, "write access to invalid field (%d,%d)\n", x, y);
@@ -366,9 +389,11 @@ void Board::newGame() {
 
   // restore field
   memcpy(field, oldfield, fsize);  
-  delete tiles;
-  delete pos;
-  delete oldfield;
+  /* [KDE1 Revival 2026-12] 三个数组都是 new int[] 出来的，释放要用 delete[]
+     （对 int 无实际差别，但标量 delete 配数组 new 属未定义行为） */
+  delete[] tiles;
+  delete[] pos;
+  delete[] oldfield;
 
   if(!trying) {
     update();
@@ -652,12 +677,40 @@ void Board::drawArrow(int x1, int y1, int x2, int y2) {
   p.flush();
   p.end();
 
-  QTimer::singleShot(getDelay(), this, SLOT(undrawArrow()));
+  /* ┌─ What: 用对象定时器排定「延迟后擦掉这条箭头」，并撤掉上一条还没到期的擦除
+    │ Why  : 原代码每次画箭头都另起一个 QTimer::singleShot，而 singleShot 取消不了。
+    │         上一对的箭头还挂着时（延迟 125~1000ms）又消掉一对，上一对的擦除
+    │         到期时擦的已是新画的这条——新箭头只显示了两者的时间差，一闪而过；
+    │         「取提示」特意延长到 1 秒的箭头同样会被提前擦掉。对象定时器可以先
+    │         killTimer 再重排，任何时刻至多一个待执行的擦除
+    │ Who  : Board::drawArrow()（消对成功、取提示时调用）
+    │ When : 每次画完箭头；到期后由 timerEvent() 调 undrawArrow()
+    │ Where: kshisen/board.cpp；定时器号存于成员 undraw_timer_id
+    │ How  : 伪代码——
+    │         killTimer(上一次的定时器号)（0 或已过期时 TQt3 直接返回）
+    │         → undraw_timer_id = startTimer(当前延迟毫秒数) */
+  killTimer(undraw_timer_id);
+  undraw_timer_id = startTimer(getDelay());
+}
+
+void Board::timerEvent( TQTimerEvent *e ) {
+  /* [KDE1 Revival 2026-12] startTimer 起的是周期定时器，到期触发后要自己 killTimer，
+     否则会按同一间隔反复擦箭头；擦完把定时器号清零 */
+  if(e->timerId() != undraw_timer_id)
+    return;
+  killTimer(undraw_timer_id);
+  undraw_timer_id = 0;
+  undrawArrow();
 }
 
 void Board::undrawArrow() {
   if(trying)
     return;
+
+  /* [KDE1 Revival 2026-12] 主动擦箭头（消下一对、撤销、取提示的开头都会调）时
+     把待执行的擦除一并撤掉，免得它到期后再跑一遍 */
+  killTimer(undraw_timer_id);
+  undraw_timer_id = 0;
 
   // is already undrawn?
   if(history[0].x == -2)
@@ -862,8 +915,11 @@ int Board::getShuffle() {
 int Board::tilesLeft() {
   int left = 0;
 
+  /* [KDE1 Revival 2026-12] 原内层循环写的是 j < x_tiles()（笔误，应为 y_tiles()）：
+     列数多于行数时多扫的行都落在 getField() 的界外返回上，结果碰巧正确；
+     行数多于列数时会漏数靠下的行。统一按行数扫描 */
   for(int i = 0; i < x_tiles(); i++)
-    for(int j = 0; j < x_tiles(); j++)
+    for(int j = 0; j < y_tiles(); j++)
       if(getField(i, j) != EMPTY)
 	left++;
 

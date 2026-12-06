@@ -17,6 +17,9 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <unistd.h>
 
@@ -115,19 +118,29 @@ PlayField::emitMoves (bool force) {
   int moves=levelMap_->totalMoves ();
   int pushes=levelMap_->totalPushes ();
 
+  // ┌─ What : 步数 / 推箱子次数的显示文本改用 TQString 拼接（原来是 20 字节的静态 char 数组 + sprintf）
+  // │  Why  : 数组大小是按英文 "Moves: 00000" 定的；中文译文「移动次数:」一个就有 13 字节，
+  // │         计数到六位数（100000 步）时连同终止符要 21 字节，写出数组末尾，踩坏相邻的静态缓冲。
+  // │         数字位数不定长，定长缓冲无论多大都不保险，交给 TQString 按需分配。
+  // │  Who  : 本函数被 startMoving/stopMoving/levelChange 调用；信号经 const char* 交给
+  // │         MainWindow::changeMoves/changePushes，接收方（KStatusBar::changeItem）立即拷贝
+  // │  When : 每次步数或次数变化（以及 force 时）
+  // │  Where: PlayField::emitMoves；缓冲是函数内静态 TQString，data() 指向它自己的缓冲区
+  // │  How  : 伪代码——
+  // │           若 步数 变了或 force：moveBuf = 译文 + 空格 + 步数；emit movesChanged(moveBuf.data())
+  // │           若 次数 变了或 force：pushBuf 同理
+  // │         （emit 是直连、同步调用，接收方在同一个表达式内就把文本拷走，指针不会逃逸）
   if (lastMoves != moves || force) {
-    static char moveBuf[20];
-    QString str = i18n("Moves:");
-    sprintf (moveBuf, (const char *) (str +" %d"), moves);
-    emit movesChanged (moveBuf);
+    static QString moveBuf;
+    moveBuf = QString(i18n("Moves:")) + " " + QString::number (moves);
+    emit movesChanged (moveBuf.data ());
     lastMoves = moves;
   }
 
   if (lastPushes != pushes || force) {
-    static char pushBuf[20];
-    QString str = i18n("Pushes:");
-    sprintf (pushBuf, (const char *) (str + " %d"), pushes);
-    emit pushesChanged (pushBuf);
+    static QString pushBuf;
+    pushBuf = QString(i18n("Pushes:")) + " " + QString::number (pushes);
+    emit pushesChanged (pushBuf.data ());
     lastPushes = pushes;
   }
 }

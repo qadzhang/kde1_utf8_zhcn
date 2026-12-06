@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "dialogs.h"
 #include "defines.h"
 #include "net.h"
@@ -45,7 +48,9 @@ void WHighScores::showHS( bool show, int score)
 		if (range == -1)
 			return;
 
-		for (i=NB_HS; i>range; i--) {
+		/* [2026-12] 下标上限由 NB_HS 改为 NB_HS-1：榜单只有 0..NB_HS-1 共十项，
+		 * 原来从 i=NB_HS 起循环，每记一次高分就多写出一对 name10/score10（表外的第十一项） */
+		for (i=NB_HS-1; i>range; i--) {
 			str1.sprintf("%s%i", HS_SCORE_KEY, i);
 			str2.sprintf("%s%i", HS_SCORE_KEY, i-1);
 			kconf->writeEntry(str1, kconf->readEntry(str2));
@@ -107,8 +112,13 @@ void WHighScores::showHS( bool show, int score)
 		label->setAlignment( AlignLeft | AlignVCenter);
 		label->setFont(f1);
 		if ( !show && range==i ) {
+			/* [2026-12] 先把这一项的署名写成缺省值：下面的输入框靠回车触发 writeName()，
+			 * 对话框若不是经回车确认退出的（Esc、窗口管理器关闭），writeName 不会执行，
+			 * 新分数就会一直挂着上一位保持者的名字 */
+			str2.sprintf("%s%i", HS_NAME_KEY, range);
+			kconf->writeEntry(str2, QString(i18n("Anonymous")));
 			lb = label;
-			label->hide(); 
+			label->hide();
 			ADD_EDIT(qle, 10, temp2, HDEC, name_label_w, label_h);
 			connect(qle, SIGNAL(returnPressed()), SLOT(writeName()));
 		}
@@ -214,6 +224,17 @@ NetDialog::NetDialog( QWidget *parent, const char *name )
 
 NetDialog::~NetDialog()
 {
+	// ┌─ What : 释放没有交出去的网络对象
+	// │  Why  : 原来只有「取消」按钮自己 delete net_obj；其余出口——出错 reject()（对方消息非法、
+	// │         accept 失败……）、窗口管理器关闭——都只是泄漏。被泄漏的服务器对象手里还攥着
+	// │         监听socket：端口一直被占着，再开一次服务器只会得到 Bind error，除非重启程序。
+	// │         现在凡是没被 netObject() 取走的对象都在这里释放（~Player 会关socket）。
+	// │  Who  : NetDialog 的所有出口
+	// │  When : 对话框销毁时；须在 ~QDialog 回收子控件之前——~Player 要删掉登记在它名下的
+	// │         玩家标签（本对话框的子 TQLabel），那时对象必须还活着
+	// │  Where: NetDialog::~NetDialog
+	// │  How  : 伪代码——delete net_obj（已交出时为空指针，delete 空指针是空操作）；delete timer
+	delete net_obj;
 	delete timer;
 }
 

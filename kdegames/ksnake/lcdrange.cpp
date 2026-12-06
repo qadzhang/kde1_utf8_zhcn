@@ -7,6 +7,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "lcdrange.h"
 
 #include <qscrbar.h>
@@ -48,7 +51,10 @@ int LCDRange::value() const
     return sBar->value();
 }
 
-const char *LCDRange::text() const
+/* [KDE1 Revival 2026-12] 原实现返回 const char*：return label->text();——TQt3 的
+   TQLabel::text() 按值返回 TQString，转成 const char* 得到的是这个临时对象内部缓冲的
+   指针，函数一返回对象就析构，调用方拿到的是悬空指针。改为按值返回 TQString */
+QString LCDRange::text() const
 {
     return label->text();
 }

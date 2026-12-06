@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KTETRIS_NE_H
 #define KTETRIS_NE_H 
 
@@ -81,7 +84,17 @@ class NetObject
  public:
 	NetObject( const char *address = 0,
 			  const char *name = 0, const char *port = 0);
-	virtual ~NetObject() { clean(); }
+	// ┌─ What : 析构时释放全部 Player 与数组本身
+	// │  Why  : 原来析构直接调 clean()，而 clean() 结尾会 init() 再分配一份新的玩家表，
+	// │         紧接着对象就销毁了——每个 NetObject 析构都漏一份（玩家对象 + 指针表）。
+	// │  Who  : Field 持有并释放 NetObject（Field::multiGame、~Field）；NetDialog 兜底释放
+	// │  When : 对象销毁时；Player 析构会向对方发 END_MSG 并关闭socket
+	// │  Where: net.h；pl 是 new[] 出来的数组，必须用 delete []
+	// │  How  : 伪代码——逐个 delete pl[i]（i=0..nb_pl）；delete [] pl
+	virtual ~NetObject() {
+		for (int i=0; i<=nb_pl; i++) delete pl[i];
+		delete [] pl;
+	}
 	
 	bool checkParam( const char *name, const char *address,
 					const char *nport, QString& serror );
@@ -133,7 +146,10 @@ class NetObject
 	int port, timeout, mode;
 	
 	/* tmp variables */
-	long netaddr;
+	/* [2026-12] 由 long 改为 in_addr_t（32 位，与 struct in_addr 等长）：原来 checkParam 用
+	 * *(long *)host->h_addr 读 8 字节（越界读 4 字节），dialogTimeout 又把 sizeof(long)=8
+	 * 当地址长度传给 gethostbyaddr（IPv4 只认 4） */
+	in_addr_t netaddr;
 	struct sockaddr_in sin;
 	int nb_b, new_sock;
 	KSIZE_T addrlen;
