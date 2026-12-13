@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "IconPathDialogData.h"
 
 #define Inherited QDialog
@@ -29,6 +32,9 @@ IconPathDialogData::IconPathDialogData
 	Inherited( parent, name, TRUE )
 {
 
+	// [KDE1 Revival 2026-12] 两个提示标签原先写死英文、没送交翻译，中文界面显示英文：改为经翻译目录交付
+	// （译文在 kdebase/po/zh_CN.UTF-8/kmenuedit.po）。What：标签文字送交翻译；Why：界面文字不得绕过翻译目录；
+	// When：对话框构造时各取一次译文。标签是 1999 年写死的固定宽度（224 / 184 像素），译文须简短以免被截断。
 	QLabel* tmpQLabel;
 	tmpQLabel = new QLabel( this, "Label_1" );
 	tmpQLabel->setGeometry( 16, 16, 224, 24 );
@@ -38,7 +44,7 @@ IconPathDialogData::IconPathDialogData
 		font.setCharSet( (QFont::CharSet)0 );
 		tmpQLabel->setFont( font );
 	}
-	tmpQLabel->setText( "IconPath is not set in your kderc file." );
+	tmpQLabel->setText( i18n("IconPath is not set in your kderc file.") );
 	tmpQLabel->setAlignment( 289 );
 	tmpQLabel->setMargin( -1 );
 
@@ -50,7 +56,7 @@ IconPathDialogData::IconPathDialogData
 		font.setCharSet( (QFont::CharSet)0 );
 		tmpQLabel->setFont( font );
 	}
-	tmpQLabel->setText( "I suggest the following entry:" );
+	tmpQLabel->setText( i18n("I suggest the following entry:") );
 	tmpQLabel->setAlignment( 289 );
 	tmpQLabel->setMargin( -1 );
 

@@ -1,0 +1,65 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KCalc 手册：问答</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="">
+<META NAME="description" CONTENT="">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kcalc/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-9.html">下一页</A>
+<A HREF="index-7.html">上一页</A>
+<A HREF="index.html#toc8">目录</A>
+</P>
+<H3><A NAME="s8">8. 问答</A></H3>
+
+<P>
+<H3><A NAME="ss8.1">8.1 怎样得到 pi=3.1415926...？</A>
+</H3>
+
+<P>只需键入 INV EE。
+<P>
+<H3><A NAME="ss8.2">8.2 怎样得到欧拉数 e？</A>
+</H3>
+
+<P>键入 1 INV ln。
+<P>
+<P>
+<P>
+<H3><A NAME="ss8.3">8.3 怎样让小数点后固定显示两位数字？</A>
+</H3>
+
+<P>单击 KCalc 按钮，打开配置对话框。单击“设置固定精度在”，然后调节微调框，使它显示 2。
+<P>
+<P>
+<H3><A NAME="ss8.4">8.4 精度呢？</A>
+</H3>
+
+<P>决定 kcalc 精度的主要因素是您的 libc 和 libmath 是否支持 C 数据类型 <CODE>long double</CODE>。如果支持，kcalc 会在编译时检测到这一点，并用它作为表示数字的基本数据类型。请查看 KCalc 的“关于”对话框，弄清您这份 KCalc 的基本数据类型是什么。
+<P>
+<P>除非您的 libc 和 libmath 质量特别高，否则在执行诸如 123.22 - 123.21、2.01 - 2、123.88 - 123.87 之类的计算时会看到一些“有趣”的结果。不过，如果您觉得这很糟，我请您在 Windows 计算器上做同样的计算试试。
+<P>请在 KCalc 的配置对话框中调整精度，使上述计算能得到正确结果。如果您这份 KCalc 的基本数据类型是 long double，我建议精度设为 14，否则设为 8 或 10。
+<P>注意：更高的精度并不一定带来更好的结果。多试几种精度，您就会明白我的意思。
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-9.html">下一页</A>
+<A HREF="index-7.html">上一页</A>
+<A HREF="index.html#toc8">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

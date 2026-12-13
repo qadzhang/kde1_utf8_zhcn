@@ -1,0 +1,76 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>国际键盘手册：创建新的国家键盘</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE multilanguage X11">
+<META NAME="description" CONTENT="KDE International Keyboard">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kikbd/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kikbd-10.html">下一页</A>
+<A HREF="kikbd-8.html">上一页</A>
+<A HREF="kikbd.html#toc9">目录</A>
+</P>
+<H3><A NAME="create"></A> <A NAME="s9">9. 创建新的国家键盘</A></H3>
+
+<P>
+<P>所有系统级键盘文件都保存在 <CODE>$KDEDIR/share/apps/kikbd</CODE> 中，所有个人键盘文件都保存在 <CODE>$HOME/.kde/share/apps/kikbd</CODE> 中。每个键盘由去掉 <CODE>.kimap</CODE> 扩展名的文件名来标识。个人键盘文件会隐藏文件名相同（而非标签相同）的系统键盘文件。
+<P>要创建新的键盘映射，您应当以现有的某个 <CODE>.kimap</CODE> 文件为模板。每个键盘文件都有两个主要部分。
+<P>
+<OL>
+<LI><B>国际键盘</B><BR>
+在这一部分可以定义以下各项：
+<UL>
+<LI><CODE>Authors</CODE>：作者列表，用逗号分隔，格式为“名 姓 &lt; 电子邮件地址&gt;”；</LI>
+<LI><CODE>Comment</CODE>**：此键盘的描述性说明；</LI>
+<LI><CODE>Language</CODE>**：此键盘所用的语言；</LI>
+<LI><CODE>Charset</CODE>：此键盘所用的字符集；</LI>
+<LI><CODE>Locale</CODE>：此键盘所用的区域设置；</LI>
+<LI><CODE>Label</CODE>*：<CODE>kikbd</CODE> 用来标识此键盘的标签。</LI>
+</UL>
+
+* —— 必需<BR>
+** —— 可以翻译成其他语言
+<P>
+</LI>
+<LI><B>KeyboardMap</B><BR>
+这一部分包含从默认符号到两个、三个或四个新符号的映射，形式如下：
+<PRE>
+    keysym&lt;num> = &lt;default sym>,&lt;sym1>,&lt;sym2>,&lt;sym3>,&lt;sym4>,
+  
+</PRE>
+
+以及从键码到符号的映射：
+<PRE>
+    keycode&lt;num> = &lt;key code>,&lt;sym1>,&lt;sym2>,&lt;sym3>,&lt;sym4>,
+  
+</PRE>
+
+
+其中 <CODE>num</CODE> 表示任意唯一的编号，<CODE>sym</CODE> 表示十六进制数形式的或由 X11 解释的形式的符号，<CODE>keycode</CODE> 表示十进制代码，<CODE>default sym</CODE> 表示该按键的默认符号（启动 <CODE>kikbd</CODE> 之前的符号）。前两个符号 <CODE>sym1, sym2</CODE> 定义<I>国家</I>符号，<CODE>sym3, sym4</CODE> 定义<I>替代</I>符号。建议只使用 <CODE>keysym</CODE> 定义。 
+<P>此外，在这一部分您还可以指定 <I>CapsSymbols</I>，它是一个用逗号分隔的拉丁符号列表，列出了 <CODE>kikbd</CODE> 在模拟 <CODE>Caps Lock</CODE> 时应当处理的符号。
+</LI>
+</OL>
+<P>创建并测试好新的键盘映射之后，您可以把它提交给 KDE 开发团队，或者直接提交给 <CODE>kikbd</CODE> 的作者或维护者。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kikbd-10.html">下一页</A>
+<A HREF="kikbd-8.html">上一页</A>
+<A HREF="kikbd.html#toc9">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

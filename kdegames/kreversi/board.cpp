@@ -229,6 +229,10 @@ void Board::doContinue() {
 // │          否则 interrupted()（轮到电脑且 READY）→ computerMakeMove()
 void Board::requestResume() {
   if(searching) {
+    /* [KDE1 Revival 2026-12] 这里是「存档 / 读档 / 新对局发生在电脑思考期间」的唯一现场，输出一行诊断：
+       这条路径在界面上没有任何可见痕迹（局面被重放、电脑接着想，结果与平时无异），回归测试与事后
+       排查挂起 / 崩溃报告都要靠它确认确实走了这条路 */
+    tqWarning("kreversi: 局面在电脑思考期间被替换（存档 / 读档 / 新对局），电脑的走子推迟到当前搜索返回之后");
     resumePending = true;
     return;
   }

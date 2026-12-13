@@ -66,7 +66,7 @@ msgstr "符号集"
 
 #: FontsData.cpp:125
 msgid "Pitch"
-msgstr "点距"
+msgstr "字符间距"
 
 #: FontsData.cpp:141
 msgid "Point Size"
@@ -85,8 +85,9 @@ msgid "Economy"
 msgstr "经济"
 
 #: PrinterData.cpp:56
+# [KDE1 Revival 2026-12] 词义改正：与「Economy」（经济模式）相对的打印质量模式，原译「表现」词义不对
 msgid "Presentation"
-msgstr "表现"
+msgstr "演示"
 
 #: PrinterData.cpp:65
 msgid "Resolution"
@@ -114,11 +115,11 @@ msgstr "节能时间"
 
 #: MiscData.cpp:99
 msgid "Eject"
-msgstr "弹出"
+msgstr "弹出页面"
 
 #: MiscData.cpp:106
 msgid "Reset"
-msgstr "复原"
+msgstr "重置"
 
 #: MiscData.cpp:113
 msgid "Initialize"
@@ -129,9 +130,7 @@ msgstr "初始化"
 msgid ""
 "Unable to print with:\n"
 " %s"
-msgstr ""
-"无法用 %s\n"
-"打印"
+msgstr "无法使用以下命令打印：\n %s"
 
 #: about.cpp:38
 msgid "About KLJetTool"

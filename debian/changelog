@@ -1,3 +1,36 @@
+kde1 (1.2.0~rc1-13) unstable; urgency=medium
+
+  * 帮助正文中文化：373 页简体中文手册随语言包交付；程序里按 F1 打开的是当前语言的手册，
+    帮助浏览器自己的起始页也按语言选目录，缺页逐页退回英文。
+  * 安全保存：kwrite、kedit、kjots、khexdit、knotes 的保存与 kab 通讯录改为先写同目录的临时文件、
+    写全了再改名——写到一半失败时原文件原封不动。
+  * KNotes：发送与打印把命令模板和填入的值分开交给 shell（收件人里的 shell 片段不再被执行）；
+    正文区右键弹回便签自己的菜单；闹钟响铃不再阻塞界面。
+  * ksirtet：联机协议逐条读全再处理（消息分几次到达不再散场）；开局首帧不再带未初始化的赠行数。
+    ksame 的状态栏文字、kedit 的拼写检查进度不再把译文当 printf 格式串。
+  * kcheckpass：PAM 服务改为自带的 kde1，新增管理配置文件 /etc/pam.d/kde1（不再依赖系统里
+    并不存在的 system-auth）。
+  * TQt3 底座：带上 Debian 的加固编译选项（栈保护、_FORTIFY_SOURCE、relro），启用 XRandr
+    （分辨率中途变化时桌面当场跟随）；新增补丁 012 修正分组框中文标题缺头、补丁 013 修正
+    最大字符宽度（原来 16 像素的字体量出 48 像素，按它排版的数字框与对话框全部错位）；
+    TQt 库自带的界面文字（打印对话框、输入框右键菜单等）接上译文通道，译文随语言包交付。
+  * 界面译文：清扫旧术语（工具条/菜单条/状态条/标题行→工具栏/菜单栏/状态栏/标题栏等）与
+    混入的其他语言残留，修正方向译反的词条；源码里写死的界面文字改为经翻译目录交付。
+  * 界面巡检（tests/gui/tour.py 逐个程序截图看启动画面）修掉一批只有上机才看得出的缺陷：
+    画图程序的画布从来不显示；karchie 的视图另开一窗；黑盒子的棋盘位图加载不到；KNotes 设置
+    闹钟对话框各字段互相压住、预填的「现在」永远设不上；扫雷的菜单栏压住状态区；四川省斗的
+    状态栏整行方框；ksirc 的列表框鼠标一划过就整页反白；kbiff / kpm / ktop / knu 的布局与读数。
+  * 补齐 CMake 漏装的 313 个数据文件（图标编辑器、kdvi、krn、ksirc、kmail 的工具栏图标，各程序
+    的小、大图标，kppp 各国的费率规则等）；ksirc 的服务器列表文件随包交付。
+  * kspectacle / kwm：kspectacle 启动即截图去掉先 show 再立即 hide 的闪窗竞态（取消选区不再
+    误弹错误框）；kwm 的 unmapNotify 接纳 ICCCM 发往根窗的合成撤回通知。
+  * 测试：新增帮助覆盖率门禁（tests/static/help_coverage.py）、数据文件齐全性门禁
+    （tests/static/data_files.py）、语义扫描第 12 条规则（译文当 printf 格式串，含跨行调用），
+    以及安全保存、KNotes 发送与闹钟、ksirtet 联机、TQt 译文、字体度量、kcheckpass 的 PAM 服务、
+    屏幕分辨率变化、启动画面巡检等回归用例。
+
+ -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 13 Dec 2026 14:00:00 +0800
+
 kde1 (1.2.0~rc1-12) unstable; urgency=medium
 
   * 稳定性与流畅性排查第四批：kdeutils 全部应用、kdegames、kdetoys 与 kdegraphics 遗留项的崩溃、

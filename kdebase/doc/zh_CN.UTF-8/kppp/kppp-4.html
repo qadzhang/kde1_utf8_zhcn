@@ -1,0 +1,346 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：配置账户</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-5.html">下一页</A>
+<A HREF="kppp-3.html">上一页</A>
+<A HREF="kppp.html#toc4">目录</A>
+</P>
+<H3><A NAME="s4">4. 配置账户</A></H3>
+
+<P>
+<H3><A NAME="ss4.1">4.1 拨号</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>连接名字</B><DD><P>您必须为账户起一个名字。这里可以随便填，但如果有多个账户，名字必须唯一。
+<P>
+<DT><B>电话号码</B><DD><P>指定要拨的电话号码。您可以使用“-”之类的字符让号码更易读。
+如果把一串号码连在一起（用冒号分隔），那么每当收到忙音信号时 <EM>kppp</EM> 就会按循环顺序尝试这些号码。
+例如："1111111:2222222:3333333"
+<P>
+<DT><B>身份验证</B><DD><P>选择 <EM>kppp</EM> 登录服务器时应使用的
+身份验证方式。请向您的提供商确认，它支持
+PAP 还是 CHAP，或者您必须使用基于脚本
+或基于终端的登录方式。
+<P>
+<DT><B>保存密码</B><DD><P>如果您希望 <EM>kppp</EM> 在下次会话时
+记住您的密码，请勾选此选项。 
+<P>
+<DT><B>连接时执行程序</B><DD><P>ppp 链路建立后，<EM>kppp</EM> 会尝试执行这里指定的命令。 
+<P>
+<DT><B>断开前执行程序</B><DD><P><EM>kppp</EM> 会在关闭连接之前运行该命令。如果您在离开网络之前必须更改某些路由或地址，这会很有用。
+<P>
+<DT><B>断开时执行程序</B><DD><P>与上一项类似。
+<P>
+<A NAME="pppd arguments"></A> <DT><B>编辑 pppd 参数</B><DD><P>这会打开 pppd 参数对话框。您可以用
+这个对话框添加任何希望 <EM>kppp</EM> 传给 pppd 的
+选项。可用选项的列表请参阅 pppd 的手册页。除非您确切知道自己在做什么，
+否则请不要乱动 pppd 选项。
+</DL>
+<H3><A NAME="ss4.2">4.2 IP</A>
+</H3>
+
+<P>
+<P>
+<DL>
+<DT><B>动态 IP 地址</B><DD><P>如果您的 ISP 使用动态 IP 地址分配，请勾选此项。
+也就是说，每次建立连接时您的 IP 地址多半都会改变。
+<P>
+<DT><B>静态 IP 地址</B><DD><P>如果您的 ISP 给了您静态 IP 地址，请勾选此项。
+在这种情况下，您还需要填写该地址以及子网掩码
+（如果有的话）。不确定时请询问您的 ISP。
+<P>
+<A NAME="Auto-configure hostname"></A> <DT><B>根据此 IP 自动配置主机名</B><DD><P>如果您希望在连接时成功建立 ppp 链路之后，让
+<EM>kppp</EM> 为您的机器设置主机名和域，请选择此选项。
+这是通过用分配给该 ppp 链路的 IP 地址
+查询已定义的域名服务器来完成的。
+此选项对那些想使用 talk 之类协议的独立机器很有用，
+这类协议要求主机名与您的机器在互联网上
+为人所知的名字一致。
+它会覆盖 DNS 部分中的“域名”选项。
+关闭 ppp 链路时，机器的默认值
+会恢复为原来的值。
+选择此选项时要小心：它可能对您有用，
+但也可能引起很多不希望的副作用。自己试着玩吧……
+</DL>
+<P>
+<P>
+<H3><A NAME="ss4.3">4.3 DNS</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>域名</B><DD><P>指定您机器的域名。
+与 DNS 地址一样，连接断开时，它会恢复为 <CODE>/etc/resolv.conf</CODE>
+中指定的原值。
+如果留空，则不会改动 <CODE>/etc/resolv.conf</CODE>
+中指定的域名
+<P>
+<DT><B>DNS 服务器</B><DD><P>添加您的 ISP 分配给您的域名服务器。
+您必须至少指定一台域名服务器，操作系统才能
+解析 ftp.kde.org 这样便于阅读的 IP 地址。所填的 DNS 服务器
+地址必须是数字形式，例如 128.231.231.233。这些
+地址会在运行时添加到 <CODE>/etc/resolv.config</CODE>。
+<P>
+<DT><B>在连接过程中禁用已存在的 DNS 服务器</B><DD><P>如果您希望 <EM>kppp</EM> 在连接期间
+禁用 <CODE>/etc/resolv.conf</CODE> 中已有的名字服务器条目，
+请选择此选项。
+</DL>
+<P>
+<P>
+<H3><A NAME="ss4.4">4.4 网关</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>默认网关</B><DD><P>如果您希望 pppd 使用您机器的
+默认网关，请勾选此项。 
+<P>
+<DT><B>静态网关</B><DD><P>如果您希望指定要使用的网关，请勾选此项。
+</DL>
+<P>
+<P>
+<DL>
+<DT><B>将默认路由分配给此网关</B><DD><P>您几乎肯定需要
+它。除非您确实知道自己在做什么，否则请保持开启。
+</DL>
+<P>
+<H3><A NAME="ss4.5">4.5 登录脚本</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>编辑脚本</B><DD><P>用这个对话框为您的 ISP 拨号连接编写
+拨入脚本。请借助微型终端和 ISP 提供的
+信息，弄清楚需要执行哪些动作序列。
+<P>
+<UL>
+<LI>Expect：<EM>kppp</EM> 会等待收到指定的字符串。</LI>
+<LI>Send：<EM>kppp</EM> 会发送指定的字符串。</LI>
+<LI>Scan：<EM>kppp</EM> 会在输入流中查找指定的字符串，
+并把该字符串之后直到第一个换行符为止的所有字符存入内部
+缓冲区。首尾的空白会被去掉。</LI>
+<LI>Save：把先前扫描到的字符串永久保存到指定的寄存器中。目前唯一有效的寄存器是“password”。  </LI>
+<LI>Pause：暂停指定的秒数</LI>
+<LI>Hangup：<EM>kppp</EM> 会向调制解调器发送挂机命令</LI>
+<LI>Answer：<EM>kppp</EM> 会把调制解调器置于应答模式</LI>
+<LI>Timeout：在脚本执行期间动态地把默认超时
+改为指定的秒数。如有必要，可以在脚本执行期间
+多次更改超时。
+</LI>
+<LI>Prompt：提示 <EM>kppp</EM> 用户输入一个字符串，并以指定的
+字符串作为提示。用户能看到自己输入的内容。
+如果指定的字符串中包含 ## 标记，该标记会被替换为
+内部扫描缓冲区的当前内容。
+</LI>
+<LI>PWPrompt：提示 <EM>kppp</EM> 用户输入一个字符串，并以指定的
+字符串作为提示。用户输入的每个字符都显示为星号。
+</LI>
+<LI>ID：如果 <EM>kppp</EM> 主对话框中的 ID 栏已填写，就发送该 ID。
+如果 ID 栏没有填写，则提示 <EM>kppp</EM> 用户输入 ID，
+并以指定的字符串作为提示。用户能看到自己输入的内容。
+在第二次执行时（例如循环的第二轮迭代），会显示提示，
+并以指定的字符串作为提示。
+</LI>
+<LI>Password：如果 <EM>kppp</EM> 主对话框中的密码栏已填写，就发送该
+密码。如果密码栏没有填写，则提示 <EM>kppp</EM> 用户输入
+密码，并以指定的字符串作为提示。
+用户输入的每个字符都显示为星号。
+在第二次执行时（例如循环的第二轮迭代），会显示提示，
+并以指定的字符串作为提示。
+</LI>
+<LI>LoopStart：<EM>kppp</EM> 会等待收到指定的字符串。
+它会保存该字符串供 LoopEnd 使用
+</LI>
+<LI>LoopEnd：<EM>kppp</EM> 会等待收到指定的字符串，以便
+退出循环。如果先收到对应的 LoopStart 所给出的
+字符串，则会跳转到 LoopStart 之后的那一行，
+从而可以重复用户名/密码式的成对对话框。</LI>
+<LI>Mode：设置不同的模式。唯一可用的参数是
+`7bit' 和 `8bit'。`7bit' 可用来仿真
+<EM>CompuServe</EM> 服务器的 7E1 模式，否则会出现乱码字符。
+`8bit' 是默认值。</LI>
+</UL>
+<P>
+</DL>
+<P>
+<H4>脚本示例</H4>
+
+<P>
+<P>下面是我可以用来连接我的 ISP 的一个简单脚本：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+Expect      ID:                        # wait for ID:
+Send        myid                       # you have to substitute myid with your id
+Expect      word:                      # wait for 'password'
+Send        4u3fjkl                    # send my password '4u3fjkl'
+Expect      granted                    # My ISP send 'Permission granted' on login success.
+Send        ppp                        # This starts a ppp connection for 
+                                       # me on the ISP side.
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>下面是同一个账户的脚本，带有 ID 和密码提示：无论在 <EM>kppp</EM> 主对话框的 ID 栏和密码栏里输入了什么，这个脚本每次都会提示输入 ID 和密码。这个脚本还演示了 LoopStart/LoopEnd 结构的用法。如果登录过程中出了问题，例如我输错了密码，我的 ISP 会打印一条错误消息，并再次发出字符串 "ID:" 来重新开始 id/密码循环。如果在解析到 LoopEnd 关键字之前就捕获到了字符串 "ID"，<EM>kppp</EM> 会从 LoopStart 关键字之后重新开始执行脚本。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+LoopStart   ID:                        # wait for ID:
+Prompt      Enter ID:                  # Prompt me for my ID and send it off.
+Expect      word:                      # wait for 'password'
+PWPrompt    Enter Password:            # Prompt me for my password and send it off.
+LoopEnd     granted                    # My ISP send 'Permission granted' on login success.
+Send        ppp                        # This starts a ppp connection for me
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>下面是我实际用来连接我的 ISP 的脚本：只有当我没有在 <EM>kppp</EM> 主对话框中填写相应的栏位时，这个脚本才会提示输入 ID 和密码。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+LoopStart   ID:                        # wait for ID:
+ID          Enter ID:                  # Prompt me for my ID and send it off.
+Expect      word:                      # wait for 'password'
+Password    Enter Password             # Prompt me for my password and send it off.
+LoopEnd     granted                    # My ISP send 'Permission granted' on login success.
+Send        ppp                        # This starts a ppp connection for me
+                                       # on the ISP side
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>下面是我用来连接某个 ISP 的脚本，该 ISP 使用某种
+质询/应答式身份验证。通常您会从 ISP 那里得到一个硬件令牌（一张
+带显示屏和类似计算器键盘的智能卡）。您必须知道
+一个密码才能使用该令牌。拨入之后，ISP 会显示给您的质询。
+您必须把质询输入到令牌中，得到一个作为应答的动态密码。
+然后您再输入这个密码。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+LoopStart   ID:                        # wait for ID:
+ID          Enter ID:                  # Prompt me for my ID and send it off.
+Scan        Challenge:                 # Scan for 'Challenge' and store everything behind up to the next newline.
+Expect      Password:                  # wait for 'password'
+Prompt      Your token is ## - Enter Password  # Prompt me for my password and send it off.
+LoopEnd     granted                    # My ISP sends 'Permission granted' on login success.
+Send        ppp                        # This starts a ppp connection for me
+                                       # on the ISP side
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>下面的日志显示了一家虚构的 ISP 的登录过程，它在每次登录时都提供一个新密码。必须验证这个新密码，并把它记下来供下次会话使用。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+University of Lummerland
+
+Login:mylogin
+Password: 
+The password for your next session is: YLeLfkZb
+Please record and enter it for verification.
+Verification:YLeLfkZb
+
+1 = telnet
+2 = SLIP
+3 = PPP
+
+Your choice:
+</PRE>
+</CODE></BLOCKQUOTE>
+<P><EM>kppp</EM> 可以替您完成这项繁琐的任务（同时也免去了丢失记录着当前密码的小纸片的风险）。下面脚本的关键部分是 Scan/Save 关键字的组合：     
+<BLOCKQUOTE><CODE>
+<PRE>
+Expect      Login:                     # wait for login prompt
+ID                                     # send ID
+Expect      Password:                  # wait for password prompt
+Password                               # send password
+Scan        is:                        # wait for '... next session is:' and
+                                       # scan the preceding password
+Save        password                   # save the new password for next login
+Expect      Verification:              # wait for 'Verification:'
+Password                               # send new password
+Expect      choice:                    # wait for a prompt that let's you choose
+                                       # between different options (telnet, SLIP, PPP)
+Send        3                          # choose option 3, i.e. PPP
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H3><A NAME="ss4.6">4.6 记账</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>记账设置</B><DD><P>用「使用记账功能」按钮启用/禁用
+电话费记账。请选择适合您所在地区的规则。如果
+找不到适合您所在地区的规则，您就得参照 <CODE>${KDEDIR}/share/apps/kppp/Rules/</CODE> 中提供的 <CODE>TEMPLATE</CODE> 自己写一个。别
+害怕，这真的很容易。别忘了把您新创建的
+规则文件提交给我。新建的规则文件可以用 <EM>kppp</EM> 的
+-r rule_file 命令行选项检查语法是否有效，并且
+必须安装到 <CODE>${KDEDIR}/share/apps/kppp/Rules</CODE> 或
+<CODE>${HOME}/.kde/share/apps/kppp/Rules</CODE> 中，然后才能在这个
+对话框中选中它。
+</DL>
+<P>
+<P>
+<H3><A NAME="ss4.7">4.7 流量统计</A>
+</H3>
+
+<P>
+<A NAME="volaccounting"></A> <H4>什么是流量统计？</H4>
+
+<P>它的基本含义是统计从互联网接收或发送到互联网的
+字节数。<EM>kppp</EM> 可以统计流入的字节、流出的字节或两者。用哪一种，
+取决于您想（或必须）用什么。
+<P>
+<H4>我为什么要使用流量统计？</H4>
+
+<P>因为如今许多互联网服务提供商开始按传输的
+字节数向客户计费。或者，这些 ISP 往往会给您一个随意的
+传输限量，对超出限量的每兆字节收费。<EM>kppp</EM> 为您显示当前的流量，能帮您把
+账单降到最低。当然，如果您没有流量限制，只是
+好奇，也可以使用它……
+<P>
+<H4>我该选择哪种类型的流量统计？</H4>
+
+<P>这取决于您的提供商。许多提供商只统计您从互联网
+获取了多少兆字节，而不管您发送了多少。这种情况下您应选择
+“流入字节”。如果收发都要付费，您应选择“流入和流出字节”。“流出字节”没有太大用处，列在这里只是为了完备。
+<P>
+<H4>缺点</H4>
+
+<P>遗憾的是，流量统计有一个缺点。<EM>kppp</EM> 只统计
+字节数，而不管字节来自哪里。许多提供商只对
+互联网访问设限量，对他们自己的网络则不设。因此，如果您偶尔浏览一下
+网页，并且使用的是代理缓存，那么该代理位于您的提供商的网络内部，提供商不会对从它的代理
+缓存传来的字节收费。然而，<EM>kppp</EM> 并不知道这些 IP 数据包来自
+代理，因而会把它们统计进去。所以，如果您使用代理，或者您的提供商使用
+带缓存的新闻服务器（如 nntpcached），<EM>kppp</EM> 报告的流量可能会
+偏高。
+<P>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-5.html">下一页</A>
+<A HREF="kppp-3.html">上一页</A>
+<A HREF="kppp.html#toc4">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

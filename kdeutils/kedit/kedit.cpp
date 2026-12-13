@@ -288,7 +288,10 @@ void TopLevel::setupMenuBar(){
 		      this,	SLOT(font()));
   options->insertItem(i18n("&Colors"), colors);
   options->insertSeparator(-1);
-  options->insertItem("&Spellchecker...",
+  // [KDE1 Revival 2026-12] 这个菜单项原来写死英文、没送交翻译，中文界面显示英文：
+  // 改为经翻译目录交付（What：选项菜单的「拼写检查器」项；Why：界面全面中文化；
+  // When：建菜单时取译文）
+  options->insertItem(i18n("&Spellchecker..."),
 		      this,  SLOT (spell_configure()));
 
   options->insertItem(i18n("KEdit &Options..."),
@@ -402,11 +405,16 @@ void TopLevel::setupStatusBar(){
     statusbar = new KStatusBar( this );
     /* [2026-08-31] 状态栏占位文本 i18n 化（首帧闪现英文原是硬编码） */
     statusbar->insertItem(i18n("Line:000000 Col: 000"), ID_LINE_COLUMN);
-    statusbar->insertItem("XXX", ID_INS_OVR);
+    /* [KDE1 Revival 2026-12] 插入/改写模式指示原来写死英文、没送交翻译（INS/OVR），中文界面
+     * 显示英文缩写：改为经翻译目录交付。插入/改写这一格的宽度是 KStatusBar 在 insertItem 时
+     * 按占位文本 "XXX" 量出来、之后 changeItem 不再变（译文「插入」比它宽会被裁），所以占位
+     * 文本一并换成译文——下一行随即写入的是同一段文字，首帧显示与原来一致。
+     * What：状态栏插入/改写指示；Why：界面全面中文化且不能裁字；When：建状态栏时 */
+    statusbar->insertItem(i18n("INS"), ID_INS_OVR);
     statusbar->insertItem("", ID_GENERAL);
 
     statusbar->changeItem(i18n("Line: 1 Col: 1"), ID_LINE_COLUMN);
-    statusbar->changeItem("INS", ID_INS_OVR);
+    statusbar->changeItem(i18n("INS"), ID_INS_OVR);
     statusbar->changeItem("", ID_GENERAL);
 
     statusbar->setInsertOrder(KStatusBar::RightToLeft);
@@ -550,7 +558,11 @@ void TopLevel::file_new(){
 void TopLevel::spellcheck()
 {
 
-  statusbar->changeItem("Spellcheck:  Started.", ID_GENERAL);
+  // [KDE1 Revival 2026-12] 拼写检查的三条状态栏提示原来写死英文、没送交翻译，中文界面
+  // 显示英文：改为经翻译目录交付（What：状态栏消息；Why：界面全面中文化；
+  // When：拼写检查开始 / 进度更新 / 结束）。进度那条仍是 C sprintf 的格式串，
+  // 译文里的 %d 与 %% 原样保留，按 UTF-8 字节写进 char s[100]（译文最宽约 40 字节）
+  statusbar->changeItem(i18n("Spellcheck:  Started."), ID_GENERAL);
 
   connect (eframe, SIGNAL (spellcheck_progress (unsigned int)),
           this, SLOT (spell_progress (unsigned int)));
@@ -564,15 +576,14 @@ void TopLevel::spellcheck()
 
 void TopLevel::spell_progress (unsigned int percent)
 {
-  char s[100];
-  sprintf (s,"Spellcheck:  %d%% complete",percent);
-
-  statusbar->changeItem (s, ID_GENERAL);
+  /* [KDE1 Revival 2026-12] 进度文字改经 kde_sprintf：原写作把译文当 printf 格式串 sprintf 进 100 字节的栈缓冲，
+     译文比缓冲长就冲栈；译文的格式串是 UTF-8，交给 sprintf 也不保证按字节取宽度 */
+  statusbar->changeItem (kde_sprintf(i18n("Spellcheck:  %d%% complete"), percent), ID_GENERAL);
 }
 
 void TopLevel::spell_done()
 {
-  statusbar->changeItem ("Spellcheck:  Complete", ID_GENERAL);
+  statusbar->changeItem (i18n("Spellcheck:  Complete"), ID_GENERAL);
 }
 
 void TopLevel::file_open(){
@@ -1736,7 +1747,9 @@ void TopLevel::openNetFile( const char *_url, int _mode )
 	setGeneralStatusField(string);
 	eframe->loadFile( decoded, _mode );
 	add_recent_file( decoded );
-	setGeneralStatusField("Done");
+	// [KDE1 Revival 2026-12] 同一函数族里的「完成」提示有三处送交了翻译、这一处漏了
+	// （写死英文）：补上，译文与 kedit.po 现有的「Done」条目共用
+	setGeneralStatusField(i18n("Done"));
 	return;
     }
 
@@ -2227,11 +2240,13 @@ void TopLevel::writeSettings(){
 
 void TopLevel::toggle_overwrite(){
 
+  // [KDE1 Revival 2026-12] 插入/改写指示原来写死英文、没送交翻译：改为经翻译目录交付
+  //（What：状态栏插入/改写指示；Why：界面全面中文化；When：每次切换插入/改写模式）
   if(eframe->isOverwriteMode()){
-    statusbar->changeItem("OVR",ID_INS_OVR);
+    statusbar->changeItem(i18n("OVR"),ID_INS_OVR);
   }
   else{
-    statusbar->changeItem("INS",ID_INS_OVR);
+    statusbar->changeItem(i18n("INS"),ID_INS_OVR);
   }
 
 }
@@ -2342,7 +2357,10 @@ void TopLevel::spell_configure ()
   qtd.setCaption(i18n("Spellchecker Options"));
 
   KSpellConfig ksc (&qtd, 0, eframe->ksConfig());
-  qtd.addTab (&ksc, "Spellchecker");
+  // [KDE1 Revival 2026-12] 标签页标题原来写死英文、没送交翻译，中文界面显示英文：
+  // 改为经翻译目录交付（What：拼写检查器设置对话框的标签页名；Why：界面全面中文化；
+  // When：对话框构造时取译文）
+  qtd.addTab (&ksc, i18n("Spellchecker"));
   qtd.setCancelButton ();
 
   //  qtd.resize (ksc.sizeHint().width(), ksc.sizeHint().height());

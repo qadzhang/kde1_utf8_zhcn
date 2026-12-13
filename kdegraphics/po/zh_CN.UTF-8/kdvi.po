@@ -20,39 +20,39 @@ msgstr "注意"
 msgid ""
 "The change in font generation will be effective\n"
 "only after you start kdvi again!"
-msgstr "字体生成的改动要在重起动 kdvi 时才生效"
+msgstr "字体生成的改动\n要在重新启动 kdvi 后才会生效！"
 
 #: dviwin.cpp:232
 msgid ""
 "The change in font path will be effective\n"
 "only after you start kdvi again!"
-msgstr "字体路径的改动要在重起动 kdvi 时才生效"
+msgstr "字体路径的改动\n要在重新启动 kdvi 后才会生效！"
 
 #: dviwin.cpp:246
 msgid ""
 "The change in Metafont mode will be effective\n"
 "only after you start kdvi again!"
-msgstr "Metafont 模式的改动要在重起动 kdvi 时才生效"
+msgstr "Metafont 模式的改动\n要在重新启动 kdvi 后才会生效！"
 
 #: dviwin.cpp:283
 msgid ""
 "The change in resolution will be effective\n"
 "only after you start kdvi again!"
-msgstr "分辨率的改动要在重起动 kdvi 时才生效"
+msgstr "分辨率的改动\n要在重新启动 kdvi 后才会生效！"
 
 #: dviwin.cpp:300
 msgid ""
 "The change in gamma will be effective\n"
 "only after you start kdvi again!"
-msgstr "gamma 值的改动要在重起动 kdvi 时才生效"
+msgstr "伽马值的改动\n要在重新启动 kdvi 后才会生效！"
 
 #: dviwin.cpp:423 dviwin.cpp:457
 msgid "HEY"
-msgstr "嗨"
+msgstr "嘿"
 
 #: dviwin.cpp:424 dviwin.cpp:458
 msgid "What's this? DVI problem!\n"
-msgstr "这是什么?DVI 的问题!\n"
+msgstr "这是怎么回事？DVI 文件出问题了！\n"
 
 #: dviwin.cpp:508
 msgid "File status changed."
@@ -68,7 +68,7 @@ msgstr "没有文档"
 
 #: kdvi.cpp:109
 msgid "Toggle Menubar"
-msgstr "使用/不使用菜单条"
+msgstr "显示/不显示菜单栏"
 
 #: kdvi.cpp:111
 msgid "Mark page"
@@ -88,71 +88,71 @@ msgstr "新建(&N)"
 
 #: kdvi.cpp:174
 msgid "&Open ..."
-msgstr "打开[&O] ..."
+msgstr "打开(&O)..."
 
 #: kdvi.cpp:181
 msgid "Open &recent"
-msgstr "最近打开的[&R]"
+msgstr "最近打开的(&R)"
 
 #: kdvi.cpp:183
 msgid "&Print ..."
-msgstr "打印[&P] ..."
+msgstr "打印(&P)..."
 
 #: kdvi.cpp:191
 msgid "Zoom &in"
-msgstr "缩小[&I]"
+msgstr "放大(&I)"
 
 #: kdvi.cpp:192
 msgid "Zoom &out"
-msgstr "放大[&O]"
+msgstr "缩小(&O)"
 
 #: kdvi.cpp:193
 msgid "&Fit to page"
-msgstr "调整页面"
+msgstr "适合页面(&F)"
 
 #: kdvi.cpp:194
 msgid "Fit to page &width"
-msgstr "调整到页宽"
+msgstr "适合页宽(&W)"
 
 #: kdvi.cpp:196
 msgid "&Redraw page"
-msgstr "重绘页面"
+msgstr "重绘页面(&R)"
 
 #: kdvi.cpp:203
 msgid "&Previous"
-msgstr "前一页[&P]"
+msgstr "上一页(&P)"
 
 #: kdvi.cpp:204
 msgid "&Next"
-msgstr "下一页[&P]"
+msgstr "下一页(&N)"
 
 #: kdvi.cpp:205
 msgid "&First"
-msgstr "第一页[&F]"
+msgstr "第一页(&F)"
 
 #: kdvi.cpp:206
 msgid "&Last"
-msgstr "最后一页[&L]"
+msgstr "最后一页(&L)"
 
 #: kdvi.cpp:207
 msgid "&Go to ..."
-msgstr "跳至[&G]..."
+msgstr "跳至(&G)..."
 
 #: kdvi.cpp:210
 msgid "&Page"
-msgstr "页[&P]"
+msgstr "页面(&P)"
 
 #: kdvi.cpp:215
 msgid "&Preferences ..."
-msgstr "设置[&P] ..."
+msgstr "首选项(&P)..."
 
 #: kdvi.cpp:216
 msgid "&Keys ..."
-msgstr "键设置[&K] ..."
+msgstr "快捷键(&K)..."
 
 #: kdvi.cpp:218
 msgid "Make PK-&fonts"
-msgstr "生成PK字体[&F]"
+msgstr "生成 PK 字体(&F)"
 
 #: kdvi.cpp:220
 msgid "Show PS"
@@ -160,49 +160,46 @@ msgstr "显示 PS"
 
 #: kdvi.cpp:222
 msgid "Show &Menubar"
-msgstr "显示菜单条[&M]"
+msgstr "显示菜单栏(&M)"
 
 #: kdvi.cpp:224
 msgid "Show &Buttons"
-msgstr "显示工具按钮[&B]"
+msgstr "显示工具按钮(&B)"
 
 #: kdvi.cpp:226
 msgid "Show Page Lis&t"
-msgstr "显示页列表[&T]"
+msgstr "显示页列表(&T)"
 
 #: kdvi.cpp:228
 msgid "Show &Statusbar"
-msgstr "显示状态条[&S]"
+msgstr "显示状态栏(&S)"
 
 #: kdvi.cpp:230
 msgid "Show Scro&llbars"
-msgstr "显示滚动条[&L]"
+msgstr "显示滚动条(&L)"
 
 #: kdvi.cpp:239
 msgid "DVI Viewer"
-msgstr "DVI 阅读器"
+msgstr "DVI 查看器"
 
 #: kdvi.cpp:241
 msgid ""
 "\n"
 "\n"
 "by Markku Hihnala"
-msgstr ""
-"\n"
-"\n"
-"作者:Markku Hihnala"
+msgstr "\n\n作者：Markku Hihnala"
 
 #: kdvi.cpp:261
 msgid "Open document ..."
-msgstr "打开文档 ..."
+msgstr "打开文档..."
 
 #: kdvi.cpp:262
 msgid "Reload document"
-msgstr "重新载入文档"
+msgstr "重新加载文档"
 
 #: kdvi.cpp:263
 msgid "Print ..."
-msgstr "打印 ..."
+msgstr "打印..."
 
 #: kdvi.cpp:265
 msgid "Go to first page"
@@ -210,11 +207,11 @@ msgstr "到第一页"
 
 #: kdvi.cpp:266
 msgid "Go to previous page"
-msgstr "到前一页"
+msgstr "到上一页"
 
 #: kdvi.cpp:267
 msgid "Go down then top of next page"
-msgstr "到此页底部及下一页的顶部"
+msgstr "向下滚动，到页底后转到下一页顶部"
 
 #: kdvi.cpp:268
 msgid "Go to next page"
@@ -230,11 +227,11 @@ msgstr "减小放大倍数"
 
 #: kdvi.cpp:272
 msgid "Small text"
-msgstr "小文字"
+msgstr "小文本"
 
 #: kdvi.cpp:273
 msgid "Large text"
-msgstr "大文字"
+msgstr "大文本"
 
 #: kdvi.cpp:274
 msgid "Increase magnification"
@@ -254,15 +251,15 @@ msgstr "X:0000, Y:0000 "
 
 #: kdvi.cpp:325
 msgid "Shrink: xx"
-msgstr "收缩: xx"
+msgstr "收缩：xx"
 
 #: kdvi.cpp:327
 msgid "Page: xxxx / xxxx"
-msgstr "页: xxxx / xxxx"
+msgstr "第 xxxx / xxxx 页"
 
 #: kdvi.cpp:342 kdvi.cpp:395
 msgid "New window"
-msgstr "新开窗口"
+msgstr "新建窗口"
 
 #: kdvi.cpp:343 kdvi.cpp:396
 msgid "Open file"
@@ -270,23 +267,23 @@ msgstr "打开文件"
 
 #: kdvi.cpp:344 kdvi.cpp:397
 msgid "Print dialog"
-msgstr "打印对话"
+msgstr "打印对话框"
 
 #: kdvi.cpp:346 kdvi.cpp:399
 msgid "Zoom in"
-msgstr "缩小"
+msgstr "放大"
 
 #: kdvi.cpp:347 kdvi.cpp:400
 msgid "Zoom out"
-msgstr "放大"
+msgstr "缩小"
 
 #: kdvi.cpp:348 kdvi.cpp:401
 msgid "Fit window"
-msgstr "调整窗口"
+msgstr "适合窗口"
 
 #: kdvi.cpp:349 kdvi.cpp:402
 msgid "Fit width"
-msgstr "调整宽度"
+msgstr "适合宽度"
 
 #: kdvi.cpp:350 kdvi.cpp:403
 msgid "Redraw page"
@@ -298,7 +295,7 @@ msgstr "下一页"
 
 #: kdvi.cpp:352 kdvi.cpp:404
 msgid "Previous page"
-msgstr "前一页"
+msgstr "上一页"
 
 #: kdvi.cpp:353 kdvi.cpp:407
 msgid "Last page"
@@ -310,19 +307,19 @@ msgstr "第一页"
 
 #: kdvi.cpp:355 kdvi.cpp:408
 msgid "Goto page"
-msgstr "到页面"
+msgstr "跳至页面"
 
 #: kdvi.cpp:356
 msgid "Configure keys"
-msgstr "配置键功能"
+msgstr "配置快捷键"
 
 #: kdvi.cpp:357 kdvi.cpp:409
 msgid "Toggle show PS"
-msgstr "显示/不显示PS"
+msgstr "显示/不显示 PS"
 
 #: kdvi.cpp:358 kdvi.cpp:410
 msgid "Toggle menu bar"
-msgstr "显示/不显示菜单条"
+msgstr "显示/不显示菜单栏"
 
 #: kdvi.cpp:359 kdvi.cpp:411
 msgid "Toggle button bar"
@@ -334,7 +331,7 @@ msgstr "显示/不显示页列表"
 
 #: kdvi.cpp:361 kdvi.cpp:413
 msgid "Toggle status bar"
-msgstr "显示/不显示状态条"
+msgstr "显示/不显示状态栏"
 
 #: kdvi.cpp:362 kdvi.cpp:414
 msgid "Toggle scroll bars"
@@ -342,11 +339,11 @@ msgstr "显示/不显示滚动条"
 
 #: kdvi.cpp:466
 msgid "File open dialog is open"
-msgstr "文件打开对话已经打开"
+msgstr "文件打开对话框已经打开"
 
 #: kdvi.cpp:515
 msgid "Can't read file:\n"
-msgstr "不能读文件:\n"
+msgstr "无法读取文件：\n"
 
 #: kdvi.cpp:521
 msgid "Opening "
@@ -358,19 +355,19 @@ msgstr "已经打开 "
 
 #: kdvi.cpp:556
 msgid "Print dialog is open"
-msgstr "打印对话已经打开"
+msgstr "打印对话框已经打开"
 
 #: kdvi.cpp:571
 msgid "View size fits page"
-msgstr "显示大小调整到页面大小"
+msgstr "视图大小适合页面"
 
 #: kdvi.cpp:580
 msgid "View width fits page"
-msgstr "显示宽度调整到页面宽度"
+msgstr "视图宽度适合页面"
 
 #: kdvi.cpp:672
 msgid "Preferences applied"
-msgstr "设置生效"
+msgstr "首选项已应用"
 
 #: kdvi.cpp:676
 msgid " Page "
@@ -378,59 +375,59 @@ msgstr " 页 "
 
 #: kdvi.cpp:678
 msgid "Go to page"
-msgstr "到页面"
+msgstr "跳至页面"
 
 #: kdvi.cpp:692
 msgid "Go to"
-msgstr "到"
+msgstr "跳至"
 
 #: kdvi.cpp:713
 msgid "Missing PK-fonts will be generated"
-msgstr "找不到的PK字体将要自动生成"
+msgstr "找不到的 PK 字体将会自动生成"
 
 #: kdvi.cpp:714
 msgid "Missing PK-fonts will be logged to 'missfont.log'"
-msgstr "找不到的PK字体会记录到 'missfont.log'"
+msgstr "找不到的 PK 字体会记录到 'missfont.log'"
 
 #: kdvi.cpp:730
 msgid "Postcsript specials are rendered"
-msgstr "Postscript specials 生成"
+msgstr "PostScript 特殊指令已渲染"
 
 #: kdvi.cpp:731
 msgid "Postscript specials are not rendered"
-msgstr "Postcript specials 没有生成"
+msgstr "PostScript 特殊指令未渲染"
 
 #: kdvi.cpp:747
 msgid "No menu bar"
-msgstr "没有菜单条"
+msgstr "没有菜单栏"
 
 #: kdvi.cpp:747
 msgid "Menu bar is shown"
-msgstr "菜单条是显示的"
+msgstr "菜单栏是显示的"
 
 #: kdvi.cpp:765
 msgid "No button bar"
-msgstr "没有工具按钮条"
+msgstr "没有工具栏"
 
 #: kdvi.cpp:765
 msgid "Button bar is shown"
-msgstr "工具按钮条是显示的"
+msgstr "工具栏是显示的"
 
 #: kdvi.cpp:779
 msgid "Tool bar is shown"
-msgstr "工具条是显示的"
+msgstr "工具栏是显示的"
 
 #: kdvi.cpp:779
 msgid "No tool bar"
-msgstr "没有工具条"
+msgstr "没有工具栏"
 
 #: kdvi.cpp:803
 msgid "No status bar"
-msgstr "没有状态条"
+msgstr "没有状态栏"
 
 #: kdvi.cpp:803
 msgid "Status bar is shown"
-msgstr "状态条是显示的"
+msgstr "状态栏是显示的"
 
 #: kdvi.cpp:817
 msgid "Scroll bars are shown"
@@ -442,7 +439,7 @@ msgstr "没有滚动条"
 
 #: kdvi.cpp:874
 msgid "Page: "
-msgstr "页面: "
+msgstr "页面："
 
 #: kdvi.cpp:874
 msgid " / "
@@ -450,11 +447,11 @@ msgstr " / "
 
 #: kdvi.cpp:905
 msgid "Large text button set to shrink factor "
-msgstr "大文本按钮设到收缩因子"
+msgstr "大文本按钮设为收缩因子 "
 
 #: kdvi.cpp:913
 msgid "Small text button set to shrink factor "
-msgstr "小文字按钮设为缩放系数 "
+msgstr "小文本按钮设为收缩因子 "
 
 #: kdvi.cpp:931
 msgid "Shrink: %d"
@@ -490,19 +487,19 @@ msgstr "去掉标记"
 
 #: prefs.cpp:45
 msgid "Preferences"
-msgstr "设置"
+msgstr "首选项"
 
 #: prefs.cpp:213
 msgid "Menu Bar"
-msgstr "菜单条"
+msgstr "菜单栏"
 
 #: prefs.cpp:214
 msgid "Button Bar"
-msgstr "工具按钮条"
+msgstr "工具栏"
 
 #: prefs.cpp:215
 msgid "Status Bar"
-msgstr "状态条"
+msgstr "状态栏"
 
 #: prefs.cpp:216
 msgid "Page List"
@@ -526,7 +523,7 @@ msgstr "分辨率"
 
 #: prefs.cpp:282
 msgid "Metafont mode"
-msgstr "Metafont 方式"
+msgstr "Metafont 模式"
 
 #: prefs.cpp:291
 msgid "PK Font Path"
@@ -542,11 +539,11 @@ msgstr "大文本的收缩因子"
 
 #: prefs.cpp:325
 msgid "Show postscript specials"
-msgstr "显示 postscript specials"
+msgstr "显示 PostScript 特殊指令"
 
 #: prefs.cpp:326
 msgid "Antialiased postcript"
-msgstr "反混叠 postscript"
+msgstr "抗锯齿 PostScript"
 
 #: prefs.cpp:344
 msgid "Gamma"
@@ -558,7 +555,7 @@ msgstr "渲染"
 
 #: prefs.cpp:387
 msgid "Paper"
-msgstr "论文"
+msgstr "纸张"
 
 #: print.cpp:61
 msgid "Print "
@@ -566,19 +563,19 @@ msgstr "打印 "
 
 #: print.cpp:120
 msgid "Cannot open dvi file!"
-msgstr "不能打开dvi文件!"
+msgstr "无法打开 DVI 文件！"
 
 #: print.cpp:124
 msgid "Cannot open output dvi file!"
-msgstr "不能打开输出的 dvi 文件!"
+msgstr "无法打开输出的 DVI 文件！"
 
 #: print.cpp:136
 msgid "Cannot handle this dvi version!"
-msgstr "无法处理此 dvi 版本!"
+msgstr "无法处理此 DVI 版本！"
 
 #: print.cpp:241
 msgid "Invalid page range!"
-msgstr "无效的页数范围!"
+msgstr "页码范围无效！"
 
 #: print.cpp:318 printSetup.cpp:73
 msgid "Default Printer"
@@ -586,39 +583,39 @@ msgstr "默认的打印机"
 
 #: printData.cpp:31
 msgid "&File Name:"
-msgstr "文件名[&F]:"
+msgstr "文件名(&F)："
 
 #: printData.cpp:58
 msgid "&All"
-msgstr "所有的[&A]"
+msgstr "全部(&A)"
 
 #: printData.cpp:65
 msgid "&Current"
-msgstr "当前的[&C]"
+msgstr "当前页(&C)"
 
 #: printData.cpp:71
 msgid "&Marked"
-msgstr "标记的[&M]"
+msgstr "标记页(&M)"
 
 #: printData.cpp:78
 msgid "&Range"
-msgstr "范围[&R]"
+msgstr "范围(&R)"
 
 #: printData.cpp:98
 msgid "Re&verse"
-msgstr "反转[&V]"
+msgstr "反转(&V)"
 
 #: printData.cpp:107
 msgid "1 page on sheet"
-msgstr "一张上一页"
+msgstr "每张 1 页"
 
 #: printData.cpp:108
 msgid "2 pages on sheet"
-msgstr "一张上两页"
+msgstr "每张 2 页"
 
 #: printData.cpp:109
 msgid "4 pages on sheet"
-msgstr "一张上四页"
+msgstr "每张 4 页"
 
 #: printData.cpp:115
 msgid "Fill rows"
@@ -630,11 +627,11 @@ msgstr "填充列"
 
 #: printData.cpp:128
 msgid "&Setup"
-msgstr "设置[&S]"
+msgstr "设置(&S)"
 
 #: printData.cpp:143
 msgid "Page order"
-msgstr "页顺序"
+msgstr "页面顺序"
 
 #: printData.cpp:151
 msgid "Pages"
@@ -654,7 +651,7 @@ msgstr "打印机"
 
 #: printSetupData.cpp:47
 msgid "&Internal"
-msgstr "内部的[&I]"
+msgstr "内部(&I)"
 
 #: printSetupData.cpp:65
 msgid "Use ps&nup"
@@ -666,11 +663,11 @@ msgstr "使用 &mpage"
 
 #: printSetupData.cpp:91
 msgid "&Add"
-msgstr "添加[&A]"
+msgstr "添加(&A)"
 
 #: printSetupData.cpp:119
 msgid "&Spooler command:"
-msgstr "假脱机命令[&S]:"
+msgstr "假脱机命令(&S)："
 
 #: printSetupData.cpp:127
 msgid "n-up"
@@ -729,10 +726,8 @@ msgstr "退出"
 msgid "Warning"
 msgstr "警告"
 
-
 # ── 以下为 C 层（util.c / pk.c / gf.c / vf.c / dvi_draw.c / dvi_init.c / special.c / psgs.c）的报错串：
 # ── 经 dvi_msg_translator 钩子翻译，不是 i18n() 调用；转换符须与原文一一对应（c-format）。
-
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 #, c-format
 msgid "! Cannot allocate %d bytes for string list in _setenv.\n"
@@ -741,7 +736,7 @@ msgstr "无法为 _setenv 的字符串列表分配 %d 字节的内存。\n"
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 #, c-format
 msgid "! Cannot allocate %u bytes for %s.\n"
-msgstr "无法分配 %u 字节的内存（用于%s）。\n"
+msgstr "无法分配 %u 字节的内存（用于 %s）。\n"
 
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 msgid "! Cannot reallocate space for glyph array."
@@ -852,7 +847,7 @@ msgstr "圆弧点数过多"
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 #, c-format
 msgid "Too many bits found when loading character %d"
-msgstr "载入字符 %d 时位数过多"
+msgstr "加载字符 %d 时位数过多"
 
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 msgid "Too many points"
@@ -916,3 +911,4 @@ msgstr "未知的操作码 %d"
 #: kdvi/ (C 层报错，经 util.c 的翻译钩子)
 msgid "virtual character macro does not end correctly"
 msgstr "虚拟字符宏没有正确结束"
+

@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qlabel.h>
 #include <qlayout.h>
 #include <qcolor.h>
@@ -41,7 +44,13 @@ PlanetInfo::PlanetInfo( QWidget *parent, QPalette palette )
     layout->addWidget( production );
     layout->addWidget( kill_percent );
 
-    setMaximumSize( 32767, 80 );
+    /* [KDE1 Revival 2026-12] 面板高度上限按五项信息的实际行高计算，不再是写死的 80 像素
+       What : 激活布局后取它的高度提示作为面板的最大高度
+       Why  : 80 像素是 1999 年 12 点位图字体的五行高度；现在的界面字体一行约 22 像素，五行要 110 像素，
+              超出的部分被裁掉——「产量」「击杀率」两项完全看不见，「飞船」那行只剩上半截。
+              面板右侧一列的高度远大于此（棋盘 450 像素高），放高不影响布局 */
+    layout->activate();
+    setMaximumSize( 32767, QMAX(80, layout->sizeHint().height()) );
 }
 
 PlanetInfo::~PlanetInfo()
@@ -121,6 +130,11 @@ void PlanetInfo::showPlanet( Planet *planet )
         return;
     }
     
+    /* [KDE1 Revival 2026-12] 飞船数、产量、杀伤率直接读行星的当前值，不再用回合开始时缓存的数字
+       What : showPlanet 显示的是行星此刻的舰队数 / 产量 / 杀伤率
+       Why  : planet_stats 里的三个数字只在开新一局与每次「结束回合」时重新扫描（rescanPlanets）。
+              玩家刚从这颗星球派走一支舰队，把鼠标移回去看，飞船数还是派走之前的数目，要到下一个回合
+              才更新——面板上写着的数字与实际不符。产量与杀伤率一局之内本就不变，一并直读 */
     QString nameToShow = planet->getName();
 
     PlanetInfoListIterator itr( planet_stats );
@@ -130,6 +144,10 @@ void PlanetInfo::showPlanet( Planet *planet )
         if( p->planet  == planet ) {
 
             QString temp;
+            /* 中文说明：原为 p->ships / p->production / p->killRate（回合开始时的缓存），见上方说明 */
+            int shipsNow = p->planet->getFleet().getShipCount();
+            int productionNow = p->planet->getProduction();
+            double killRateNow = p->planet->getKillPercentage();
 
             temp = i18n("Planet Name : ") + p->planet->getName();
             name->setText( temp );
@@ -138,13 +156,13 @@ void PlanetInfo::showPlanet( Planet *planet )
             owner->setText( temp );
 
             /* [2026-08-31] 翻译格式串走 kde_sprintf（TQString::sprintf 对格式串逐字节 Latin-1 升位，中文译文乱码） */
-            temp = kde_sprintf( i18n("Ships : %d"),  p->ships );
+            temp = kde_sprintf( i18n("Ships : %d"),  shipsNow );
             ships->setText( temp );
 
-            temp = kde_sprintf( i18n("Production : %d"), p->production );
+            temp = kde_sprintf( i18n("Production : %d"), productionNow );
             production->setText( temp );
 
-            temp = kde_sprintf( i18n("Kill Percent : %.3f"), p->killRate );
+            temp = kde_sprintf( i18n("Kill Percent : %.3f"), killRateNow );
             kill_percent->setText( temp );
         }
     }

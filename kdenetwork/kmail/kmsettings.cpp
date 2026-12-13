@@ -3,6 +3,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 
 #include "kmacctlocal.h"
@@ -462,8 +465,10 @@ void KMSettings::createTabComposer(QWidget *parent)
   wrapColumnEdit->setMinimumSize(50, wrapColumnEdit->sizeHint().height());
   grid->addWidget(wrapColumnEdit, 2, 1);
 
-  monospFont = new QCheckBox(i18n("Use monospaced font") +
-			     QString(" (still broken)"), grp);
+  /* [KDE1 Revival 2026-12] What：复选框「使用等宽字体（仍有问题）」整句作为一个条目送交翻译。
+   * Why：原代码是 i18n("Use monospaced font") 拼上一段写死的英文「 (still broken)」，中文界面里
+   * 这半句仍是英文；拆成两个条目会让第二个条目以空格开头，故合并为一条。When：构造身份设置页时 */
+  monospFont = new QCheckBox(i18n("Use monospaced font (still broken)"), grp);
   monospFont->adjustSize();
   monospFont->setMinimumSize(monospFont->sizeHint());
   grid->addMultiCellWidget(monospFont, 3, 3, 0, 1);
@@ -883,7 +888,7 @@ KMAccountSettings::KMAccountSettings(QWidget *parent, const char *name,
 
   acctType = mAcct->type();
 
-  setCaption("Configure Account");
+  setCaption(i18n("Configure Account"));  /* [KDE1 Revival 2026-12] 窗口标题经翻译目录交付（原写死英文，中文界面显示英文） */
   grid = new QGridLayout(this, 18, 3, 8, 4);
   grid->setColStretch(1, 5);
 

@@ -823,10 +823,15 @@ bool KIconEdit::setupStatusBar()
   setStatusBar(statusbar);
   pprops->statusbar = statusbar;
 
+  // [KDE1 Revival 2026-12] 这几格是状态栏的宽度占位文本（随后由 slotUpdateStatus* 换成实际值）。
+  // 前三格是纯数字，不必翻译；第四格「Colors:」带英文词、原来写死没送交翻译，中文界面
+  // 显示英文：改为经翻译目录交付。这一格的宽度是 KStatusBar 在 insertItem 时按占位文本
+  // 量出来、之后 changeItem 不再变，所以译文保留了同宽的尾随空格，给后面的数字留位。
+  // What：状态栏颜色数一格；Why：界面全面中文化且不能裁字；When：建状态栏时取译文
   statusbar->insertItem("    -1, -1    ", 0);
   statusbar->insertItem("   32 x 32   ", 1);
   statusbar->insertItem(" 1:1000 ", 2);
-  statusbar->insertItem("Colors:       ", 3);
+  statusbar->insertItem(i18n("Colors:       "), 3);
   statusbar->insertItem("", 4);
 
   if(pprops->statusbarstat)

@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：安装</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-3.html">下一页</A>
+<A HREF="kppp-1.html">上一页</A>
+<A HREF="kppp.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 安装</A></H3>
+
+<P>
+<P> <CODE> 请不要忘记阅读常见问题！谢谢！ </CODE>
+<P>
+<H3><A NAME="ss2.1">2.1 如何获取 <EM>kppp</EM></A>
+</H3>
+
+<P><EM>kppp</EM> 是 KDE 项目的一个应用程序
+（<A HREF="http://www.kde.org">http://www.kde.org</A>）。
+它是 kdenetwork 软件包的一部分，该软件包位于
+<A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A>，即 KDE 项目
+的主 ftp 站点。
+<P>
+<A HREF="http://www.kde.org/apphomepages.html">http://www.kde.org/apphomepages.html</A> 上
+链接的主页目前位于
+<A HREF="http://devel-home.kde.org/kppp/index.html">http://devel-home.kde.org/kppp/index.html</A>。
+<P>
+<H3><A NAME="ss2.2">2.2 系统要求</A>
+</H3>
+
+<P>要成功编译 <EM>kppp</EM>，您需要最新版本的 <CODE>libkdecore</CODE>
+和 <CODE>libkdeui</CODE>。所有必需的库以及 <EM>kppp</EM> 本身都可以在
+<A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A>
+找到。 
+<P>
+<H3><A NAME="ss2.3">2.3 编译与安装</A>
+</H3>
+
+<P>
+<P> <CODE> 请不要忘记阅读常见问题！谢谢！ </CODE>
+<P>
+<P>我只在 Linux 上测试过 <EM>kppp</EM>，不过只要系统中
+安装了 pppd，您应该能让它在多种平台上运行，包括
+SVR4、Solaris 2、Linux、FreeBSD、NetBSD、SunOS 4、AIX 4、OSF/1，但
+不限于这些。
+<P>
+<P>如果您想在 Linux 以外的平台上编译 <EM>kppp</EM>，请大致看一下
+pppstats.cpp 开头的几行代码，确认其中的宏定义和头文件包含没有问题。
+不过多半不需要改动。如有必要的修改，请告知我。
+<P>
+<P>要在您的系统上编译并安装 <EM>kppp</EM>，请在 <EM>kppp</EM> 发行版的
+根目录下输入：
+<BLOCKQUOTE><CODE>
+<PRE>
+% ./configure
+% make
+% make install
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>这会安装 <EM>kppp</EM>，并打开它的
+<A HREF="kppp-7.html#setuid">setuid</A>
+位。
+<P>
+<P>
+<P>请确认 pppd 的选项文件（通常位于 <CODE>/etc/ppp/</CODE>）
+存在但为空。pppd 要求该文件存在，但它必须为空，否则
+pppd 将不会从 <EM>kppp</EM> 接受选项。
+<P>
+<P>
+<P><B>再次提醒：</B>如果遇到问题，请向我报告。 
+<P>
+<P>
+<H3><A NAME="ss2.4">2.4 为 PPP 连接准备您的 Linux 系统</A>
+</H3>
+
+<P>要让 <EM>kppp</EM>/pppd 正常工作，您的内核必须编入了 ppp 支持。如果
+不是这样，请从任意一个常用的 Linux 归档站点获取最新版的
+<A HREF="ftp://sunsite.unc.edu/pub/Linux/system/Network/serial/ppp/">pppd</A>，
+然后启用 ppp 支持重新编译内核。不必紧张，这事听起来比实际要可怕。
+别忘了之后安装 pppd。如果不确定自己的
+内核是否带 ppp 支持，可在命令提示符下执行 <CODE>dmesg</CODE>，
+看看有没有类似这样的内容：
+<P>
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+PPP: version 2.3.0 (demand dialling)
+TCP compression code copyright 1989 Regents of the University of California
+PPP Dynamic channel allocation code copyright 1995 Caldera, Inc.
+PPP line discipline registered
+</PRE>
+</CODE></BLOCKQUOTE>
+<P><B>更新：</B>自 1.5.32 版起，<EM>kppp</EM> 会自己判断
+内核是否支持 PPP。如果不支持，<EM>kppp</EM> 启动时
+会通知您。此功能未经充分测试，目前
+请不要依赖它。
+<P>
+<P>从 Linux 1.2.x 到 2.0.x，内核的 PPP 实现有所
+改动，因而需要重新编写 pppd 守护进程。在多数发行版中，
+pppd 守护进程位于 <CODE>/usr/sbin</CODE>。对于 1.2.x 内核，
+正确的 pppd 守护进程版本是 2.1；对于 2.0.x 内核，
+正确的版本是 2.2 或更新；对于 2.1.x 和
+2.2.x 内核，需要 pppd 2.3 版。如果您不知道
+系统上的 pppd 守护进程是什么版本，可以输入：
+<P>
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+% pppd --version
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>所有的 pppd 守护进程其实都没有 --version 选项，不过加上
+这个选项会让 pppd 守护进程因无法识别该
+选项而报错退出，并打印出选项列表，其中
+包含 pppd 守护进程的版本。 
+<P>
+<P>
+<H3><A NAME="ss2.5">2.5 更多关于 ppp/pppd 的信息</A>
+</H3>
+
+<P>以下站点可能有助于您进一步了解
+ppp 协议、pppd 以及一般的网络知识：
+<UL>
+<LI> Linux PPP 常见问题：
+<A HREF="http://metalab.unc.edu/mdw/FAQ/PPP-FAQ.html">http://metalab.unc.edu/mdw/FAQ/PPP-FAQ.html</A></LI>
+<LI> Linux PPP HOWTO：
+<A HREF="http://metalab.unc.edu/mdw/HOWTO/PPP-HOWTO.html">http://metalab.unc.edu/mdw/HOWTO/PPP-HOWTO.html</A></LI>
+<LI> 
+<A HREF="http://www.thoughtport.com:8080/PPP/index.html">http://www.thoughtport.com:8080/PPP/index.html</A></LI>
+<LI> 《网络管理员指南》：
+<A HREF="http://metalab.unc.edu/mdw/LDP/nag/nag.html">http://metalab.unc.edu/mdw/LDP/nag/nag.html</A></LI>
+</UL>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-3.html">下一页</A>
+<A HREF="kppp-1.html">上一页</A>
+<A HREF="kppp.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

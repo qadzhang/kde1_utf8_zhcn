@@ -1,0 +1,41 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KTop 手册：已知的缺陷与问题</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="process monitor, top, ps">
+<META NAME="description" CONTENT="ktop">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/ktop/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+下一页<A HREF="index-4.html">上一页</A>
+<A HREF="index.html#toc5">目录</A>
+</P>
+<H3><A NAME="s5">5. 已知的缺陷与问题</A></H3>
+
+<P>
+<P>一些 Linux 用户报告，KTop 运行时平均负载会出现神秘的
+上升。这似乎周期性地发生，持续大约 1 到 2 分钟。由于没有
+消耗 CPU 时间，系统性能不受影响。更严重的影响是系统时钟漂移增大（每天最多一秒）。我们还没有时间进一步分析这个问题，但它似乎是内核问题，由频繁读取 /proc/status 触发。我们会继续调查。
+<P>KTop 的会话管理相当简陋。KTop 仍在运行时从 KDE 退出，不会让 KTop 保存当前设置。如果您希望 KTop 出现在某个位置，请启动它，把它移到想要的位置，退出，然后再启动它。
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+下一页<A HREF="index-4.html">上一页</A>
+<A HREF="index.html#toc5">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

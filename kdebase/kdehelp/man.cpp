@@ -68,7 +68,8 @@ int MakeDirectory( QString &HTMLPage )
 
 	for (int i = 0; i < numSections; i++)
 	{
-		sprintf(text, klocale->translate("Section %s"), sections[i]->GetName());
+		/* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+		snprintf(text, sizeof(text), klocale->translate("Section %s"), sections[i]->GetName());
 		sprintf(page, "(%s)", sections[i]->GetName());
 		HTMLPage += "<dt><A HREF=man:";
 		HTMLPage += page;
@@ -90,7 +91,7 @@ int Read(cManSection &sect, QString &page )
 	char buffer[256];
 	sect.MoveToHead();
 
-	sprintf(buffer, klocale->translate("Online manual - Section %s"), sect.GetName());
+	snprintf(buffer, sizeof(buffer), klocale->translate("Online manual - Section %s"), sect.GetName());
 
 	page = "<H1>" + QString( buffer ) + "</H1>";
 

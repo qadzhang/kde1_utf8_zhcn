@@ -76,6 +76,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdlib.h>
 #include <dirent.h>
 
@@ -337,11 +340,13 @@ OSStatus::getMemoryInfo(int& total, int& mfree, int& used, int& buffers,
             return (false);
         }
 
-        total = memtotal / 1024;
-        mfree = memfree / 1024;
-        buffers = membuffers / 1024;
-        used = (memtotal - memfree) / 1024;
-        cached = memcached / 1024;
+        /* [KDE1 Revival 2026-12] /proc/meminfo 的数本来就是 kB，状态栏也写着 kB——原来又除以 1024，
+           8 GB 的内存显示成「已用 7687 kB、可用 233 kB」（上机巡检截图实锤）。直接用 kB */
+        total = memtotal;
+        mfree = memfree;
+        buffers = membuffers;
+        used = memtotal - memfree;
+        cached = memcached;
 
 	return (true);
 }
@@ -412,8 +417,11 @@ OSStatus::getSwapInfo(int& stotal, int& sfree)
 		return (false);
 	}
 
+	/* [KDE1 Revival 2026-12] /proc/swaps 的第三、四列是「大小、已用」：第三个数读进来的是已用量，原来直接当成
+	   「空闲」；两个数又各除以 1024，而状态栏写着 kB。读成已用、换算出空闲，单位保持 kB */
+	int sused = 0;
 	int read = fscanf(meminfo, "%*s %*s %d %d %*d\n", // Filename, type, size, used, priority
-		   &stotal, &sfree);
+		   &stotal, &sused);
 	fclose(meminfo);
 
         // no swap
@@ -427,8 +435,7 @@ OSStatus::getSwapInfo(int& stotal, int& sfree)
 		return (false);
         }
 
-	stotal /= 1024;
-	sfree /= 1024;
+	sfree = stotal - sused;
 
 	return (true);
 }

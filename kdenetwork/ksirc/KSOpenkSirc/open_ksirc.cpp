@@ -10,6 +10,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "open_ksirc.h"
 #include "serverDataType.h"
 #include "serverFileParser.h"
@@ -78,8 +81,12 @@ open_ksirc::open_ksirc
       p = "6667";
     QList<port> rp;
     rp.inSort(new  port(p));
+    /* [KDE1 Revival 2026-12] What：服务器描述「最近的服务器」改为经翻译目录交付（原来写死英文，
+     * 中文界面显示英文）。Why：它是 Label_ServerDesc 上显示的界面文字；而分组名 "Recent" 是
+     * servers.txt / 配置里的数据键（insertServerList 用它 strcmp 查分组），保持原样不译。
+     * When：每次构造「连接到服务器」对话框、装填最近连接的服务器时 */
     Groups.insert(0, new  Server(QString("Recent"), name, rp,
-				QString("Recent Server"), ""));
+				i18n("Recent Server"), ""));
   }
 
 
@@ -274,9 +281,11 @@ void open_ksirc::clickCancel()
 void open_ksirc::clickEdit()
 {
   // TODO open new  server editor
-  QMessageBox::information(this, "kSirc - Open Server",
-                           "Feature not implemented",
-                           "&Ok", "", "", 0, 0);
+  /* [KDE1 Revival 2026-12] What：「编辑服务器」尚未实现的提示框，标题、正文、按钮改为经翻译目录交付。
+   * Why：三个字符串原来写死英文、没送交翻译，中文界面显示英文。When：用户点「编辑服务器」按钮时 */
+  QMessageBox::information(this, i18n("kSirc - Open Server"),
+                           i18n("Feature not implemented"),
+                           i18n("&Ok"), "", "", 0, 0);
 
 }
 

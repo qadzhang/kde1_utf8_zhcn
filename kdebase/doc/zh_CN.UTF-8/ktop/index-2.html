@@ -1,0 +1,105 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KTop 手册：安装</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="process monitor, top, ps">
+<META NAME="description" CONTENT="ktop">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/ktop/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 安装</A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 如何获取 KTop</A>
+</H3>
+
+<P>KTop 是
+<A HREF="http://www.kde.org">KDE 项目</A>的一部分。KTop 可以在
+<A HREF="http://www.iss.rwth-aachen.de/~schlaege/ktop">KTop 主页</A> 或
+<A HREF="ftp://ftp.kde.org/pub/kde/">KDE FTP 服务器</A>（KDE 项目的主 ftp 站点）找到。
+<P>
+<H3><A NAME="ss2.2">2.2 需求</A>
+</H3>
+
+<P>要成功编译 KTop，您需要 KDE 1.x 和 Qt 1.42。
+所有必需的库以及 KTop 本身都可以在
+<A HREF="ftp://ftp.kde.org/pub/kde/">KDE FTP 服务器</A> 上找到。 
+<P>目前支持以下几种 UNIX：
+<P>
+<UL>
+<LI> Linux 2.x <P> KTop 要能工作，编译
+Linux 内核时必须启用 /proc 文件系统。这是默认
+设置，大多数 Linux 发行版已经启用。要支持 SMP，
+需要 Linux 2.2。
+<P>
+</LI>
+<LI> FreeBSD <P> 
+<P>KTop 程序必须属于 kmem 组，并且需要
+设置 setgid 位。
+<P>
+</LI>
+</UL>
+<P>对其他平台的支持正在准备中。非常
+感谢您的帮助。
+<P>
+<H3><A NAME="ss2.3">2.3 编译与安装</A>
+</H3>
+
+<P>
+<P>要在您的系统上编译并安装 KTop，请在 KTop 发行包的基目录中输入以下命令：
+<HR>
+<PRE>
+% ./configure
+% make
+% make install
+</PRE>
+<HR>
+<P>如果遇到问题，请报告给 <SF>KDE</SF> 邮件列表。
+<P>
+<H3><A NAME="ss2.4">2.4 在 KDE 面板中安装任务管理器图标/性能监视器</A>
+</H3>
+
+<P>
+<P>可以把任务管理器添加到面板上。只需使用
+“开始菜单/面板/添加应用程序”菜单即可。如果您安装了 xload
+程序，看到的将是性能历史显示，而不是
+KTop 图标。单击该图标或性能监视器就会启动
+任务管理器。
+<P>
+<H3><A NAME="ss2.5">2.5 报告缺陷</A>
+</H3>
+
+<P>
+<P>没有软件是完美的，KTop 也一样。尽管我为确保可用性做了大量
+工作，您仍可能遇到
+KTop 的行为与预期不符的情况。请把所有缺陷报告给
+高度完善的
+<A HREF="http://bugs.kde.org">KDE 缺陷跟踪系统</A>。请不要直接向我报告缺陷。报告给
+缺陷跟踪系统可以确保所有开发者都有机会
+看到并修复它。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

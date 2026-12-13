@@ -165,7 +165,7 @@ App::App() : KTopLevelWidget() {
   gm->insertItem(i18n("&Hall of Fame"), ID_GHOF);
 #ifdef DEBUGGING
   gm->insertSeparator();
-  gm->insertItem("&Finish", ID_GFINISH);
+  gm->insertItem(i18n("&Finish"), ID_GFINISH);
 #endif
 
   QPopupMenu *om = new QPopupMenu;
@@ -486,7 +486,8 @@ void App::slotEndOfGame() {
       showHighscore(rank);
     } else {
       QString s;
-      s.sprintf(
+      /* [KDE1 Revival 2026-12] 翻译格式串走 kde_sprintf：TQString::sprintf 把译文按 Latin-1 逐字节升位，中文全是方框 */
+      s = kde_sprintf(
 		i18n("Congratulations! You made it in %02d:%02d:%02d"),
 		b->getTimeForGame()/3600,
 		(b->getTimeForGame() / 60)  % 60,
@@ -503,7 +504,8 @@ void App::slotEndOfGame() {
 
 void App::updateScore() {
   QString s;
-  s.sprintf(
+  /* [KDE1 Revival 2026-12] 同上：原来状态栏整行方框（上机巡检截图实锤） */
+  s = kde_sprintf(
 	    i18n("Your time: %02d:%02d:%02d"),
 	    b->getTimeForGame()/3600,
 	    (b->getTimeForGame() / 60)  % 60,

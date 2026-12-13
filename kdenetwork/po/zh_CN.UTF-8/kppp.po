@@ -13,7 +13,7 @@ msgstr ""
 
 #: accounts.cpp:45
 msgid "Account Setup"
-msgstr "帐号设置"
+msgstr "账户设置"
 
 #: accounts.cpp:66
 msgid "Edit..."
@@ -21,11 +21,11 @@ msgstr "编辑..."
 
 #: accounts.cpp:68
 msgid "Allows you to modify the selected account"
-msgstr "允许您修改选中的账号"
+msgstr "允许您修改所选账户"
 
 #: accounts.cpp:77
 msgid "New..."
-msgstr "新的..."
+msgstr "新建..."
 
 #: accounts.cpp:81
 msgid ""
@@ -41,10 +41,7 @@ msgid ""
 "settings of the selected account are copied\n"
 "to a new account, that you can modify to fit your\n"
 "needs"
-msgstr ""
-"复制所选账户。所选账户的全部设置\n"
-"都会复制到一个新账户中，您可以\n"
-"随后按需要修改"
+msgstr "复制所选账户。所选账户的全部设置\n都会复制到一个新账户中，\n您可以随后按需要\n修改"
 
 #: accounts.cpp:99
 msgid ""
@@ -58,7 +55,7 @@ msgstr ""
 
 #: accounts.cpp:108
 msgid "Phone Costs:"
-msgstr "电话费:"
+msgstr "电话费："
 
 #: accounts.cpp:121
 msgid ""
@@ -68,15 +65,11 @@ msgid ""
 "<b>Important</b>: If you have more than one \n"
 "account - beware, this is <b>NOT</b> the sum \n"
 "of the phone costs of all your accounts!"
-msgstr ""
-"显示所选账户累计的电话费用。\n"
-"\n"
-"<b>注意</b>：如果您有多个账户——当心，这<b>不是</b>\n"
-"您所有账户电话费用的总和！"
+msgstr "这里显示所选账户\n累计的电话费用。\n\n<b>注意</b>：如果您有多个账户，\n请注意，这<b>不是</b>\n您所有账户电话费用的总和！"
 
 #: accounts.cpp:128 conwindow.cpp:54
 msgid "Volume:"
-msgstr "音量:"
+msgstr "流量："
 
 #: accounts.cpp:140
 msgid ""
@@ -86,46 +79,40 @@ msgid ""
 "the accounting dialog.\n"
 "\n"
 "<link #volaccounting>More on volume accounting</link>"
-msgstr ""
-"显示所选账户（而非全部账户）传输的字节数。\n"
-"可在流量统计对话框中选择显示的内容。\n"
-"\n"
-"<link #volaccounting>关于流量统计的更多信息</link>"
+msgstr "显示所选账户（而非全部账户）\n传输的字节数。\n您可以在流量统计对话框中\n选择显示的内容。\n\n<link #volaccounting>关于流量统计的更多信息</link>"
 
 #: accounts.cpp:152
 msgid "Reset Costs"
-msgstr "复位话费"
+msgstr "重置话费"
 
 #: accounts.cpp:158
 msgid "View Logs"
-msgstr "查看记录"
+msgstr "查看日志"
 
 #: accounts.cpp:224
 msgid "Reset Total"
-msgstr "完全复位"
+msgstr "重置总计"
 
 #: accounts.cpp:225
 msgid ""
 "Are you sure you want to reset the accumulated\n"
 "telephone costs for the selected account to zero?"
-msgstr "你确定要把选中的帐号的累计话费复位到零 ?"
+msgstr "您确定要将所选账户的累计话费\n重置为零吗？"
 
 #: accounts.cpp:259 accounts.cpp:280
 msgid "Maximum number of accounts reached."
-msgstr "达到了最大帐号数."
+msgstr "已达到账户数量上限。"
 
 #: accounts.cpp:286
 msgid "No account selected."
-msgstr "没有选中的帐号."
+msgstr "没有选中账户。"
 
 #: accounts.cpp:301
 #, c-format
 msgid ""
 "Are you sure you want to delete\n"
 "the account \"%s\"?"
-msgstr ""
-"你确定要删除帐号\n"
-"\"%s\"?"
+msgstr "您确定要删除账户\n“%s”吗？"
 
 #: accounts.cpp:306
 msgid "Confirm"
@@ -133,11 +120,11 @@ msgstr "确认"
 
 #: accounts.cpp:328
 msgid "New Account"
-msgstr "新建帐号"
+msgstr "新建账户"
 
 #: accounts.cpp:331
 msgid "Edit Account: "
-msgstr "编辑帐号: "
+msgstr "编辑账户："
 
 #: accounts.cpp:348
 msgid "Dial"
@@ -161,7 +148,7 @@ msgstr "登录脚本"
 
 #: accounts.cpp:353
 msgid "Accounting"
-msgstr "记帐"
+msgstr "计费"
 
 #: accounts.cpp:372
 msgid ""
@@ -177,11 +164,11 @@ msgstr "登录脚本的循环 Start/End 不配对"
 
 #: connect.cpp:92 connect.cpp:190 main.cpp:1049
 msgid "Connecting to: "
-msgstr "正在连接到: "
+msgstr "正在连接到："
 
 #: connect.cpp:101 connect.cpp:205 miniterm.cpp:148 modeminfo.cpp:56 modeminfo.cpp:135
 msgid "Sorry, can't create modem lock file."
-msgstr "抱歉 , 不能建立调制解调器的锁文件."
+msgstr "抱歉，无法创建调制解调器锁文件。"
 
 #: connect.cpp:106 connect.cpp:163 modeminfo.cpp:61
 msgid "Looking for Modem ..."
@@ -189,11 +176,11 @@ msgstr "正在寻找调制解调器..."
 
 #: connect.cpp:115 debug.cpp:80 main.cpp:1062
 msgid "Log"
-msgstr "记录"
+msgstr "日志"
 
 #: connect.cpp:199 miniterm.cpp:143 modeminfo.cpp:129
 msgid "Sorry, modem device is locked."
-msgstr "抱歉, 调制解调器设备被锁住了."
+msgstr "抱歉，调制解调器设备被锁定了。"
 
 #: connect.cpp:251 connect.cpp:252
 msgid "Initializing Modem..."
@@ -209,11 +196,11 @@ msgstr "正在拨号"
 
 #: connect.cpp:322
 msgid "Line Busy. Hanging up ..."
-msgstr "线路忙. 挂机 ..."
+msgstr "线路忙。正在挂断..."
 
 #: connect.cpp:327
 msgid "Line Busy. Waiting: "
-msgstr "线路忙. 等待: "
+msgstr "线路忙。等待："
 
 #: connect.cpp:329 connect.cpp:449 connect.cpp:468
 msgid " seconds"
@@ -221,11 +208,11 @@ msgstr " 秒"
 
 #: connect.cpp:347
 msgid "No Dialtone"
-msgstr "没有拨号音"
+msgstr "无拨号音"
 
 #: connect.cpp:356
 msgid "No Carrier"
-msgstr "没有载波"
+msgstr "无载波"
 
 #: connect.cpp:394
 msgid "Scanning "
@@ -281,15 +268,15 @@ msgstr "循环开始 "
 
 #: connect.cpp:645
 msgid "ERROR: Nested too deep, ignored."
-msgstr "错误: 嵌套过深 , 忽略."
+msgstr "错误：嵌套过深，已忽略。"
 
 #: connect.cpp:650
 msgid "Loops nested too deeply!"
-msgstr "循环嵌套过深!"
+msgstr "循环嵌套过深！"
 
 #: connect.cpp:668
 msgid "LoopEnd without matching Start! Line: "
-msgstr "LoopEnd 没有配对的 Start! 行: "
+msgstr "LoopEnd 没有配对的 Start！行数："
 
 #: connect.cpp:748
 msgid "Starting pppd ..."
@@ -297,39 +284,39 @@ msgstr "启动 pppd ..."
 
 #: connect.cpp:828
 msgid "Scan Var: "
-msgstr "扫描变量: "
+msgstr "扫描变量："
 
 #: connect.cpp:839
 msgid "Found: "
-msgstr "找到: "
+msgstr "找到："
 
 #: connect.cpp:851
 msgid "Looping: "
-msgstr "循环: "
+msgstr "循环："
 
 #: connect.cpp:884 modeminfo.cpp:227
 msgid "One Moment Please ..."
-msgstr "请稍等 ..."
+msgstr "请稍等..."
 
 #: connect.cpp:928
 msgid "Script timed out!"
-msgstr "脚本执行超时!"
+msgstr "脚本执行超时！"
 
 #: connect.cpp:947
 msgid "Scanning: "
-msgstr "正在扫描: "
+msgstr "正在扫描："
 
 #: connect.cpp:957
 msgid "Expecting: "
-msgstr "等待: "
+msgstr "等待："
 
 #: connect.cpp:984
 msgid "Logging on to Network ..."
-msgstr "登录到网络 ..."
+msgstr "登录到网络..."
 
 #: connect.cpp:1010
 msgid "Running Startup Command ..."
-msgstr "正在运行启动命令 ..."
+msgstr "正在运行启动命令..."
 
 #: connect.cpp:1015 connect.cpp:1022
 msgid "Done"
@@ -339,25 +326,23 @@ msgstr "完成"
 msgid ""
 "pppd command + command-line arguments exeed\n"
 "2024 characters in length. What are you doing?"
-msgstr ""
-"pppd 命令 + 命令行参数长度超过了 2024 个\n"
-"字符. 你在干什么 ?"
+msgstr "pppd 命令加命令行参数的长度\n超过了 2024 个字符。您在干什么？"
 
 #: conwindow.cpp:43
 msgid "Connected at:"
-msgstr "连接速度:"
+msgstr "连接速度："
 
 #: conwindow.cpp:49
 msgid "Time connected:"
-msgstr "连接时间:"
+msgstr "连接时间："
 
 #: conwindow.cpp:58
 msgid "Session Bill:"
-msgstr "会话的支出:"
+msgstr "本次费用："
 
 #: conwindow.cpp:60
 msgid "Total Bill:"
-msgstr "所有支出:"
+msgstr "累计费用："
 
 #: conwindow.cpp:66 docking.cpp:76
 msgid "Disconnect"
@@ -365,7 +350,7 @@ msgstr "断开"
 
 #: conwindow.cpp:70 docking.cpp:74
 msgid "Details"
-msgstr "详细资料"
+msgstr "详细信息"
 
 #: debug.cpp:47
 msgid "Login Script Debug Window"
@@ -377,7 +362,7 @@ msgstr "拨号设置"
 
 #: edit.cpp:46
 msgid "Connection Name:"
-msgstr "连接名字:"
+msgstr "连接名称："
 
 #: edit.cpp:56
 msgid "Type in a unique name for this connection"
@@ -385,7 +370,7 @@ msgstr "为此连接输入一个唯一的名称"
 
 #: edit.cpp:59
 msgid "Phone Number:"
-msgstr "电话号码:"
+msgstr "电话号码："
 
 #: edit.cpp:66
 msgid ""
@@ -393,14 +378,11 @@ msgid ""
 "can supply multiple numbers separated by\n"
 "a colon. When a number is busy or fails,\n"
 "<i>kppp</i>will try the next number and so on"
-msgstr ""
-"指定要拨打的电话号码。可以提供多个号码并以\n"
-"冒号分隔。某个号码占线或失败时，<i>kppp</i>\n"
-"会依次尝试下一个号码"
+msgstr "指定要拨打的电话号码。\n可以提供多个号码并以冒号分隔。\n某个号码占线或失败时，\n<i>kppp</i> 会依次尝试下一个号码"
 
 #: edit.cpp:75
 msgid "Authentication:"
-msgstr "身份验证:"
+msgstr "身份验证："
 
 #: edit.cpp:79
 msgid "Script-based"
@@ -428,13 +410,7 @@ msgid ""
 "\n"
 "If you can choose between PAP and CHAP,\n"
 "choose CHAP, because it's much safer."
-msgstr ""
-"指定向 PPP 服务器表明身份的方式。多数高校仍使用\n"
-"<b>终端</b>或<b>脚本</b>方式的认证，而多数 ISP 使用\n"
-"<b>PAP</b> 和/或 <b>CHAP</b>。不确定时请咨询您的 ISP。\n"
-"\n"
-"若可在 PAP 与 CHAP 之间选择，请选 CHAP，\n"
-"它要安全得多。"
+msgstr "指定向 PPP 服务器\n表明身份的方式。多数高校仍使用\n<b>终端</b>或<b>脚本</b>方式的身份验证，\n而多数 ISP 使用 <b>PAP</b> 和/或 <b>CHAP</b>。\n不确定时请咨询您的 ISP。\n\n若可在 PAP 与 CHAP 之间选择，\n请选 CHAP，因为它要安全得多。"
 
 #: edit.cpp:97
 msgid "Store password"
@@ -450,21 +426,13 @@ msgid ""
 "plain text in the config file, which is\n"
 "readable only to you. Make sure nobody\n"
 "gains access to this file!"
-msgstr ""
-"开启后，您的 ISP 密码会保存在 <i>kppp</i> 的配置\n"
-"文件中，无需每次输入。\n"
-"\n"
-"<b><red>警告：<black>您的密码会以纯文本存入配置文件，\n"
-"该文件仅您本人可读。请确保没有其他人\n"
-"能访问此文件！"
+msgstr "开启后，您的 ISP 密码\n会保存在 <i>kppp</i> 的配置文件中，\n这样就不必每次输入。\n\n<b><red>警告：<black>您的密码将以纯文本形式\n存入配置文件，\n该文件只有您本人可读。\n请确保无人能访问此文件！"
 
 #: edit.cpp:110
 msgid ""
 "Execute program\n"
 "upon connect:"
-msgstr ""
-"在连接上时执行\n"
-"程序:"
+msgstr "连接后执行\n程序："
 
 #: edit.cpp:121
 msgid ""
@@ -474,46 +442,36 @@ msgid ""
 "finished.\n"
 "\n"
 "Very usefull for fetching mail and news"
-msgstr ""
-"允许在连接建立<b>之后</b>运行某个程序。程序被调用时，\n"
-"互联网连接的全部准备工作均已完成。\n"
-"\n"
-"对收取邮件和新闻非常有用"
+msgstr "允许在连接建立<b>之后</b>运行某个程序。\n程序被调用时，\n互联网连接的\n全部准备工作均已完成。\n\n对收取邮件和新闻非常有用"
 
 #: edit.cpp:129
 msgid ""
 "Execute program\n"
 "before disconnect:"
-msgstr ""
-"断开前执行\n"
-"程序:"
+msgstr "断开前执行\n程序："
 
 #: edit.cpp:141
 msgid ""
 "Allows you to run a program <b>before</b> a connection\n"
 "is closed. The connection will stay open until\n"
 "the program exits."
-msgstr ""
-"允许在连接关闭<b>之前</b>运行某个程序。连接会保持\n"
-"打开直到该程序退出。"
+msgstr "允许在连接关闭<b>之前</b>运行某个程序。\n连接会保持打开，\n直到该程序退出。"
 
 #: edit.cpp:145
 msgid ""
 "Execute program\n"
 "upon disconnect:"
-msgstr ""
-"在断开时执行\n"
-"程序:"
+msgstr "断开后执行\n程序："
 
 #: edit.cpp:157
 msgid ""
 "Allows you to run a program <b>after</b> a connection\n"
 "has been closed."
-msgstr "允许在连接关闭<b>之后</b>运行某个程序。"
+msgstr "允许在连接关闭<b>之后</b>\n运行某个程序。"
 
 #: edit.cpp:161
 msgid "Edit pppd arguments:"
-msgstr "编辑 pppd 参数:"
+msgstr "编辑 pppd 参数："
 
 #: edit.cpp:166
 msgid "Arguments"
@@ -525,19 +483,17 @@ msgstr "IP 设置"
 
 #: edit.cpp:229
 msgid "IP Address:"
-msgstr "IP 地址:"
+msgstr "IP 地址："
 
 #: edit.cpp:232
 msgid ""
 "If your computer has a permanent internet\n"
 "address, you must supply your IP address here"
-msgstr ""
-"若您的计算机拥有固定的互联网地址，\n"
-"必须在此填写 IP 地址"
+msgstr "如果您的计算机拥有固定的互联网\n地址，必须在此填写 IP 地址"
 
 #: edit.cpp:237
 msgid "Subnet Mask:"
-msgstr "子网掩码:"
+msgstr "子网掩码："
 
 #: edit.cpp:240
 msgid ""
@@ -547,12 +503,7 @@ msgid ""
 "but your mileage may vary.\n"
 "\n"
 "If unsure, contact your Internet Service Provider"
-msgstr ""
-"若您的计算机拥有静态互联网地址，必须在此填写\n"
-"网络掩码。几乎所有情况下都应为\n"
-"<b>255.255.255.0</b>，但也可能有例外。\n"
-"\n"
-"不确定时请咨询您的互联网服务提供商"
+msgstr "如果您的计算机拥有静态互联网地址，\n必须在此填写网络掩码。几乎所有情况下\n该掩码都是 <b>255.255.255.0</b>，\n但也不尽然。\n\n不确定时请咨询您的互联网服务提供商"
 
 #: edit.cpp:254
 msgid "Dynamic IP Address"
@@ -566,12 +517,7 @@ msgid ""
 "\n"
 "Almost every Internet Service Provider uses\n"
 "this method, so this should be turned on."
-msgstr ""
-"当您的计算机每次建立连接都会获得互联网地址 (IP)\n"
-"时选择此项。\n"
-"\n"
-"几乎所有互联网服务提供商都采用此方式，\n"
-"因此通常应开启此选项。"
+msgstr "当您的计算机每次建立连接时\n都会获得一个新的互联网地址（IP）时，\n请选择此项。\n\n几乎所有互联网服务提供商都采用此方式，\n因此通常应开启此选项。"
 
 #: edit.cpp:264
 msgid "Static IP Address"
@@ -584,14 +530,11 @@ msgid ""
 "don't have this, so you should probably select\n"
 "dynamic IP addressing unless you know what you\n"
 "are doing"
-msgstr ""
-"当您的计算机拥有固定互联网地址 (IP) 时选择此项。\n"
-"多数计算机并非如此，除非您清楚自己在做什么，\n"
-"否则应选择动态 IP 编址"
+msgstr "当您的计算机拥有固定的\n互联网地址（IP）时选择此项。\n多数计算机并非如此，\n除非您清楚自己在做什么，\n否则应选择动态 IP 寻址"
 
 #: edit.cpp:274
 msgid "Auto-configure hostname from this IP"
-msgstr "从此 IP 上自动配置机器名"
+msgstr "根据此 IP 自动配置主机名"
 
 #: edit.cpp:279
 msgid ""
@@ -603,13 +546,7 @@ msgid ""
 "<link kppp-7.html#autohostname>problems</link>.\n"
 "\n"
 "Don't enable this unless you really need it"
-msgstr ""
-"每次连接时把您的主机名重新配置为从 PPP 服务器\n"
-"获得的 IP 地址。若您需要使用依赖该信息的协议，\n"
-"这会有用，但也可能引发若干\n"
-"<link kppp-7.html#autohostname>问题</link>。\n"
-"\n"
-"除非确有必要，否则不要启用"
+msgstr "每次连接时，都会把您的主机名\n重新配置为从 PPP 服务器\n获得的 IP 地址。如果您需要使用\n依赖此信息的协议，这可能有用，\n但也可能引发若干\n<link kppp-7.html#autohostname>问题</link>。\n\n除非确实需要，否则不要启用"
 
 #: edit.cpp:396
 msgid "DNS Servers"
@@ -617,7 +554,7 @@ msgstr "DNS 服务器"
 
 #: edit.cpp:411
 msgid "Domain Name:"
-msgstr "域名:"
+msgstr "域名："
 
 #: edit.cpp:422
 msgid ""
@@ -629,15 +566,11 @@ msgid ""
 "\n"
 "If you leave this field blank, no changes are\n"
 "made to the domain name."
-msgstr ""
-"在此填写域名后，连接期间您的计算机将使用该\n"
-"域名。连接关闭时，会恢复计算机原来的域名。\n"
-"\n"
-"留空此栏则不改动域名。"
+msgstr "在此填写域名后，该域名\n在连接期间将用于您的计算机。\n连接关闭时，\n计算机原来的域名\n会被恢复。\n\n如果此栏留空，\n则不改动域名。"
 
 #: edit.cpp:431
 msgid "DNS IP Address:"
-msgstr "DNS IP 地址:"
+msgstr "DNS IP 地址："
 
 #: edit.cpp:446
 msgid ""
@@ -648,44 +581,35 @@ msgid ""
 "\n"
 "To add a DNS server, type in the IP address of\n"
 "of the DNS server here and click on <b>Add</b>"
-msgstr ""
-"指定连接期间使用的新 DNS 服务器。连接关闭时，\n"
-"该 DNS 条目会被移除。\n"
-"\n"
-"要添加 DNS 服务器，请在此输入其 IP 地址并点击\n"
-"<b>添加</b>"
+msgstr "允许您指定一个在连接期间\n使用的新 DNS 服务器。连接\n关闭时，该 DNS 条目\n会被移除。\n\n要添加 DNS 服务器，请在此\n输入该 DNS 服务器的 IP 地址并点击 <b>添加</b>"
 
 #: edit.cpp:465
 msgid ""
 "Click this button to add the DNS server\n"
 "specified in the field above. The entry\n"
 "will then be added to the list below"
-msgstr ""
-"点击此按钮添加上面输入的 DNS 服务器，\n"
-"该条目会加入下方列表"
+msgstr "点击此按钮可添加上方输入框中\n指定的 DNS 服务器。该条目\n随后会加入下方的列表"
 
 #: edit.cpp:477
 msgid ""
 "Click this button to remove the selected DNS\n"
 "server entry from the list below"
-msgstr "点击此按钮从下方列表中移除所选 DNS 服务器条目"
+msgstr "点击此按钮可从下方的列表中\n移除所选的 DNS 服务器条目"
 
 #: edit.cpp:480
 msgid "DNS Address List:"
-msgstr "DNS 地址列表:"
+msgstr "DNS 地址列表："
 
 #: edit.cpp:491
 msgid ""
 "This shows all defined DNS servers to use\n"
 "while you are connected. Use the <b>Add</b> and\n"
 "<b>Remove</b> buttons to modify the list"
-msgstr ""
-"显示连接期间使用的全部已定义 DNS 服务器。\n"
-"用<b>添加</b>与<b>删除</b>按钮修改此列表"
+msgstr "这里显示连接期间要使用的全部\n已定义的 DNS 服务器。请用 <b>添加</b>\n和 <b>删除</b>按钮修改此列表"
 
 #: edit.cpp:496
 msgid "Disable existing DNS Servers during Connection"
-msgstr "在连接过程中禁止使用已存在的 DNS 服务器"
+msgstr "连接期间禁用已有的 DNS 服务器"
 
 #: edit.cpp:503
 msgid ""
@@ -698,13 +622,7 @@ msgid ""
 "Typically, there is no reason to use this\n"
 "option, but it may become useful under \n"
 "some circumstances"
-msgstr ""
-"选择此项后，拨号连接建立期间 <i>/etc/resolv.conf</i>\n"
-"中全部 DNS 服务器将被临时停用，连接关闭后\n"
-"重新启用。\n"
-"\n"
-"通常没有理由使用此选项，但在某些情形下\n"
-"可能有用"
+msgstr "选中此选项后，拨号连接建立期间，\n<i>/etc/resolv.conf</i> 中指定的\n全部 DNS 服务器都会\n被临时停用。\n连接关闭后，\n这些服务器会重新启用。\n\n通常没有理由使用此\n选项，但在某些情况下它可能有用"
 
 #: edit.cpp:572
 msgid "Gateway Setup"
@@ -724,12 +642,7 @@ msgid ""
 "\n"
 "This is the default for most ISPs, so you should\n"
 "probably leave this option on"
-msgstr ""
-"让 PPP 对端计算机（调制解调器所连接的那台）充当\n"
-"网关。发往本地网之外的所有数据包都会交给该计算机\n"
-"转发。\n"
-"\n"
-"多数 ISP 默认如此，建议保持开启"
+msgstr "让 PPP 对端计算机（您的调制解调器\n所连接的那台计算机）充当\n网关。发往本地网之外的所有\n数据包都会交给该计算机\n转发。\n\n多数 ISP 默认如此，\n建议保持此选项开启"
 
 #: edit.cpp:595
 msgid "Static Gateway"
@@ -739,21 +652,17 @@ msgstr "静态网关"
 msgid ""
 "Allows you to specify which computer you want\n"
 "to use as gateway (see <i>Default Gateway</i> above"
-msgstr ""
-"指定用哪台计算机作为网关（见上文的\n"
-"<i>默认网关</i>"
+msgstr "允许您指定要用哪台计算机\n作为网关（见上文的<i>默认网关</i>）"
 
 #: edit.cpp:603
 msgid ""
 "Gateway\n"
 "IP Address:"
-msgstr ""
-"网关\n"
-"IP 地址:"
+msgstr "网关\nIP 地址："
 
 #: edit.cpp:605
 msgid "Assign the Default Route to this Gateway"
-msgstr "给这个网关赋给默认网关"
+msgstr "将默认路由分配给此网关"
 
 #: edit.cpp:608
 msgid ""
@@ -762,11 +671,7 @@ msgid ""
 "the PPP connection.\n"
 "\n"
 "Normally, you should turn this on"
-msgstr ""
-"启用后，发往本地网之外的所有数据包都经 PPP\n"
-"连接路由。\n"
-"\n"
-"通常应开启此选项"
+msgstr "启用此选项后，发往本地网之外的所有\n数据包都会经 PPP\n连接路由。\n\n通常应开启此选项"
 
 #: edit.cpp:703
 msgid "Edit Script"
@@ -778,7 +683,7 @@ msgstr "kppp 设置"
 
 #: general.cpp:56
 msgid "pppd Timeout:"
-msgstr "pppd 超时:"
+msgstr "pppd 超时："
 
 #: general.cpp:69
 msgid ""
@@ -786,9 +691,7 @@ msgid ""
 "to see if a PPP connection is established.\n"
 "If no connection is made in this time frame,\n"
 "<i>kppp</i> will give up and kill pppd."
-msgstr ""
-"<i>kppp</i> 将等待这么多秒来判断 PPP 连接是否\n"
-"建立。超时未建立则放弃并终止 pppd。"
+msgstr "<i>kppp</i> 会等待这么多的秒数，\n以确认 PPP 连接是否建立。\n如果在此时间范围内没有建立连接，\n<i>kppp</i> 就会放弃并终止 pppd。"
 
 #: general.cpp:74 general.cpp:401 general.cpp:490
 msgid "Seconds"
@@ -796,7 +699,7 @@ msgstr "秒"
 
 #: general.cpp:87
 msgid "Dock into Panel on Connect"
-msgstr "在连接时嵌入面板执行"
+msgstr "连接时停靠到面板"
 
 #: general.cpp:89
 msgid ""
@@ -807,12 +710,7 @@ msgid ""
 "Clicking on this icon will restore the\n"
 "window to it's original location and\n"
 "size."
-msgstr ""
-"连接建立后窗口被最小化，由 <i>kpanel</i> 上的小\n"
-"图标代表此窗口。\n"
-"\n"
-"点击该图标可把窗口恢复到原来的位置与\n"
-"大小。"
+msgstr "连接建立后，\n窗口被最小化，由 <i>kpanel</i> 中的一个小图标\n代表此窗口。\n\n点击该图标可把窗口\n恢复到原来的位置和\n大小。"
 
 #: general.cpp:102
 msgid "Automatic Redial on Disconnect"
@@ -825,15 +723,11 @@ msgid ""
 "will try to reconnect to the same account.\n"
 "\n"
 "See <link #redial>here</link> for more on this topic."
-msgstr ""
-"连接建立后若意外断开，<i>kppp</i> 会尝试重连同一\n"
-"账户。\n"
-"\n"
-"详见 <link #redial>这里</link>。"
+msgstr "连接建立后如果因故断开，\n<i>kppp</i> 会尝试重新连接\n同一个账户。\n\n详见 <link #redial>这里</link>。"
 
 #: general.cpp:114
 msgid "Show Clock on Caption"
-msgstr "在标题上显示时间"
+msgstr "在标题栏显示时钟"
 
 #: general.cpp:120
 msgid ""
@@ -841,13 +735,11 @@ msgid ""
 "title shows the time since a connection\n"
 "was established. Very useful, so you \n"
 "should turn this on"
-msgstr ""
-"勾选后窗口标题会显示连接已建立的时长。\n"
-"非常实用，建议开启"
+msgstr "选中此选项后，窗口\n标题栏会显示连接已建立的时长。\n非常实用，\n建议开启"
 
 #: general.cpp:125
 msgid "Disconnect on X-server shutdown"
-msgstr "在 X-服务器关闭时断开连接"
+msgstr "X 服务器关闭时断开连接"
 
 #: general.cpp:131
 msgid ""
@@ -857,11 +749,7 @@ msgid ""
 "unless you know what you are doing.\n"
 "\n"
 "See <link #disxserver>here</link> for more on this."
-msgstr ""
-"勾选后 X 服务器关闭时会断开所有打开的连接。\n"
-"除非您清楚自己在做什么，否则应启用此项。\n"
-"\n"
-"详见 <link #disxserver>这里</link>。"
+msgstr "选中此选项后，X 服务器\n关闭时会断开所有\n已建立的连接。除非您清楚自己在做什么，\n否则应启用此选项。\n\n详见 <link #disxserver>这里</link>。"
 
 #: general.cpp:138
 msgid "Quit on Disconnect"
@@ -871,7 +759,7 @@ msgstr "在断开连接时退出"
 msgid ""
 "When this option is turned on, <i>kppp</i>\n"
 "will be closed when you disconnect"
-msgstr "开启后，断开连接时 <i>kppp</i> 会随之退出"
+msgstr "启用此选项后，断开连接时\n<i>kppp</i> 会随之退出"
 
 #: general.cpp:147
 msgid "Minimize Window on Connect"
@@ -881,7 +769,7 @@ msgstr "在连接时最小化窗口"
 msgid ""
 "Iconifies <i>kppp</i>'s window when a\n"
 "connection is established"
-msgstr "连接建立时把 <i>kppp</i> 窗口最小化"
+msgstr "连接建立后\n将 <i>kppp</i> 窗口最小化"
 
 #: general.cpp:202
 msgid "About kppp"
@@ -904,20 +792,7 @@ msgid ""
 "\n"
 "This program is distributed under the GNU GPL\n"
 "(GNU General Public License)."
-msgstr ""
-"\n"
-"pppd 的拨号程序与前端\n"
-"\n"
-"(c) 1997, 1998\n"
-"    Bernd Johannes Wuebben <wuebben@kde.org>\n"
-"    Harri Porten <porten@kde.org>\n"
-"    Mario Weilguni <mweilguni@kde.org>\n"
-"\n"
-"原作者：Bernd Johannes Wuebben\n"
-"当前维护者：Harri Porten 与 Mario Weilguni。\n"
-"缺陷报告请发送给当前维护者。\n"
-"\n"
-"本程序以 GNU GPL（GNU 通用公共许可证）发布。"
+msgstr "\npppd 的拨号程序与前端\n\n(c) 1997, 1998\n    Bernd Johannes Wuebben <wuebben@kde.org>\n    Harri Porten <porten@kde.org>\n    Mario Weilguni <mweilguni@kde.org>\n\n原作者：Bernd Johannes Wuebben\n当前维护者：Harri Porten 和 Mario\nWeilguni。缺陷报告请发送给\n当前维护者。\n\n本程序以 GNU GPL\n（GNU 通用公共许可证）发布。"
 
 #: general.cpp:238
 msgid "Serial device"
@@ -925,7 +800,7 @@ msgstr "串行设备"
 
 #: general.cpp:241
 msgid "Modem Device:"
-msgstr "调制解调器设备:"
+msgstr "调制解调器设备："
 
 #: general.cpp:255
 msgid ""
@@ -936,16 +811,11 @@ msgid ""
 "If you have an internal ISDN card with AT command\n"
 "emulation (most cards under Linux support this), you\n"
 "should select one of the /dev/ttyIx devices."
-msgstr ""
-"指定调制解调器连接的串口。在 Linux/x86 上通常是\n"
-"/dev/ttyS0（DOS 下的 COM1）或 /dev/ttyS1（COM2）。\n"
-"\n"
-"若您有支持 AT 命令仿真的内置 ISDN 卡（Linux 下\n"
-"多数卡支持），应选择 /dev/ttyIx 设备之一。"
+msgstr "指定调制解调器所连接的串口。在 Linux/x86 上，\n通常是 /dev/ttyS0\n（DOS 下的 COM1）或 /dev/ttyS1（DOS 下的 COM2）。\n\n如果您有支持 AT 命令\n仿真的内置 ISDN 卡（Linux 下的多数卡都支持），\n应选择 /dev/ttyIx 设备之一。"
 
 #: general.cpp:264
 msgid "Flow Control:"
-msgstr "流控制:"
+msgstr "流量控制："
 
 #: general.cpp:270
 msgid "None"
@@ -958,15 +828,11 @@ msgid ""
 "you know what you are doing.\n"
 "\n"
 "<b>Default</b>: CRTSCTS"
-msgstr ""
-"指定串口与调制解调器的通信方式。除非您清楚自己\n"
-"在做什么，否则不要改动。\n"
-"\n"
-"<b>默认</b>：CRTSCTS"
+msgstr "指定串口与调制解调器的\n通信方式。除非您清楚自己在做什么，\n否则不要改动。\n\n<b>默认</b>：CRTSCTS"
 
 #: general.cpp:285
 msgid "Line Termination:"
-msgstr "线路结束:"
+msgstr "行结束符："
 
 #: general.cpp:298
 msgid ""
@@ -977,16 +843,11 @@ msgid ""
 "settings here\n"
 "\n"
 "<b>Default</b>: CR"
-msgstr ""
-"指定向调制解调器发送 AT 命令的方式。多数调制\n"
-"解调器用默认的 <i>CR</i> 即可。若初始化串无响应，\n"
-"可尝试其他设置\n"
-"\n"
-"<b>默认</b>：CR"
+msgstr "指定向调制解调器发送 AT 命令的方式。\n多数调制解调器使用\n默认的 <i>CR</i> 即可。如果调制解调器对\n初始化字符串没有反应，\n请在此尝试其他设置\n\n<b>默认</b>：CR"
 
 #: general.cpp:306
 msgid "Connection Speed:"
-msgstr "连接速度:"
+msgstr "连接速度："
 
 #: general.cpp:349
 msgid ""
@@ -996,10 +857,7 @@ msgid ""
 "works you can try to increase this value, but to\n"
 "no more than 115200 bits/sec (unless you know\n"
 "that your serial port supports higher speeds)."
-msgstr ""
-"指定调制解调器与串口间的通信速率。建议从默认的\n"
-"38400 位/秒开始。一切正常后可尝试调高，但不要\n"
-"超过 115200 位/秒（除非确认串口支持更高速率）。"
+msgstr "指定调制解调器与串口之间的\n通信速率。建议从默认的\n38400 位/秒开始。如果一切正常，\n可以尝试调高此值，但不要\n超过 115200 位/秒（除非您知道\n自己的串口支持更高的速率）。"
 
 #: general.cpp:364
 msgid "Use Lock File"
@@ -1016,26 +874,18 @@ msgid ""
 "be done.\n"
 "\n"
 "<b>Default</b>: On"
-msgstr ""
-"为防止连接期间其他程序访问调制解调器，可以创建\n"
-"文件标记设备占用。Linux 下的示例文件为\n"
-"<i>/var/lock/LCK..ttyS1</i>。此处可选择是否执行\n"
-"该锁定。\n"
-"\n"
-"<b>默认</b>：开"
+msgstr "为了防止其他程序在\n连接建立期间访问调制解调器，可以创建一个文件\n来标明调制解调器正在使用中。\nLinux 下的示例文件是\n<i>/var/lock/LCK..ttyS1</i>。\n在这里您可以选择是否\n进行这种锁定。\n\n<b>默认</b>：开"
 
 #: general.cpp:386
 msgid "Modem Timeout:"
-msgstr "调制解调器超时:"
+msgstr "调制解调器超时："
 
 #: general.cpp:405
 msgid ""
 "This specifies how long <i>kppp</i> waits for a\n"
 "<i>CONNECT</i> response from your modem. The\n"
 "recommended value is 30 seconds."
-msgstr ""
-"指定 <i>kppp</i> 等待调制解调器 <i>CONNECT</i> 响应的\n"
-"时长。建议值为 30 秒。"
+msgstr "指定 <i>kppp</i> 等待调制解调器\n<i>CONNECT</i> 响应的时间。\n建议值为 30 秒。"
 
 #: general.cpp:466 main.cpp:722
 msgid "Modem"
@@ -1043,7 +893,7 @@ msgstr "调制解调器"
 
 #: general.cpp:477
 msgid "Busy Wait:"
-msgstr "忙等待:"
+msgstr "占线等待："
 
 #: general.cpp:495
 msgid ""
@@ -1054,12 +904,7 @@ msgid ""
 "\n"
 "The default is 0 seconds, you should not change\n"
 "this unless you need to."
-msgstr ""
-"指定所拨号码全部占线后重拨前的等待秒数。同一\n"
-"号码频繁占线时某些调制解调器会卡住，因此需要\n"
-"此项。\n"
-"\n"
-"默认 0 秒，除非确有必要请勿改动。"
+msgstr "指定所拨号码全部占线时，\n重拨前要等待的秒数。之所以需要此项，\n是因为同一个号码占线太频繁时\n有些调制解调器会卡住。\n\n默认值为 0 秒，除非确有需要，\n否则不要改动。"
 
 #: general.cpp:509
 msgid "Modem volume"
@@ -1074,15 +919,11 @@ msgid ""
 "\n"
 "If this does not work for your modem,\n"
 "you must modify the modem volume command"
-msgstr ""
-"多数调制解调器带有拨号时很吵的扬声器。此处可以\n"
-"完全关闭或调低音量。\n"
-"\n"
-"若对您的设备无效，需修改音量命令"
+msgstr "多数调制解调器带有扬声器，\n拨号时噪音很大。在这里您可以\n把它完全关闭，或者\n选择较低的音量。\n\n如果这对您的调制解调器无效，\n就必须修改调制解调器音量命令"
 
 #: general.cpp:533
 msgid "Modem Asserts CD Line."
-msgstr "调制解调器声明 CD 线路."
+msgstr "调制解调器会置起 CD 线。"
 
 #: general.cpp:541
 msgid ""
@@ -1091,11 +932,7 @@ msgid ""
 "problems with this, do not modify this setting.\n"
 "\n"
 "<b>Default</b>: off"
-msgstr ""
-"控制 <i>kppp</i> 如何判定调制解调器无响应。除非\n"
-"遇到相关问题，否则不要改动。\n"
-"\n"
-"<b>默认</b>：关"
+msgstr "控制 <i>kppp</i> 如何判断\n调制解调器没有响应。除非您遇到了\n相关问题，否则不要改动此设置。\n\n<b>默认</b>：关"
 
 #: general.cpp:554
 msgid "Modem Commands"
@@ -1105,7 +942,7 @@ msgstr "调制解调器命令"
 msgid ""
 "Allows you to change the AT command for\n"
 "your modem."
-msgstr "允许修改您的调制解调器的 AT 命令。"
+msgstr "允许您修改调制解调器的\nAT 命令。"
 
 #: general.cpp:559
 msgid "Query Modem"
@@ -1119,12 +956,7 @@ msgid ""
 "Press this button to query your modem for\n"
 "this information.  It can be useful to help\n"
 "you setup the modem"
-msgstr ""
-"多数调制解调器支持 ATI 命令集，可查明厂商与\n"
-"型号版本。\n"
-"\n"
-"按此按钮向设备查询该信息，有助于调制解调器的\n"
-"配置"
+msgstr "多数调制解调器支持 ATI 命令集，\n可用于查明调制解调器的厂商和版本。\n\n按此按钮可向调制解调器\n查询这些信息，这有助于\n您配置调制解调器"
 
 #: general.cpp:568
 msgid "Terminal"
@@ -1135,13 +967,11 @@ msgid ""
 "Opens the built-in terminal program. You\n"
 "can use this if you want to play around\n"
 "with your modem's AT command set"
-msgstr ""
-"打开内置终端程序。想试验调制解调器的 AT 命令集\n"
-"时可以用它"
+msgstr "打开内置的终端程序。如果您想\n试一试调制解调器的\nAT 命令集，可以使用它"
 
 #: general.cpp:634
 msgid "Throughput graph"
-msgstr "流量图"
+msgstr "吞吐量图表"
 
 #: general.cpp:643
 msgid "Background color"
@@ -1175,14 +1005,7 @@ msgid ""
 "will appear leading to Quickhelp.\n"
 "\n"
 "To test it, right-click somewhere in this text."
-msgstr ""
-"自 1.4.8 版起 kppp 新增了\"即时帮助\"功能。它类似\n"
-"工具提示，但可随时唤出。\n"
-"\n"
-"唤出方法：用鼠标右键点击按钮或标签等控件。若\n"
-"该项目支持即时帮助，会弹出菜单导向相应帮助。\n"
-"\n"
-"测试方法：在本段文字上点击右键。"
+msgstr "从 1.4.8 版开始，kppp 新增了一项名为\n“即时帮助”的功能。它类似\n工具提示，但您可以随时调用。\n\n调用方法很简单：用鼠标右键单击\n按钮或标签之类的控件。如果\n该项支持即时帮助，就会弹出\n一个指向即时帮助的菜单。\n\n要测试它，请在本段文字的某处单击右键。"
 
 #: main.cpp:141
 msgid "Don't show this hint again"
@@ -1193,9 +1016,7 @@ msgid ""
 "This is an example for <b>QuickHelp</b>.\n"
 "This window will stay open until you\n"
 "click a mouse button or a hit a key.\n"
-msgstr ""
-"这是<b>即时帮助</b>的示例。\n"
-"本窗口保持打开，直至您点击鼠标或按下任意键。\n"
+msgstr "这是一个<b>即时帮助</b>的示例。\n本窗口会一直保持打开，\n直到您单击鼠标键或按下任意按键。\n"
 
 #: main.cpp:403
 #, c-format
@@ -1216,13 +1037,7 @@ msgid ""
 "\n"
 "Make sure that you are not running another kppp,\n"
 "delete the pid file, and restart kppp."
-msgstr ""
-"kppp 检测到 %s 文件。\n"
-"\n"
-"似乎另一个 kppp 实例正在以进程号 %d 运行。\n"
-"\n"
-"请确认没有在运行其他 kppp，删除该 pid 文件后\n"
-"重新启动 kppp。"
+msgstr "kppp 检测到一个 %s 文件。\n\n似乎有另一个 kppp 实例正在运行，\n进程号为 %d。\n\n请确认您没有在运行另一个 kppp，\n删除该 pid 文件，然后重新启动 kppp。"
 
 #: main.cpp:438
 msgid "Exit"
@@ -1230,11 +1045,11 @@ msgstr "退出"
 
 #: main.cpp:501
 msgid "Connect to: "
-msgstr "连接到: "
+msgstr "连接到："
 
 #: main.cpp:513
 msgid "Login ID:"
-msgstr "登录 ID:"
+msgstr "登录 ID："
 
 #: main.cpp:526
 msgid ""
@@ -1245,16 +1060,11 @@ msgid ""
 "\n"
 "<b>Important</b>: case is important here:\n"
 "<i>myusername</i> is not the same as <i>MyUserName</i>!"
-msgstr ""
-"输入 ISP 提供给您的用户名。这对 PAP 与 CHAP 尤为\n"
-"重要。使用终端或脚本方式认证时可省略。\n"
-"\n"
-"<b>注意</b>：此处区分大小写：\n"
-"<i>myusername</i> 与 <i>MyUserName</i> 并不相同！"
+msgstr "输入 ISP 提供给您的用户名。\n这对 PAP 和 CHAP 尤为重要。\n使用基于终端或脚本的身份验证时\n可以省略。\n\n<b>注意</b>：这里区分大小写：\n<i>myusername</i> 与 <i>MyUserName</i> 并不相同！"
 
 #: main.cpp:535
 msgid "Password:"
-msgstr "密码:"
+msgstr "密码："
 
 #: main.cpp:549
 msgid ""
@@ -1265,16 +1075,11 @@ msgid ""
 "\n"
 "<b>Important</b>: case is important here:\n"
 "<i>mypassword</i> is not the same as <i>MyPassword</i>!"
-msgstr ""
-"输入 ISP 提供给您的密码。这对 PAP 与 CHAP 尤为\n"
-"重要。使用终端或脚本方式认证时可省略。\n"
-"\n"
-"<b>注意</b>：此处区分大小写：\n"
-"<i>mypassword</i> 与 <i>MyPassword</i> 并不相同！"
+msgstr "输入 ISP 提供给您的密码。\n这对 PAP 和 CHAP 尤为重要。\n使用基于终端或脚本的身份验证时\n可以省略。\n\n<b>注意</b>：这里区分大小写：\n<i>mypassword</i> 与 <i>MyPassword</i> 并不相同！"
 
 #: main.cpp:563
 msgid "Show Log Window"
-msgstr "显示记录窗口"
+msgstr "显示日志窗口"
 
 #: main.cpp:570
 msgid ""
@@ -1285,11 +1090,7 @@ msgid ""
 "\n"
 "Turn it off if <i>kppp</i> routinely connects without\n"
 "problems"
-msgstr ""
-"控制是否显示日志窗口。日志窗口显示 <i>kppp</i> 与\n"
-"调制解调器之间的通信过程，有助于排查问题。\n"
-"\n"
-"若 <i>kppp</i> 一直连接正常，可将其关闭"
+msgstr "控制是否显示日志窗口。\n日志窗口显示 <i>kppp</i> 与调制解调器之间的\n通信过程，有助于\n您排查问题。\n\n如果 <i>kppp</i> 每次都能\n顺利连接，可以关闭它"
 
 #: main.cpp:593
 msgid "Setup"
@@ -1304,9 +1105,7 @@ msgstr "连接"
 msgid ""
 "No such Account:\n"
 "%s"
-msgstr ""
-"没有这个帐号:\n"
-"%s"
+msgstr "没有这个账户：\n%s"
 
 #: main.cpp:704
 msgid "kppp Configuration"
@@ -1314,7 +1113,7 @@ msgstr "kppp 配置"
 
 #: main.cpp:720
 msgid "Accounts"
-msgstr "帐号"
+msgstr "账户"
 
 #: main.cpp:721
 msgid "Device"
@@ -1356,10 +1155,7 @@ msgid ""
 "\n"
 "Make sure that pppd is installed and\n"
 "you have entered the correct path."
-msgstr ""
-"找不到 PPP 守护进程！\n"
-"\n"
-"请确认已安装 pppd 且填写的路径正确。"
+msgstr "找不到 PPP 守护进程！\n\n请确认已安装 pppd，\n并且填写的路径正确。"
 
 #: main.cpp:959
 #, c-format
@@ -1368,10 +1164,7 @@ msgid ""
 " %s\n"
 "Please make sure thatyou have given kppp setuid permission and that\n"
 "pppd is executable."
-msgstr ""
-"kppp 不能执行:\n"
-" %s\n"
-"请确定你已经把 kppp 设成 setuid 的 , 并且 pppd 是可以执行的."
+msgstr "kppp 无法执行：\n %s\n请确认您已给 kppp 设置了 setuid 权限，\n并且 pppd 可以执行。"
 
 #: main.cpp:974
 #, c-format
@@ -1384,49 +1177,35 @@ msgid ""
 " the location of the modem device on the modem tab of\n"
 "the setup dialog.\n"
 " Thank You"
-msgstr ""
-"kppp 找不到:\n"
-" %s\n"
-"请确定你已经正确的设置你的调制\n"
-"解调器设备 , 并且在设置对话的调制解调器\n"
-"表中调整好调制解调器设备的位置.\n"
-"谢谢"
+msgstr "kppp 找不到：\n %s\n请确认您已正确设置了\n调制解调器设备，\n和/或在设置对话框的\n“调制解调器”选项卡中调整好调制解调器设备的\n位置。\n 谢谢"
 
 #: main.cpp:994
 msgid ""
 "You have selected the authentication\n"
 "method PAP. This requires that you\n"
 "supply a username and a password!"
-msgstr ""
-"你已经选中了 PAP 身份验证方法.这需要\n"
-"你提供一个用户名和密码!"
+msgstr "您选择了 PAP\n身份验证方式。这需要您\n提供用户名和密码！"
 
 #: main.cpp:1003
 #, c-format
 msgid ""
 "Cannot create PAP authentication\n"
 "file \"%s\""
-msgstr ""
-"不能建立 PAP 身份验证文件\n"
-"\"%s\""
+msgstr "无法创建 PAP 身份验证文件\n“%s”"
 
 #: main.cpp:1020
 msgid ""
 "You have selected the authentication\n"
 "method CHAP. This requires that you\n"
 "supply a username and a password!"
-msgstr ""
-"你已经选中了 CHAP 身份验证方法.这需要\n"
-"你提供一个用户名和密码!"
+msgstr "您选择了 CHAP\n身份验证方式。这需要您\n提供用户名和密码！"
 
 #: main.cpp:1029
 #, c-format
 msgid ""
 "Cannot create CHAP authentication\n"
 "file \"%s\""
-msgstr ""
-"不能建立 CHAP 身份验证文件\n"
-"\"%s\""
+msgstr "无法创建 CHAP 身份验证文件\n“%s”"
 
 #: main.cpp:1041
 msgid "You must specify a telephone number!"
@@ -1434,21 +1213,21 @@ msgstr "必须指定电话号码！"
 
 #: main.cpp:1131
 msgid "Quit kPPP?"
-msgstr "退出 kPPP?"
+msgstr "退出 kPPP？"
 
 #: main.cpp:1132
 msgid "Exiting kPPP will close your PPP Session."
-msgstr "退出 kPPP 将结束你的 PPP 会话."
+msgstr "退出 kPPP 将结束您的 PPP 会话。"
 
 #: main.cpp:1178
 msgid ""
 "Can not load the accounting\n"
 "ruleset \""
-msgstr "不能载入记帐规则集"
+msgstr "无法加载计费\n规则集“"
 
 #: modem.cpp:119
 msgid "Sorry, can't open modem."
-msgstr "抱歉,无法打开调制解调器."
+msgstr "抱歉，无法打开调制解调器。"
 
 #: modem.cpp:125
 msgid "Sorry, can't detect state of CD line."
@@ -1456,11 +1235,11 @@ msgstr "抱歉，无法检测 CD 载波线的状态。"
 
 #: modem.cpp:131
 msgid "Sorry, the modem is not ready."
-msgstr "抱歉,调制解调器没有准备好."
+msgstr "抱歉，调制解调器没有就绪。"
 
 #: modem.cpp:142 modem.cpp:186
 msgid "Sorry, the modem is busy."
-msgstr "报请,调制解调器忙."
+msgstr "抱歉，调制解调器忙。"
 
 #: modem.cpp:192
 msgid "Modem Ready."
@@ -1468,7 +1247,7 @@ msgstr "调制解调器就绪。"
 
 #: modem.cpp:204
 msgid "Can't restore tty settings: tcsetattr()\n"
-msgstr "不能恢复 tty 设置: tcsetattr()\n"
+msgstr "无法恢复 tty 设置：tcsetattr()\n"
 
 #: modem.cpp:345
 msgid "Sorry, the modem doesn't respond."
@@ -1484,71 +1263,71 @@ msgstr "编辑调制解调器命令"
 
 #: modemcmds.cpp:72
 msgid "Pre-Init Delay (sec/100):"
-msgstr "初始化前延迟 (秒/100):"
+msgstr "初始化前延迟（秒/100）："
 
 #: modemcmds.cpp:77
 msgid "Initialization String:"
-msgstr "初始化字符串:"
+msgstr "初始化字符串："
 
 #: modemcmds.cpp:95
 msgid "Post-Init Delay (sec/100):"
-msgstr "初始化后延迟 (秒/100):"
+msgstr "初始化后延迟（秒/100）："
 
 #: modemcmds.cpp:100
 msgid "Init Response:"
-msgstr "初始化响应:"
+msgstr "初始化响应："
 
 #: modemcmds.cpp:107
 msgid "Dial String:"
-msgstr "拨号字符串:"
+msgstr "拨号字符串："
 
 #: modemcmds.cpp:114
 msgid "Connect Response:"
-msgstr "连接响应:"
+msgstr "连接响应："
 
 #: modemcmds.cpp:121
 msgid "Busy Response:"
-msgstr "忙响应:"
+msgstr "忙响应："
 
 #: modemcmds.cpp:128
 msgid "No Carrier Response:"
-msgstr "无载波响应:"
+msgstr "无载波响应："
 
 #: modemcmds.cpp:135
 msgid "No Dialtone Response:"
-msgstr "没有拨号音响应:"
+msgstr "没有拨号音响应："
 
 #: modemcmds.cpp:142
 msgid "Hangup String:"
-msgstr "挂起字符串:"
+msgstr "挂断字符串："
 
 #: modemcmds.cpp:149
 msgid "Hangup Response:"
-msgstr "挂起响应:"
+msgstr "挂断响应："
 
 #: modemcmds.cpp:156
 msgid "Answer String:"
-msgstr "应答:"
+msgstr "应答字符串："
 
 #: modemcmds.cpp:163
 msgid "Ring Response:"
-msgstr "振铃响应:"
+msgstr "振铃响应："
 
 #: modemcmds.cpp:170
 msgid "Answer Response:"
-msgstr "应答响应:"
+msgstr "应答响应："
 
 #: modemcmds.cpp:177
 msgid "Escape String:"
-msgstr "换码字符串:"
+msgstr "转义字符串："
 
 #: modemcmds.cpp:184
 msgid "Escape Response:"
-msgstr "换码响应:"
+msgstr "转义响应："
 
 #: modemcmds.cpp:203
 msgid "Guard Time (sec/50):"
-msgstr "守护时间 (秒/50):"
+msgstr "保护时间（秒/50）："
 
 #: modemcmds.cpp:207
 msgid "Volume off/low/high"
@@ -1560,7 +1339,7 @@ msgstr "自定义 pppd 参数"
 
 #: pppdargs.cpp:51
 msgid "Argument:"
-msgstr "参数:"
+msgstr "参数："
 
 #: pppdargs.cpp:80
 msgid "Defaults"
@@ -1575,13 +1354,7 @@ msgid ""
 "by issuing the following command in your home directory:\n"
 "\n"
 "chown {YourUsername} .kde/share/config/kppprc"
-msgstr ""
-"应用配置文件无法以读写或只读方式打开。\n"
-"\n"
-"超级用户可能需要在您的主目录中执行以下命令\n"
-"修改其属主:\n"
-"\n"
-"chown {您的用户名} .kde/share/config/kppprc"
+msgstr "应用配置文件无法以读写\n或只读方式打开。\n\n超级用户可能需要在您的主目录中\n执行以下命令来修改其属主：\n\nchown {您的用户名} .kde/share/config/kppprc"
 
 #: modeminfo.cpp:39
 msgid "ATI Query"
@@ -1589,11 +1362,11 @@ msgstr "ATI 查询"
 
 #: modeminfo.cpp:117
 msgid "Modem Query timed out."
-msgstr "调制解调器查询超时."
+msgstr "调制解调器查询超时。"
 
 #: miniterm.cpp:164 miniterm.cpp:226 modeminfo.cpp:145
 msgid "Modem Ready"
-msgstr "调制解调器准备好了"
+msgstr "调制解调器就绪"
 
 #: modeminfo.cpp:249
 msgid "Modem Query Results"
@@ -1609,11 +1382,11 @@ msgstr "统计数据"
 
 #: pppstatdlg.cpp:115
 msgid "Local Addr:"
-msgstr "本地地址:"
+msgstr "本地地址："
 
 #: pppstatdlg.cpp:121
 msgid "Remote Addr:"
-msgstr "远端地址:"
+msgstr "远程地址："
 
 #: pppstatdlg.cpp:153
 msgid "bytes in"
@@ -1653,7 +1426,7 @@ msgstr "vj 错误"
 
 #: pppstatdlg.cpp:166
 msgid "non-vj"
-msgstr "非vj"
+msgstr "非 vj"
 
 #: pppstatdlg.cpp:285
 #, c-format
@@ -1662,7 +1435,7 @@ msgstr "%d kb/s"
 
 #: pppstatdlg.cpp:432 pppstatdlg.cpp:437
 msgid "unavailable"
-msgstr "无用的"
+msgstr "不可用"
 
 #: miniterm.cpp:44
 msgid "Kppp Mini-Terminal"
@@ -1670,7 +1443,7 @@ msgstr "Kppp 微型终端"
 
 #: miniterm.cpp:50
 msgid "&Reset Modem"
-msgstr "复位调制解调器[&R]"
+msgstr "重置调制解调器(&R)"
 
 #: miniterm.cpp:53
 msgid ""
@@ -1682,26 +1455,19 @@ msgid ""
 "\n"
 "This program is published under the GNU GPL\n"
 "(GNU General Public License)"
-msgstr ""
-"MiniTerm - KPPP 的终端仿真\n"
-"\n"
-"(c) 1997 Bernd Johannes Wuebben <wuebben@kde.org>\n"
-"(c) 1998 Harri Porten <porten@kde.org>\n"
-"(c) 1998 Mario Weilguni <mweilguni@kde.org>\n"
-"\n"
-"本程序以 GNU GPL（GNU 通用公共许可证）发布"
+msgstr "MiniTerm - KPPP 的终端模拟器\n\n(c) 1997 Bernd Johannes Wuebben <wuebben@kde.org>\n(c) 1998 Harri Porten <porten@kde.org>\n(c) 1998 Mario Weilguni <mweilguni@kde.org>\n\n本程序以 GNU GPL\n（GNU 通用公共许可证）发布。"
 
 #: miniterm.cpp:63
 msgid "&Modem"
-msgstr "调制解调器[&M]"
+msgstr "调制解调器(&M)"
 
 #: miniterm.cpp:107
 msgid "Close MiniTerm"
-msgstr "关闭迷你终端"
+msgstr "关闭 MiniTerm"
 
 #: miniterm.cpp:112
 msgid "Reset Modem"
-msgstr "复位调制解调器"
+msgstr "重置调制解调器"
 
 #: miniterm.cpp:138
 msgid "Initializing Modem"
@@ -1709,31 +1475,31 @@ msgstr "初始化调制解调器"
 
 #: miniterm.cpp:205
 msgid "Hanging up ..."
-msgstr "挂起 ..."
+msgstr "正在挂断..."
 
 #: miniterm.cpp:219
 msgid "Resetting Modem"
-msgstr "复位调制解调器"
+msgstr "正在重置调制解调器"
 
 #: acctselect.cpp:47
 msgid "Accounting Setup"
-msgstr "记帐设置"
+msgstr "计费设置"
 
 #: acctselect.cpp:55
 msgid "Enable accounting"
-msgstr "使用记帐功能"
+msgstr "启用计费"
 
 #: acctselect.cpp:73
 msgid "Selected:"
-msgstr "选中:"
+msgstr "已选择："
 
 #: acctselect.cpp:87
 msgid "Volume accounting:"
-msgstr "容量记帐:"
+msgstr "流量统计："
 
 #: acctselect.cpp:91
 msgid "No accounting"
-msgstr "不使用记帐功能"
+msgstr "不统计"
 
 #: acctselect.cpp:92
 msgid "Bytes in"
@@ -1757,37 +1523,37 @@ msgstr "（无）"
 
 #: ruleset.cpp:544
 msgid "kppp: no rulefile specified\n"
-msgstr "kppp: 没有指定规则文件\n"
+msgstr "kppp：没有指定规则文件\n"
 
 #: ruleset.cpp:550
 #, c-format
 msgid "kppp: rulefile \"%s\" not found\n"
-msgstr "kppp: 没有找到规则文件 \"%s\"\n"
+msgstr "kppp：没有找到规则文件“%s”\n"
 
 #: ruleset.cpp:555
 msgid "kppp: rulefiles must have the extension \".rst\"\n"
-msgstr "kppp: 规则文件必须有 \".rst\" 括展名\n"
+msgstr "kppp：规则文件必须有“.rst”扩展名\n"
 
 #: ruleset.cpp:564
 msgid "kppp: error parsing the ruleset\n"
-msgstr "kppp: 解析规则集时出错\n"
+msgstr "kppp：解析规则集时出错\n"
 
 #: ruleset.cpp:569
 #, c-format
 msgid "kppp: parse error in line %d\n"
-msgstr "kppp: 在第 %d 行有解析错误\n"
+msgstr "kppp：在第 %d 行有解析错误\n"
 
 #: ruleset.cpp:575
 msgid "kppp: rulefile does not contain a default rule\n"
-msgstr "kppp: 规则文件没有包含一条默认规则\n"
+msgstr "kppp：规则文件没有包含一条默认规则\n"
 
 #: ruleset.cpp:580
 msgid "kppp: rulefile does not contain a \"name=...\" line\n"
-msgstr "kppp: 规则文件没有包含 \"name=...\" 的一行\n"
+msgstr "kppp：规则文件没有包含“name=...”的一行\n"
 
 #: ruleset.cpp:584
 msgid "kppp: rulefile is ok\n"
-msgstr "kppp: 规则文件是对的\n"
+msgstr "kppp：规则文件正确\n"
 
 #: docking.cpp:199
 msgid "Minimize"
@@ -1811,14 +1577,7 @@ msgid ""
 "  * contact your system adminstrator\n"
 "or\n"
 "  * install a kernel with PPP support\n"
-msgstr ""
-"此内核不支持 PPP——既未编译进去，也没有通过\n"
-"内核模块加载器提供。\n"
-"\n"
-"解决办法:\n"
-"  * 联系系统管理员\n"
-"或\n"
-"  * 安装带 PPP 支持的内核\n"
+msgstr "此内核不支持 PPP——\n既未编译进去，\n也没有通过内核模块加载器提供。\n\n解决办法：\n  * 联系系统管理员\n或\n  * 安装带 PPP 支持的内核\n"
 
 #: runtests.cpp:412
 msgid ""
@@ -1827,11 +1586,7 @@ msgid ""
 "\n"
 "Contact your system administrator\n"
 "and ask to get access to pppd."
-msgstr ""
-"你没有权限启动 pppd!\n"
-"\n"
-"请和你的系统管理员联系 , 并得到\n"
-"使用 pppd 的权限."
+msgstr "您没有\n启动 pppd 的权限！\n\n请联系您的系统管理员，\n申请获得使用 pppd 的权限。"
 
 #: runtests.cpp:423 runtests.cpp:437
 msgid ""
@@ -1840,11 +1595,7 @@ msgid ""
 "The pppd binary must be installed\n"
 "with the SUID bit set. Contact your\n"
 "system administrator."
-msgstr ""
-"pppd 没有正确安装!\n"
-"\n"
-"pppd 可执行文件必须安装成 SUID\n"
-"程序. 请和你的系统管理员联系."
+msgstr "pppd 没有正确安装！\n\npppd 可执行文件必须安装为\n设置了 SUID 位的程序。\n请联系您的系统管理员。"
 
 #: runtests.cpp:472
 msgid ""
@@ -1852,11 +1603,7 @@ msgid ""
 "\n"
 "This option has to be removed since kppp takes care of device locking itself.\n"
 "Contact your system administrator."
-msgstr ""
-"kppp 检测到在 /etc/ppp/options 中有一个 `lock' 选项.\n"
-"\n"
-"因为 kppp 自己会处理设备锁定 , 这个选项需要被去掉.\n"
-"请和你的系统管理员联系."
+msgstr "kppp 检测到 /etc/ppp/options 中有一个“lock”选项。\n\n由于 kppp 自己会处理设备锁定，必须去掉该选项。\n请联系您的系统管理员。"
 
 #: runtests.cpp:497
 msgid ""
@@ -1865,11 +1612,7 @@ msgid ""
 "Ask your system administrator to create\n"
 "a non-empty file that has appropriate\n"
 "read and write permissions."
-msgstr ""
-"缺失！\n"
-"\n"
-"请系统管理员创建一个具有适当读写权限的\n"
-"非空文件。"
+msgstr "缺失！\n\n请让系统管理员创建一个\n具有适当读写权限的\n非空文件。"
 
 #: loginterm.cpp:118
 msgid "Ca&ncel"
@@ -1903,11 +1646,11 @@ msgstr "不应向 pppd 传递 lock 参数。请检查 /etc/ppp/options 与 ~/.pp
 msgid ""
 "The remote system does not seem to answer to\n"
 "configuration request! Contact your provider!"
-msgstr "远程系统似乎不响应配置请求！请联系您的提供商！"
+msgstr "远程系统似乎不响应\n配置请求！请联系您的提供商！"
 
 #: ppplog.cpp:155
 msgid "You have passed an invalid option to pppd. See `man pppd' for a complete list of valid arguments."
-msgstr "向 pppd 传递了无效选项。完整有效参数列表见 `man pppd'。"
+msgstr "您向 pppd 传递了无效的选项。完整的有效参数列表请参见“man pppd”。"
 
 #: ppplog.cpp:170
 #, c-format
@@ -1915,10 +1658,7 @@ msgid ""
 "Notice that the remote system has sent the following message:\n"
 "\"%s\"\n"
 "This may give you a hint why the the connection has failed."
-msgstr ""
-"注意远程系统发来如下消息:\n"
-"\"%s\"\n"
-"或许能提示您连接失败的原因。"
+msgstr "请注意，远程系统发来了以下消息：\n“%s”\n这或许能提示您连接失败的原因。"
 
 #: ppplog.cpp:189
 msgid "Sorry. Can't help you here."
@@ -1933,13 +1673,7 @@ msgid ""
 "problems, so you should turn on the debug option.\n"
 "\n"
 "Shall I turn it on now?"
-msgstr ""
-"KPPP 无法生成 PPP 日志。很可能 pppd 启动时没有带\n"
-"\"debug\" 选项。\n"
-"\n"
-"没有该选项很难排查 PPP 问题，建议打开调试选项。\n"
-"\n"
-"要现在打开吗？"
+msgstr "KPPP 无法生成 PPP 日志。很可能\npppd 启动时没有带“debug”选项。\n\n没有该选项很难排查 PPP 问题，\n建议打开调试选项。\n\n要现在打开吗？"
 
 #: ppplog.cpp:217
 msgid ""
@@ -1947,9 +1681,7 @@ msgid ""
 "should now try to reconnect. If that fails\n"
 "again, you will get a PPP log that may help\n"
 "you to track down the connection problem."
-msgstr ""
-"已添加 \"debug\" 选项。现在请尝试重新连接。若再次\n"
-"失败，您将得到 PPP 日志，有助于定位连接问题。"
+msgstr "已添加“debug”选项。\n现在请尝试重新连接。若再次失败，\n您会得到一份 PPP 日志，\n有助于定位连接问题。"
 
 #: ppplog.cpp:232
 msgid "PPP log"
@@ -1969,7 +1701,7 @@ msgstr "选择调制解调器类型..."
 
 #: modemdb.cpp:48
 msgid "To setup your modem, first choose its vendor in the list to the left, and then select the model from the right list. If you don´t know which modem you have, you can try out one of the \"Generic\" modems."
-msgstr "配置调制解调器时，先在左侧列表选择厂商，再在右侧列表选择型号。若不清楚设备型号，可尝试\"通用\"系列之一。"
+msgstr "配置调制解调器时，先在左侧列表选择厂商，再在右侧列表选择型号。若不清楚设备型号，可尝试“通用”系列之一。"
 
 #: modemdb.cpp:151 modemdb.cpp:153 modemdb.cpp:223 modemdb.cpp:238
 msgid "<Generic>"
@@ -2021,7 +1753,7 @@ msgid "Copy"
 msgstr "复制"
 
 msgid "Could not load %s !"
-msgstr "Não consegui carregar %s !"
+msgstr "无法加载 %s！"
 
 msgid "Delete"
 msgstr "删除"
@@ -2051,7 +1783,7 @@ msgid "Remove"
 msgstr "删除"
 
 msgid "Restore"
-msgstr "Restaurar"
+msgstr "恢复"
 
 msgid "Sorry"
 msgstr "抱歉"
@@ -2065,4 +1797,78 @@ msgstr "是"
 # [KDE1 Revival 2026-08-31] 应用特有词条人工补译
 msgid "You have launched pppd before the remote server "
 msgstr "您在远程服务器"
+
+# [KDE1 Revival 2026-12] 源码里写死英文、没送交翻译的界面文字改为经翻译目录交付后补译（对齐 KDE6 zh_CN 术语）
+#: main.cpp:1080
+msgid "Disconnecting ..."
+msgstr "正在断开连接..."
+
+#: main.cpp:1081
+msgid "Executing command before disconnection."
+msgstr "正在执行断开前的命令。"
+
+#: loginterm.cpp:104
+msgid "Login Terminal Window"
+msgstr "登录终端窗口"
+
+# [KDE1 Revival 2026-12] 登录脚本命令类型的下拉项（scriptedit.cpp）经翻译目录交付后补译；命令关键字本身（脚本列表里显示、写进配置的 Expect/Send 等）是数据，不译
+#: scriptedit.cpp:45
+msgid "Expect"
+msgstr "等待"
+
+#: scriptedit.cpp:48
+msgid "Send"
+msgstr "发送"
+
+#: scriptedit.cpp:49
+msgid "Pause (sec)"
+msgstr "暂停（秒）"
+
+#: scriptedit.cpp:52
+msgid "Timeout (sec)"
+msgstr "超时（秒）"
+
+#: scriptedit.cpp:53
+msgid "Password"
+msgstr "密码"
+
+#: scriptedit.cpp:54
+msgid "ID"
+msgstr "登录 ID"
+
+#: scriptedit.cpp:55
+msgid "Prompt"
+msgstr "提示"
+
+#: scriptedit.cpp:56
+msgid "PWPrompt"
+msgstr "密码提示"
+
+#: scriptedit.cpp:57
+msgid "LoopStart"
+msgstr "循环开始"
+
+#: scriptedit.cpp:58
+msgid "LoopEnd"
+msgstr "循环结束"
+
+#: scriptedit.cpp:59
+msgid "Scan"
+msgstr "扫描"
+
+#: scriptedit.cpp:60
+msgid "Save"
+msgstr "保存"
+
+# [KDE1 Revival 2026-12] 连接窗口的流量与时长格式串（conwindow.cpp）经翻译目录交付后补译。
+# 占位符与顺序照原样；格式串仍交 TQString::sprintf 使用（调用方式未改，见源码注释）
+#: conwindow.cpp:258
+#, c-format
+msgid "%d Byte"
+msgstr "%d 字节"
+
+#: conwindow.cpp:291
+#, c-format
+msgid "%d d %02d:%02d:%02d"
+msgstr "%d 天 %02d:%02d:%02d"
 

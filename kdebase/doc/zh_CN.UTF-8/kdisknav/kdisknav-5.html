@@ -1,0 +1,49 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 磁盘导航器：说明</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kdisknav, disk navigator">
+<META NAME="description" CONTENT="KDiskNavigator documentation">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kdisknav/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-6.html">下一页</A>
+<A HREF="kdisknav-4.html">上一页</A>
+<A HREF="kdisknav.html#toc5">目录</A>
+</P>
+<H3><A NAME="s5">5. 说明</A></H3>
+
+<P>
+<P>
+<LI>目录内容改变时，磁盘导航器菜单会自动更新，但最上一级菜单除外，它要通过选项对话框更新。
+</LI>
+<LI>“最新的”部分的内容保存在 &nbsp;/.kde/share/config/kpanelrc 配置文件中。如果想清空这一部分，可以在从 KDE 注销后清空该文件中的 <CODE>RecentFolders</CODE> 和 <CODE>RecentFiles</CODE> 条目。
+</LI>
+<LI>不是通过 KPanel 访问的文档和应用程序不会加入“最新的”部分。这一限制在磁盘导航器的未来版本中将会消失。
+</LI>
+<LI>出于效率方面的原因，大多数文件显示的图标与您在文件管理器窗口中看到的不同。在当前版本中，只有 <CODE>.kdelnk</CODE> 文件会显示其对应的图标。其他文件只用两种不同的图标显示，以区分数据文件和可执行文件。
+</LI>
+<LI>复制 <CODE>~/.kde</CODE> 和 $KDEDIR：如果您用符号链接在共享/个人部分中定义文件系统入口点，那么在复制 KDE 目录时必须小心，因为带 <CODE>-r</CODE> 选项的 <CODE>cp</CODE> 命令会跟随符号链接。在 Linux 下，您可以使用 <CODE>-d</CODE> 选项来避免这个问题。不过，建议您把所有符号链接都改成对应的 KDE URL 文件。符号链接保存在 <CODE>$KDEDIR/share/disknav</CODE>（共享）和 <CODE>~/.kde/share/disknav</CODE>（个人）下。
+</LI>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-6.html">下一页</A>
+<A HREF="kdisknav-4.html">上一页</A>
+<A HREF="kdisknav.html#toc5">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

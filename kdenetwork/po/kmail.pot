@@ -1724,3 +1724,13 @@ msgid "You have finished configuring\n"
 "forget about it.\n"
 msgstr ""
 
+# [KDE1 Revival 2026-12] 新送交翻译的条目同步进模板：源码里写死英文的界面文字改为 i18n()/translate() 后，
+# 与 zh_CN.UTF-8/kmail.po 末尾同批条目一一对应（.pot 不参与构建与安装，只作各语言合并用的模板）
+#: kmsettings.cpp:888
+msgid "Configure Account"
+msgstr ""
+
+#: kmsettings.cpp:468
+msgid "Use monospaced font (still broken)"
+msgstr ""
+

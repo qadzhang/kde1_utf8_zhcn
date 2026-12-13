@@ -347,6 +347,7 @@
 #include <qregexp.h>
 #include <qkeycode.h>
 #include <qtextcodec.h>
+#include <qtranslator.h> // TQt3 迁移：TQTranslator（TQt 库自带文字的译文，见 init）
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
@@ -577,6 +578,23 @@ void KApplication::init()
 
   pLocale = new KLocale(aAppName);
   bLocaleConstructed = true;
+
+  /* ┌─ [KDE1 Revival 2026-12] TQt 库自带界面文字的译文：装上与界面语言同目录的 qt.qm
+   * │  What : 给 TQt3 自己的界面文字（打印对话框、输入框的右键菜单、颜色/字体对话框的标准按钮……）装一份翻译器；
+   *          文件是 <翻译目录>/<语言>/LC_MESSAGES/qt.qm，由 kdelibs/po/<语言>/tqt3_<语言>.ts 编译而来
+   * │  Why  : 各程序的界面文字经 gettext 交付，TQt 库内部的文字却走 TQt 自己的翻译器（TQTranslator，读 .qm）——
+   *          1999 年的 KDE 没有装它，中文会话里打印对话框、右键菜单的「撤销 / 剪切 / 粘贴」全是英文。
+   *          文件放在语言目录下、随语言包交付：没装这种语言的包就没有这个文件，照常显示英文
+   * │  Who  : 所有 KApplication 程序
+   * │  When : KLocale 构造之后（要它的语言目录）、其余部件创建之前
+   * │  Where: kdelibs/kdecore/kapp.cpp；译文源文件 kdelibs/po/<语言>/tqt3_<语言>.ts
+   * │  How  : 伪代码：路径 = KLocale::directory() + "/LC_MESSAGES/qt.qm" → 新建翻译器（父对象是本应用，随它销毁）
+   *          → 加载成功 → installTranslator；失败（没有这种语言的译文）→ 删掉翻译器 */
+  TQTranslator* tqtTranslator = new TQTranslator( this );
+  if ( tqtTranslator->load( pLocale->directory() + "/LC_MESSAGES/qt.qm" ) )
+    installTranslator( tqtTranslator );
+  else
+    delete tqtTranslator;
 
   // Drag 'n drop stuff taken from kfm
   display = desktop()->x11Display();
@@ -1530,6 +1548,17 @@ void KApplication::invokeHTMLHelp( QString filename, QString topic ) const
   if ( !QFileInfo( file ).exists() )
     // not found: use the default
     file = path + "default/" + filename;
+
+  /* [KDE1 Revival 2026-12] 有的程序帮助首页不叫 index.html，而叫 <程序名>.html（kppp.html、kview.html、
+     kbiff.html、kdvi……）：调用方没指定文件名时，两种语言目录里都找不到 <程序名>/index.html，原来就把一个
+     不存在的路径交给 kdehelp。这里再按同样的先后顺序试一次 <程序名>/<程序名>.html */
+  if ( !QFileInfo( file ).exists() && filename == aAppName + "/index.html" )
+    {
+      QString alt = aAppName + "/" + aAppName + ".html";
+      file = path + klocale->language() + '/' + alt;
+      if ( !QFileInfo( file ).exists() )
+        file = path + "default/" + alt;
+    }
 
   if ( !topic.isEmpty() )
     {

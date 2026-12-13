@@ -18,7 +18,7 @@ msgstr "背景(&B)"
 
 #: main.cpp:95
 msgid "&Users"
-msgstr "使用者(&U)"
+msgstr "用户(&U)"
 
 #: main.cpp:98
 msgid "&Sessions"
@@ -28,7 +28,7 @@ msgstr "会话(&S)"
 msgid ""
 "usage: kdmconfig [-init | {appearance,font,background,sessions,users}]\n"
 msgstr ""
-"用法: kdmconfig [-init | {appearance,font,background,sessions,users}]\n"
+"用法：kdmconfig [-init | {appearance,font,background,sessions,users}]\n"
 
 #: main.cpp:142
 msgid "KDM Configuration"
@@ -38,29 +38,27 @@ msgstr "KDM 配置"
 msgid ""
 "Sorry, but you don't have read/write\n"
 "permission to the KDM setup file."
-msgstr ""
-"抱歉, 你没有权限 \n"
-"读/写 KDM 设置文件"
+msgstr "抱歉，您没有 KDM 配置文件的\n读写权限。"
 
 #: main.cpp:154
 msgid "Missing privileges"
-msgstr "没有优先级"
+msgstr "权限不足"
 
 #: kdm-appear.cpp:70
 msgid "Greeting string:"
-msgstr "问候字符串:"
+msgstr "欢迎词："
 
 #: kdm-appear.cpp:78
 msgid "KDM logo:"
-msgstr "KDM 标志:"
+msgstr "KDM 标志："
 
 #: kdm-appear.cpp:105 kdm-users.cpp:135
 msgid "Click or drop an image here"
-msgstr "点击或拖放一个图形至此"
+msgstr "单击此处或拖放图像到此处"
 
 #: kdm-appear.cpp:110
 msgid "GUI Style:"
-msgstr "图形用户界面风格"
+msgstr "GUI 样式："
 
 #: kdm-appear.cpp:116
 msgid "Motif"
@@ -76,15 +74,13 @@ msgstr "语言"
 
 #: kdm-appear.cpp:131
 msgid "Language:"
-msgstr "语言:"
+msgstr "语言："
 
 #: kdm-appear.cpp:167 kdm-appear.cpp:251 kdm-users.cpp:276
 msgid ""
 "There was an error loading the image:\n"
 ">"
-msgstr ""
-"读取图像时发生错误:\n"
-">"
+msgstr "加载图像时出错：\n>"
 
 #: kdm-appear.cpp:169 kdm-appear.cpp:188 kdm-users.cpp:196
 msgid "<"
@@ -99,29 +95,23 @@ msgstr "错误"
 msgid ""
 "There was an error saving the image:\n"
 ">"
-msgstr ""
-"保存图像时发生错误:\n"
-">"
+msgstr "保存图像时出错：\n>"
 
 #: kdm-appear.cpp:219 kdm-users.cpp:227
 msgid "Sorry, but \n"
-msgstr "对不起, 但是\n"
+msgstr "抱歉，\n"
 
 #: kdm-appear.cpp:221 kdm-users.cpp:229
 msgid ""
 "\n"
 "does not seem to be an image file"
-msgstr ""
-"\n"
-"不是一个图形文件"
+msgstr "\n似乎不是图像文件"
 
 #: kdm-appear.cpp:222 kdm-users.cpp:230
 msgid ""
 "\n"
 "Please use files with these extensions\n"
-msgstr ""
-"\n"
-"请使用这些扩展名的文件\n"
+msgstr "\n请使用带以下扩展名的文件\n"
 
 #: kdm-appear.cpp:224 kdm-users.cpp:232
 msgid "Improper File Extension"
@@ -141,11 +131,11 @@ msgstr "选择字体"
 
 #: kdm-font.cpp:50
 msgid "Example"
-msgstr "例子"
+msgstr "示例"
 
 #: kdm-font.cpp:52
 msgid "Change font..."
-msgstr "改变字体..."
+msgstr "更改字体..."
 
 #: kdm-font.cpp:57
 msgid "Greeting"
@@ -169,7 +159,7 @@ msgstr "失败字体"
 
 #: kdm-font.cpp:165
 msgid "Standard font"
-msgstr "标准"
+msgstr "标准字体"
 
 #: kdm-bgnd.cpp:70
 msgid "Preview"
@@ -185,15 +175,15 @@ msgstr "纯色"
 
 #: kdm-bgnd.cpp:106
 msgid "Horizontal Blend"
-msgstr "水平混色"
+msgstr "水平渐变"
 
 #: kdm-bgnd.cpp:111
 msgid "Vertical Blend"
-msgstr "垂直混色"
+msgstr "垂直渐变"
 
 #: kdm-bgnd.cpp:130
 msgid "Wallpaper"
-msgstr "墙纸"
+msgstr "壁纸"
 
 #: kdm-bgnd.cpp:171 kdm-sess.cpp:56
 msgid "None"
@@ -205,7 +195,7 @@ msgstr "平铺"
 
 #: kdm-bgnd.cpp:181
 msgid "Center"
-msgstr "正中"
+msgstr "居中"
 
 #: kdm-bgnd.cpp:186
 msgid "Scale"
@@ -255,9 +245,7 @@ msgstr ""
 msgid ""
 "Show all users\n"
 " but no-show users"
-msgstr ""
-"除了隐藏用户外,\n"
-"显示全部用户"
+msgstr "显示全部用户，\n但隐藏用户除外"
 
 #: kdm-users.cpp:97
 msgid "Show users"
@@ -273,7 +261,7 @@ msgstr "没有选择用户"
 
 #: kdm-users.cpp:183 kdm-users.cpp:252
 msgid "Save image as default image?"
-msgstr "保存为默认图形?"
+msgstr "将图像保存为默认图像？"
 
 #: kdm-sess.cpp:52
 msgid "Allow to shutdown"
@@ -285,11 +273,11 @@ msgstr "全部"
 
 #: kdm-sess.cpp:58
 msgid "Root Only"
-msgstr "只允许超级用户"
+msgstr "仅 root"
 
 #: kdm-sess.cpp:59
 msgid "Console Only"
-msgstr "只允许控制台上"
+msgstr "仅控制台"
 
 #: kdm-sess.cpp:63
 msgid "Commands"
@@ -301,7 +289,7 @@ msgstr "关机"
 
 #: kdm-sess.cpp:70
 msgid "Restart"
-msgstr "重新开始"
+msgstr "重新启动"
 
 #: kdm-sess.cpp:77
 msgid "Session types"
@@ -309,7 +297,7 @@ msgstr "会话类型"
 
 #: kdm-sess.cpp:79
 msgid "New type"
-msgstr "新类型"
+msgstr "新建类型"
 
 #: kdm-sess.cpp:89
 msgid "Available types"
@@ -317,5 +305,5 @@ msgstr "可用类型"
 
 #: klangcombo.cpp:133
 msgid "without name!"
-msgstr "没有名称!"
+msgstr "未命名！"
 

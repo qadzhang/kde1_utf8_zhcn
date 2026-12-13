@@ -18,6 +18,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "new_groupdlg.h"
 
 #include <qlistview.h>
@@ -40,7 +43,7 @@ Groupdlg::Groupdlg ( const char* name)
     :KTMainWindow(name)
 {
     tree=new QListView (this);
-    tree->addColumn("Nombre",-1);
+    tree->addColumn(i18n("Name"),-1); /* [KDE1 Revival 2026-12] 列标题原来写死的是西班牙语 Nombre（「名称」），没送交翻译 */
     tree->setRootIsDecorated(TRUE);
 
     readFolder(KApplication::localkdedir()+"/share/apps/krn/folders");

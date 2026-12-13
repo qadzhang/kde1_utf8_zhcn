@@ -3,6 +3,9 @@
 // This program is free software. See the file COPYING for details.
 // Author: Mattias Engdeg�rd, 1997
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qpushbt.h>
 #include <qlabel.h>
 #include <qaccel.h>
@@ -20,7 +23,10 @@ FieldSelect::FieldSelect(Procview *pv, Proc *proc)
     QVBoxLayout *tl = new QVBoxLayout(this, 10, 10);
 
     updating = FALSE;
-    setCaption("qps: select fields");
+    // [KDE1 Revival 2026-12] 这个窗口标题原来写死英文、没送交翻译，中文界面显示英文：
+    // 改为经翻译目录交付（What：字段选择对话框的标题；Why：界面全面中文化；
+    // When：对话框构造时取译文）
+    setCaption(i18n("qps: select fields"));
     buts = new QCheckBox*[nbuttons];
 
     QGridLayout *l1 = new QGridLayout((nbuttons + 1) / 2, 5, 0);

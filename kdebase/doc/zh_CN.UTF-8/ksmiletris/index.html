@@ -1,0 +1,143 @@
+<HTML>
+<HEAD>
+   <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
+   <META NAME="GENERATOR" CONTENT="Mozilla/4.05 [en] (X11; I; Linux 2.0.27 i686) [Netscape]">
+   <TITLE>KSmiletris 用户手册</TITLE>
+</HEAD>
+<BODY>
+
+<H1>
+KSmiletris 用户手册</H1>
+<IMG SRC="../../en/ksmiletris/ksmiletris.gif" HEIGHT=531 WIDTH=370>
+
+<P>KSmiletris 是一个为 KDE（K 桌面环境）编写的类似俄罗斯方块的游戏，使用了 QT 和 KDE 库。它已在 KDE 的 Beta 4 版本下测试过，应当认为是稳定的。
+
+<P>我以<I>开放源代码</I>许可证发布它。如果您喜欢这个程序，请从您的家乡给我寄一张明信片 <B>:-)</B>。
+<PRE>Sandro Sigala
+Viale De Gasperi, 8
+25041 Darfo Boario Terme
+Brescia, Italy
+</PRE>
+
+<H1>
+游戏方法</H1>
+您只需要使用四个方向键和空格键。游戏的目标是控制并放置下落的方块，使纵向的两个方块图案相匹配。这一对方块以及被挡在后面的方块随后会被消去，上方的方块则会落下来。
+<H1>
+从哪里获取源代码</H1>
+主要的 FTP 站点是 <A HREF="ftp://ftp.vix.com/guests/ssigala/pub/">ftp.vix.com</A>，您可以在那里找到这个程序的最新源代码，以及我编写的其他程序的源代码。另一个可用的 FTP 站点是 KDE 主站点 <A HREF="ftp://ftp.kde.org/pub/kde/">ftp.kde.org</A>，或者任何其他镜像站点。
+<H1>
+许可证</H1>
+
+<PRE>/****************************************************************
+Copyright (c) 1998 Sandro Sigala &lt;<A HREF="mailto:ssigala@globalnet.it">ssigala@globalnet.it</A>>.
+All rights reserved.
+
+Permission to use, copy, modify, and distribute this software
+and its documentation for any purpose and without fee is hereby
+granted, provided that the above copyright notice appear in all
+copies and that both that the copyright notice and this
+permission notice and warranty disclaimer appear in supporting
+documentation, and that the name of the author not be used in
+advertising or publicity pertaining to distribution of the
+software without specific, written prior permission.
+
+The author disclaim all warranties with regard to this
+software, including all implied warranties of merchantability
+and fitness.&nbsp; In no event shall the author be liable for any
+special, indirect or consequential damages or any damages
+whatsoever resulting from loss of use, data or profits, whether
+in an action of contract, negligence or other tortious action,
+arising out of or in connection with the use or performance of
+this software.
+****************************************************************/
+</PRE>
+
+<H1>
+致谢</H1>
+
+<UL>
+<LI>
+Cristian Tibirna &lt;<A HREF="mailto:ctibirna@gch.ulaval.ca">ctibirna@gch.ulaval.ca</A>>，发现了 ~GameWidget() 析构函数声明不一致的错误。</LI>
+
+<LI>
+Christoph Gottfried Berndl &lt;<A HREF="mailto:winniepu@diddl.tuwien.ac.at">winniepu@diddl.tuwien.ac.at</A>>.</LI>
+
+<LI>
+Christopher Menzel &lt;<A HREF="mailto:cmenzel@tamu.edu">cmenzel@tamu.edu</A>>.</LI>
+</UL>
+
+<H1>
+变更记录</H1>
+
+<H2>
+从 0.4 版到 1.0 版的变更</H2>
+
+<UL>
+<LI>
+修复了一个 Makefile 错误，它导致图标没有随软件包一起发布。</LI>
+
+<LI>
+添加了音效（不过 KDE 的接口并不完善）。</LI>
+
+<LI>
+添加了高分榜。</LI>
+</UL>
+
+<H2>
+从 0.3 版到 0.4 版的变更</H2>
+
+<UL>
+<LI>
+更新了 <B>configure</B> 文件，与 KDE SDK 软件包中的 <B>kexample</B> 示例保持同步。</LI>
+
+<LI>
+由于上述变更，源文件从 <B>.cc</B> 改名为 <B>.cpp</B>。</LI>
+</UL>
+
+<H2>
+从 0.2 版到 0.3 版的变更</H2>
+
+<UL>
+<LI>
+添加了更好看的消去与删除动画序列。</LI>
+</UL>
+
+<H2>
+从 0.1 版到 0.2 版的变更</H2>
+
+<UL>
+<LI>
+~GameWidget() 析构函数有定义但没有声明。用 EGCS 编译时，（正确地）会产生一个错误。</LI>
+
+<LI>
+添加了用户选项的自动保存和加载。</LI>
+</UL>
+
+<H1>
+待办事项</H1>
+
+<UL>
+<LI>
+对于游戏这类复杂的声音应用程序，KDE 的音频接口并不完善。需要找到一种更好的播放声音的方法。</LI>
+
+<LI>
+把高分榜改成全局的，而不是本地的（这需要让得分数据全局可写）。</LI>
+
+<LI>
+添加按键重新定义支持。</LI>
+
+<LI>
+用 <B>kdoc</B> 给源代码加注释。</LI>
+
+<LI>
+用 KDE 的 SGML 工具重写这份文档。</LI>
+
+<LI>
+国际化。</LI>
+</UL>
+
+<HR>
+<BR>请把意见发送给 Sandro Sigala &lt;<A HREF="mailto:ssigala@globalnet.it">ssigala@globalnet.it</A>>
+<BR>&nbsp;
+</BODY>
+</HTML>

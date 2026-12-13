@@ -61,12 +61,16 @@ KSTicker::KSTicker(QWidget * parent, const char * name, WFlags f)  /*FOLD00*/
   StrInfo.setAutoDelete( TRUE );
 
   popup = new  QPopupMenu();
-  popup->insertItem("Font...", this, SLOT(fontSelector()));
-  popup->insertItem("Scroll Rate...", this, SLOT(scrollRate()));
-  iScrollItem = popup->insertItem("Scroll Constantly", this, SLOT(scrollConstantly()));
+  /* [KDE1 Revival 2026-12] What：跑马灯右键菜单的四个菜单项改为经翻译目录交付。
+   * Why：原来写死英文、没送交翻译，中文界面里这个菜单是英文。
+   * When：每次构造跑马灯（ksirc 的跑马灯模式）时。菜单项按 insertItem 返回的标识勾选，
+   * 不比较文字，翻译不影响行为 */
+  popup->insertItem(i18n("Font..."), this, SLOT(fontSelector()));
+  popup->insertItem(i18n("Scroll Rate..."), this, SLOT(scrollRate()));
+  iScrollItem = popup->insertItem(i18n("Scroll Constantly"), this, SLOT(scrollConstantly()));
   popup->setItemChecked(iScrollItem, bScrollConstantly);
   popup->insertSeparator();
-  popup->insertItem("Hide...", this, SIGNAL(doubleClick()));
+  popup->insertItem(i18n("Hide..."), this, SIGNAL(doubleClick()));
 
   display = " ";
 

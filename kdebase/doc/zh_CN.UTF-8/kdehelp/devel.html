@@ -1,0 +1,108 @@
+<html>
+<head>
+<title>KDE 开发</title>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+</head>
+<body>
+
+<h1>KDE 开发</h1>
+<img src="../../en/kdehelp/kule.gif" width=100%>
+<p>
+<h2>简介</h2>
+
+这是 KDE 的 beta1 版本，但已经有不少有用的应用程序可以正常工作了。KDE 的开发者希望您喜欢使用我们正在编写的应用程序。请您协助我们：在软件发布后进行测试，并<a href="#bugs">报告缺陷</a>。
+<p>
+请记住，alpha 软件天生就带有缺陷。如果您需要一个坚如磐石的桌面，大概应该等更稳定的版本发布。您可以先把 KDE 安装在一个测试账号里。
+
+<p>
+
+<h2>想要帮忙？</h2>
+
+我们需要您的帮助，才能让 KDE 变得更加出色。<p>
+
+您不必是程序员（不过这类人我们也想要更多）。只要您能编写文档、绘制图标或参加 alpha/beta 测试，就能帮上忙。
+<p>
+如果您想参与 KDE 项目的编程工作，最简单的办法是把您拟议项目的描述寄到 kde 邮件列表。如果类似的项目已经在进行中，您可以去帮一把；否则，请留意大家提出的建议，然后就开始写代码吧！
+<p>
+要及时了解 KDE 未来版本的信息，或更直接地参与进来，请订阅相应的 KDE <a href="#lists">邮件列表</a>。
+<p>
+正如您所看到的，文档还需要大量工作 :-)
+<p>
+
+<h2>功能请求</h2>
+
+在目前的开发阶段，我们不希望被大量的功能请求淹没。如果您确实有好主意，请把您的想法寄到一般性讨论邮件列表。请不要直接打扰开发者。如果他们喜欢您的想法，并且有时间实现它，下一个版本里您也许会得到一个惊喜。如果您的功能请求没有得到答复，请不要难过——开发者可能已经把它记进自己的（往往很长的）待办事项列表了。
+
+<p>
+
+<h2>开发 KDE 应用程序需要什么？</h2>
+
+所有 KDE 应用程序都是用 <a href="http://www.troll.no/">Troll Tech</a> 的 Qt GUI 工具包构建的。Qt 是一个出色的商业工具包，其中包含针对可自由分发的 X Window 软件的免费许可证。这让我们得以使用一件具有商业品质的产品，只附带一项限制：我们编写的软件必须是自由的。显然，这正是我们在做的，所以就我们的目的而言，Qt 的许可证并不构成限制。当然，如果您想为自己为 KDE 编写的应用程序收费，就需要购买 Qt 许可证——这才公平。
+<p>
+KDE 目前要求的 Qt 版本是 Qt-1.3。它可以从 <a href="ftp://ftp.troll.no/">Troll Tech 的 ftp 站点</a>或 <a href="ftp://ftp.kde.org">KDE 的 ftp 站点</a>获得。
+<p>
+除 Qt 之外，还开发了一个供 KDE 应用程序使用的核心功能与部件库：
+<p>
+<ul>
+<li>libkdecore：配置（rc）文件的加载/保存、URL 处理，以及所有 KDE 应用程序都需要的其他功能。
+<li>libkdeui：用户界面组件，例如字体和颜色对话框，以及 KDE 应用程序使用的各种部件。
+<li>libkhtmlw：KDE 的 HTML 部件。这个部件主要由 kfm 和 kdehelp 使用，但也可以轻松地并入任何需要显示 HTML 或格式化文本的应用程序。
+</ul>
+<p>
+所有这些库都可以在 kdelibs 软件包中找到。
+<p>
+除了上面提到的软件组件之外，还有一些应当尽可能遵循的准则，以保证各应用程序之间有一致的使用感受。您应该阅读 <a href="http://er4www.eng.ohio-state.edu/~cooperb/kde/style.html"> 风格指南</a>和 <a href="http://www.anime.net/~goemon/kde_rfc.html"> KDE RFC</a>。
+<p>
+
+<h2>更多信息</h2>
+<p>
+<h3><a name="lists"></a>KDE 邮件列表</h3>
+
+<dl>
+<dt>kde-announce@fiwi02.wiwi.uni-tuebingen.de
+<dd>一般性公告、新版本发布等。<p>
+<dt>kde@fiwi02.wiwi.uni-tuebingen.de
+<dd>一般性讨论。<p>
+<dt>kde-look@fiwi02.wiwi.uni-tuebingen.de
+<dd>讨论 KDE 的观感、用户交互等问题。<p>
+<dt>kde-devel@fiwi02.wiwi.uni-tuebingen.de
+<dd>开发者邮件列表——实现细节。
+</dl>
+<p>
+要订阅或退订以上任一邮件列表，请给下面的地址发信：<p>
+[list]-request@fiwi02.wiwi.uni-tuebingen.de<p>
+主题（Subject:）行留空，在正文中写上 <tt>[un]subscribe [your-email-address]</tt>。
+<p>
+<h3>WWW 站点</h3>
+KDE 的官方主页位于 <a href="http://www.kde.org/">http://www.kde.org/</a>。其他 KDE 站点列在官方站点上。
+<p>
+
+<h2><a name="bugs"></a>报告缺陷</h2>
+
+报告 KDE 软件中的缺陷有两种方式：
+<ol>
+<li>通过 http://buglist.kde.org 上的网页表单报告缺陷。
+<li>把缺陷报告寄到邮件列表。
+</ol>
+<p>
+第一种方式大概最有效，因为缺陷列表的维护者（David McCanney）会一直烦我们，直到我们修好那个缺陷为止。<br>
+<p>
+<b>重要：</b>KDE 的开发者都是利用业余时间为 KDE 工作的志愿者。在发送缺陷报告之前，请先试着自己解决问题——如果您会编程，就追查问题的根源并寄来补丁。如果您无法解决问题，请把一份<em>礼貌的</em>缺陷报告寄到上面给出的某个地址。内容请尽量全面：
+<p>
+<ul>
+<li>您做了什么操作触发了这个缺陷？
+<li>它可以重现吗？
+<li>在缺陷发生的前后，应用程序向控制台输出了什么调试信息？
+<li>如果它导致应用程序崩溃，请附上堆栈回溯。
+</ul>
+<p>
+<b>注意：</b>有几个 KDE 软件包是从已有的软件包移植过来的。请不要去打扰原作者——请联系做移植的人，以确认问题不是 KDE 程序员引入的。
+<p>
+<b>顺便说一句：</b>即使您最喜欢的 KDE 软件包没有任何缺陷（是啊，我知道——现实世界里这种事不会发生），也请让作者知道您喜欢他的程序——一点鼓励有助于保持热情（我们是为了热爱，而不是为了钱 ;-)）。
+<p>
+<img src="../../en/kdehelp/kule.gif" width=100%>
+<address>由 Martin R. Jones &lt;mjones@kde.org&gt; 于 1997 年为 KDE 项目编写</address>
+<p> 
+</body>
+</html>
+

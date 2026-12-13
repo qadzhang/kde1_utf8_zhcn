@@ -37,6 +37,11 @@
 # │             TQWidget::close(bool alsoDelete)，等于关掉窗口并删除自己，编译通过、运行即崩
 # │             （2026-12 kedit 的载入函数就这么崩过）。类归属靠全仓 class 定义的继承关系判定，
 # │             close(TRUE/FALSE/true/false) 是有意关窗，不报
+# │          R12 把译文当 printf 格式串：tmp.sprintf(i18n(...), ...) 或 sprintf(buf, i18n(...), ...)。
+# │             TQString::sprintf 把格式串按 Latin-1 逐字节升位，译文里的中文全是乱码（Qt1 的
+# │             QString::sprintf 是按字节写的，底座换了语义就变了）；C 的 sprintf 则会被超长译文
+# │             冲出定长缓冲（2026-12 ksame 的四处状态栏文字、kedit 的拼写检查进度）。一律改用
+# │             kde_sprintf（port/q1compat.h 第 7 节）
 # │        每条发现 = 规则|相对路径|代码片段。known_issues.txt 里登记过的（附理由）不告警——同一键
 # │        登记几行就只豁免几次出现；理由仍是 TODO 占位的视同未豁免（见 load_known / classify）。
 # └────────────────────────────────────────────────────────────────────────────
@@ -89,6 +94,12 @@ R10 = re.compile(r'"Q[A-Z][A-Za-z0-9]+"')
 MEMBER_SIG = re.compile(r'\b(\w+)\s*::\s*~?\w+\s*\([^;{}]*\)\s*(?:const\s*)?(?:throw\s*\([^)]*\))?\s*$')
 R11 = re.compile(r'(?<![:.\w>])close\s*\(\s*([A-Za-z_]\w*)\s*\)')
 R11_BOOL = {'TRUE', 'FALSE', 'true', 'false'}
+
+# R12：把译文当 printf 格式串。① TQString 的 sprintf 接译文（tmp.sprintf(i18n(...), ...)）；
+# ② C 的 sprintf 把译文格式化进字符缓冲（sprintf(buf, i18n(...), ...)）。kde_sprintf 不在其中（前面没有点、
+# 前面是下划线）；snprintf 有长度上限，不报
+R12 = re.compile(r'\.\s*sprintf\s*\(\s*(?:i18n|klocale->translate|tr)\s*\('
+                 r'|(?<![A-Za-z_])sprintf\s*\(\s*[A-Za-z_]\w*(?:\[[^\]]*\])?\s*,\s*(?:i18n|klocale->translate)\s*\(')
 _WIDGET_CLASSES = None
 
 def iter_tqt_headers():
@@ -342,6 +353,16 @@ def scan_file(path):
         elif cur is None and '(' in s and ';' not in s and '"' not in s and not s.startswith(('return', 'if', 'while', 'else')):
             m = MEMBER_SIG.search(s)
             if m: cur = m.group(1)
+    # R12：把译文当 printf 格式串（见 R12 定义处的说明）。调用可能跨行——`s.sprintf(` 与 `i18n(` 各在一行时
+    # 逐行查不到（kshisen 的状态栏因此整行方框，界面上机巡检才发现）；把本行与后面两行拼起来查，
+    # 命中落在首行范围内的才报，同一处调用只报一次
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if s.startswith('//'): continue
+        joined = ' '.join([s] + [x.strip() for x in lines[i + 1:i + 3]])
+        m = R12.search(joined)
+        if m and m.start() < len(s):
+            out.append(('R12', joined[:160], i + 1))
     # R2a：单行写法  const T &f(...) const { return x->byValue(); }
     for i, l in enumerate(lines):
         code = l.strip()

@@ -9,11 +9,11 @@ msgstr "Project-Id-Version: kcmkpanel\n"
 
 #: kbbgame.cpp:75 kbbgame.cpp:116
 msgid "&Help"
-msgstr "帮助[&H]"
+msgstr "帮助(&H)"
 
 #: kbbgame.cpp:78
 msgid "&About KBlackBox"
-msgstr "关于 KBlackBox[&A]"
+msgstr "关于 KBlackBox(&A)"
 
 #: kbbgame.cpp:80
 msgid "About &Qt"
@@ -21,15 +21,15 @@ msgstr "关于 &Qt"
 
 #: kbbgame.cpp:83
 msgid "&Quit"
-msgstr "离开[&Q]"
+msgstr "退出(&Q)"
 
 #: kbbgame.cpp:86
 msgid "&New"
-msgstr "新建[&N]"
+msgstr "新建(&N)"
 
 #: kbbgame.cpp:87
 msgid "&Give up"
-msgstr "放弃[&G]"
+msgstr "放弃(&G)"
 
 #: kbbgame.cpp:88
 msgid "&Done"
@@ -37,31 +37,31 @@ msgstr "完成(&D)"
 
 #: kbbgame.cpp:90
 msgid "&Resize"
-msgstr "改变大小[&R]"
+msgstr "改变大小(&R)"
 
 #: kbbgame.cpp:102
 msgid "&Size"
-msgstr "大小[&S]"
+msgstr "大小(&S)"
 
 #: kbbgame.cpp:103
 msgid "&Balls"
-msgstr "球[&B]"
+msgstr "球(&B)"
 
 #: kbbgame.cpp:104
 msgid "&Tutorial"
-msgstr "教程[&T]"
+msgstr "教程(&T)"
 
 #: kbbgame.cpp:112
 msgid "&File"
-msgstr "文件[&F]"
+msgstr "文件(&F)"
 
 #: kbbgame.cpp:113
 msgid "&Game"
-msgstr "游戏[&G]"
+msgstr "游戏(&G)"
 
 #: kbbgame.cpp:114
 msgid "&Options"
-msgstr "选项[&O]"
+msgstr "选项(&O)"
 
 #: kbbgame.cpp:172
 msgid "Quit"
@@ -91,9 +91,7 @@ msgstr "关于"
 msgid "KBlackBox logical game\n"
 "author: Robert Cimrman\n"
 "e-mail: cimrman3@students.zcu.cz"
-msgstr "KBlackBox 逻辑游戏\n"
-"作者:  Robert Cimrman\n"
-"email: cimrman3@students.zcu.cz"
+msgstr "KBlackBox 逻辑游戏\n作者：Robert Cimrman\n电子邮件：cimrman3@students.zcu.cz"
 
 #: kbbgame.cpp:415
 msgid "Qt information"
@@ -101,47 +99,46 @@ msgstr "Qt 信息"
 
 #: kbbgame.cpp:434 kbbgame.cpp:553 kbbgame.cpp:609 kbbgame.cpp:638
 msgid "Warning!"
-msgstr "警告!"
+msgstr "警告！"
 
 #: kbbgame.cpp:436 kbbgame.cpp:555
 msgid "Do you really want to give up this game?"
-msgstr "你确实要放弃这盘游戏 ?"
+msgstr "您确实要放弃这局游戏吗？"
 
 #: kbbgame.cpp:437 kbbgame.cpp:556
 msgid "Yes, I'm burnt out."
-msgstr "是的 , 我已经筋疲力竭了."
+msgstr "是的，我已经筋疲力尽了。"
 
 #: kbbgame.cpp:438 kbbgame.cpp:557
 msgid "No, not yet..."
-msgstr "不 , 还没有..."
+msgstr "不，还没有..."
 
 #: kbbgame.cpp:489
 #, c-format
 msgid "Your final score is: %d."
-msgstr "你的最后得分是: %d."
+msgstr "您的最终得分：%d。"
 
 #: kbbgame.cpp:491
 msgid "Wow!"
-msgstr "噢!"
+msgstr "哇！"
 
 #: kbbgame.cpp:493
 msgid "Damned!"
-msgstr "该死的!"
+msgstr "该死！"
 
 #: kbbgame.cpp:496
 #, c-format
 msgid "You should place %d balls!\n"
 "You have placed %d."
-msgstr "你应该放 %d 个球 !\n"
-"你实际放了 %d 个."
+msgstr "您应该放置 %d 个球！\n您实际放置了 %d 个。"
 
 #: kbbgame.cpp:498
 msgid "D'accord"
-msgstr "就这些"
+msgstr "好的"
 
 #: kbbgame.cpp:573 kbbgame.cpp:576
 msgid "Run"
-msgstr "推理"
+msgstr "运行"
 
 #: kbbgame.cpp:574
 msgid "Yes"
@@ -157,7 +154,7 @@ msgstr "大小"
 
 #: kbbgame.cpp:583
 msgid "Placed"
-msgstr "放置"
+msgstr "已放置"
 
 #: kbbgame.cpp:596
 msgid "Score"
@@ -165,15 +162,15 @@ msgstr "分数"
 
 #: kbbgame.cpp:611 kbbgame.cpp:640
 msgid "This will be the end of the current game!"
-msgstr "这是当前游戏的结束!"
+msgstr "当前游戏将就此结束！"
 
 #: kbbgame.cpp:612 kbbgame.cpp:641
 msgid "Never mind..."
-msgstr "不介意..."
+msgstr "没关系..."
 
 #: kbbgame.cpp:613 kbbgame.cpp:642
 msgid "Oh, no!"
-msgstr "哦, 不!"
+msgstr "哦，不！"
 
 msgid "&Keys"
 msgstr "按键(&K)"

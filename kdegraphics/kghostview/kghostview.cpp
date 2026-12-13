@@ -1810,9 +1810,8 @@ QString KGhostview::printToPrinter( QString printerName, QString spoolerCommand,
     failed = ( pclose( printer ) != 0 );
 
     if ( failed ) {
-	sprintf( buf,
-		i18n( "Print failure : %s" ), spoolerCommand.data() );
-	ret_val = QString( buf );
+	/* [KDE1 Revival 2026-12] 翻译格式串走 kde_sprintf（译文交给 sprintf 时中文是乱码，命令长时还冲出 buf） */
+	ret_val = kde_sprintf( i18n( "Print failure : %s" ), (const char *)spoolerCommand.data() );
     } else {
 	ret_val = TQString();
     }
@@ -2522,19 +2521,20 @@ KGhostview::setup()
 	{
 	  if(doc->numpages==0) 
 	    {
-	      sprintf(page_total_label, "%s", i18n("of 1    "));
+	      /* [KDE1 Revival 2026-12] 这两个 20 字节的页码标签缓冲：带译文的格式串改用 snprintf 并写明缓冲大小——译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+	      snprintf(page_total_label, sizeof(page_total_label), "%s", i18n("of 1    "));
 	    } 
 	  else if(doc->numpages>0 && doc->numpages<10)
 	    {
-	      sprintf(page_total_label, i18n("of %d    "), doc->numpages);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d    "), doc->numpages);
 	    } 
 	  else if (doc->numpages<100)
 	    {
-	      sprintf(page_total_label, i18n("of %d  "), doc->numpages);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d  "), doc->numpages);
 	    }
 	  else if (doc) 
 	    {
-	      sprintf(page_total_label, i18n("of %d"), doc->numpages);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d"), doc->numpages);
 	    }
 	  else
 	    {
@@ -2545,26 +2545,26 @@ KGhostview::setup()
 	{
 	  if(pages_in_part[0]==0) 
 	    {
-	      sprintf(page_total_label, "%s", i18n("of 1    "));
+	      snprintf(page_total_label, sizeof(page_total_label), "%s", i18n("of 1    "));
 	    } 
 	  else if(pages_in_part[0]>0 && pages_in_part[0]<10) 
 	    {
-	      sprintf(page_total_label, i18n("of %d    "), pages_in_part[0]);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d    "), pages_in_part[0]);
 	    } 
 	  else if (pages_in_part[0]<100) 
 	    {
-	      sprintf(page_total_label, i18n("of %d  "), pages_in_part[0]);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d  "), pages_in_part[0]);
 	    }
 	  else if (doc) 
 	    {
-	      sprintf(page_total_label, i18n("of %d"), pages_in_part[0]);
+	      snprintf(page_total_label, sizeof(page_total_label), i18n("of %d"), pages_in_part[0]);
 	    }
 	  else
 	    {
 	      sprintf(page_total_label, "         ");
 	    }
 	  
-	  sprintf(part_total_label, i18n("of %d"), num_parts+1);
+	  snprintf(part_total_label, sizeof(part_total_label), i18n("of %d"), num_parts+1);
 	}
     }
   //printf("Made table of contents\n");
@@ -2922,7 +2922,7 @@ void KGhostview::show_page(int number)
 			   kde_sprintf；char[20] 缓冲用 C sprintf 拷 UTF-8 字节无害
 			   （后续 QString+char* 经 codecForCStrings 按 UTF-8 解码） */
 			part_string = i18n("Sc.1 ");
-			sprintf(part_total_label, "%s", i18n("of 1    "));
+			snprintf(part_total_label, sizeof(part_total_label), "%s", i18n("of 1    "));
 			if(number==-1)
 				page_string = i18n("P.1 ");
 			else
@@ -2945,18 +2945,18 @@ void KGhostview::show_page(int number)
 
 			part=k;
 			if(pages_in_part[part]==0) {
-				sprintf(page_total_label, "%s", i18n("of 1    "));
+				snprintf(page_total_label, sizeof(page_total_label), "%s", i18n("of 1    "));
 			} else if(pages_in_part[part]>0 && pages_in_part[part]<10) {
-				sprintf(page_total_label, i18n("of %d    "), pages_in_part[part]);
+				snprintf(page_total_label, sizeof(page_total_label), i18n("of %d    "), pages_in_part[part]);
 			} else if (pages_in_part[part]<100) {
-				sprintf(page_total_label, i18n("of %d  "), pages_in_part[part]);
+				snprintf(page_total_label, sizeof(page_total_label), i18n("of %d  "), pages_in_part[part]);
 			} else if (doc) {
-				sprintf(page_total_label, i18n("of %d"), pages_in_part[part]);
+				snprintf(page_total_label, sizeof(page_total_label), i18n("of %d"), pages_in_part[part]);
 			} else {
 				sprintf(page_total_label, "         ");
 			}
 
-			sprintf(part_total_label, i18n("of %d  "), num_parts+1);
+			snprintf(part_total_label, sizeof(part_total_label), i18n("of %d  "), num_parts+1);
 		}
 
 		part_label_text=operator+(part_string, part_total_label);

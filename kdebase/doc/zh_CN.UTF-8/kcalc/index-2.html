@@ -1,0 +1,99 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KCalc 手册：安装</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="">
+<META NAME="description" CONTENT="">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kcalc/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 安装</A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 如何获取 KCalc</A>
+</H3>
+
+<P>KCalc 是 KDE 项目 <A HREF="http://www.kde.org">http://www.kde.org</A> 的一部分。KCalc 可以在 KDE 项目的主 FTP 站点 <A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A> 上找到。它的主页是
+<A HREF="http://math.cornell.edu/~wuebben/kde.html">http://math.cornell.edu/~wuebben/kde.html</A><P>
+<H3><A NAME="ss2.2">2.2 系统要求</A>
+</H3>
+
+<P>要成功编译 KCalc，需要 <CODE> libkdecore</CODE> 和 <CODE> libkdeui</CODE> 的最新版本。所有必需的库以及 KCalc 本身都可以在
+<A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A> 上找到。 
+<P>
+<H3><A NAME="ss2.3">2.3 编译与安装</A>
+</H3>
+
+<P>
+<P>按通常的方式：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+% ./configure
+% make
+% make install
+</PRE>
+</CODE></BLOCKQUOTE>
+<P><B>重要：</B> 
+<P><B>如何为 KCalc 启用长双精度：</B>
+<P>
+<P>如果您的机器支持 C 数据类型“long double”，并且您有可正常工作的 libc，就可以为 KCalc 启用“long double”精度。
+<P>（RedHat 5.0 的用户就没这个福分了——我建议您换一个带有可正常工作的 libc、对 KDE 友好的 Linux 发行版）
+<P>做法如下：
+<P>
+<OL>
+<LI> 查看 ../config.h，看看是否定义了 HAVE_LONG_DOUBLE，也就是说，您应该能找到如下一行：
+
+<BLOCKQUOTE><CODE>
+<PRE>
+#define HAVE_LONG_DOUBLE 1
+</PRE>
+</CODE></BLOCKQUOTE>
+
+
+如果找不到这样一行，说明您的系统不支持 long double 的 IEEE 精度。
+<P>
+</LI>
+<LI> 编辑 kcalctype.h、configdlg.cpp、kcalc.cpp 和 kcalc_core.cpp 这几个文件，删除以下几行： 
+
+<BLOCKQUOTE><CODE>
+<PRE>
+#ifdef HAVE_LONG_DOUBLE
+#undef HAVE_LONG_DOUBLE
+#endif
+</PRE>
+</CODE></BLOCKQUOTE>
+
+<P>
+</LI>
+<LI> 重新编译 KCalc。
+<P>
+</LI>
+</OL>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

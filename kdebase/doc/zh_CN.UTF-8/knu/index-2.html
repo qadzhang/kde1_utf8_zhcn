@@ -1,0 +1,58 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>Knu 手册：Ping 选项卡</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE, utilities">
+<META NAME="description" CONTENT="Network Utilities">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/knu/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A> <A HREF="index-1.html">上一页</A> <A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. <I>Ping</I> 选项卡</A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 这是什么？</A>
+</H3>
+
+<P><CODE>
+<A HREF="man:ping">ping(8)</A></CODE> 命令向网络主机发送 ICMP <CODE>ECHO_REQUEST</CODE> 数据包，以检查网络的连通性。主机（或任何拥有 IP 地址的东西）作出响应，说明该主机至少在运行 TCP/IP 协议栈，并表明通往该主机的网络路由是畅通的。<I>Ping</I> 选项卡可用于执行 <CODE>ping(8)</CODE> 命令。
+<P>
+<IMG SRC="../../en/knu/knu-ping.gif">
+<P>
+<H3><A NAME="ss2.2">2.2 说明</A>
+</H3>
+
+<P>Ping 使用 ICMP 协议必备的 <CODE>ECHO_REQUEST</CODE> 数据报来促使主机或网关返回 ICMP <CODE>ECHO_RESPONSE</CODE>。<CODE>ECHO_REQUEST</CODE> 数据报（“<I>ping</I>”）带有 IP 和 ICMP 头部，其后是一个 <CODE>struct timeval</CODE>，再后面是任意数量的、用来把数据包填满的<I>填充</I>字节。
+<P>
+<H3><A NAME="ss2.3">2.3 选项</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>进行域名解析</B><DD><P>只以数字形式打印地址，而不是同时以符号形式和数字形式打印（这样可省去一次向名字服务器查询地址对应名称的过程）。
+</DL>
+
+用 ping 来排查故障时，应首先在本地主机上运行它，以确认本地网络接口已正常工作。然后，应当对越来越远的主机和网关进行“<I>ping</I>”。程序会计算往返时间和丢包统计。如果收到了重复的数据包，它们不计入丢包的计算，不过这些数据包的往返时间会用于计算最小/平均/最大往返时间。程序终止时，会显示一份简短的汇总。
+<P><B>本程序用于网络测试、测量和管理。由于它会给网络带来负载，在正常运行期间或过长时间地使用 ping 是不明智的。</B>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A> <A HREF="index-1.html">上一页</A> <A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

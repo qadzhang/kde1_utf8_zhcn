@@ -1,0 +1,1164 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+<HEAD>
+   <TITLE>Hayes 调制解调器命令</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+   <META NAME="GENERATOR" CONTENT="Mozilla/3.01Gold (X11; I; Linux 2.0.23 i586) [Netscape]">
+</HEAD>
+<BODY TEXT="#000000" BGCOLOR="#FFFFFF">
+
+<H1 ALIGN=CENTER><BR>
+Hayes 命令集 </H1>
+
+<P>
+<HR SIZE=1></P>
+
+<P><FONT SIZE=+1>这里是 Hayes 命令集的说明。大多数调制解调器都在很大程度上遵循这套命令集。如果您弄丢了调制解调器的手册，或者从一开始就没有过手册，这份参考或许能派上用场。比如，我最终就是靠它弄清楚了怎样关掉调制解调器的扬声器：ATM0——终于：&nbsp;清静了！</FONT></P>
+
+<H2><A NAME="top"></A>Hayes 命令集</H2>
+
+<P>调制解调器的初始化字符串由一系列命令组成。它让调制解调器为通信做好准备，设置拨号模式、等待、忙音检测等特性以及许多其他设置。较新的调制解调器通信程序会根据您选择的菜单选项、启用的功能等，自动为您重设初始化字符串。</P>
+
+<P>多年来，Hayes 调制解调器一直<B>是</B>业界标准。随着调制解调器厂商队伍的壮大，大多数厂商至少都大体遵循 Hayes 标准。下面是 Hayes 命令集（称为 AT 命令）的一部分。<B>Hayes 命令集</B>可分为四组：</P>
+
+<DL>
+<DT>基本命令集 </DT>
+
+<DD>一个大写字母后跟一个数字。例如 M1。</DD>
+
+<DT>扩展命令集 </DT>
+
+<DD>“&amp;”（与号）加一个大写字母，后跟一个数字。这是基本命令集的扩展。例如“&amp;M1”。请注意“M1”与“&amp;M1”是不同的。</DD>
+
+<DT>专有命令集 </DT>
+
+<DD>这类命令通常以反斜杠（“\”）或百分号（“%”）开头，各调制解调器厂商之间差别很大。因此，下面只列出其中少数几个。</DD>
+
+<DT>寄存器命令 </DT>
+
+<DD>Sr=n，其中“r”是要修改的寄存器编号，“n”是要赋予的新值。 </DD>
+</DL>
+
+<P>“寄存器”是计算机术语，指内存中一个特定的物理位置。调制解调器板载有少量内存。这第四组命令用于向某个特定寄存器（内存位置）写入数值。寄存器中保存着一个特定的“变量”（字母数字信息），供调制解调器和通信软件使用。例如，S7=60 指示您的计算机“把 7 号寄存器设为 60”。</P>
+
+<P><B>注意：</B>虽然大多数命令由一个字母加一个数字的组合定义（L0、L1 等），但数字 0 可以省略。在这种情况下，L0 与单独的“L”相同——阅读下面的表格时请记住这一点！</P>
+
+<P>下面是调制解调器初始化字符串中可能出现的几种最重要的字符。这些字符通常不应改动。</P>
+
+<DL>
+<DT><B>AT</B> </DT>
+
+<DD>告诉调制解调器后面跟着的是调制解调器命令。每一行命令都必须以它开头。</DD>
+
+<DT><B>Z</B> </DT>
+
+<DD>把调制解调器复位为默认状态</DD>
+
+<DT><B>,（逗号）</B> </DT>
+
+<DD>让您的软件暂停一秒。可以连续使用多个逗号。例如，“,,,,”告诉软件暂停四秒。（暂停时长由寄存器 S8 的设置决定。）</DD>
+
+<DT><B>^M</B> </DT>
+
+<DD>向调制解调器发送作为结尾的回车字符。这是一个控制代码，大多数通信软件把它解释为“回车”。</DD>
+</DL>
+
+<P>
+<HR SIZE=1 NOSHADE></P>
+
+<H2><A NAME="basicset"></A>Hayes 基本命令集——按字母顺序</H2>
+
+<TABLE BORDER=1 WIDTH="100%" >
+<TR>
+<TH>命令 </TH>
+
+<TH>- 说明 - </TH>
+
+<TH>备注<BR>
+</TH>
+</TR>
+
+<TR>
+<TD><A NAME="A"></A>A0 或 A </TD>
+
+<TD>应答来电<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>A/ </TD>
+
+<TD>重复上一条命令。 </TD>
+
+<TD>（不要以 AT 开头。按 Enter 通常会中止。）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="B"></A>B0 或 B </TD>
+
+<TD ROWSPAN=3>呼叫协商 </TD>
+
+<TD>V32 模式/CCITT 应答序列 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD>B1 </TD>
+
+<TD>Bell 212A 应答序列 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD>B2 </TD>
+
+<TD>应答时详细/静默<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="D"></A>D </TD>
+
+<TD>拨号 </TD>
+
+<TD>拨打随后的号码，然后以发起模式握手。 
+<P>拨号修饰符</P>
+
+<P>（这些是常见的修饰符，但大多数调制解调器还有更多。）</P>
+
+<DL COMPACT>
+<DT>P </DT>
+
+<DD>脉冲拨号 </DD>
+
+<DT>T </DT>
+
+<DD>音频拨号 </DD>
+
+<DT>W </DT>
+
+<DD>等待第二次拨号音 </DD>
+
+<DT>, </DT>
+
+<DD>按寄存器 S8 指定的时间暂停（通常为 2 秒） </DD>
+
+<DT>; </DT>
+
+<DD>拨号后保持在命令模式 </DD>
+
+<DT>! </DT>
+
+<DD>闪断叉簧（挂断半秒钟，如同转接电话时那样）
+</DD>
+
+<DT>L </DT>
+
+<DD>重拨上一个号码 </DD>
+</DL>
+
+<P><BR>
+</P>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="E"></A>E0 或 E </TD>
+
+<TD>无回显 </TD>
+
+<TD>不把命令回显给计算机<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>E1 </TD>
+
+<TD>回显 </TD>
+
+<TD>把命令回显给计算机（这样就能看到自己输入的内容）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="H"></A>H0 或 H </TD>
+
+<TD ROWSPAN=2>摘挂机状态 </TD>
+
+<TD>挂机——挂断<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>H1 </TD>
+
+<TD>摘机——电话已拿起<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="I"></A>I0 或 I </TD>
+
+<TD>查询、信息或询问 </TD>
+
+<TD>（这条命令因型号而异，差别很大。I0 通常返回一个数字或代码，而编号更高的命令往往能提供有用得多的信息。）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="L"></A>L0 或 L </TD>
+
+<TD ROWSPAN=4>扬声器音量 
+<P>带音量旋钮的调制解调器没有这些选项。<BR>
+</P>
+</TD>
+
+<TD>关闭或低音量<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>L1 </TD>
+
+<TD>低音量 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD>L2 </TD>
+
+<TD>中音量<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>L3 </TD>
+
+<TD>高音量 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="M"></A>M0 或 M </TD>
+
+<TD ROWSPAN="3">关闭扬声器 </TD>
+
+<TD>（M3 也很常见，但在许多品牌上含义不同）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>M1 </TD>
+
+<TD>扬声器开启，直到检测到远端载波（直到听到对方调制解调器的声音）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>M2 </TD>
+
+<TD>扬声器始终开启（CONNECT 之后能听到数据声）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="N"></A>N0 或 N </TD>
+
+<TD ROWSPAN=2>握手速度 </TD>
+
+<TD>仅在 <A HREF="#S37">S37</A> 中的速度下握手<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>N1 </TD>
+
+<TD>以高于 <A HREF="#S37">S37</A> 的最高速度握手<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="O"></A>O0 或 O </TD>
+
+<TD ROWSPAN=2>返回联机状态 </TD>
+
+<TD>（O0 另见 X1，因为拨号音检测可能处于启用状态）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>O1 </TD>
+
+<TD>在均衡器重新训练序列之后返回联机状态<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="Q"></A>Q0 或 Q </TD>
+
+<TD ROWSPAN=2>静默模式 </TD>
+
+<TD>关——显示结果码，用户能看到命令的响应（例如 OK）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>Q1 </TD>
+
+<TD>开——抑制结果码，用户看不到响应<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S"></A>Sn? </TD>
+
+<TD></TD>
+
+<TD>查询 S 寄存器 n 的内容<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>Sn=r </TD>
+
+<TD>存储 </TD>
+
+<TD>把值 r 存入 S 寄存器 n<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="V"></A>V0 或 V </TD>
+
+<TD ROWSPAN=2>文字显示？ </TD>
+
+<TD>数字结果码<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>V1 </TD>
+
+<TD>英文结果码（例如 CONNECT、BUSY、NO CARRIER 等）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="X"></A>X0 或 X </TD>
+
+<TD ROWSPAN=5>Smartmodem </TD>
+
+<TD>与 Hayes Smartmodem 300 兼容的结果码<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>X1 </TD>
+
+<TD>通常在基本结果码上增加连接速度（例如 CONNECT 1200）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>X2 </TD>
+
+<TD>通常增加拨号音检测（防止盲目拨号，有时也防止 ATO）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>X3 </TD>
+
+<TD>通常增加忙音检测<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>X4 </TD>
+
+<TD>通常同时增加忙音检测和拨号音检测<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="Z"></A>Z0 或 Z </TD>
+
+<TD>复位 </TD>
+
+<TD>把调制解调器复位为保存的配置（多个配置文件分别用 Z0、Z1 等）<BR>
+（在没有 NVRAM（非易失性存储器）的调制解调器上，与 &amp;F（出厂默认值）相同）<BR>
+</TD>
+</TR>
+</TABLE>
+
+<P>
+<HR SIZE=1 NOSHADE></P>
+
+<H2><A NAME="extendedset"></A>Hayes 扩展命令集<BR>
+（与号命令）</H2>
+
+<TABLE BORDER=1 WIDTH="100%" >
+<TR>
+<TH>命令 </TH>
+
+<TH>- 说明 - </TH>
+
+<TH>备注<BR>
+</TH>
+</TR>
+
+<TR>
+<TD><A NAME="ampB"></A>&amp;B0 或 &amp;B </TD>
+
+<TD ROWSPAN=3>重新训练参数 </TD>
+
+<TD>禁用自动重新训练功能<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;B1 </TD>
+
+<TD>启用自动重新训练功能<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;B2 </TD>
+
+<TD>启用自动重新训练，但如果在 <A HREF="#S7">S7</A> 规定的时间内线路质量没有改善，则断开连接<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampC"></A>&amp;C0 或 &amp;C </TD>
+
+<TD ROWSPAN=2>载波检测 </TD>
+
+<TD>信号始终开启<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;C1 </TD>
+
+<TD>指示远端载波（通常是首选的默认值）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampD"></A>&amp;D0 或 &amp;D </TD>
+
+<TD ROWSPAN=4>数据终端就绪（DTR） </TD>
+
+<TD>忽略该信号（这一条请查看您的手册！）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;D1 </TD>
+
+<TD>DTR 由开变为关时，调制解调器进入命令模式（某些调制解调器）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;D2 </TD>
+
+<TD>某些调制解调器在 DTR 由开变关时挂机。（通常是首选的默认值）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;D3 </TD>
+
+<TD>DTR 变化时挂机、重置调制解调器并返回命令模式<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampF"></A>&amp;F0 或 &amp;F </TD>
+
+<TD ROWSPAN=4>出厂默认值 </TD>
+
+<TD>通用的 Hayes 兼容默认值。 
+<P>在初始化字符串中使用它通常是个好选择，因为 &amp;F1-&amp;F3 的设置因调制解调器而异，它们实际上可能正是连接问题的根源。（因为您永远无法确切知道 X 品牌的 &amp;F2 <B>到底</B>改了些什么。）</P>
+
+<P>另一方面，试一试下面的其他选项也是值得的：许多人的问题，只要把复杂的初始化字符串换成简单的 &amp;F2 之类就能解决。不过，如果您要自己构造初始化字符串，最好从简单的 &amp;F 开始，不要使用“定制”形式的默认值。<BR>
+</P>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;F1 </TD>
+
+<TD>为 IBM-PC 兼容机用户定制的出厂默认值<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;F2 </TD>
+
+<TD>适用于 Mac（软件握手）的出厂默认值<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;F3 </TD>
+
+<TD>适用于 Mac（硬件握手）的出厂默认值<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampG"></A>&amp;G0 或 &amp;G </TD>
+
+<TD>保护音 </TD>
+
+<TD>禁用保护音<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampK"></A>&amp;K0 或 &amp;K </TD>
+
+<TD ROWSPAN=5>本地流控制 </TD>
+
+<TD>禁用本地流控制<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;K1 </TD>
+
+<TD>启用 RTS/CTS 硬件本地流控制<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;K2 </TD>
+
+<TD>启用 XON/XOFF 软件本地流控制<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;K3 </TD>
+
+<TD>启用 RTS/CTS 硬件本地流控制<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;K4 </TD>
+
+<TD>启用 XON/XOFF 软件本地流控制<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampL"></A>&amp;L0 或 &amp;L </TD>
+
+<TD>拨号模式 </TD>
+
+<TD>选择拨号模式<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampM"></A>&amp;M0 或 &amp;M </TD>
+
+<TD>差错控制模式 </TD>
+
+<TD>选择异步非差错控制模式（与 &amp;Q0 相同）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampP"></A>&amp;P0 或 &amp;P </TD>
+
+<TD ROWSPAN=2>脉冲拨号占空比 </TD>
+
+<TD>美国/加拿大脉冲拨号，39% 通/61% 断<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;P1 </TD>
+
+<TD>英国/香港脉冲拨号，33% 通/67% 断<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampQ"></A>&amp;Q0 或 &amp;Q </TD>
+
+<TD ROWSPAN=5>差错控制模式 </TD>
+
+<TD>异步非差错控制模式。无数据缓冲。禁用 ASB。<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;Q5 </TD>
+
+<TD>选择 V.42 差错控制操作（需要流控制）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;Q6 </TD>
+
+<TD>带 ASB 的异步模式（需要流控制）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;Q8 </TD>
+
+<TD>选择备用差错控制协议（MNP）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;Q9 </TD>
+
+<TD>有条件的数据压缩：V.42bis = 是，MNP5 = 否。<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampS"></A>&amp;S0 或 &amp;S </TD>
+
+<TD ROWSPAN=2>DSR 动作选择 </TD>
+
+<TD>始终开启（默认）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;S1 </TD>
+
+<TD>遵循 EIA 规范（载波音出现后有效，直到载波丢失。）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampT"></A>&amp;T0 或 &amp;T </TD>
+
+<TD>自检 </TD>
+
+<TD>某些调制解调器上与型号相关的自检<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampU"></A>&amp;U0 或 &amp;U </TD>
+
+<TD ROWSPAN=2>网格编码调制 </TD>
+
+<TD>启用 V.32 TCM<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;U1 </TD>
+
+<TD>禁用 V.32 TCM<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampV"></A>&amp;V0 或 &amp;V </TD>
+
+<TD>查看当前 </TD>
+
+<TD>（以及通常还有保存的）配置文件设置（或 ATI4）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampW"></A>&amp;W0 或 &amp;W </TD>
+
+<TD>存储配置文件 </TD>
+
+<TD>存入 NVRAM（多个配置文件分别用 &amp;W0、&amp;W1 等）<BR>
+有些设置无法存储。它们通常不显示在 &amp;V 或 ATI4 中<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampY"></A>&amp;Y0 或 &amp;Y </TD>
+
+<TD ROWSPAN=2>选择开机时载入的配置 </TD>
+
+<TD>载入配置文件 0（默认）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>&amp;Y1 </TD>
+
+<TD>载入配置文件 1<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="ampZ"></A>&amp;Zn=x </TD>
+
+<TD>软复位并载入保存的配置文件 #n </TD>
+
+<TD>注意：命令行中 &amp;Z 之后的所有内容都被忽略<BR>
+</TD>
+</TR>
+</TABLE>
+
+<P>
+<HR SIZE=1 NOSHADE></P>
+
+<H2><A NAME="slash_pct"></A>反斜杠与百分号命令：</H2>
+
+<TABLE BORDER=1 WIDTH="100%" >
+<TR>
+<TH>命令 </TH>
+
+<TH>- 说明 - </TH>
+
+<TH>备注<BR>
+</TH>
+</TR>
+
+<TR>
+<TD><A NAME="bsA"></A>\A0 或 \A </TD>
+
+<TD ROWSPAN=4>MNP 数据块的最大字符数 </TD>
+
+<TD>最多 64 个字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\A1 </TD>
+
+<TD>最多 128 个字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\A2 </TD>
+
+<TD>最多 192 个字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\A3 </TD>
+
+<TD>最多 256 个字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="pctC"></A>%C0 或 %C </TD>
+
+<TD ROWSPAN=4>启用/禁用数据压缩 </TD>
+
+<TD>禁用<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%C1 </TD>
+
+<TD>启用 MNP5<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%C2 </TD>
+
+<TD>启用 V.42bis（BTLZ）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%C3 </TD>
+
+<TD>启用 MNP5 和 V.42bis（BTLZ）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="pctD"></A>%D0 或 %D </TD>
+
+<TD ROWSPAN=4>数据压缩 </TD>
+
+<TD>BLTZ 字典大小为 512<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%D1 </TD>
+
+<TD>BLTZ 字典大小为 1024<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%D2 </TD>
+
+<TD>BLTZ 字典大小为 2048<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%D3 </TD>
+
+<TD>BLTZ 字典大小为 4096<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="pctE"></A>%E0 或 %E </TD>
+
+<TD ROWSPAN="6">转义方法 </TD>
+
+<TD>禁用转义<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%E1 </TD>
+
+<TD>+++AT 方法（默认）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%E2 </TD>
+
+<TD>&lt;BREAK&gt;AT 方法<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%E3 </TD>
+
+<TD>两种方法都启用<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%E4 </TD>
+
+<TD>对 +++ 禁用“OK”回应<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>%E5 </TD>
+
+<TD>对 +++ 启用“OK”回应<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="bsJ"></A>\J0 或 \J </TD>
+
+<TD ROWSPAN=2>DTE 自动速率调整 </TD>
+
+<TD>禁用<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>J1 </TD>
+
+<TD>DTE 速率会调整到与载波速率一致。<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="bsN"></A>\N0 或 \N </TD>
+
+<TD ROWSPAN=8>连接类型 </TD>
+
+<TD>正常连接（定义见下文）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N1 </TD>
+
+<TD>直接连接<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N2 </TD>
+
+<TD>MNP 自动可靠连接<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N3 </TD>
+
+<TD>自动可靠连接<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N4 </TD>
+
+<TD>带相位检测的 V.42bis 可靠链路<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N5 </TD>
+
+<TD>带相位检测的 V.42bis 自动可靠链路<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N6 </TD>
+
+<TD>带相位检测的 V.42 可靠链路<BR>
+</TD>
+</TR>
+
+<TR>
+<TD>\N7 </TD>
+
+<TD>带相位检测的 V.42 自动可靠链路<BR>
+</TD>
+</TR>
+</TABLE>
+
+<P><B>注意：</B><I>直接连接</I>是一种简单的直通连接，没有任何差错控制或数据压缩。在这种情况下，计算机到调制解调器的速度与调制解调器到调制解调器的速度必须相同。</P>
+
+<P><I>正常</I>连接使用流控制（软件或硬件方式）来缓冲正在发送或接收的数据，这样调制解调器就能以不同于计算机实际收发速率的速率传输数据。例如，计算机可能以 57kbps 的速率发送实际数据，但借助压缩，调制解调器实际只以 28.8kbps 发送。这是大多数调制解调器使用的模式。</P>
+
+<P><I>可靠</I>连接是正常连接的一种；如果由于某种原因无法建立或维持数据压缩或差错控制，连接就会挂断。（实质上，这样的调制解调器确保所有连接都是可靠的，因为如果连接不可靠，它就会挂断。）</P>
+
+<P>同样，<I>自动可靠</I>连接与此几乎相同，只是调制解调器会尝试重新协商连接，以建立可靠连接。同样，这也是大多数调制解调器使用的模式。</P>
+
+<P>
+<HR SIZE=1 NOSHADE></P>
+
+<H2><A NAME="sregister"></A>S 寄存器：</H2>
+
+<TABLE BORDER=1 WIDTH="100%" >
+<TR>
+<TH>寄存器 </TH>
+
+<TH>范围 </TH>
+
+<TH>默认值 </TH>
+
+<TH>功能<BR>
+</TH>
+</TR>
+
+<TR>
+<TD><A NAME="S0"></A>S0 </TD>
+
+<TD>0-255 次振铃 </TD>
+
+<TD>1-2 </TD>
+
+<TD>在第几次振铃时应答；为 0 则不应答<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S1"></A>S1 </TD>
+
+<TD>0-255 次振铃 </TD>
+
+<TD>0 </TD>
+
+<TD>若 S0&gt;0，此寄存器对来电振铃计数<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S2"></A>S2 </TD>
+
+<TD>0-127 ASCII </TD>
+
+<TD>43 + </TD>
+
+<TD>转义到命令模式所用的字符 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD>S2 </TD>
+
+<TD>&amp;gt;127 </TD>
+
+<TD></TD>
+
+<TD>无 ESC<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S3"></A>S3 </TD>
+
+<TD>0-127 ASCII </TD>
+
+<TD>13 CR </TD>
+
+<TD>回车字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S4"></A>S4 </TD>
+
+<TD>0-127 ASCII </TD>
+
+<TD>10 LF </TD>
+
+<TD>换行字符<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S5"></A>S5 </TD>
+
+<TD>0-32,127 ASCII </TD>
+
+<TD>8 BS </TD>
+
+<TD>退格字符 <BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S6"></A>S6 </TD>
+
+<TD>2-255 秒 </TD>
+
+<TD>2 </TD>
+
+<TD>拨号音等待时间（盲目拨号，见 Xn）<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S7"></A>S7 </TD>
+
+<TD>1-255 秒 </TD>
+
+<TD>30-60 </TD>
+
+<TD>等待远端载波的时间<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S8"></A>S8 </TD>
+
+<TD>0-255 秒 </TD>
+
+<TD>2 </TD>
+
+<TD>拨号时逗号的暂停时间<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S9"></A>S9 </TD>
+
+<TD>1-255（1/10 秒） </TD>
+
+<TD>6 </TD>
+
+<TD>识别载波所需的载波检测时间<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S10"></A>S10 </TD>
+
+<TD>1-255（1/10 秒） </TD>
+
+<TD>7-14 </TD>
+
+<TD>从载波丢失到挂机之间的时间<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S11"></A>S11 </TD>
+
+<TD>50-255 毫秒 </TD>
+
+<TD>70-95 </TD>
+
+<TD>音频拨号时音调的持续时间和间隔<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S12"></A>S12 </TD>
+
+<TD>0-255（1/50 秒） </TD>
+
+<TD>50 </TD>
+
+<TD>+++ 命令序列前后暂停的守护时间<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S36"></A>S36 </TD>
+
+<TD>差错控制链路失败时的回退选项：<BR>
+0 - 断开连接<BR>
+1 - 建立直接连接<BR>
+3 - 建立正常连接<BR>
+4 - 尽可能建立 MNP 连接，否则断开连接<BR>
+5 - 尽可能建立 MNP 连接，否则建立直接连接<BR>
+7 - 尽可能建立 MNP 连接，否则建立正常连接<BR>
+</TD>
+
+<TD>7 </TD>
+
+<TD>协商失败处理<BR>
+</TD>
+</TR>
+
+<TR>
+<TD><A NAME="S37"></A>S37 </TD>
+
+<TD>1 = 300 bps<BR>
+5 = 1200 bps<BR>
+6 = 2400 bps<BR>
+7 = 1200/75 bps（v.23 模式）<BR>
+8 = 4800 bps<BR>
+9 = 9600 bps<BR>
+10 = 12000 bps<BR>
+11 = 14400 bps<BR>
+12 = 7200 bps </TD>
+
+<TD>0 </TD>
+
+<TD>协商速度（初始握手）<BR>
+</TD>
+</TR>
+</TABLE>
+
+<P>许多调制解调器有几十个甚至几百个 S 寄存器，但只有前十来个是相当标准的。修改它们要使用 <A HREF="#S">ATSn=N</A> 这样的命令，查看它们则使用 <A HREF="#S">ATSn?</A>（例如，“<A HREF="#S10">AT S10=70</A> <A HREF="#S">S1?</A>”会让调制解调器在听不到应答调制解调器的声音时也先等上七秒再挂机，并返回电话最近一次的振铃次数。）</P>
+
+<P>
+<HR WIDTH="100%"></P>
+
+</BODY>
+</HTML>

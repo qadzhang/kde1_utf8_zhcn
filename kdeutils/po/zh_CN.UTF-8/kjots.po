@@ -63,10 +63,10 @@ msgstr "主题列表"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Books"
-msgstr "&Knihy"
+msgstr "书(&B)"
 
 msgid "&Config"
-msgstr "&Configura"
+msgstr "配置(&C)"
 
 msgid "&Copy"
 msgstr "复制(&C)"
@@ -81,10 +81,10 @@ msgid "&Help"
 msgstr "帮助(&H)"
 
 msgid "&New Book"
-msgstr "&Nová kniha"
+msgstr "新建书(&N)"
 
 msgid "&New Page"
-msgstr "&Nová strana"
+msgstr "新建页(&P)"
 
 msgid "&Options"
 msgstr "选项(&O)"
@@ -96,16 +96,16 @@ msgid "&Quit"
 msgstr "退出(&Q)"
 
 msgid "( %u is replaced with the selected URL )"
-msgstr "( %u er erstattet med valgt URL )"
+msgstr "（%u 会被替换为所选的 URL）"
 
 msgid "A book with this name already exists."
-msgstr "Já existe um livro com este nome"
+msgstr "已存在同名的书。"
 
 msgid "Apply"
 msgstr "应用"
 
 msgid "Book name:"
-msgstr "Nome do livro:"
+msgstr "书名："
 
 msgid "C&ut"
 msgstr "剪切(&T)"
@@ -117,25 +117,25 @@ msgid "Close"
 msgstr "关闭"
 
 msgid "Configure &Keys"
-msgstr "Configurar &Teclas"
+msgstr "配置快捷键(&K)"
 
 msgid "Configure KJots"
-msgstr "Configurar KJots"
+msgstr "配置 KJots"
 
 msgid "Dolor Ipse"
-msgstr "Gżegżółka"
+msgstr "Dolor Ipse"
 
 msgid "File exists !"
-msgstr "Fil eksisterer!"
+msgstr "文件已存在！"
 
 msgid "Fonts"
 msgstr "字体"
 
 msgid "Hot&list"
-msgstr "&Lista"
+msgstr "热点列表(&L)"
 
 msgid "New Book"
-msgstr "Nová kniha"
+msgstr "新建书"
 
 msgid "No"
 msgstr "否"
@@ -144,22 +144,22 @@ msgid "OK"
 msgstr "确定"
 
 msgid "Open URL"
-msgstr "Abrir URL"
+msgstr "打开 URL"
 
 msgid "Save book to ascii file"
-msgstr "Salvar o livro para um arquivo ASCII"
+msgstr "将书保存为 ASCII 文件"
 
 msgid "Save page to ascii file"
-msgstr "Salvar a página para um arquivo ASCII"
+msgstr "将页面保存为 ASCII 文件"
 
 msgid "Select"
-msgstr "Selecionar"
+msgstr "选择"
 
 msgid "Specify which command to execute"
-msgstr "Especifique qual comando deve ser executado!"
+msgstr "请指定要执行的命令"
 
 msgid "URL"
-msgstr "Slóð"
+msgstr "URL"
 
 msgid "Warning"
 msgstr "警告"
@@ -168,13 +168,13 @@ msgid "Yes"
 msgstr "是"
 
 msgid "by"
-msgstr "por"
+msgstr "作者："
 
 msgid "for FTP:"
-msgstr "para FTP:"
+msgstr "用于 FTP："
 
 msgid "for HTTP:"
-msgstr "para HTTP:"
+msgstr "用于 HTTP："
 
 # [KDE1 Revival 2026-08-31] 应用特有词条人工补译
 msgid "&Delete Page"
@@ -200,4 +200,7 @@ msgstr "从热点列表移除当前的书"
 
 msgid "Save current book"
 msgstr "保存当前的书"
+
+msgid "Could not save the book %s"
+msgstr "无法保存书 %s"
 

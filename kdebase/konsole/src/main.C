@@ -48,6 +48,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef HAVE_CONFIG_H
 #include"config.h"
 #endif
@@ -697,7 +700,10 @@ void TEDemo::opt_menu_activated(int item)
     case 1: setMenuVisible(!b_menuvis);
             if (!b_menuvis)
             {
-              setCaption("Use the right mouse button to bring back the menu");
+              // [KDE1 Revival 2026-12] 菜单栏隐藏后的提示标题原先写死英文、没送交翻译，中文界面显示英文：
+              // 改为经翻译目录交付（译文在 kdebase/po/zh_CN.UTF-8/konsole.po）。
+              // What：窗口标题文字送交翻译；Why：界面文字不得绕过翻译目录；When：隐藏菜单栏时显示 5 秒。
+              setCaption(i18n("Use the right mouse button to bring back the menu"));
               QTimer::singleShot(5000,this,SLOT(setHeader()));
             }
             break;

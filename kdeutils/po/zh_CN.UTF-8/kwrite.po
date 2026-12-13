@@ -19,11 +19,11 @@ msgstr ""
 
 #: highlight.cpp:1715
 msgid "Normal:"
-msgstr "常规:"
+msgstr "常规："
 
 #: highlight.cpp:1725 kwdialog.cpp:495
 msgid "Selected:"
-msgstr "选中:"
+msgstr "选中："
 
 #: highlight.cpp:1732
 msgid "Bold"
@@ -35,15 +35,15 @@ msgstr "斜体"
 
 #: highlight.cpp:1783
 msgid "Family:"
-msgstr "字族:"
+msgstr "字体族："
 
 #: highlight.cpp:1793
 msgid "Size:"
-msgstr "大小:"
+msgstr "大小："
 
 #: highlight.cpp:1808
 msgid "Charset:"
-msgstr "字符集:"
+msgstr "字符集："
 
 #: highlight.cpp:1891
 msgid "Default Item Styles"
@@ -51,7 +51,7 @@ msgstr "默认项目样式"
 
 #: highlight.cpp:1895 highlight.cpp:1966
 msgid "Item:"
-msgstr "项目:"
+msgstr "项目："
 
 #: highlight.cpp:1913
 msgid "Default Font"
@@ -72,7 +72,7 @@ msgstr "配置选择"
 
 #: highlight.cpp:1954
 msgid "Highlight:"
-msgstr "高亮:"
+msgstr "高亮："
 
 #: highlight.cpp:1973
 msgid "Highlight Auto Select"
@@ -80,11 +80,11 @@ msgstr "自动选择高亮"
 
 #: highlight.cpp:1977
 msgid "File Extensions:"
-msgstr "文件扩展名:"
+msgstr "文件扩展名："
 
 #: highlight.cpp:1984
 msgid "Mime Types:"
-msgstr "MIME 类型:"
+msgstr "MIME 类型："
 
 #: highlight.cpp:1991
 msgid "Item Style"
@@ -100,11 +100,11 @@ msgstr "项目字体"
 
 #: kwdialog.cpp:31
 msgid "&Text To Find:"
-msgstr "查找内容(&T):"
+msgstr "查找内容(&T)："
 
 #: kwdialog.cpp:43
 msgid "&Replace With:"
-msgstr "替换为(&R):"
+msgstr "替换为(&R)："
 
 #: kwdialog.cpp:50
 msgid "Options"
@@ -141,7 +141,7 @@ msgstr "取消"
 
 #: kwdialog.cpp:167
 msgid "Replace this occurence?"
-msgstr "替换此处?"
+msgstr "替换此处？"
 
 #: kwdialog.cpp:174
 msgid "&Yes"
@@ -161,7 +161,7 @@ msgstr "关闭(&C)"
 
 #: kwdialog.cpp:251
 msgid "&Goto Line:"
-msgstr "转到行(&G):"
+msgstr "转到行(&G)："
 
 #: kwdialog.cpp:294
 msgid "Edit Options"
@@ -221,31 +221,31 @@ msgstr "切换旧位置(&T)"
 
 #: kwdialog.cpp:345
 msgid "Wrap Words At:"
-msgstr "换行宽度:"
+msgstr "换行宽度："
 
 #: kwdialog.cpp:351
 msgid "Tab Width:"
-msgstr "制表符宽度:"
+msgstr "制表符宽度："
 
 #: kwdialog.cpp:358
 msgid "Undo steps:"
-msgstr "撤销步数:"
+msgstr "撤销步数："
 
 #: kwdialog.cpp:479
 msgid "Background:"
-msgstr "背景:"
+msgstr "背景："
 
 #: kwdialog.cpp:487
 msgid "Text Background:"
-msgstr "文本背景:"
+msgstr "文本背景："
 
 #: kwdialog.cpp:503
 msgid "Found:"
-msgstr "找到:"
+msgstr "找到："
 
 #: kwdialog.cpp:511
 msgid "Selected + Found:"
-msgstr "选中 + 找到:"
+msgstr "选中 + 找到："
 
 #: kwrite.cpp:1069 kwrite_view.cpp:1069 kwview.cpp:1083
 msgid "Vertical Selections On"
@@ -309,7 +309,7 @@ msgstr "URL 格式错误"
 
 #: kwrite.cpp:1231 kwrite_view.cpp:1231 kwview.cpp:1245
 msgid "Loading..."
-msgstr "正在载入..."
+msgstr "正在加载..."
 
 #: kwrite.cpp:1239 kwrite.cpp:1360 kwrite_view.cpp:1239 kwrite_view.cpp:1360
 #: kwview.cpp:1253 kwview.cpp:1374
@@ -328,11 +328,7 @@ msgid ""
 "for an internet job to finish\n"
 "Please wait until it has finished\n"
 "Alternatively stop the running one."
-msgstr ""
-"KWrite 已在等待\n"
-"一个网络任务完成\n"
-"请等它结束,\n"
-"或者中止正在运行的任务。"
+msgstr "KWrite 已在等待\n一个网络任务完成\n请等它结束，\n或者中止正在运行的任务。"
 
 #: kwrite.cpp:1261 kwrite.cpp:1319 kwrite_view.cpp:1261 kwrite_view.cpp:1319
 #: kwview.cpp:1275 kwview.cpp:1333
@@ -362,9 +358,7 @@ msgstr "警告"
 msgid ""
 "The current Document has been modified.\n"
 "Would you like to save it?"
-msgstr ""
-"当前文档已修改。\n"
-"要保存它吗?"
+msgstr "当前文档已修改。\n要保存它吗？"
 
 #: kwrite.cpp:1409 kwrite.cpp:1420 kwrite.cpp:1488 kwrite.cpp:1695
 #: kwrite.cpp:1706 kwrite.cpp:1883 kwrite.cpp:1895 kwrite_view.cpp:1409
@@ -388,9 +382,7 @@ msgstr "否"
 msgid ""
 "Could not save the document.\n"
 "Open a new document anyways?"
-msgstr ""
-"无法保存文档。\n"
-"仍然打开新文档吗?"
+msgstr "无法保存文档。\n仍要打开新文档吗？"
 
 #: kwrite.cpp:1466 kwrite_view.cpp:1466 kwview.cpp:1480
 msgid "No changes need to be saved"
@@ -400,9 +392,7 @@ msgstr "没有需要保存的更改"
 msgid ""
 "A Document with this Name already exists.\n"
 "Do you want to overwrite it?"
-msgstr ""
-"同名文档已存在。\n"
-"要覆盖它吗?"
+msgstr "同名文档已存在。\n要覆盖它吗？"
 
 #: kwrite.cpp:1690 kwrite.cpp:1878 kwrite_view.cpp:1690 kwrite_view.cpp:1878
 #: kwview.cpp:1704 kwview.cpp:1892
@@ -432,7 +422,7 @@ msgstr "从结尾继续"
 
 #: kwrite.cpp:1715 kwrite_view.cpp:1715 kwview.cpp:1729
 msgid "Search string not found!"
-msgstr "找不到搜索串!"
+msgstr "找不到搜索字符串！"
 
 #: kwrite.cpp:1863 kwrite.cpp:1877 kwrite.cpp:1889 kwrite_view.cpp:1863
 #: kwrite_view.cpp:1877 kwrite_view.cpp:1889 kwview.cpp:1877 kwview.cpp:1891
@@ -458,9 +448,7 @@ msgstr "消息"
 msgid ""
 "This Document has been modified.\n"
 "Would you like to save it?"
-msgstr ""
-"此文档已修改。\n"
-"要保存它吗?"
+msgstr "此文档已修改。\n要保存它吗？"
 
 #: toplevel.cpp:166
 msgid "Ne&w..."
@@ -691,3 +679,16 @@ msgstr ""
 "文档尚未保存。\n"
 "请检查您是否有此文件的写权限，\n"
 "或者磁盘空间是否充足。"
+
+# [KDE1 Revival 2026-12] 原先写死英文、没送交翻译的界面串：改为经翻译目录交付后补的译文
+#: toplevel.cpp:362
+msgid "Line:000000 Col: 000"
+msgstr "行：000000 列：000"
+
+#: toplevel.cpp:367
+msgid "INS"
+msgstr "插入"
+
+#: toplevel.cpp:509
+msgid "OVR"
+msgstr "覆盖"

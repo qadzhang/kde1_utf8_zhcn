@@ -10,7 +10,7 @@ msgstr ""
 
 #: Move.cpp:17
 msgid "Right"
-msgstr "右移"
+msgstr "右"
 
 #: Move.cpp:18
 msgid "RightDown"
@@ -22,7 +22,7 @@ msgstr "左下"
 
 #: Move.cpp:20
 msgid "Left"
-msgstr "左移"
+msgstr "左"
 
 #: Move.cpp:21
 msgid "LeftUp"
@@ -34,19 +34,19 @@ msgstr "右上"
 
 #: Move.cpp:35 Move.cpp:42
 msgid "Side"
-msgstr "两旁"
+msgstr "横移"
 
 #: Move.cpp:49
 msgid "Out"
-msgstr "出去"
+msgstr "顶出"
 
 #: Move.cpp:50
 msgid "Push"
-msgstr "推"
+msgstr "推动"
 
 #: BoardWidget.cpp:512 BoardWidget.cpp:541 BoardWidget.cpp:576
 msgid "Board value"
-msgstr "版面值"
+msgstr "棋盘估值"
 
 #: AbTop.cpp:241 AbTop.cpp:398
 msgid "Move"
@@ -58,11 +58,11 @@ msgstr "按 F2 开始新游戏"
 
 #: AbTop.cpp:262 AbTop.cpp:301
 msgid "Stop Search"
-msgstr "停止搜寻"
+msgstr "停止搜索"
 
 #: AbTop.cpp:267 AbTop.cpp:305
 msgid "Take back"
-msgstr "回子"
+msgstr "悔棋"
 
 #: AbTop.cpp:272 AbTop.cpp:307
 msgid "Hint"
@@ -94,15 +94,15 @@ msgstr "挑战赛"
 
 #: AbTop.cpp:327 AbTop.cpp:406 AbTop.cpp:410
 msgid "Red"
-msgstr "红色"
+msgstr "红方"
 
 #: AbTop.cpp:329 AbTop.cpp:406 AbTop.cpp:410
 msgid "Yellow"
-msgstr "黄色"
+msgstr "黄方"
 
 #: AbTop.cpp:331
 msgid "Both"
-msgstr "两者"
+msgstr "双方"
 
 #: AbTop.cpp:337
 msgid "Level"
@@ -110,7 +110,7 @@ msgstr "等级"
 
 #: AbTop.cpp:338
 msgid "Computer plays"
-msgstr "电脑玩者"
+msgstr "电脑执子"
 
 #: AbTop.cpp:340
 msgid "Move slow"
@@ -136,27 +136,27 @@ msgstr ""
 
 #: AbTop.cpp:407
 msgid "won"
-msgstr "胜利"
+msgstr "获胜"
 
 #: AbTop.cpp:411
 msgid "I am thinking..."
-msgstr "我正在思考..."
+msgstr "正在思考..."
 
 #: AbTop.cpp:412
 msgid "It's your turn !"
-msgstr "轮到你下了!"
+msgstr "轮到您了！"
 
 #: Spy.cpp:21
 msgid "Actual examined position:"
-msgstr "实际检验位置:"
+msgstr "当前分析的位置："
 
 #: Spy.cpp:46
 msgid "Best move so far:"
-msgstr "目前最好的成绩:"
+msgstr "目前最佳走法："
 
 #: Spy.cpp:75
 msgid "Spion"
-msgstr "偷看"
+msgstr "间谍"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&File"

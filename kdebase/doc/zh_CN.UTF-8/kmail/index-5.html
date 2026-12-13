@@ -1,0 +1,41 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+ <META NAME="GENERATOR" CONTENT="SGML-Tools 1.0.9">
+ <TITLE>Kmail 手册：在 Kmail 中使用其他邮箱文件</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+ <LINK HREF="index-6.html" REL=next>
+ <LINK HREF="index-4.html" REL=previous>
+ <LINK HREF="index.html#toc5" REL=contents>
+</HEAD>
+<BODY>
+<A HREF="index-6.html">下一页</A> <A HREF="index-4.html">上一页</A> <A HREF="index.html#toc5">目录</A>
+<HR>
+<H2><A NAME="sec-Importing"></A> <A NAME="s5">5. 在 Kmail 中使用其他邮箱文件</A></H2>
+
+<P>本节面向所有需要把电子邮件从以前的电子邮件客户端搬到 Kmail 的用户。Kmail 使用 <B>mbox</B> 格式存储邮件，这是 UNIX
+系统上使用最广泛的邮箱格式之一。Mbox 邮箱把所有邮件存放在一个文件里，用
+FROM: 信头来标识每封邮件的起始和结束。对许多 Unix 邮件程序来说，您只需把邮箱移到 <CODE>~/Mail</CODE>（或者把
+&nbsp;Mail 做成指向存放您的邮箱的文件夹的符号链接），然后启动 Kmail。现在这些邮箱应该能在 Kmail 中正确显示了。
+<P>如果您的旧邮箱不是 mbox 格式，请参阅下面关于导入其他一些常见格式的说明。
+<P>
+<DL>
+<DT><B>Eudora Lite/Eudora Pro</B><DD><P>Eudora 的邮件文件使用 mbox 格式。要在 Kmail 中使用它们，请确认您的 Eudora 邮箱已经压缩过，然后把 .mbx 文件（Windows 版 Eudora）或 Eudora 邮箱文件（Mac 版 Eudora）复制到您的 <CODE>~/Mail</CODE> 目录。您不需要复制索引文件。启动 Kmail 后，这些邮箱应该会出现在“文件夹”窗格中，其中的邮件应该可以在“信头”窗格中查看。
+<P>如果邮件没有出现在“信头”窗格中，您的邮箱文件里可能还含有 Windows 或 Macintosh 的换行符。请用您喜欢的文本撰写器或脚本语言把 Windows 或
+Macintosh 换行符改成 Unix 换行符。
+<P>
+<DT><B>MMDF</B><DD><P>这种格式与邮箱格式足够接近，只要把这些邮箱复制到您的 <CODE>~/Mail</CODE> 目录，Kmail 就应该能使用它们。不过，MMDF 邮箱尚未在 Kmail 上测试过，所以结果可能各不相同。如果您能让这种格式在 Kmail 中正常工作，请告诉我们，以便我们在下一版文档中加入更具体的说明。
+<P>
+<DT><B>MH 邮箱</B><DD><P>MH 邮箱是一些目录，其中的各个文件对应于该邮箱中的每封邮件。
+Kmail 的源码发行版中附带了一个把 MH 邮箱转换成 mbox 邮箱的 shell 脚本 <B>mh2kmail</B>，但目前的软件包发行版中没有。（将来可能会改变。）在 MH 文件夹上运行此脚本会把它转换成一个 mbox 文件。我们强烈建议您在使用此脚本之前备份您的 MH 邮件文件夹。
+<P>
+<DT><B>Maildir</B><DD><P>Maildir 邮箱由 Qmail 邮件传输代理使用，Kmail 目前不支持它。 
+<P>
+<DT><B>Microsoft Outlook, Lotus Notes, BeOS Mail files, cc: Mail, Pegasys, etc...</B><DD><P>其他邮件程序可能无法与 Kmail 配合使用，因为它们使用 Kmail 无法理解的专用邮件格式。不过，试一试也没有什么坏处！如果邮箱文件看起来与 mbox 格式相似，可以试着把邮箱文件（记住，不需要索引文件）复制到您的 <CODE>~/Mail</CODE> 目录，看看会怎样。如果您把自己喜欢的邮件客户端的邮箱成功用在了 Kmail 里，请告诉我们您是怎么做的，以便我们在本文档将来的修订版中加入相应的说明。
+<P>
+</DL>
+<P>
+<HR>
+<A HREF="index-6.html">下一页</A> <A HREF="index-4.html">上一页</A> <A HREF="index.html#toc5">目录</A>
+</BODY>
+</HTML>

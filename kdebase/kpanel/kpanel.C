@@ -375,7 +375,9 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
     QPushButton* tmp_push_button = 0;
     QButton* tmp_button = 0;
     /* [KDE1 Revival 2026] 布局用屏幕真值（XGetGeometry），弃用 desktop()
-       缓存——分辨率热变更后缓存永不过期，致面板按旧尺寸布局 */
+       缓存——底座当时以 -no-xrandr 构建，分辨率热变更后缓存永不过期，致面板按旧尺寸布局。
+       [KDE1 Revival 2026-12] 底座已启用 XRandr，缓存会随分辨率更新；这里仍直查根窗——不依赖
+       缓存刷新的时机（事件可能还在队列里） */
     int w, h;
     kpanel_screen_size( &w, &h );
 
@@ -937,8 +939,11 @@ kPanel::kPanel( KWMModuleApplication* kwmapp_arg,
 
     // [KDE1 Revival 2026] 分辨率热变更监测：记录当前根窗实际几何，
     // 2 秒周期比对（VMware 等动态改分辨率后面板需整体重建，见
-    // checkScreenResize 的 5W1H 注释）。XGetGeometry 直查根窗——
-    // TQt3 以 -no-xrandr 构建，Qt 的 desktop() 宽高永不过期更新。
+    // checkScreenResize 的 5W1H 注释）。XGetGeometry 直查根窗，不依赖 Qt 的缓存。
+    // [KDE1 Revival 2026-12] 底座启用 XRandr 之后，分辨率一变 TQt3 就更新 desktop() 并发出
+    // resized()：接上它即时触发检查；轮询保留，作为收不到 XRandR 事件时的兜底。
+    connect( QApplication::desktop(), SIGNAL(resized(int)),
+	     SLOT(checkScreenResize()) );
     {
 	Window root_ret; int x_ret, y_ret;
 	unsigned int w, h, border, depth;

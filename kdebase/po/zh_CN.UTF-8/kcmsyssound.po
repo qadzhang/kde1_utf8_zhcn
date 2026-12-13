@@ -16,15 +16,15 @@ msgstr ""
 
 #: main.cpp:53
 msgid "&Sound"
-msgstr "声效(&S)"
+msgstr "声音(&S)"
 
 #: main.cpp:80
 msgid "System Sounds"
-msgstr "系统声效"
+msgstr "系统声音"
 
 #: syssound.cpp:146 syssound.cpp:184 syssound.cpp:392
 msgid "(none)"
-msgstr "(无)"
+msgstr "（无）"
 
 #: syssound.cpp:147
 msgid "Change to Desktop 1"
@@ -72,15 +72,15 @@ msgstr "关闭窗口"
 
 #: syssound.cpp:159
 msgid "Startup"
-msgstr "起动"
+msgstr "启动"
 
 #: syssound.cpp:161
 msgid "Window Shade Up"
-msgstr "窗口弹起"
+msgstr "窗口折叠"
 
 #: syssound.cpp:162
 msgid "Window Shade Down"
-msgstr "窗口到后"
+msgstr "窗口展开"
 
 #: syssound.cpp:163
 msgid "Window Iconify"
@@ -100,27 +100,27 @@ msgstr "窗口解除最大化"
 
 #: syssound.cpp:167
 msgid "Window Sticky"
-msgstr "窗口粘附"
+msgstr "窗口粘滞"
 
 #: syssound.cpp:168
 msgid "Window UnSticky"
-msgstr "窗口解除粘附"
+msgstr "窗口解除粘滞"
 
 #: syssound.cpp:169
 msgid "Window Trans New"
-msgstr "窗口转移"
+msgstr "出现临时窗口（对话框）"
 
 #: syssound.cpp:170
 msgid "Window Trans Delete"
-msgstr "窗口撤销"
+msgstr "临时窗口（对话框）关闭"
 
 #: syssound.cpp:171
 msgid "Logout"
-msgstr "布局"
+msgstr "注销"
 
 #: syssound.cpp:172
 msgid "Logout Message"
-msgstr "布局消息"
+msgstr "注销消息"
 
 #: syssound.cpp:173
 msgid "Window Move Start"
@@ -132,15 +132,15 @@ msgstr "窗口移动结束"
 
 #: syssound.cpp:175
 msgid "Window Resize Start"
-msgstr "窗口开始改变大小"
+msgstr "窗口开始调整大小"
 
 #: syssound.cpp:176
 msgid "Window Resize End"
-msgstr "窗口改变大小结束"
+msgstr "窗口调整大小结束"
 
 #: syssound.cpp:198
 msgid "e&nable system sounds"
-msgstr "打开系统声效(&N)"
+msgstr "启用系统声音(&N)"
 
 #: syssound.cpp:203
 msgid "&Test"
@@ -148,15 +148,15 @@ msgstr "测试(&T)"
 
 #: syssound.cpp:207
 msgid "&Events:"
-msgstr "事件(&E):"
+msgstr "事件(&E)："
 
 #: syssound.cpp:211
 msgid "&Sounds:"
-msgstr "声效(&S):"
+msgstr "声音(&S)："
 
 #: syssound.cpp:216
 msgid "Additional WAV files can be dropped onto the sound list."
-msgstr "附加的 WAV 文件可以拖放到声效列表中."
+msgstr "可将额外的 WAV 文件拖放到声音列表中。"
 
 #: syssound.cpp:456
 msgid "Unsupported URL"
@@ -166,7 +166,7 @@ msgstr "不支持的 URL"
 msgid ""
 "Sorry, this type of URL is currently unsupportedby the KDE System Sound "
 "Module"
-msgstr "抱歉,现在KDE声效系统模块还不支持这种 URL"
+msgstr "抱歉，KDE 系统声音模块目前不支持这种类型的 URL"
 
 #: syssound.cpp:468
 #, c-format
@@ -174,10 +174,7 @@ msgid ""
 "Sorry, but \n"
 "%s\n"
 "does not seem to be a WAV--file."
-msgstr ""
-"抱歉,\n"
-"%s\n"
-"不是一个 WAV 文件."
+msgstr "抱歉，\n%s\n似乎不是 WAV 文件。"
 
 #: syssound.cpp:471
 msgid "Improper File Extension"

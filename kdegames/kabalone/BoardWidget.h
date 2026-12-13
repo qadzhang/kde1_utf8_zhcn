@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef _BOARDWIDGET_H_
 #define _BOARDWIDGET_H_
 
@@ -23,6 +26,9 @@ class BoardWidget : public QWidget
 	void drawBoard();
 	
 	void choseMove(MoveList*);
+
+	/* [KDE1 Revival 2026-12] 鼠标是否正按在棋盘上（取着模式中的拖动） */
+	bool dragging() const { return gettingMove && mbDown; }
 	
 	/* copy actual board position */
 	void copyPosition();

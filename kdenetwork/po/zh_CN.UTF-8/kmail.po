@@ -18,7 +18,7 @@ msgstr "抱歉，此功能\n"
 
 #: kmmainwin.cpp:386
 msgid "New Folder"
-msgstr "新建邮件夹"
+msgstr "新建文件夹"
 
 #: kmaddrbookdlg.cpp:178 kmmainwin.cpp:399 kmmainwin.cpp:433 main.cpp:484
 msgid "KMail error"
@@ -26,7 +26,7 @@ msgstr "KMail 错误"
 
 #: kmmainwin.cpp:400 kmmainwin.cpp:434
 msgid "Already checking for mail!"
-msgstr "已经在检查电子邮件 !"
+msgstr "已经在检查电子邮件！"
 
 #: kmmainwin.cpp:410 kmmainwin.cpp:444
 msgid "No new mail available"
@@ -34,24 +34,23 @@ msgstr "没有新的邮件"
 
 #: kmmainwin.cpp:474
 msgid "Modify Folder"
-msgstr "修改邮件夹"
+msgstr "修改文件夹"
 
 #: kmmainwin.cpp:497
 msgid "Moved all messages into trash"
-msgstr "将所有邮件放入废纸篓"
+msgstr "已将全部邮件移入回收站"
 
 #: kmmainwin.cpp:516
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（remove 译成了“移动”）
 msgid "Cannot remove a\n"
 "system folder."
-msgstr "不能移动系统\n"
-"邮件夹"
+msgstr "无法删除系统\n文件夹。"
 
 #: kmmainwin.cpp:520
 #, c-format
 msgid "Are you sure you want to remove the folder\n"
 "\"%s\", discarding it's contents ?"
-msgstr "你确定要删除邮件夹 \"%s\"\n"
-"丢弃它的内容 ?"
+msgstr "您确定要删除文件夹\n“%s”并丢弃其中的内容吗？"
 
 #: kmmainwin.cpp:523
 msgid "Confirmation"
@@ -67,55 +66,55 @@ msgstr "只有发件箱中的邮件才能编辑！"
 
 #: kmmainwin.cpp:619
 msgid "Message as Plain Text"
-msgstr "普通文本消息"
+msgstr "纯文本邮件"
 
 #: kmmainwin.cpp:626 kmmainwin.cpp:646
 msgid "Select Folder"
-msgstr "选择邮件夹"
+msgstr "选择文件夹"
 
 #: kmmainwin.cpp:669
 msgid "Queued messages successfully sent."
-msgstr "排队的消息成功的发出."
+msgstr "队列中的邮件已全部发送。"
 
 #: kmmainwin.cpp:671
 msgid "Failed to send (some) queued messages."
-msgstr "不能发出(一些)排队的消息."
+msgstr "（部分）队列中的邮件发送失败。"
 
 #: kmmainwin.cpp:802
 msgid "Opening URL..."
-msgstr "正打开 URL..."
+msgstr "正在打开 URL..."
 
 #: kmmainwin.cpp:857
 msgid "Address added to addressbook."
-msgstr "地址添加到了地址簿中."
+msgstr "地址已添加到地址簿。"
 
 #: kmmainwin.cpp:869
 msgid "Address copied to clipboard."
-msgstr "地址复制到了剪贴板中."
+msgstr "地址已复制到剪贴板。"
 
 #: kmmainwin.cpp:874
 msgid "URL copied to clipboard."
-msgstr "URL 复制到了剪贴板中."
+msgstr "URL 已复制到剪贴板。"
 
 #: kmmainwin.cpp:901
 msgid "Send to..."
-msgstr "发给 ..."
+msgstr "发送给..."
 
 #: kmmainwin.cpp:903
 msgid "Send reply to..."
-msgstr "发回复给 ..."
+msgstr "发送回复给..."
 
 #: kmmainwin.cpp:905
 msgid "Forward to..."
-msgstr "转发给 ..."
+msgstr "转发给..."
 
 #: kmmainwin.cpp:908
 msgid "Add to addressbook"
-msgstr "添加到地址簿中"
+msgstr "添加到地址簿"
 
 #: kmmainwin.cpp:910 kmmainwin.cpp:919
 msgid "Copy to clipboard"
-msgstr "复制到剪贴板中"
+msgstr "复制到剪贴板"
 
 #: kmmainwin.cpp:917
 msgid "Open URL..."
@@ -123,35 +122,35 @@ msgstr "打开 URL..."
 
 #: kmheaders.cpp:1001 kmmainwin.cpp:927 kmmainwin.cpp:1044
 msgid "&Reply..."
-msgstr "回复[&R]..."
+msgstr "回复(&R)..."
 
 #: kmheaders.cpp:1003 kmmainwin.cpp:929 kmmainwin.cpp:1046
 msgid "Reply &All..."
-msgstr "回复所有的[&A]..."
+msgstr "全部回复(&A)..."
 
 #: kmheaders.cpp:1005 kmmainwin.cpp:931 kmmainwin.cpp:1048
 msgid "&Forward..."
-msgstr "转发给[&F]..."
+msgstr "转发(&F)..."
 
 #: kmheaders.cpp:1008 kmmainwin.cpp:934 kmmainwin.cpp:1058
 msgid "&Move..."
-msgstr "移动[&M]..."
+msgstr "移动(&M)..."
 
 #: kmheaders.cpp:1010 kmmainwin.cpp:936 kmmainwin.cpp:1060
 msgid "&Copy..."
-msgstr "复制[&C]..."
+msgstr "复制(&C)..."
 
 #: kmmainwin.cpp:963
 msgid "New Composer"
-msgstr "打开另一个编辑器"
+msgstr "新建撰写器"
 
 #: kmcomposewin.cpp:451 kmmainwin.cpp:965
 msgid "New Mailreader"
-msgstr "打开另一个邮件阅读器"
+msgstr "新建邮件阅读器"
 
 #: kmmainwin.cpp:968
 msgid "Save As..."
-msgstr "保存为 ..."
+msgstr "另存为..."
 
 #: kmmainwin.cpp:970
 msgid "Print..."
@@ -159,47 +158,49 @@ msgstr "打印..."
 
 #: kmmainwin.cpp:973
 msgid "Check Mail..."
-msgstr "检查邮件 ..."
+msgstr "检查邮件..."
 
 #: kmmainwin.cpp:982
 msgid "Check Mail in..."
-msgstr "在...里检查邮件"
+msgstr "检查账户邮件..."
 
 #: kmmainwin.cpp:984
 msgid "Send Queued"
-msgstr "发出排队的信件"
+msgstr "发送队列中的邮件"
 
 #: kmmainwin.cpp:987
 msgid "&Settings..."
-msgstr "设置[&S]..."
+msgstr "设置(&S)..."
 
 #: kmcomposewin.cpp:443 kmmainwin.cpp:989
 msgid "&Addressbook..."
-msgstr "地址簿[&A]..."
+msgstr "地址簿(&A)..."
 
 #: kmmainwin.cpp:991
 msgid "&Filter..."
-msgstr "过滤器[&F]..."
+msgstr "过滤器(&F)..."
 
 #: kmmainwin.cpp:1005
 msgid "&Find..."
-msgstr "搜索[&F]..."
+msgstr "查找(&F)..."
 
 #: kmfoldertree.cpp:307 kmmainwin.cpp:1010
 msgid "&Create..."
-msgstr "建立[&C]..."
+msgstr "创建(&C)..."
 
 #: kmfoldertree.cpp:309 kmmainwin.cpp:1012
 msgid "&Modify..."
-msgstr "修改[&M]..."
+msgstr "修改(&M)..."
 
 #: kmfoldertree.cpp:311 kmmainwin.cpp:1014
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（压缩文件夹的 Compact 译成了“简洁的”），与本文件“Compact all folders → 压缩全部文件夹”统一
 msgid "C&ompact"
-msgstr "简洁的[&O]"
+msgstr "压缩(&O)"
 
 #: kmfoldertree.cpp:314 kmmainwin.cpp:1017
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（清空文件夹的 Empty 是动词，译成了形容词“空的”）
 msgid "&Empty"
-msgstr "空的[&E]"
+msgstr "清空(&E)"
 
 #: kmfilterdlg.cpp:149 kmheaders.cpp:991 kmmainwin.cpp:1026
 msgid "New"
@@ -215,7 +216,7 @@ msgstr "已读"
 
 #: kmheaders.cpp:994 kmmainwin.cpp:1029
 msgid "Replied"
-msgstr "回复过"
+msgstr "已回复"
 
 #: kmheaders.cpp:995 kmmainwin.cpp:1030
 msgid "Queued"
@@ -223,19 +224,19 @@ msgstr "已排队"
 
 #: kmheaders.cpp:996 kmmainwin.cpp:1031
 msgid "Sent"
-msgstr "已发出"
+msgstr "已发送"
 
 #: kmmainwin.cpp:1035
 msgid "&Next"
-msgstr "下一个[&N]"
+msgstr "下一封(&N)"
 
 #: kmmainwin.cpp:1037
 msgid "Next unread"
-msgstr "下一个未读"
+msgstr "下一封未读"
 
 #: kmmainwin.cpp:1039
 msgid "&Previous"
-msgstr "上一个(&P)"
+msgstr "上一封(&P)"
 
 #: kmmainwin.cpp:1041
 msgid "Previous unread"
@@ -247,7 +248,7 @@ msgstr "编辑(&T)..."
 
 #: kmmainwin.cpp:1054
 msgid "&Set Status"
-msgstr "设置状态[&S]"
+msgstr "设置状态(&S)"
 
 #: kmmainwin.cpp:1056
 msgid "Mar&k all"
@@ -255,35 +256,35 @@ msgstr "全部标记(&K)"
 
 #: kmmainwin.cpp:1065
 msgid "Send again..."
-msgstr "再次发出..."
+msgstr "再次发送..."
 
 #: kmmainwin.cpp:1067
 msgid "Apply filters"
-msgstr "采用过滤器"
+msgstr "应用过滤器"
 
 #: kmmainwin.cpp:1070
 msgid "View Source..."
-msgstr "观看原始样子..."
+msgstr "查看源文件..."
 
 #: kmmainwin.cpp:1077
 msgid "&Brief Headers"
-msgstr "简单信头[&B]"
+msgstr "简略信头(&B)"
 
 #: kmmainwin.cpp:1079
 msgid "&Fancy Headers"
-msgstr "花式信头[&F]"
+msgstr "华丽信头(&F)"
 
 #: kmmainwin.cpp:1081
 msgid "&Standard Headers"
-msgstr "标准信头[&S]"
+msgstr "标准信头(&S)"
 
 #: kmmainwin.cpp:1083
 msgid "&Long Headers"
-msgstr "长信头[&L]"
+msgstr "长信头(&L)"
 
 #: kmmainwin.cpp:1085
 msgid "&All Headers"
-msgstr "全部信头[&A]"
+msgstr "全部信头(&A)"
 
 #: kmmainwin.cpp:1088
 msgid "Iconic Attachments"
@@ -295,23 +296,23 @@ msgstr "智能附件"
 
 #: kmmainwin.cpp:1090
 msgid "Inlined Attachments"
-msgstr "插入的附件"
+msgstr "内嵌附件"
 
 #: kmmainwin.cpp:1101
 msgid "F&older"
-msgstr "邮件夹[&O]"
+msgstr "文件夹(&O)"
 
 #: kmmainwin.cpp:1102
 msgid "&Message"
-msgstr "消息[&M]"
+msgstr "邮件(&M)"
 
 #: kmcomposewin.cpp:573 kmmainwin.cpp:1121
 msgid "Compose new message"
-msgstr "写新的信件"
+msgstr "撰写新邮件"
 
 #: kmcomposewin.cpp:579 kmmainwin.cpp:1126
 msgid "Save message to file"
-msgstr "把信件存入文件"
+msgstr "将邮件保存到文件"
 
 #: kmcomposewin.cpp:585 kmmainwin.cpp:1131
 msgid "Print message"
@@ -319,23 +320,23 @@ msgstr "打印邮件"
 
 #: kmmainwin.cpp:1138
 msgid "Get new mail"
-msgstr "取新的邮件"
+msgstr "收取新邮件"
 
 #: kmmainwin.cpp:1144
 msgid "Reply to author"
-msgstr "回信给作者"
+msgstr "回复作者"
 
 #: kmmainwin.cpp:1149
 msgid "Reply to all recipients"
-msgstr "回信给所有的收信人"
+msgstr "回复全部收件人"
 
 #: kmmainwin.cpp:1154
 msgid "Forward message"
-msgstr "转发信件"
+msgstr "转发邮件"
 
 #: kmmainwin.cpp:1159
 msgid "Delete message"
-msgstr "删除信件"
+msgstr "删除邮件"
 
 #: kmcomposewin.cpp:609 kmmainwin.cpp:1165
 msgid "Open addressbook..."
@@ -343,23 +344,23 @@ msgstr "打开地址簿..."
 
 #: kmmainwin.cpp:1177
 msgid "Initializing..."
-msgstr "初始化..."
+msgstr "正在初始化..."
 
 #: kmfolderdia.cpp:39 kmmsgpartdlg.cpp:62 kmsettings.cpp:175 kmsettings.cpp:883
 msgid "Name:"
-msgstr "名称:"
+msgstr "名称："
 
 #: kmcomposewin.cpp:1524 kmfolderdia.cpp:45 kmfolderdia.cpp:132
 msgid "unnamed"
-msgstr "unamed"
+msgstr "未命名"
 
 #: kmfolderdia.cpp:55
 msgid "Associated with"
-msgstr "与联系起来"
+msgstr "已关联的账户"
 
 #: kmfolderdia.cpp:65
 msgid "Unassociated Accounts"
-msgstr "未联系的帐号"
+msgstr "未关联的账户"
 
 #: kmfoldertree.cpp:49 kmsettings.cpp:538
 msgid "Folders"
@@ -371,19 +372,19 @@ msgstr "设置"
 
 #: kmsettings.cpp:177
 msgid "Organization:"
-msgstr "组织:"
+msgstr "组织："
 
 #: kmsettings.cpp:179
 msgid "Email Address:"
-msgstr "电子邮件地址:"
+msgstr "电子邮件地址："
 
 #: kmsettings.cpp:182
 msgid "Reply-To Address:"
-msgstr "回复地址:"
+msgstr "回复地址："
 
 #: kmsettings.cpp:184
 msgid "Signature File:"
-msgstr "签名文件:"
+msgstr "签名文件："
 
 #: kmsettings.cpp:193 kpgp.cpp:821
 msgid "Identity"
@@ -391,7 +392,7 @@ msgstr "身份"
 
 #: kmsettings.cpp:212
 msgid "Sending Mail"
-msgstr "正发出邮件"
+msgstr "发送邮件"
 
 #: kmsettings.cpp:218
 msgid "Sendmail"
@@ -399,7 +400,7 @@ msgstr "Sendmail"
 
 #: kmsettings.cpp:223 kmsettings.cpp:890
 msgid "Location:"
-msgstr "位置:"
+msgstr "位置："
 
 #: kmsettings.cpp:228
 msgid "SMTP"
@@ -407,19 +408,19 @@ msgstr "SMTP"
 
 #: kmsettings.cpp:233
 msgid "Server:"
-msgstr "服务器:"
+msgstr "服务器："
 
 #: kmsettings.cpp:235 kmsettings.cpp:911
 msgid "Port:"
-msgstr "端口:"
+msgstr "端口："
 
 #: kmsettings.cpp:257
 msgid "Incoming Mail"
-msgstr "收到的邮件"
+msgstr "接收邮件"
 
 #: kmsettings.cpp:262
 msgid "Accounts:   (add at least one account!)"
-msgstr "帐号: (添加至少一个帐号!)"
+msgstr "账户：（请至少添加一个账户！）"
 
 #: kmcomposewin.cpp:140 kmsettings.cpp:267
 msgid "Name"
@@ -431,7 +432,7 @@ msgstr "类型"
 
 #: kmsettings.cpp:269
 msgid "Folder"
-msgstr "邮件夹"
+msgstr "文件夹"
 
 #: kmsettings.cpp:277
 msgid "Add..."
@@ -447,11 +448,11 @@ msgstr "网络"
 
 #: kmsettings.cpp:324
 msgid "Message Body Font:"
-msgstr "信体的字体:"
+msgstr "正文字体："
 
 #: kmsettings.cpp:329
 msgid "Message List Font:"
-msgstr "信件列表字体:"
+msgstr "邮件列表字体："
 
 #: kmsettings.cpp:357
 msgid "Long folder list"
@@ -459,37 +460,36 @@ msgstr "长文件夹列表"
 
 #: kmsettings.cpp:386
 msgid "Phrases"
-msgstr "字句"
+msgstr "短语"
 
 #: kmsettings.cpp:391
 msgid "The following placeholders are supported in the reply phrases:\n"
 "%D=date, %S=subject, %F=sender, %%=percent sign"
-msgstr "在回信字句中支持下列占位符:\n"
-"%D=日期, %S=标题, %F=发信人, %%=百分号"
+msgstr "回复短语中支持下列占位符：\n%D=日期，%S=主题，%F=发件人，%%=百分号"
 
 #: kmsettings.cpp:399
 msgid "Reply to sender:"
-msgstr "回复给发信人:"
+msgstr "回复发件人："
 
 #: kmsettings.cpp:402
 msgid "Reply to all:"
-msgstr "回复给所有人:"
+msgstr "回复全部："
 
 #: kmsettings.cpp:405
 msgid "Forward:"
-msgstr "转发:"
+msgstr "转发："
 
 #: kmsettings.cpp:408
 msgid "Indentation:"
-msgstr "缩进:"
+msgstr "缩进："
 
 #: kmmessage.cpp:1383 kmsettings.cpp:420
 msgid "On %D, you wrote:"
-msgstr "在 %D , 你写了:"
+msgstr "在 %D，您写道："
 
 #: kmmessage.cpp:1384 kmsettings.cpp:424
 msgid "On %D, %F wrote:"
-msgstr "在 %D, %F 写了:"
+msgstr "在 %D，%F 写道："
 
 #: kmmessage.cpp:1385 kmsettings.cpp:428
 msgid "Forwarded Message"
@@ -497,31 +497,32 @@ msgstr "转发的邮件"
 
 #: kmsettings.cpp:439
 msgid "Automatically append signature"
-msgstr "自动加上签名"
+msgstr "自动附加签名"
 
 #: kmsettings.cpp:445
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（sign 译成了“加密”）
 msgid "Automatically sign messages using PGP"
-msgstr "自动用 PGP 加密信件"
+msgstr "自动使用 PGP 给邮件签名"
 
 #: kmsettings.cpp:450
 msgid "Word wrap at column:"
-msgstr "自动换行在列:"
+msgstr "自动换行列宽："
 
 #: kmsettings.cpp:460
 msgid "Use monospaced font"
-msgstr "使用固定宽度字体"
+msgstr "使用等宽字体"
 
 #: kmsettings.cpp:472
 msgid "When sending mail"
-msgstr "在发出邮件时"
+msgstr "发送邮件时"
 
 #: kmsettings.cpp:475
 msgid "Default sending:"
-msgstr "默认发送:"
+msgstr "默认发送方式："
 
 #: kmsettings.cpp:478
 msgid "send now"
-msgstr "现在发出"
+msgstr "立即发送"
 
 #: kmsettings.cpp:482
 msgid "send later"
@@ -529,27 +530,27 @@ msgstr "稍后发出"
 
 #: kmsettings.cpp:487
 msgid "Send messages:"
-msgstr "放出信件:"
+msgstr "发送邮件方式："
 
 #: kmsettings.cpp:490
 msgid "Allow 8-bit"
-msgstr "允许使用8位"
+msgstr "允许 8 位"
 
 #: kmsettings.cpp:495
 msgid "MIME Compilant (Quoted Printable)"
-msgstr "MIME 兼容 (Quoted Printable)"
+msgstr "MIME 兼容（Quoted Printable）"
 
 #: kmsettings.cpp:521
 msgid "Composer"
-msgstr "编辑器"
+msgstr "撰写器"
 
 #: kmsettings.cpp:542
 msgid "empty trash on exit"
-msgstr "在退出时清空废纸篓"
+msgstr "退出时清空回收站"
 
 #: kmsettings.cpp:546
 msgid "Send Mail in outbox Folder on Check"
-msgstr "检查时发送发件箱中的邮件"
+msgstr "检查邮件时发送发件箱中的邮件"
 
 #: kmsettings.cpp:561
 msgid "Misc"
@@ -561,15 +562,15 @@ msgstr "PGP"
 
 #: kmsettings.cpp:591
 msgid "Message Body Font"
-msgstr "信体字体"
+msgstr "正文字体"
 
 #: kmsettings.cpp:605
 msgid "Message List Font"
-msgstr "信件列表字体"
+msgstr "邮件列表字体"
 
 #: kmsettings.cpp:657
 msgid "Select Account"
-msgstr "选择帐号"
+msgstr "选择账户"
 
 #: kmaccount.cpp:77 kmfilterdlg.cpp:472 kmsettings.cpp:676
 msgid "Unnamed"
@@ -585,35 +586,35 @@ msgstr "选择签名文件"
 
 #: kmsettings.cpp:875
 msgid "Type:"
-msgstr "类型:"
+msgstr "类型："
 
 #: kmsettings.cpp:888
 msgid "Local Account"
-msgstr "本地帐号"
+msgstr "本地账户"
 
 #: kmsettings.cpp:897
 msgid "Pop Account"
-msgstr "Pop 帐号"
+msgstr "POP 账户"
 
 #: kmsettings.cpp:899
 msgid "Login:"
-msgstr "登录:"
+msgstr "登录名："
 
 #: kmacctpop.cpp:486 kmsettings.cpp:902
 msgid "Password:"
-msgstr "密码:"
+msgstr "密码："
 
 #: kmsettings.cpp:906
 msgid "Host:"
-msgstr "主机:"
+msgstr "主机："
 
 #: kmsettings.cpp:914
 msgid "Store POP password in config file"
-msgstr "在配置文件中存储 POP 密码"
+msgstr "在配置文件中保存 POP 密码"
 
 #: kmsettings.cpp:919
 msgid "Delete mail from server"
-msgstr "从服务器上删除邮件"
+msgstr "从服务器删除邮件"
 
 #: kmsettings.cpp:924
 msgid "Retrieve all mail from server"
@@ -625,7 +626,7 @@ msgstr "启用定时邮件检查"
 
 #: kmsettings.cpp:946
 msgid "Store new mail in account:"
-msgstr "把新邮件放在帐号:"
+msgstr "新邮件存入文件夹："
 
 #: kmsettings.cpp:960
 msgid "<none>"
@@ -637,11 +638,11 @@ msgstr "选择位置"
 
 #: kmaccount.cpp:116
 msgid "Receipt: "
-msgstr "收件人: "
+msgstr "回执："
 
 #: kmaccount.cpp:150
 msgid "Failed to add message:"
-msgstr "无法添加信件:"
+msgstr "无法添加邮件："
 
 #: kmcomposewin.cpp:139 kmheaders.cpp:42
 msgid "F"
@@ -649,11 +650,11 @@ msgstr "F"
 
 #: kmheaders.cpp:43 kmheaders.cpp:223
 msgid "Sender"
-msgstr "发信人"
+msgstr "发件人"
 
 #: kmheaders.cpp:44
 msgid "Subject"
-msgstr "标题"
+msgstr "主题"
 
 #: kmheaders.cpp:45
 msgid "Date"
@@ -666,11 +667,11 @@ msgstr "收件人"
 #: kmheaders.cpp:225
 #, c-format
 msgid "%d Messages, %d unread."
-msgstr "%d 封信件, %d 封未读."
+msgstr "%d 封邮件，%d 封未读。"
 
 #: kmheaders.cpp:227
 msgid "Folder is read-only."
-msgstr "文件夹是只读的."
+msgstr "文件夹是只读的。"
 
 #: kmheaders.cpp:279
 msgid "Unknown"
@@ -678,15 +679,15 @@ msgstr "未知"
 
 #: kmheaders.cpp:282
 msgid "No Subject"
-msgstr "没有标题"
+msgstr "无主题"
 
 #: kmheaders.cpp:343
 msgid "order of arrival"
-msgstr "到达的顺序"
+msgstr "到达顺序"
 
 #: kmheaders.cpp:352
 msgid "subject"
-msgstr "标题"
+msgstr "主题"
 
 #: kmheaders.cpp:353
 msgid "date"
@@ -694,7 +695,7 @@ msgstr "日期"
 
 #: kmheaders.cpp:354
 msgid "sender"
-msgstr "发信人"
+msgstr "发件人"
 
 #: kmheaders.cpp:355
 msgid "status"
@@ -702,25 +703,27 @@ msgstr "状态"
 
 #: kmheaders.cpp:357
 #, c-format
+# [KDE1 Revival 2026-12] 改正明显译错：方向译反（descending 应为降序）
 msgid "Sorting messages descending by %s"
-msgstr "按 %s 把信件正向排序"
+msgstr "正在按 %s 降序排列邮件"
 
 #: kmheaders.cpp:359
 #, c-format
+# [KDE1 Revival 2026-12] 改正明显译错：方向译反（ascending 应为升序）
 msgid "Sorting messages ascending by %s"
-msgstr "按 %s 把信件反向排序"
+msgstr "正在按 %s 升序排列邮件"
 
 #: kmheaders.cpp:486
 msgid "Message(s) saved."
-msgstr "信件已保存."
+msgstr "邮件已保存。"
 
 #: kmheaders.cpp:488
 msgid "Failed to save message(s)."
-msgstr "无法保存信件."
+msgstr "无法保存邮件。"
 
 #: kmcomposewin.cpp:128
 msgid "KMail Composer"
-msgstr "KMail 编辑器"
+msgstr "KMail 撰写器"
 
 #: kmcomposewin.cpp:141
 msgid "Size"
@@ -732,35 +735,35 @@ msgstr "编码"
 
 #: kmcomposewin.cpp:345
 msgid "&From:"
-msgstr "从[&F]:"
+msgstr "发件人(&F)："
 
 #: kmcomposewin.cpp:347
 msgid "&Reply to:"
-msgstr "回复给[&R]:"
+msgstr "回复地址(&R)："
 
 #: kmcomposewin.cpp:349
 msgid "&To:"
-msgstr "至[&T]:"
+msgstr "收件人(&T)："
 
 #: kmcomposewin.cpp:351
 msgid "&Cc:"
-msgstr "抄送[&C]:"
+msgstr "抄送(&C)："
 
 #: kmcomposewin.cpp:353
 msgid "&Bcc:"
-msgstr "分别抄送[&B]:"
+msgstr "密送(&B)："
 
 #: kmcomposewin.cpp:355
 msgid "&Subject:"
-msgstr "主题(&S):"
+msgstr "主题(&S)："
 
 #: kmcomposewin.cpp:358
 msgid "&Newsgroups:"
-msgstr "新闻组(&N):"
+msgstr "新闻组(&N)："
 
 #: kmcomposewin.cpp:360
 msgid "&Followup-To:"
-msgstr "回帖目标(&F):"
+msgstr "跟帖至(&F)："
 
 #: kmcomposewin.cpp:432
 msgid "&Send"
@@ -772,15 +775,15 @@ msgstr "稍后发送(&E)"
 
 #: kmcomposewin.cpp:437
 msgid "S&end now"
-msgstr "现在发出[&E]"
+msgstr "立即发送(&E)"
 
 #: kmcomposewin.cpp:439
 msgid "&Insert File..."
-msgstr "插入文件[&I]..."
+msgstr "插入文件(&I)..."
 
 #: kmcomposewin.cpp:448
 msgid "&New Composer..."
-msgstr "新打开编辑器[&N]..."
+msgstr "新建撰写器(&N)..."
 
 #: kmcomposewin.cpp:471 kmcomposewin.cpp:705 kmcomposewin.cpp:1923
 msgid "Mark all"
@@ -800,15 +803,17 @@ msgstr "拼写检查(&S)..."
 
 #: kmcomposewin.cpp:486
 msgid "&Urgent"
-msgstr "紧急的[&U]"
+msgstr "紧急(&U)"
 
 #: kmcomposewin.cpp:488
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（delivery 译成了“发表”），与 krn.po 同一条统一
+# [KDE1 Revival 2026-12] 这两条与“字符集(&C)...”同在撰写窗口的「选项」菜单里，三条共用快捷键 C；快捷键字母改与 krn.po 一致（D / R）
 msgid "&Confirm delivery"
-msgstr "确认发表[&C]"
+msgstr "确认投递(&D)"
 
 #: kmcomposewin.cpp:490
 msgid "&Confirm read"
-msgstr "确认阅读[&C]"
+msgstr "确认阅读(&R)"
 
 #: kmcomposewin.cpp:493
 msgid "&Spellchecker..."
@@ -816,31 +821,31 @@ msgstr "拼写检查器(&S)..."
 
 #: kmcomposewin.cpp:496
 msgid "&Charsets..."
-msgstr "字符集[&C]..."
+msgstr "字符集(&C)..."
 
 #: kmcomposewin.cpp:509
 msgid "&All Fields"
-msgstr "所有域[&A]"
+msgstr "全部字段(&A)"
 
 #: kmcomposewin.cpp:511
 msgid "&From"
-msgstr "从[&F]"
+msgstr "发件人(&F)"
 
 #: kmcomposewin.cpp:512
 msgid "&Reply to"
-msgstr "回复给[&R]"
+msgstr "回复地址(&R)"
 
 #: kmcomposewin.cpp:513
 msgid "&To"
-msgstr "至[&T]"
+msgstr "收件人(&T)"
 
 #: kmcomposewin.cpp:514
 msgid "&Cc"
-msgstr "抄送[&C]"
+msgstr "抄送(&C)"
 
 #: kmcomposewin.cpp:515
 msgid "&Bcc"
-msgstr "分别抄送[&B]"
+msgstr "密送(&B)"
 
 #: kmcomposewin.cpp:516
 msgid "&Subject"
@@ -852,19 +857,19 @@ msgstr "新闻组(&N)"
 
 #: kmcomposewin.cpp:519
 msgid "&Followup-To"
-msgstr "回帖目标(&F)"
+msgstr "跟帖至(&F)"
 
 #: kmcomposewin.cpp:525
 msgid "Append S&ignature"
-msgstr "附上签名[&I]"
+msgstr "附加签名(&I)"
 
 #: kmcomposewin.cpp:527
 msgid "&Insert File"
-msgstr "插入文件[&I]"
+msgstr "插入文件(&I)"
 
 #: kmcomposewin.cpp:530
 msgid "&Attach..."
-msgstr "附件[&A]..."
+msgstr "附加(&A)..."
 
 #: kmcomposewin.cpp:532
 msgid "Attach &Public Key"
@@ -872,19 +877,19 @@ msgstr "附加公钥(&P)"
 
 #: kmcomposewin.cpp:534
 msgid "Attach My &Public Key"
-msgstr "附上我的公钥(&P)"
+msgstr "附加我的公钥(&P)"
 
 #: kmcomposewin.cpp:545
 msgid "&Save..."
-msgstr "保存[&S]..."
+msgstr "保存(&S)..."
 
 #: kmcomposewin.cpp:546
 msgid "Pr&operties..."
-msgstr "特性[&O]..."
+msgstr "属性(&O)..."
 
 #: kmcomposewin.cpp:548
 msgid "&Attach"
-msgstr "附件[&A]"
+msgstr "附件(&A)"
 
 #: kmcomposewin.cpp:568
 msgid "Send message"
@@ -892,11 +897,11 @@ msgstr "发送邮件"
 
 #: kmcomposewin.cpp:594
 msgid "Cut selection"
-msgstr "剪切选择"
+msgstr "剪切所选内容"
 
 #: kmcomposewin.cpp:597
 msgid "Copy selection"
-msgstr "复制选择"
+msgstr "复制所选内容"
 
 #: kmcomposewin.cpp:600
 msgid "Paste clipboard contents"
@@ -950,7 +955,7 @@ msgstr "pgp 密钥"
 
 #: kmcomposewin.cpp:1297 kmreaderwin.cpp:906
 msgid "View..."
-msgstr "视图..."
+msgstr "查看..."
 
 #: kmcomposewin.cpp:1298
 msgid "Save..."
@@ -966,19 +971,19 @@ msgstr "附件..."
 
 #: kmcomposewin.cpp:1345 kmreaderwin.cpp:978 kmreaderwin.cpp:995
 msgid "View Attachment: "
-msgstr "查看附件: "
+msgstr "查看附件："
 
 #: kmcomposewin.cpp:1539
 msgid "To:"
-msgstr "至:"
+msgstr "收件人："
 
 #: kmcomposewin.cpp:1543
 msgid "Subject:"
-msgstr "主题:"
+msgstr "主题："
 
 #: kmcomposewin.cpp:1546
 msgid "Date:"
-msgstr "日期:"
+msgstr "日期："
 
 #: kmcomposewin.cpp:1670
 msgid "Spellcheck complete."
@@ -995,12 +1000,12 @@ msgstr "启动 KSpell 出错。请确认 ISpell 已正确配置。"
 #: kmfolder.cpp:147
 #, c-format
 msgid "Folder `%s' changed. Recreating index."
-msgstr "邮件夹 `%s' 改动了. 重新建立索引."
+msgstr "文件夹“%s”已改动。正在重建索引。"
 
 #: kmfolder.cpp:388
 #, c-format
 msgid "Creating index file: %d messages done"
-msgstr "建立索引文件: 完成 %d 个信件"
+msgstr "正在创建索引文件：已完成 %d 封"
 
 #: kmfolder.cpp:477
 msgid "Writing index file"
@@ -1009,23 +1014,23 @@ msgstr "正在写入索引文件"
 #: kmfolder.cpp:934
 #, c-format
 msgid "Compacting folder: %d messages done"
-msgstr "正在压缩文件夹: 已完成 %d 封"
+msgstr "正在压缩文件夹：已完成 %d 封"
 
 #: kmmsgpartdlg.cpp:41
 msgid "Message Part Properties"
-msgstr "信件部分特性"
+msgstr "邮件部件属性"
 
 #: kmmsgpartdlg.cpp:73
 msgid "Description:"
-msgstr "描述:"
+msgstr "描述："
 
 #: kmmsgpartdlg.cpp:83
 msgid "Encoding:"
-msgstr "编码:"
+msgstr "编码："
 
 #: kmmsgpartdlg.cpp:89
 msgid "none (8bit)"
-msgstr "无 (8位)"
+msgstr "无（8 位）"
 
 #: kmmsgpartdlg.cpp:90
 msgid "base 64"
@@ -1033,55 +1038,55 @@ msgstr "Base64"
 
 #: kmmsgpartdlg.cpp:91
 msgid "quoted printable"
-msgstr "引号-可打印"
+msgstr "可打印引用编码"
 
 #: kmreaderwin.cpp:402 kmreaderwin.cpp:415 kmreaderwin.cpp:434 kmreaderwin.cpp:455
 msgid "Cc: "
-msgstr "抄送: "
+msgstr "抄送："
 
 #: kmreaderwin.cpp:410 kmreaderwin.cpp:429 kmreaderwin.cpp:450
 msgid "From: "
-msgstr "从: "
+msgstr "发件人："
 
 #: kmreaderwin.cpp:412 kmreaderwin.cpp:431 kmreaderwin.cpp:452
 msgid "To: "
-msgstr "至: "
+msgstr "收件人："
 
 #: kmreaderwin.cpp:419 kmreaderwin.cpp:440 kmreaderwin.cpp:465
 msgid "References: "
-msgstr "参考: "
+msgstr "引用："
 
 #: kmreaderwin.cpp:436 kmreaderwin.cpp:449
 msgid "Date: "
-msgstr "日期: "
+msgstr "日期："
 
 #: kmreaderwin.cpp:458
 msgid "Bcc: "
-msgstr "分别抄送: "
+msgstr "密送："
 
 #: kmreaderwin.cpp:461
 msgid "Reply to: "
-msgstr "回复: "
+msgstr "回复地址："
 
 #: kmreaderwin.cpp:468
 msgid "Groups: "
-msgstr "组: "
+msgstr "新闻组："
 
 #: kmreaderwin.cpp:506
 msgid "Encrypted message"
-msgstr "加密信件"
+msgstr "加密的邮件"
 
 #: kmreaderwin.cpp:512
 msgid "Cannot decrypt message:"
-msgstr "不能解密信件:"
+msgstr "无法解密邮件："
 
 #: kmreaderwin.cpp:521
 msgid "Message was signed by"
-msgstr "信件签名人"
+msgstr "邮件签名者："
 
 #: kmreaderwin.cpp:522
 msgid "Warning: Bad signature from"
-msgstr "警告: 坏的签名"
+msgstr "警告：签名无效，来自"
 
 #: kmreaderwin.cpp:532
 msgid "unknown key ID"
@@ -1089,7 +1094,7 @@ msgstr "未知密钥 ID"
 
 #: kmreaderwin.cpp:870
 msgid "Attachment: "
-msgstr "附件: "
+msgstr "附件："
 
 #: kmreaderwin.cpp:1084
 msgid "Could not save file"
@@ -1108,8 +1113,7 @@ msgstr "账户 %s 未定义邮箱！\n"
 msgid "You need to add an account in the network\n"
 "section of the settings in order to\n"
 "receive mail."
-msgstr "你需要在设置的网络部分添加一个帐号\n"
-"以便于接受邮件."
+msgstr "您需要在设置的网络部分\n添加一个账户，\n才能接收邮件。"
 
 #: main.cpp:121 main.cpp:371
 msgid "warning"
@@ -1137,12 +1141,7 @@ msgid "The directory ~/KMail exists. From now on, KMail uses the\n"
 "name in the directory ~/Mail (e.g. inbox).\n"
 "\n"
 "Shall KMail move the mail folders now ?"
-msgstr "目录 ~/KMail 存在 . 从现在起 , KMail 要用目录 ~/Mail 处理\n"
-"它的信件.\n"
-"KMail 可以把目录 ~/KMail 中的内容移到 ~/Mail 中 , 但是这会\n"
-"替换 ~/Mail 中存在的同名文件(例如 inbox).\n"
-"\n"
-"现在要 KMail 移动邮件夹吗 ?"
+msgstr "目录 ~/KMail 已存在。从现在起，KMail 将使用目录 ~/Mail\n存放邮件。\nKMail 可以把目录 ~/KMail 中的内容\n移到 ~/Mail，但这会\n覆盖 ~/Mail 中已有的同名文件（例如 inbox）。\n\n现在要 KMail 移动这些邮件文件夹吗？"
 
 #: main.cpp:485
 msgid "Loading addressbook failed"
@@ -1151,20 +1150,18 @@ msgstr "加载地址簿失败"
 #: main.cpp:588 main.cpp:729
 #, c-format
 msgid "Unknown command line option: %s"
-msgstr "未知的命令行选项: %s"
+msgstr "未知的命令行选项：%s"
 
 #: kmacctlocal.cpp:77
 msgid "Cannot open file:"
-msgstr "无法打开文件:"
+msgstr "无法打开文件："
 
 #: kmacctlocal.cpp:113
 #, c-format
 msgid "Cannot remove mail from\n"
 "mailbox `%s':\n"
 "%s"
-msgstr "不能从 mailbox `%s'\n"
-"中删除邮件:\n"
-"%s"
+msgstr "无法从邮箱\n“%s”删除邮件：\n%s"
 
 #: kmacctpop.cpp:100
 msgid "Please set Password and Username"
@@ -1182,16 +1179,15 @@ msgstr "密码不正确"
 msgid "Please specify Host, Port  and\n"
 "destination folder in the settings\n"
 "and try again."
-msgstr "请在设置中指定主机 , 端口和\n"
-"目的邮件夹, 然后重试."
+msgstr "请在设置中指定主机、端口和\n目标文件夹，\n然后重试。"
 
 #: kmacctpop.cpp:291
 msgid "Pop Mail Error"
-msgstr "Pop 邮件错误"
+msgstr "POP 邮件错误"
 
 #: kmacctpop.cpp:296
 msgid "Pop Mail Network Error"
-msgstr "Pop 邮件网络错误"
+msgstr "POP 邮件网络错误"
 
 #: kmacctpop.cpp:312
 msgid "Unknown error"
@@ -1202,69 +1198,62 @@ msgstr "未知错误"
 msgid "Account: %s\n"
 "In %s:\n"
 "%s"
-msgstr "帐号: %s\n"
-"在 %s:\n"
-"%s"
+msgstr "账户：%s\n在 %s 中：\n%s"
 
 #: kmacctpop.cpp:477
 msgid "Login Name:"
-msgstr "登录名:"
+msgstr "登录名："
 
 #: kmfolderdir.cpp:78
 #, c-format
 msgid "Error while creating folder `%s':\n"
 "%s"
-msgstr "建立文件夹 `%s' 时发生错误: \n"
-"%s"
+msgstr "创建文件夹“%s”时出错：\n%s"
 
 #: kmfoldermgr.cpp:136
 #, c-format
 msgid "Creating missing folder\n"
 "`%s'"
-msgstr "建立找不到的文件夹\n"
-"'%s'"
+msgstr "正在创建缺失的文件夹\n“%s”"
 
 #: kmfoldermgr.cpp:139
 #, c-format
 msgid "Cannot create folder `%s'\n"
 "in %s"
-msgstr "不能建立文件夹 `%s'\n"
-"在 %s"
+msgstr "无法创建文件夹“%s”\n所在位置：%s"
 
 #: kmsender.cpp:124
 msgid "Please specify a send\n"
 "method in the settings\n"
 "and try again."
-msgstr "请在设置中指定\n"
-"发送方式\n"
-"后重试。"
+msgstr "请在设置中指定\n发送方式，\n然后重试。"
 
 #: kmsender.cpp:130
 msgid "Please set the required fields in the\n"
 "identity settings:\n"
 "user-name and email-address"
-msgstr "请在身份设置中填写必填项:\n"
-"用户名与电子邮件地址"
+msgstr "请在身份设置的下列字段\n填写必填信息：\n用户名和电子邮件地址"
 
 #: kmsender.cpp:155
 msgid "You must specify a receiver"
-msgstr "你必须指定一个接收者"
+msgstr "您必须指定收件人"
 
 #: kmsender.cpp:166
 msgid "Cannot add message to outbox folder"
-msgstr "不能把信件添加到 outbox 邮件夹"
+msgstr "无法将邮件添加到发件箱"
 
 #: kmsender.cpp:197
 msgid "Sending still in progress"
-msgstr "还在发信过程中"
+msgstr "仍在发送中"
 
 #: kmsender.cpp:255 kmsender.cpp:259
+# [KDE1 Revival 2026-12] 改正明显译错：原译文是捷克语（残留的别国语言）
 msgid "Initiating sender process..."
-msgstr "Inicializuji odes韑醤í..."
+msgstr "正在启动发送进程..."
 
 #: kmsender.cpp:275
 msgid "Sending message: "
-msgstr "正在发送邮件: "
+msgstr "正在发送邮件："
 
 #: kmsender.cpp:303
 msgid "Done sending messages."
@@ -1272,7 +1261,7 @@ msgstr "发送完毕。"
 
 #: kmsender.cpp:335
 msgid "Sending failed:"
-msgstr "发信失败:"
+msgstr "发送失败："
 
 #: kmsender.cpp:525
 msgid "Please specify a mailer program\n"
@@ -1294,13 +1283,11 @@ msgstr "正在连接服务器"
 msgid "Cannot open SMTP connection to\n"
 "host %s for sending:\n"
 "%s"
-msgstr "无法建立到主机 %s 的 SMTP\n"
-"连接以发送:\n"
-"%s"
+msgstr "无法建立到主机 %s 的 SMTP\n连接以发送邮件：\n%s"
 
 #: kmsender.cpp:696
 msgid "Cannot close SMTP connection."
-msgstr "不能关闭 SMTP 连接."
+msgstr "无法关闭 SMTP 连接。"
 
 #: kmsender.cpp:748
 msgid "transmitting message"
@@ -1316,23 +1303,20 @@ msgid "a SMTP error occured.\n"
 "Command: %s\n"
 "Response: %s\n"
 "Return code: %d"
-msgstr "发生 SMTP 错误。\n"
-"命令: %s\n"
-"响应: %s\n"
-"返回码: %d"
+msgstr "发生 SMTP 错误。\n命令：%s\n响应：%s\n返回码：%d"
 
 #: kmsender.cpp:802
 #, c-format
 msgid "Sending SMTP command: %s"
-msgstr "正在发出 SMTP 命令: %s"
+msgstr "正在发送 SMTP 命令：%s"
 
 #: kmacctseldlg.cpp:26
 msgid "Account Type"
-msgstr "帐号类型"
+msgstr "账户类型"
 
 #: kmacctseldlg.cpp:45
 msgid "Local Mailbox"
-msgstr "本地邮件箱"
+msgstr "本地邮箱"
 
 #: kmacctseldlg.cpp:49
 msgid "Pop3"
@@ -1340,11 +1324,11 @@ msgstr "POP3"
 
 #: kmfilteraction.cpp:93 kmfilteraction.cpp:197
 msgid "transfer"
-msgstr "传送"
+msgstr "转移"
 
 #: kmfilteraction.cpp:166 kmfilteraction.cpp:199
 msgid "skip rest"
-msgstr "略过剩下的"
+msgstr "跳过其余规则"
 
 #: kmidentity.cpp:162
 #, c-format
@@ -1364,9 +1348,7 @@ msgstr "选择文件夹"
 msgid "Unknown filter action `%s'\n"
 "in filter rule `%s'.\n"
 "Ignoring it."
-msgstr "未知的过滤动作 `%s'\n"
-"在过滤规则 `%s' 中.\n"
-"忽略它."
+msgstr "未知的过滤动作“%s”，\n位于过滤规则“%s”中。\n已忽略。"
 
 #: kmfilterdlg.cpp:62
 msgid "Filter Rules"
@@ -1422,15 +1404,15 @@ msgstr "正则表达式"
 
 #: kmfilterdlg.cpp:575
 msgid "<message>"
-msgstr "<信件>"
+msgstr "<邮件>"
 
 #: kmfilterdlg.cpp:576
 msgid "<body>"
-msgstr "<信体>"
+msgstr "<正文>"
 
 #: kmfilterdlg.cpp:577
 msgid "<any header>"
-msgstr "<信头>"
+msgstr "<任意信头>"
 
 #: kpgp.cpp:151
 msgid "Couldn't find PGP executable.\n"
@@ -1446,7 +1428,7 @@ msgstr "找不到 PGP 可执行文件。\n"
 
 #: kpgp.cpp:207
 msgid "The pass phrase is missing."
-msgstr "没有找到 pass phrase."
+msgstr "缺少密码句。"
 
 #: kpgp.cpp:286 kpgp.cpp:312 kpgp.cpp:325 kpgp.cpp:344 kpgp.cpp:361
 msgid "PGP Warning"
@@ -1456,8 +1438,7 @@ msgstr "PGP 警告"
 msgid "Could not find the public keys for the\n"
 "recipients of this mail.\n"
 "Message will not be encrypted."
-msgstr "找不到此邮件收件人的公钥。\n"
-"邮件将不加密。"
+msgstr "找不到此邮件收件人\n的公钥。\n邮件将不加密。"
 
 #: kpgp.cpp:296
 msgid "Could not find the public keys for\n"
@@ -1479,9 +1460,7 @@ msgstr "解密邮件。"
 msgid "You just entered an invalid passphrase.\n"
 "Do you wan't to try again, continue and\n"
 "leave the message unsigned, or cancel sending the message?"
-msgstr "您输入的口令无效。\n"
-"要重试、继续发送但不签名，\n"
-"还是取消发送？"
+msgstr "您输入的密码句无效。\n要重试、继续发送但不签名，\n还是取消发送？"
 
 #: kpgp.cpp:331
 msgid "Retry"
@@ -1506,8 +1485,7 @@ msgstr "保持邮件原样，\n"
 #: kpgp.cpp:717
 msgid "Please enter your\n"
 "PGP passphrase"
-msgstr "请输入您的\n"
-"PGP 口令"
+msgstr "请输入您的\nPGP 密码句"
 
 #: kpgp.cpp:744
 msgid "PGP Security Check"
@@ -1523,11 +1501,11 @@ msgstr "选择密钥"
 
 #: kpgp.cpp:827
 msgid "PGP User Identity:"
-msgstr "PGP 用户身份:"
+msgstr "PGP 用户身份："
 
 #: kpgp.cpp:838
 msgid "Store passphrase"
-msgstr "存储口令句"
+msgstr "保存密码句"
 
 #: kpgp.cpp:844
 msgid "Always encrypt to self"
@@ -1535,7 +1513,7 @@ msgstr "总是给自己加密"
 
 #: kpgpbase.cpp:322
 msgid "Bad pass Phrase; couldn't sign"
-msgstr "错的 pass Phrase; 不能签名"
+msgstr "密码句错误；无法签名"
 
 #: kpgpbase.cpp:361
 msgid "error running pgp"
@@ -1543,7 +1521,7 @@ msgstr "运行 pgp 出错"
 
 #: kpgpbase.cpp:378 kpgpbase.cpp:669
 msgid "Bad pass Phrase; couldn't decrypt"
-msgstr "错的 pass Phrase; 不能解密"
+msgstr "密码句错误；无法解密"
 
 #: kpgpbase.cpp:389 kpgpbase.cpp:680
 msgid "Do not have the secret key for this message"
@@ -1559,21 +1537,19 @@ msgstr "???（找不到文件 ~/.pgp/pubring.pgp）"
 
 #: kpgpbase.cpp:592
 msgid "The passphrase you entered is invalid."
-msgstr "您输入的口令无效。"
+msgstr "您输入的密码句无效。"
 
 #: kpgpbase.cpp:618
 msgid "The key(s) you wan't to encrypt your message\n"
 "to are not trusted. No encryption done."
-msgstr "用于加密的密钥不受信任。未做加密。"
+msgstr "用于加密这封邮件的密钥\n不受信任。未进行加密。"
 
 #: kpgpbase.cpp:621
 #, c-format
 msgid "The following key(s) are not trusted:\n"
 "%s\n"
 "They will not be able to decrypt the message"
-msgstr "以下密钥不受信任:\n"
-"%s\n"
-"它们将无法解密此邮件"
+msgstr "以下密钥不受信任：\n%s\n这些密钥将无法解密该邮件"
 
 #: kfileio.cpp:26 kmaddrbook.cpp:162
 msgid "File I/O Error"
@@ -1583,48 +1559,43 @@ msgstr "文件 I/O 错误"
 #, c-format
 msgid "The specified file does not exist:\n"
 "%s"
-msgstr "指定文件不存在:\n"
-"%s"
+msgstr "指定的文件不存在：\n%s"
 
 #: kfileio.cpp:54
 #, c-format
 msgid "This is a directory and not a file:\n"
 "%s"
-msgstr "这是目录而不是文件:\n"
-"%s"
+msgstr "这是目录而不是文件：\n%s"
 
 #: kfileio.cpp:61
 #, c-format
 msgid "You do not have read permissions to the file:\n"
 "%s"
-msgstr "您没有此文件的读取权限:\n"
-"%s"
+msgstr "您没有此文件的读取权限：\n%s"
 
 #: kfileio.cpp:72 kmaddrbook.cpp:152
 #, c-format
 msgid "Could not read file:\n"
 "%s"
-msgstr "无法读取文件:\n"
-"%s"
+msgstr "无法读取文件：\n%s"
 
 #: kfileio.cpp:75 kmaddrbook.cpp:155
 #, c-format
 msgid "Could not open file:\n"
 "%s"
-msgstr "无法打开文件:\n"
-"%s"
+msgstr "无法打开文件：\n%s"
 
 #: kfileio.cpp:78
 #, c-format
 msgid "Error while reading file:\n"
 "%s"
-msgstr "读取文件时出错:\n"
-"%s"
+msgstr "读取文件时出错：\n%s"
 
 #: kfileio.cpp:95
 #, c-format
+# [KDE1 Revival 2026-12] 改正明显译错：词义译错（Could only read 译成了“不能只读”），与 krn.po 同一条统一
 msgid "Could only read %u bytes of %u."
-msgstr "不能只读 %u 字节(共 %u 字节)."
+msgstr "仅读取了 %u 字节（共 %u 字节）。"
 
 #: kfileio.cpp:124
 #, c-format
@@ -1644,27 +1615,24 @@ msgstr "无法备份 %s。\n"
 #, c-format
 msgid "Could not write to file:\n"
 "%s"
-msgstr "无法写入文件:\n"
-"%s"
+msgstr "无法写入文件：\n%s"
 
 #: kfileio.cpp:159
 #, c-format
 msgid "Could not open file for writing:\n"
 "%s"
-msgstr "无法打开文件进行写入:\n"
-"%s"
+msgstr "无法打开文件进行写入：\n%s"
 
 #: kfileio.cpp:163 kmaddrbook.cpp:158
 #, c-format
 msgid "Error while writing file:\n"
 "%s"
-msgstr "写入文件时出错:\n"
-"%s"
+msgstr "写入文件时出错：\n%s"
 
 #: kfileio.cpp:181
 #, c-format
 msgid "Could only write %d bytes of %d."
-msgstr "只能写 %d 字节(共 %d 字节)."
+msgstr "仅写入了 %d 字节（共 %d 字节）。"
 
 #: kmaddrbook.cpp:25
 msgid "KMail Error"
@@ -1672,7 +1640,7 @@ msgstr "KMail 错误"
 
 #: kmaddrbook.cpp:26
 msgid "Storing the addressbook failed!\n"
-msgstr "存储地址簿失败！\n"
+msgstr "保存地址簿失败！\n"
 
 #: kmaddrbookdlg.cpp:20
 msgid "Addressbook"
@@ -1684,11 +1652,11 @@ msgstr "地址簿管理器"
 
 #: kmaddrbookdlg.cpp:179
 msgid "Storing addressbook failed"
-msgstr "保存通讯录失败"
+msgstr "保存地址簿失败"
 
 #: kmiostatusdlg.cpp:32
 msgid "&Abort"
-msgstr "退出[&A]"
+msgstr "中止(&A)"
 
 #: kmnewiostatuswdg.cpp:26
 msgid "Abort"
@@ -1696,23 +1664,23 @@ msgstr "中止"
 
 #: kmnewiostatuswdg.cpp:43
 msgid "Sending messages to "
-msgstr "正发信到 "
+msgstr "正在发送邮件到："
 
 #: kmnewiostatuswdg.cpp:46
 msgid "Retrieving messages from "
-msgstr "正在从 ... 取信件 "
+msgstr "正在收取邮件："
 
 #: kmnewiostatuswdg.cpp:56
 msgid "Preparing transmission..."
-msgstr "正在准备传送 ..."
+msgstr "正在准备传送..."
 
 #: kmnewiostatuswdg.cpp:62
 msgid "Transmission completed..."
-msgstr "传送结束 ..."
+msgstr "传送完成..."
 
 #: kmnewiostatuswdg.cpp:97
 msgid "Aborting transmission...\n"
-msgstr "退出传送 ...\n"
+msgstr "正在中止传送...\n"
 
 #: charsetsDlg.cpp:27
 msgid "KRN - Charset Settings"
@@ -1724,25 +1692,24 @@ msgstr "KMail - 字符集设置"
 
 #: charsetsDlg.cpp:39
 msgid "Message charset"
-msgstr "信件字符集"
+msgstr "邮件字符集"
 
 #: charsetsDlg.cpp:57
 msgid "Composer charset"
-msgstr "编辑器字符集"
+msgstr "撰写器字符集"
 
 #: charsetsDlg.cpp:75
 msgid "Set as &default"
-msgstr "设为默认值[&D]"
+msgstr "设为默认(&D)"
 
 #: charsetsDlg.cpp:80
 msgid "&7 bit is ASCII"
-msgstr "&7位 ASCII 编码"
+msgstr "7 位即 ASCII(&7)"
 
 #: charsetsDlg.cpp:84
 msgid "&Qute unknonw characters"
 msgstr "引用未知字符(&Q)"
 
-#, fuzzy
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Cancel"
 msgstr "取消(&C)"
@@ -1834,8 +1801,9 @@ msgstr "粘贴"
 msgid "Remove"
 msgstr "删除"
 
+# [KDE1 Revival 2026-12] 改正明显译错：原译文是葡萄牙语 Salvar como（残留的别国语言）
 msgid "Save as..."
-msgstr "Salvar como..."
+msgstr "另存为..."
 
 msgid "Undo"
 msgstr "撤销"
@@ -1857,7 +1825,7 @@ msgid "Compact all folders on exit"
 msgstr "退出时压缩全部文件夹"
 
 msgid "Failed to create temporary attachment directory '%s': %s"
-msgstr "创建临时附件目录 \"%s\" 失败：%s"
+msgstr "无法创建临时附件目录“%s”：%s"
 
 msgid "execute"
 msgstr "执行"
@@ -1882,19 +1850,11 @@ msgid "Enter a port for this server.\n"
 "The standard port for web servers is 80\n"
 "To use a port number under 1024 you will \n"
 "need the root password."
-msgstr "输入这台服务器的端口。\n"
-"端口是服务器 URL 的一部分，\n"
-"例如在 http://my.server.org:800 中\n"
-"800 就是端口号。\n"
-"Web 服务器的标准端口是 80。\n"
-"要使用 1024 以下的端口号，您\n"
-"需要 root 口令。"
+msgstr "输入此服务器的端口。\n端口是服务器 URL 的一部分，\n例如在 http://my.server.org:800 中\n800 就是端口号。\nWeb 服务器的标准端口是 80。\n要使用 1024 以下的端口号，您需要\nroot 密码。"
 
 msgid "Enter the name of the directory where\n"
 "the web pages are located.\n"
-msgstr "输入网页所在的\n"
-"目录的名称。\n"
-"\n"
+msgstr "请输入网页所在的\n目录名称。\n"
 
 msgid "MyServer"
 msgstr "我的服务器"
@@ -1906,9 +1866,17 @@ msgid "You have finished configuring\n"
 "the web server.\n"
 "Press OK to save it, Cancel to\n"
 "forget about it.\n"
-msgstr "您已经完成了\n"
-"Web 服务器的配置。\n"
-"按“确定”保存，按“取消”\n"
-"放弃。\n"
-"\n"
+msgstr "您已完成\nWeb 服务器的配置。\n按“确定”保存，按“取消”\n放弃更改。\n"
 
+# [KDE1 Revival 2026-12] 源码里写死英文、没送交翻译的界面文字改为经翻译目录交付后补译（对齐 KDE6 zh_CN 术语）
+#: kmsettings.cpp:888
+msgid "Configure Account"
+msgstr "配置账户"
+
+#: kmsettings.cpp:468
+msgid "Use monospaced font (still broken)"
+msgstr "使用等宽字体（仍有问题）"
+
+#: kmcomposewin.cpp
+msgid "Spellchecker"
+msgstr "拼写检查器"

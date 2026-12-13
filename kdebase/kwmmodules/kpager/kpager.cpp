@@ -25,6 +25,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <qstring.h>
 #include <unistd.h>
@@ -127,8 +130,9 @@ KPager::KPager(KWMModuleApplication *kwmmapp,const char *name)
     
     m_options->insertItem(i18n("Draw Mode"),m_drawmode);
     
-    char aboutstring[500];
-    sprintf(aboutstring,
+    /* [KDE1 Revival 2026-12] 「关于」文字改由 kde_sprintf 拼成 TQString：译文当格式串交给 sprintf，中文按 Latin-1
+       逐字节升位成乱码，译文比 500 字节长时还冲出缓冲 */
+    QString aboutstring = kde_sprintf(
             i18n("%s\n\n" \
                  "(C) 1998 Antonio Larrosa Jimenez\n"
                  "larrosa@kde.org\t\tantlarr@arrakis.es\n" \

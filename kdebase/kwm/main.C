@@ -2190,7 +2190,8 @@ bool MyApp::x11EventFilter( XEvent * ev){
     DEBUG_EVENTS("ConfigureNotify", ev->xconfigure.window)
     // [KDE1 Revival 2026] 根窗口自身被重配置（RandR 分辨率变更）：
     // 失效 kwm 屏幕几何缓存（kwm 作为 WM 在根上持有 SubstructureRedirect，
-    // 依 RandR/ICCCM 约定必收到此事件；Qt 因 -no-xrandr 感知不到变更）
+    // 依 RandR/ICCCM 约定必收到此事件；Qt 在最初的 -no-xrandr 构建下感知不到变更，
+    // 2026-12 起底座启用 XRandr 后 desktop() 缓存会自行更新，这里仍主动失效）
     if (ev->xconfigure.window == qt_xrootwin())
       kwmInvalidateScreenGeometry();
     // this is because Qt cannot handle (usually does not need to)

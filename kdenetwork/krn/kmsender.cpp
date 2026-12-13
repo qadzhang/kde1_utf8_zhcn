@@ -727,7 +727,8 @@ bool KMSendSMTP::smtpFailed(const char* inCommand,
 void KMSendSMTP::smtpInCmd(const char* inCommand)
 {
   char str[80];
-  sprintf(str,i18n("Sending SMTP command: %s"), inCommand);
+  /* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+  snprintf(str, sizeof(str), i18n("Sending SMTP command: %s"), inCommand);
   statusMsg(str);
 }
 

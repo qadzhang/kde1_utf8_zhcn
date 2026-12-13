@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 控制中心 - KDE 主题管理器：KDE 主题管理器：安装器</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE Themes">
+<META NAME="description" CONTENT="KDE Theme Manager">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kcontrol/kthememgr/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kthememgr-2.html">下一页</A> 上一页 <A HREF="kthememgr.html#toc1">目录</A>
+</P>
+<H3><A NAME="s1">1. KDE 主题管理器：安装器</A></H3>
+
+<P>KDE 主题管理器的<B>安装器</B>对话框让您选择想要安装的桌面<B>主题</B>包。 
+<P>安装<B>主题</B>包会通过修改以下部分或全部内容来自定义您的桌面外观： 
+<P>
+<UL>
+<LI> 颜色和壁纸、面板外观、与事件关联的声音、标准图标、窗口外观（边框、标题栏、按钮等）、文件管理器和 Konsole 的外观等。
+</LI>
+</UL>
+<P>
+<P>左边的列表列出可用的<B>主题</B>包，
+<P>它们包括：
+<UL>
+<LI> 系统主题目录 <CODE>$KDEDIR/share/apps/kthememgr/Themes</CODE> 中的<B>全局</B>主题  
+</LI>
+<LI>您的个人主题目录 <CODE>~/.kde/share/apps/kthememgr/Themes</CODE> 中的<B>本地</B>主题。</LI>
+</UL>
+<P>如果某个本地主题与某个全局主题同名，列表中只显示该本地主题。如果用右边的<B>删除</B>按钮删除了这个本地主题，相应的全局主题会取代它的位置。  
+<UL>
+<LI>注意：全局主题不能删除；选中全局主题时，<B>删除</B>按钮会改变外观，表示它不起作用；这样您就可以看出列表中的主题是本地的还是全局的。</LI>
+</UL>
+<P>全局的“默认”主题就是不加任何主题的朴素 KDE 桌面。
+<UL>
+<LI> 提示：如果您已经把桌面按自己的意愿配置好了，而现在想尝试一下主题，请用<B>创建</B>按钮创建您自己的<I>本地</I>“默认”主题（在弹出的对话框中把新主题的名称指定为“默认”）。之后，选择“<B>默认</B>”就可以恢复您原来的桌面配置。<B>请务必在安装任何主题<I>之前</I>用这种方式保存您的配置！</B></LI>
+</UL>
+<P>
+<P>
+<P>
+<P>单击列表中的某个主题将它选中；它的名称会被高亮显示，并且（如果有的话）中央的框中会显示一幅展示其组成部分的图片。有关该主题的信息显示在下方的框中。 
+<P>单击<B>默认</B>会选中“默认”主题。
+<P>
+<UL>
+<LI>选择某个主题包时，它的内容会被解压并放到您的主题管理器工作目录 <CODE>~/.kde/share/apps/kthememgr/Work</CODE> 中。此目录中原来的内容将被删除。您可以通过在工作目录中修改主题的组成部分来修改主题；如果想保存这些更改，请在选择其他主题或退出主题管理器之前进行。</LI>
+</UL>
+<P>选定主题之后，请转到下一个对话框（<B>内容</B>），选择安装所选主题包的哪些组成部分。做出选择后，单击<B>应用</B>安装选中的组成部分，它们将从您的主题管理器工作目录中复制过来。（如果您在工作目录中修改了主题内容，用这种方式就可以看到更改的效果。）
+<P>
+<P>要退出主题管理器，请单击<B>确定</B>以安装当前选定的主题然后退出，或者单击<B>取消</B>，不安装新主题就退出。  
+<P>
+<P>用右边的按钮可以导入、保存、导出、创建或删除主题包：
+<UL>
+<LI> 单击“<B>添加</B>”可把新的主题包导入到您的本地主题目录。系统会提示您输入该包的名称和位置，它必须是一个用 <CODE>gzip</CODE> 压缩的 <CODE>tar</CODE> 压缩文件。
+</LI>
+<LI> 单击“<B>保存</B>”可把工作目录的当前内容压缩并保存为一个具有当前主题名称的本地主题。（这是保存在工作目录中所做更改的方法，也是制作全局主题的本地副本的方法。）
+</LI>
+<LI> 单击“<B>另存为</B>”可把您的本地主题管理器工作目录的内容压缩文件并导出，而不影响本地主题目录中的副本。系统会提示您输入保存位置。
+</LI>
+<LI> 单击“<B>创建</B>”可创建一个新的本地主题包（并选中它）。系统会提示您输入新主题的名称和描述，新主题将是您当前桌面配置的一份副本。
+
+
+
+ </LI>
+<LI> 单击“<B>删除</B>”可删除一个本地主题。如果选中的是全局主题，此按钮不起作用。
+</LI>
+</UL>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kthememgr-2.html">下一页</A> 上一页 <A HREF="kthememgr.html#toc1">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

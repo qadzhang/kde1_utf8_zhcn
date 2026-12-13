@@ -9,6 +9,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KBGNDWM_H__
 #define __KBGNDWM_H__
 
@@ -52,8 +55,9 @@ protected:
    * │  Why  : kbgndwm 只在启动/换桌面时渲染壁纸，且渲染尺寸曾取
    * │        QApplication::desktop() 的构造期缓存——热改分辨率后壁纸
    * │        尺寸过期，弹出菜单关闭等暴露区按错位平铺重填，形成
-   * │        "背影"（用户 2026-09-01 报障实测）。TQt3 -no-xrandr 无
-   * │        事件可收，只能周期直查 XGetGeometry 真值。
+   * │        "背影"（用户 2026-09-01 报障实测）。TQt3 最初的 -no-xrandr 构建
+   * │        无事件可收，只能周期直查 XGetGeometry 真值（2026-12 起底座启用
+   * │        XRandr，轮询保留作兜底）。
    * │  Who  : KBGndManager 自身；渲染尺寸由 bg.cpp kbg_root_size 提供
    * │  When : 构造时 startTimer(2000)；timerEvent 内几何未变则直接返回
    * │  Where: kbgndwm.h/.cpp

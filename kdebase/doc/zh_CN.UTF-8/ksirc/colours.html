@@ -1,0 +1,139 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html>
+  <head>
+    <title>kSirc 颜色</title>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+  </head>
+  <body bgcolor=#FFFFFF>
+<center>
+<H1><img src="../../en/ksirc/ksirc.gif" width=400 height=100 alt="kSirc"></H1>
+</center>
+<center>
+[
+<A HREF="index.html">常规帮助</A> | 
+<A HREF="colours.html">颜色</A> |
+<A HREF="filters.html">过滤器</A> 
+]
+</CENTER>
+<HR>
+<H1>KSirc 支持颜色！</H1>
+目录：
+<OL>
+<LI><A HREF="#mirc">mIrc</A>
+<LI><A HREF="#ksirc">kSirc</a>
+<LI><A HREF="#colours">颜色</A>
+<LI><A HREF="#send">发送</A>
+<LI><A HREF="#ex">示例</A>
+</OL>
+
+KSirc 采用 mIrc 使用的颜色方案，并稍作修改，
+以获得更强大的内部使用功能。
+</P>
+
+&lt;fg&gt; == 前景<BR>
+&lt;bg&gt; == 背景<BR>
+[] == 可选
+
+<H3><A NAME="mirc">mIrc 兼容</A></H3>
+
+格式： 
+<DL>
+<DT>0x03&lt;fg&gt;[,&lt;bg&gt;]   
+<DD>设置前景和背景
+<DT>0x03
+<DD>把该行重置为默认值
+</DL>        
+
+<H3><A NAME="ksirc">KSirc 原生</A></H3>
+
+格式：
+<DL>
+<DT>~&lt;fg&gt;[,&lt;bg&gt;]
+<DD>设置前景和背景
+<DT>~c
+<DD>重置为默认值
+<DT>~b
+<DD>设置粗体字
+<DT>~u
+<DD>设置下划线
+<DT>~i
+<DD>设置斜体
+<DT>~r
+<DD>设置下划线
+</DL>
+        
+为什么我把 ksirc 改成用 ~ 而不是 0x03 (^C)？嗯，在脚本里很难
+使用 0x03，而且并不是所有 C 函数都似乎喜欢它。
+~&lt;letter&gt; 还允许有更多命令，同时又不会妨碍 mirc 未来的
+改动。
+
+<H3><A NAME="colours">颜色编号</A></H3>
+
+
+<B>0.</B> 白色<BR>
+<B>1.</B> 黑色<BR>
+<B>2.</B> 蓝色<BR>
+<B>3.</B> 绿色<BR>
+<B>4.</B> 红色<BR>
+<B>5.</B> 棕色<BR>
+<B>6.</B> 紫色<BR>
+<B>7.</B> 橙色<BR>
+<B>8.</B> 黄色<BR>
+<B>9</B>. 浅绿色<BR>
+<B>10.</B> 青色<BR>
+<B>11.</B> 浅青色<BR>
+<B>12.</B> 浅蓝色<BR>
+<B>13.</B> 粉色<BR>
+<B>14.</B> 灰色<BR>
+<B>15.</B> 浅灰色<BR>
+<P>
+
+<H3><A NAME="send">发送粗体、下划线、反显和颜色</A></H3>
+
+您可以用下列组合键在文本中插入控制代码：
+<UL>
+<LI>Control-B 用于粗体文本
+<LI>Control-U 用于下划线文本
+<LI>Control-R 用于反显文本
+<LI>Control-K 用于彩色文本
+<LI>Control-O 用于普通文本
+</UL>
+
+<H3><A NAME="ex">示例</A></H3>
+
+要给句子中的一个单词加下划线：
+<OL>
+<LI>按 Control-U
+<LI>输入这个单词
+<LI>再按一次 Control-U
+</OL>
+
+只有被起始代码和结束代码包住的文本会受影响。
+其他所有控制代码都可以用这种方法。<P>
+
+Control-K 控制代码略有不同，因为它让您
+指定一个颜色编号。要给句子中的一个单词上色：
+
+<OL>
+<LI>按 Control-K
+<LI>输入 0 到 15 之间的一个数字
+<LI>输入这个单词
+<LI>再按一次 Control-K
+</OL>
+
+如果您还想改变一个单词的背景颜色，就需要
+输入用逗号分隔的两个数字，而不是只输入一个数字。第一个
+数字是文本颜色，第二个数字是背景
+颜色。颜色的范围是 0 到 15，索引在上一节中。<P>
+
+您可以用多个控制代码包住文本，例如，可以
+让一个单词既是粗体、带下划线，又是彩色的。<P>
+
+    <hr>
+    <address><a href="mailto:asj@chowtown.cban.com">Andrew Stanley-Jones</a></address>
+<!-- Created: Sun Jan 11 11:45:20 MST 1998 -->
+<!-- hhmts start -->
+最后修改：1998 年 1 月 12 日（星期一）21:07:38 MST
+<!-- hhmts end -->
+  </body>
+</html>

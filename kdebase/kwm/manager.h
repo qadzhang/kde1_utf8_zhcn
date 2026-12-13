@@ -8,6 +8,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef MANAGER_H
 #define MANAGER_H
 
@@ -58,7 +61,7 @@ bool isDesktopCoreCommand(const char *cmd);
 
 // ┌─ [KDE1 Revival 2026] kwm 屏幕实时几何助手（分辨率热变更支持）
 // │  What : 以 XGetGeometry 直查根窗口几何，供 kwm 全部屏幕尺寸取值点使用
-// │  Why  : 本项目 TQt3 以 -no-xrandr 构建，QApplication::desktop() 的
+// │  Why  : 本项目 TQt3 底座最初以 -no-xrandr 构建（2026-12 起底座启用 XRandr，见 build.sh，desktop() 缓存会随分辨率更新；直查根窗的做法保留——不依赖缓存刷新的时机），QApplication::desktop() 的
 // │        宽高冻结在 kwm 启动那一刻——VMware/虚拟机动态改分辨率后
 // │        kwm 仍按旧屏幕钳制窗口/计算最大化/摆位（2026-09-01 用户报障：
 // │        分辨率变化后面板浮空、窗口管理错位）。直查 X 根窗绕开 Qt 缓存

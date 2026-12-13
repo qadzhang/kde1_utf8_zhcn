@@ -28,7 +28,7 @@ msgstr "切换页标记"
 
 #: marklist.cpp:43
 msgid "Remove page marks"
-msgstr "移除页面标记"
+msgstr "移除页标记"
 
 #
 #: marklist.cpp:367
@@ -37,7 +37,7 @@ msgstr "页面"
 
 #: copyright.cpp:27
 msgid "Copyright"
-msgstr "版权宣告"
+msgstr "版权"
 
 #: copyright.cpp:41 kghostview.cpp:629
 msgid "\n"
@@ -71,24 +71,24 @@ msgstr "\n"
 
 #: interpreter.cpp:42
 msgid "General"
-msgstr "一般"
+msgstr "常规"
 
 #: interpreter.cpp:79
 msgid "&Interpreter name"
-msgstr "解释器名字[&I]"
+msgstr "解释器名字(&I)"
 
 #
 #: interpreter.cpp:87
 msgid "&Antialiasing"
-msgstr "平滑[&A]"
+msgstr "抗锯齿(&A)"
 
 #: interpreter.cpp:97
 msgid "Platform &fonts"
-msgstr "平台字体[&F]"
+msgstr "平台字体(&F)"
 
 #: interpreter.cpp:107
 msgid "&Messages"
-msgstr "消息[&M]"
+msgstr "消息(&M)"
 
 #: interpreter.cpp:130
 msgid "Palette"
@@ -96,27 +96,27 @@ msgstr "调色板"
 
 #: interpreter.cpp:152
 msgid "Colo&r"
-msgstr "颜色[&R]"
+msgstr "颜色(&R)"
 
 #: interpreter.cpp:161
 msgid "&Grayscale"
-msgstr "灰度[&G]"
+msgstr "灰度(&G)"
 
 #: interpreter.cpp:169
 msgid "Monochrom&e"
-msgstr "单色[&E]"
+msgstr "单色(&E)"
 
 #: interpreter.cpp:192
 msgid "Backing"
-msgstr "后退"
+msgstr "后备存储"
 
 #: interpreter.cpp:214
 msgid "&Pixmap"
-msgstr "位图[&P]"
+msgstr "像素图(&P)"
 
 #: interpreter.cpp:224
 msgid "&Backing store"
-msgstr "高速缓存[&B]"
+msgstr "后备存储(&B)"
 
 #: interpreter.cpp:314
 msgid "gs"
@@ -124,27 +124,27 @@ msgstr "gs"
 
 #: messages.cpp:29
 msgid "Ghostscript messages"
-msgstr "Ghostscipt 消息"
+msgstr "Ghostscript 消息"
 
 #: messages.cpp:56
 msgid "&Clear"
-msgstr "清除[&C]"
+msgstr "清除(&C)"
 
 #: messages.cpp:59
 msgid "&Dismiss"
-msgstr "取消[&D]"
+msgstr "关闭(&D)"
 
 #: info.cpp:45
 msgid "File name :"
-msgstr "文件名 :"
+msgstr "文件名："
 
 #: info.cpp:53
 msgid "Document title :"
-msgstr "文章标题 :"
+msgstr "文档标题："
 
 #: info.cpp:61
 msgid "Publication date :"
-msgstr "出版日期 :"
+msgstr "出版日期："
 
 #: print.cpp:35
 msgid "Printer setup"
@@ -153,15 +153,15 @@ msgstr "打印机设置"
 #
 #: print.cpp:61
 msgid "&Printer name"
-msgstr "打印机名[&P] ..."
+msgstr "打印机名称(&P)"
 
 #: print.cpp:73
 msgid "&Spooler command"
-msgstr "脱机命令[&S]"
+msgstr "假脱机命令(&S)"
 
 #: print.cpp:85
 msgid "&Environment variable"
-msgstr "环境变量[&E]"
+msgstr "环境变量(&E)"
 
 #: print.cpp:145
 msgid "Print to file"
@@ -169,23 +169,23 @@ msgstr "打印到文件"
 
 #: print.cpp:150
 msgid "Pages"
-msgstr "页"
+msgstr "页面"
 
 #: print.cpp:176
 msgid "&All"
-msgstr "全部[&A]"
+msgstr "全部(&A)"
 
 #: print.cpp:185
 msgid "&Current"
-msgstr "当前[&C]"
+msgstr "当前页(&C)"
 
 #: print.cpp:193
 msgid "&Marked"
-msgstr "标记的[&M]"
+msgstr "标记页(&M)"
 
 #: print.cpp:202
 msgid "&Range"
-msgstr "范围[&R]"
+msgstr "范围(&R)"
 
 #: print.cpp:216
 msgid "to"
@@ -193,12 +193,12 @@ msgstr "到"
 
 #: print.cpp:229
 msgid "Print document in re&verse order"
-msgstr "以反向顺序打印文章"
+msgstr "以相反顺序打印文档(&V)"
 
 #
 #: print.cpp:246
 msgid "&Setup ..."
-msgstr "设置[&S] ..."
+msgstr "设置(&S)..."
 
 #: print.cpp:304
 msgid "Range error"
@@ -211,20 +211,23 @@ msgid "The range of pages entered for printing\n"
 "The range specified must lie within the page\n"
 "range for this part of the document.\n"
 "Check the status bar for this information.\n"
-msgstr "输入的打印页码范围不能正确解释.\n"
+msgstr ""
+"输入的打印页码范围\n"
+"无法识别。\n"
 "\n"
-"指定的范围必须在文章的这个部分之中.检查状态\n"
-"行中的信息.\n"
+"指定的范围必须位于本文档\n"
+"本部分的页码范围内。\n"
+"请查看状态栏了解相关信息。\n"
 
 #
 #: goto.cpp:54
 msgid "&Section"
-msgstr "章节[&S]"
+msgstr "章节(&S)"
 
 #
 #: goto.cpp:70
 msgid "&Page"
-msgstr "页[&P]"
+msgstr "页面(&P)"
 
 #: goto.cpp:123 goto.cpp:130 goto.cpp:147 kghostview.cpp:2315
 #: kghostview.cpp:2327 kghostview.cpp:2332 kghostview.cpp:2615
@@ -252,22 +255,22 @@ msgstr "反向横向"
 #
 #: viewcontrol.cpp:75
 msgid "magnification"
-msgstr "放大"
+msgstr "放大倍数"
 
 #
 #
 #: viewcontrol.cpp:85
 msgid "&Media"
-msgstr "介质[&M]"
+msgstr "介质(&M)"
 
 #
 #: viewcontrol.cpp:93
 msgid "&Orientation"
-msgstr "方向[&O]"
+msgstr "方向(&O)"
 
 #: viewcontrol.cpp:117
 msgid "&Apply"
-msgstr "应用[&A]"
+msgstr "应用(&A)"
 
 #: main.cpp:25
 msgid "Usage: "
@@ -283,8 +286,7 @@ msgstr " [filename] [switches]\n"
 #: main.cpp:28
 msgid "See KDE and Qt documentation for\n"
 "command line options.\n"
-msgstr ""
-"命令行选项请参阅 KDE 与 Qt 的文档。\n"
+msgstr "有关命令行选项，\n请参阅 KDE 与 Qt 的文档。\n"
 
 #: main.cpp:30
 msgid "Error on command line"
@@ -292,7 +294,7 @@ msgstr "命令行错误"
 
 #: kghostview.cpp:206
 msgid "Document information"
-msgstr "文章信息"
+msgstr "文档信息"
 
 #
 #: kghostview.cpp:220 kghostview.cpp:371 kghostview.cpp:460
@@ -301,15 +303,15 @@ msgstr "页面设置"
 
 #: kghostview.cpp:372 kghostview.cpp:465
 msgid "Go To Page"
-msgstr "跳至页数"
+msgstr "跳至页面"
 
 #: kghostview.cpp:373 kghostview.cpp:458
 msgid "Zoom In"
-msgstr "缩小"
+msgstr "放大"
 
 #: kghostview.cpp:374 kghostview.cpp:459
 msgid "Zoom Out"
-msgstr "放大"
+msgstr "缩小"
 
 #: kghostview.cpp:375 kghostview.cpp:463
 msgid "Next Page"
@@ -317,23 +319,23 @@ msgstr "下一页"
 
 #: kghostview.cpp:376 kghostview.cpp:464
 msgid "Prev Page"
-msgstr "前一页"
+msgstr "上一页"
 
 #: kghostview.cpp:377
 msgid "Scroll Up"
-msgstr "往上卷动"
+msgstr "向上滚动"
 
 #: kghostview.cpp:378
 msgid "Scroll Down"
-msgstr "往下卷动"
+msgstr "向下滚动"
 
 #: kghostview.cpp:379
 msgid "Scroll Left"
-msgstr "往左卷动"
+msgstr "向左滚动"
 
 #: kghostview.cpp:380
 msgid "Scroll Right"
-msgstr "往右卷动"
+msgstr "向右滚动"
 
 #: kghostview.cpp:381 kghostview.cpp:461
 msgid "Redisplay"
@@ -349,7 +351,7 @@ msgstr "配置解释器"
 
 #: kghostview.cpp:455
 msgid "New"
-msgstr ""
+msgstr "新建"
 
 #: kghostview.cpp:509
 msgid "&New"
@@ -357,130 +359,130 @@ msgstr "新建(&N)"
 
 #: kghostview.cpp:511
 msgid "&Open ..."
-msgstr "打开[&O] ..."
+msgstr "打开(&O)..."
 
 #: kghostview.cpp:512
 msgid "Open &recent"
-msgstr "最近打开的[&R]"
+msgstr "最近打开的(&R)"
 
 #
 #
 #: kghostview.cpp:520
 msgid "Page Set&up ..."
-msgstr "页面设置[&U] ..."
+msgstr "页面设置(&U)..."
 
 #: kghostview.cpp:522
 msgid "&Print ..."
-msgstr "打印[&P] ..."
+msgstr "打印(&P)..."
 
 #: kghostview.cpp:530
 msgid "Zoom &in"
-msgstr "缩小[&I]"
+msgstr "放大(&I)"
 
 #: kghostview.cpp:532
 msgid "Zoom &out"
-msgstr "放大[&O]"
+msgstr "缩小(&O)"
 
 #
 #: kghostview.cpp:534
 msgid "&Zoom ..."
-msgstr "缩放[&Z] ..."
+msgstr "缩放(&Z)..."
 
 #: kghostview.cpp:539
 msgid "&Info ..."
-msgstr "信息[&I] ..."
+msgstr "信息(&I)..."
 
 #: kghostview.cpp:544
 msgid "&Previous Page"
-msgstr "前一页[&P]"
+msgstr "上一页(&P)"
 
 #: kghostview.cpp:546
 msgid "&Next page"
-msgstr "下一页[&N]"
+msgstr "下一页(&N)"
 
 #: kghostview.cpp:548
 msgid "&Go to page ..."
-msgstr "跳至页...[&G]"
+msgstr "跳至页面(&G)..."
 
 #: kghostview.cpp:551
 msgid "Go to &start"
-msgstr "跳至开头[&S]"
+msgstr "跳至开头(&S)"
 
 #: kghostview.cpp:553
 msgid "Go to &end"
-msgstr "跳至最后[&E]"
+msgstr "跳至末尾(&E)"
 
 #: kghostview.cpp:555
 msgid "&Read down"
-msgstr "往下读[&R]"
+msgstr "往下读(&R)"
 
 #: kghostview.cpp:560
 msgid "Mark &current page"
-msgstr "标记当前页[&C]"
+msgstr "标记当前页(&C)"
 
 #: kghostview.cpp:563
 msgid "Mark &all pages"
-msgstr "标记全部页[&A]"
+msgstr "标记全部页(&A)"
 
 #: kghostview.cpp:565
 msgid "Mark &even pages"
-msgstr "标记偶数页[&E]"
+msgstr "标记偶数页(&E)"
 
 #: kghostview.cpp:567
 msgid "Mark &odd pages"
-msgstr "标记奇数页[&O]"
+msgstr "标记奇数页(&O)"
 
 #: kghostview.cpp:570
 msgid "&Toggle page marks"
-msgstr "切换页标记[&T]"
+msgstr "切换页标记(&T)"
 
 #: kghostview.cpp:573
 msgid "&Remove page marks"
-msgstr "去除页标记[&R]"
+msgstr "移除页标记(&R)"
 
 #: kghostview.cpp:584
 msgid "Show &tool bar"
-msgstr "显示工具条[&T]"
+msgstr "显示工具栏(&T)"
 
 #: kghostview.cpp:585
 msgid "Show st&atus bar"
-msgstr "显示状态行[&A]"
+msgstr "显示状态栏(&A)"
 
 #: kghostview.cpp:586
 msgid "Show &page list"
-msgstr "显示页列表[&P]"
+msgstr "显示页列表(&P)"
 
 #: kghostview.cpp:588
 msgid "Configure &interpreter ..."
-msgstr "配置解释器[&I] ..."
+msgstr "配置解释器(&I)..."
 
 #: kghostview.cpp:589
 msgid "Configure &key bindings ..."
-msgstr "配置按键关联[&K] ..."
+msgstr "配置快捷键(&K)..."
 
 #: kghostview.cpp:591
 msgid "&Save options"
-msgstr "保存选项[&S]"
+msgstr "保存选项(&S)"
 
 #: kghostview.cpp:598
 msgid "&About this application"
-msgstr "有关这个应用程序[&A]"
+msgstr "关于本应用程序(&A)"
 
 #: kghostview.cpp:600
 msgid "&Help for this application"
-msgstr "这个应用程序的帮助[&H]"
+msgstr "本应用程序的帮助(&H)"
 
 #: kghostview.cpp:602
 msgid "&Copyright"
-msgstr "版权[&C]"
+msgstr "版权(&C)"
 
 #: kghostview.cpp:609
 msgid "&Go"
-msgstr "跳至[&G]"
+msgstr "跳至(&G)"
 
 #: kghostview.cpp:610
 msgid "&Pagemarks"
-msgstr "页标记[&P]"
+msgstr "页标记(&P)"
 
 #: kghostview.cpp:619
 msgid ""
@@ -495,7 +497,8 @@ msgid ""
 "\n"
 "See http://wwwthep.physik.uni-mainz.de/~plass/gv/n"
 msgstr ""
-" - K 桌面环境的 PostScript/PDF 文档查看器。\n"
+" - K 桌面环境的\n"
+"PostScript/PDF 文档查看器。\n"
 "\n"
 "由 Mark Donohoe 编写，基于 Tim Theisen 的\n"
 "原创工作。\n"
@@ -507,39 +510,39 @@ msgstr ""
 
 #: kghostview.cpp:676
 msgid "New window ..."
-msgstr "打开新窗口 ..."
+msgstr "新建窗口..."
 
 #
 #: kghostview.cpp:679
 msgid "Open file ..."
-msgstr "打开文件 ..."
+msgstr "打开文件..."
 
 #
 #: kghostview.cpp:687
 msgid "Print document ..."
-msgstr "打印文章 ..."
+msgstr "打印文档..."
 
 #
 #: kghostview.cpp:692
 msgid "Zoom in"
-msgstr "缩小"
+msgstr "放大"
 
 #
 #: kghostview.cpp:695
 msgid "Zoom out"
-msgstr "放大"
+msgstr "缩小"
 
 #: kghostview.cpp:700
 msgid "Go back"
-msgstr "向后"
+msgstr "后退"
 
 #: kghostview.cpp:703
 msgid "Go forward"
-msgstr "向前"
+msgstr "前进"
 
 #: kghostview.cpp:706
 msgid "Go to page ..."
-msgstr "跳至...页"
+msgstr "跳至页面..."
 
 #: kghostview.cpp:711
 msgid "Go to start"
@@ -547,7 +550,7 @@ msgstr "跳至开头"
 
 #: kghostview.cpp:714
 msgid "Go to end"
-msgstr "跳至最后"
+msgstr "跳至末尾"
 
 #: kghostview.cpp:717
 msgid "Read down the page"
@@ -560,7 +563,7 @@ msgstr "切换此页标记"
 
 #: kghostview.cpp:744
 msgid "Sc.100 of 100  P.100 of 100"
-msgstr "章节: 100 of 100  页数:100 of 100"
+msgstr "章节.100 / 100  页.100 / 100"
 
 #: kghostview.cpp:745
 #, c-format
@@ -569,36 +572,38 @@ msgstr "100 %"
 
 #: kghostview.cpp:746
 msgid "Upside Down"
-msgstr "上下颠倒"
+msgstr "反向纵向"
 
 #: kghostview.cpp:771
 msgid "Malformed URL."
-msgstr "不正确的 URL"
+msgstr "URL 格式错误。"
 
 #: kghostview.cpp:783
 msgid "Already waiting\n"
 "for an internet job to finish.\n"
 "Please wait until has finished.\n"
 "Alternatively stop the running one."
-msgstr "正在等待一个 internet\n"
-"任务完成.请等待它完成.也可以停\n"
-"止正在运行的任务."
+msgstr ""
+"已经在等待一个网络\n"
+"任务完成。\n"
+"请等待它结束，\n"
+"或者停止正在运行的那个任务。"
 
 #: kghostview.cpp:792
 msgid "Could not start or find KFM."
-msgstr "无法运行或找不到 KFM."
+msgstr "无法运行或找不到 KFM。"
 
 #: kghostview.cpp:1318
 msgid "Go to ..."
-msgstr "跳至 ..."
+msgstr "跳至..."
 
 #: kghostview.cpp:1577
 msgid "Version 0.6"
-msgstr "版本: 0.6"
+msgstr "版本：0.6"
 
 #: kghostview.cpp:1578
 msgid "Sorry, not ready yet"
-msgstr "抱歉, 尚未准备好"
+msgstr "抱歉，尚未就绪"
 
 #: kghostview.cpp:1585
 msgid "About kghostview"
@@ -608,9 +613,7 @@ msgstr "关于 kghostview"
 msgid "Version :\t0.6 alpha\n"
 "Author : Mark Donohoe\n"
 "Mail : donohoe@kde.org"
-msgstr "版本 :\t0.6 alpha\n"
-"作者 : Mark Donohoe\n"
-"Mail : donohoe@kde.org"
+msgstr "版本：\t0.6 alpha\n作者：Mark Donohoe\n电子邮件：donohoe@kde.org"
 
 #: kghostview.cpp:1638 kghostview.cpp:1758
 msgid "Error printing"
@@ -621,14 +624,16 @@ msgid "You chose to print all pages to a file.\n"
 "This would produce a document identical to\n"
 "that currently loaded into the viewer.\n"
 "There is no need to print all pages into a new file."
-msgstr "你可以选择打印所有页到文件. 这样会产生和\n"
-"当前打开的文章完全一致的文章 . 不需要把\n"
-"所有的页打印到新文件里 ."
+msgstr ""
+"您选择了将全部页面打印到文件。\n"
+"这样生成的文档将与查看器\n"
+"当前加载的文档完全相同。\n"
+"没有必要把全部页面打印到新文件。"
 
 #: kghostview.cpp:1661
 msgid "No file name was given so\n"
 "nothing could be printed to a file.\n"
-msgstr "没有文件名 , 不能打印到文件.\n"
+msgstr "没有给出文件名，因此\n无法打印到文件。\n"
 
 #: kghostview.cpp:1702
 msgid "Set Environment variable (to PRINTER or LPDEST for instance)for Printer name to be taken into account."
@@ -637,12 +642,12 @@ msgstr "设置环境变量（例如 PRINTER 或 LPDEST），使打印机名称�
 #: kghostview.cpp:1723
 #, c-format
 msgid "Print failure : %s"
-msgstr "打印失败 : %s"
+msgstr "打印失败：%s"
 
 #: kghostview.cpp:1759
 msgid "Printing failed because the list of\n"
 "pages to be printed was empty.\n"
-msgstr "打印失败 : 要打印的页列表是空的.\n"
+msgstr "打印失败，因为\n要打印的页面列表为空。\n"
 
 #: kghostview.cpp:2309 kghostview.cpp:2321 kghostview.cpp:2586
 #: kghostview.cpp:2609
@@ -666,12 +671,12 @@ msgstr "章节.1 "
 
 #: kghostview.cpp:2588
 msgid "P.1 "
-msgstr "页数.1 "
+msgstr "页.1 "
 
 #: kghostview.cpp:2590 kghostview.cpp:2603
 #, c-format
 msgid "P.%d "
-msgstr "页数.%d "
+msgstr "页.%d "
 
 #: kghostview.cpp:2605
 #, c-format
@@ -840,14 +845,11 @@ msgstr "详见 KDE 与 Qt 文档，\n"
 msgid "The range of pages entered for printing\n"
 msgstr "输入的打印页范围\n"
 
-
 # [KDE1 Revival 2026-11-29] 门禁提取修复后补译（对齐 KDE6 zh_CN 术语；见 tests/static/i18n_coverage.py 头注）
 msgid ""
 "No file name was specified.\n"
 "No document was loaded.\n"
-msgstr ""
-"未指定文件名。\n"
-"没有载入文档。\n"
+msgstr "未指定文件名。\n没有加载文档。\n"
 
 msgid ""
 "\n"
@@ -857,7 +859,6 @@ msgstr ""
 "\n"
 "\n"
 "维护者：David Sweet <dsweet@chaos.umd.edu>"
-
 
 #: kghostview.cpp
 msgid "EPS Box"
@@ -885,8 +886,5 @@ msgid ""
 "No document has been loaded.\n\n"
 "%s\n"
 "Error: %s"
-msgstr ""
-"无法打开文档。\n"
-"没有载入任何文档。\n\n"
-"%s\n"
-"错误：%s"
+msgstr "无法打开文档。\n没有加载任何文档。\n\n%s\n错误：%s"
+

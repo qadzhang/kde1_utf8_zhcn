@@ -27,6 +27,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <config.h>
 
 #include <qfileinf.h>
@@ -1074,8 +1077,11 @@ void KPPPWidget::disconnect() {
   if (strcmp(gpppdata.command_before_disconnect(), "") != 0) {
     con_win->hide();
     con->show();
-    con->setCaption("Disconnecting ...");
-    con->setMsg("Executing command before disconnection.");
+    /* [KDE1 Revival 2026-12] What：断开前执行命令时，连接窗口的标题与状态文字改为经翻译目录交付。
+     * Why：这两句原来写死英文、没送交翻译，中文界面里连接窗口显示英文。
+     * When：用户点「断开」，且账户设置了「断开前执行程序」时 */
+    con->setCaption(i18n("Disconnecting ..."));
+    con->setMsg(i18n("Executing command before disconnection."));
 
     kapp->processEvents();
     QApplication::flushX();

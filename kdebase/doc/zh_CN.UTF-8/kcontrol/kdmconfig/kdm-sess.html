@@ -1,0 +1,40 @@
+<HTML>
+<HEAD>
+<TITLE>KDM 配置 - 会话</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+</HEAD>
+<BODY>
+<A HREF="kdm-users.html"> 上一页 </A> |
+下一页 |
+<A HREF="index.html"> 目录</A>
+<HR>
+
+<H2>会话</H2>
+<A HREF="#PRIV"><H3>关机权限</H3></A>
+<A HREF="#CMDS"><H3>关机命令</H3></A>
+<A HREF="#SESS"><H3>会话类型</H3></A>
+
+<A NAME="PRIV"><H3>关机权限</H3></A>
+选择允许哪些人关机：
+<UL>
+<LI>无：
+<LI>全部：
+<LI>仅 root：
+<LI>仅控制台：
+</UL>
+<A NAME="CMDS"><H3>关机命令</H3></A>
+定义用于关机或重新启动计算机的命令。关机命令默认为：
+<UL>
+<LI><CODE>/sbin/shutdown</CODE>
+</UL>
+重新启动命令默认为：
+<UL>
+<LI><CODE>/sbin/reboot</CODE>
+</UL>
+<A NAME="SESS"><H3>会话类型</H3></A>
+定义可以从登录窗口进入哪些会话类型。如果您不明白这是什么意思，请查看 <CODE>/etc/X11/xdm/Xsession</CODE>，或者您的 xdm 配置文件所在的任何位置，并参阅 <A HREF="man:xdm">xdm 手册页</A>中 SESSION PROGRAM 一节
+<HR>
+<A HREF="kdm-users.html"> 上一页 </A> |
+下一页 |
+<A HREF="index.html"> 目录</A>
+

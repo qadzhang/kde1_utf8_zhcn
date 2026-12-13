@@ -12,23 +12,23 @@ msgstr ""
 
 #: kedit.cpp:85 kedit.cpp:1091
 msgid "Show &Tool Bar"
-msgstr "显示工具条[&T]"
+msgstr "显示工具栏(&T)"
 
 #: kedit.cpp:87 kedit.cpp:1084
 msgid "Hide &Tool Bar"
-msgstr "隐藏工具条[&T]"
+msgstr "隐藏工具栏(&T)"
 
 #: kedit.cpp:90 kedit.cpp:1071
 msgid "Show &Status Bar"
-msgstr "显示状态行[&S]"
+msgstr "显示状态栏(&S)"
 
 #: kedit.cpp:92 kedit.cpp:1064
 msgid "Hide &Status Bar"
-msgstr "隐藏状态行[&S]"
+msgstr "隐藏状态栏(&S)"
 
 #: kedit.cpp:154
 msgid "Select All"
-msgstr "全部选中"
+msgstr "全选"
 
 #: kedit.cpp:157
 msgid "Font..."
@@ -36,51 +36,51 @@ msgstr "字体..."
 
 #: kedit.cpp:201
 msgid "Ne&w..."
-msgstr "新文件...[&N]"
+msgstr "新建(&W)..."
 
 #: kedit.cpp:208
 msgid "Open Recen&t..."
-msgstr "打开最近的文件...[&T]"
+msgstr "打开最近使用的文件(&T)..."
 
 #: kedit.cpp:220
 msgid "Open &URL..."
-msgstr "打开 &URL"
+msgstr "打开 &URL..."
 
 #: kedit.cpp:222
 msgid "Save to U&RL..."
-msgstr "保存到 U&RL"
+msgstr "保存到 U&RL..."
 
 #: kedit.cpp:238
 msgid "&Mail..."
-msgstr "邮件[&M]"
+msgstr "发送邮件(&M)..."
 
 #: kedit.cpp:242
 msgid "New &Window"
-msgstr "新窗口 [&W]"
+msgstr "新建窗口(&W)"
 
 #: kedit.cpp:254
 msgid "&Select All"
-msgstr "选择全部[&S]"
+msgstr "全选(&S)"
 
 #: kedit.cpp:257
 msgid "&Insert File"
-msgstr "插入文件[&I]"
+msgstr "插入文件(&I)"
 
 #: kedit.cpp:259
 msgid "Insert &Date"
-msgstr "插入日期[&D]"
+msgstr "插入日期(&D)"
 
 #: kedit.cpp:262
 msgid "&Find..."
-msgstr "寻找...[&F]"
+msgstr "查找(&F)..."
 
 #: kedit.cpp:264
 msgid "Find &Again"
-msgstr "再寻找[&A]"
+msgstr "再次查找(&A)"
 
 #: kedit.cpp:266
 msgid "&Replace"
-msgstr "替换[&R]"
+msgstr "替换(&R)"
 
 #: kedit.cpp:268
 msgid "Spellcheck..."
@@ -88,7 +88,7 @@ msgstr "拼写检查..."
 
 #: kedit.cpp:273
 msgid "&Goto Line..."
-msgstr "跳至行数...[&G]"
+msgstr "转到行(&G)..."
 
 #: kedit.cpp:277
 msgid "&Font..."
@@ -100,19 +100,19 @@ msgstr "颜色(&C)"
 
 #: kedit.cpp:284
 msgid "KEdit &Options..."
-msgstr "KEdit 选项[&O]"
+msgstr "KEdit 选项(&O)..."
 
 #: kedit.cpp:286
 msgid "Auto &Indent"
-msgstr "自动缩进[&I]"
+msgstr "自动缩进(&I)"
 
 #: kedit.cpp:289
 msgid "&Tool Bar"
-msgstr "工具条[&T]"
+msgstr "工具栏(&T)"
 
 #: kedit.cpp:291
 msgid "&Status Bar"
-msgstr "状态行[&S]"
+msgstr "状态栏(&S)"
 
 #: kedit.cpp:294
 msgid "Save Options"
@@ -135,23 +135,23 @@ msgstr ""
 
 #: kedit.cpp:332
 msgid "New Document"
-msgstr "新文件"
+msgstr "新建文档"
 
 #: kedit.cpp:338
 msgid "Open Document"
-msgstr "打开文件"
+msgstr "打开文档"
 
 #: kedit.cpp:343
 msgid "Save Document"
-msgstr "保存文件"
+msgstr "保存文档"
 
 #: kedit.cpp:368 print.cpp:103
 msgid "Print Document"
-msgstr "打印文件"
+msgstr "打印文档"
 
 #: kedit.cpp:373
 msgid "Mail Document"
-msgstr "邮寄文件"
+msgstr "发送文档"
 
 #: kedit.cpp:493 kedit.cpp:581 kedit.cpp:1533 keditcl2.cpp:721 keditcl2.cpp:857
 msgid "Done"
@@ -159,11 +159,11 @@ msgstr "完成"
 
 #: kedit.cpp:606
 msgid "Open Location:"
-msgstr "打开位置:"
+msgstr "打开位置："
 
 #: kedit.cpp:620
 msgid "Save to Location:"
-msgstr "保存到位置:"
+msgstr "保存到位置："
 
 #: kedit.cpp:646 kedit.cpp:709 kedit.cpp:738 kedit.cpp:801 kedit.cpp:1199
 msgid "Message"
@@ -173,40 +173,31 @@ msgstr "消息"
 msgid ""
 "This Document has been modified.\n"
 "Would you like to save it?"
-msgstr ""
-"当前的文件被修改过.\n"
-"要保存吗?"
+msgstr "当前文档已被修改。\n要保存吗？"
 
 #: kedit.cpp:664 kedit.cpp:819
 msgid ""
 "Could not save the file.\n"
 "Exit anyways?"
-msgstr ""
-"不能保存文件.\n"
-"直接结束吗?"
+msgstr "无法保存文件。\n仍要退出吗？"
 
 #: kedit.cpp:710
 msgid ""
 "There are windows with modified content open.\n"
 "If you exit now, you will loose those changes\n"
 "Quit anyways?"
-msgstr ""
-"还有一些修改过内容的窗口打开着.\n"
-"如果现在退出, 将会丢失这些改动,\n"
-"直接离开?"
+msgstr "还有内容已修改的窗口处于打开状态。\n如果现在退出，这些更改将会丢失。\n仍要退出吗？"
 
 #: kedit.cpp:739
 msgid ""
 "The current document has been modified.\n"
 "Continue anyways ?"
-msgstr ""
-"当前的文件已经被修改.\n"
-"要继续吗 ?"
+msgstr "当前文档已被修改。\n仍要继续吗？"
 
 #: kedit.cpp:880
 #, c-format
 msgid "Wrote: %s"
-msgstr "写入: %s"
+msgstr "已写入：%s"
 
 #: kedit.cpp:886
 msgid "No changes need to be saved"
@@ -215,24 +206,22 @@ msgstr "没有修改需要保存"
 #: kedit.cpp:905
 #, c-format
 msgid "Saved as: %s"
-msgstr "存为: %s"
+msgstr "另存为：%s"
 
 #: kedit.cpp:938
 #, c-format
 msgid ""
 "Could not pipe the contentsof this Document into:\n"
 " %s"
-msgstr ""
-"不能通过管道将此文件内容传至:\n"
-" %s"
+msgstr "无法通过管道将此文档的内容传至：\n %s"
 
 #: kedit.cpp:1032
 msgid "Auto Indent Mode: On"
-msgstr "自动缩进模式: 打开"
+msgstr "自动缩进模式：打开"
 
 #: kedit.cpp:1034
 msgid "Auto Indent Mode: Off"
-msgstr "自动缩进模式: 关闭"
+msgstr "自动缩进模式：关闭"
 
 #: kedit.cpp:1130
 #, c-format
@@ -248,38 +237,33 @@ msgid ""
 "The current document has been modified.\n"
 "Would you like to save the changes before \n"
 "printing this Document?"
-msgstr ""
-"当前的文件已经被修改.\n"
-"在打印这份文件之前,\n"
-"要保存修改吗?"
+msgstr "当前文档已被修改。\n要在此文档打印前\n保存更改吗？"
 
 #: kedit.cpp:1218
 msgid ""
 "Could not save the file.\n"
 "Print anyways?"
-msgstr ""
-"不能保存此文件.\n"
-"直接打印?"
+msgstr "无法保存此文件。\n仍要打印？"
 
 #: kedit.cpp:1311
 #, c-format
 msgid "Printing: %s Untitled (Selection)"
-msgstr "正在打印: %s 未命名 (选定)"
+msgstr "正在打印：%s 未命名（选区）"
 
 #: kedit.cpp:1314
 #, c-format
 msgid "Printing: %s Untitled"
-msgstr "正在打印: %s 未命名"
+msgstr "正在打印：%s 未命名"
 
 #: kedit.cpp:1352
 #, c-format
 msgid "Printing: %s"
-msgstr "正在打印: %s"
+msgstr "正在打印：%s"
 
 #: kedit.cpp:1362
 #, c-format
 msgid "Printing: %s %s (Selection)"
-msgstr "正在打印: %s %s (选定)"
+msgstr "正在打印：%s %s（选区）"
 
 #: kedit.cpp:1386
 msgid "Saving ..."
@@ -287,7 +271,7 @@ msgstr "保存中..."
 
 #: kedit.cpp:1393
 msgid "Loading ..."
-msgstr "正在载入..."
+msgstr "正在加载..."
 
 #: kedit.cpp:1427 kedit.cpp:1520
 msgid ""
@@ -295,14 +279,11 @@ msgid ""
 "for an internet job to finish\n"
 "Please wait until has finished\n"
 "Alternatively stop the running one."
-msgstr ""
-"KEdit 正在等待一个 internet\n"
-"任务执行完. 请等待它执行完 ,\n"
-"或者终止正在运行的任务."
+msgstr "KEdit 已在等待\n一个网络任务完成\n请等它结束，\n或者中止正在运行的任务。"
 
 #: kedit.cpp:1444 kedit.cpp:1539
 msgid "Could not start or find KFM"
-msgstr "无法运行或找不到 KFM"
+msgstr "无法启动或找到 KFM"
 
 #: kedit.cpp:1486
 #, c-format
@@ -316,7 +297,7 @@ msgstr ""
 #: kedit.cpp:1506
 #, c-format
 msgid "Loading '%s'"
-msgstr "正在载入'%s'"
+msgstr "正在加载“%s”"
 
 #: kedit.cpp:1530
 msgid "Calling KFM"
@@ -324,11 +305,11 @@ msgstr "正在调用 KFM"
 
 #: kedit.cpp:1549
 msgid "Starting Job"
-msgstr "开始任务中"
+msgstr "正在启动任务"
 
 #: kedit.cpp:1552
 msgid "Connected"
-msgstr "连接上"
+msgstr "已连接"
 
 #: kedit.cpp:1554
 msgid "Waiting..."
@@ -337,28 +318,26 @@ msgstr "等待..."
 #: kedit.cpp:1562
 #, c-format
 msgid "Finished '%s'"
-msgstr "结束 '%s'"
+msgstr "已完成“%s”"
 
 #: kedit.cpp:1603
 msgid "New Window"
-msgstr "新窗口"
+msgstr "新建窗口"
 
 #: kedit.cpp:1607
 msgid "New Window Created"
-msgstr "建立新窗口"
+msgstr "已创建新窗口"
 
 #: kedit.cpp:1613
 msgid "Load Command Done"
-msgstr "载入命令完毕 "
+msgstr "加载命令完毕"
 
 #: kedit.cpp:2034
 #, c-format
 msgid ""
 "Can not create:\n"
 "%s"
-msgstr ""
-"无法建立:\n"
-"%s"
+msgstr "无法创建：\n%s"
 
 #: kedit.cpp:2073
 msgid "Spellchecker Options"
@@ -458,11 +437,11 @@ msgstr "向后查找"
 
 #: keditcl2.cpp:797
 msgid "Find:"
-msgstr "查找:"
+msgstr "查找："
 
 #: keditcl2.cpp:809
 msgid "Replace with:"
-msgstr "替换为:"
+msgstr "替换为："
 
 #: keditcl2.cpp:851
 msgid "Replace All"
@@ -486,15 +465,15 @@ msgstr "直接使用 lpr 打印"
 
 #: print.cpp:88
 msgid "Print using Command:"
-msgstr "使用命令打印:"
+msgstr "使用命令打印："
 
 #: print.cpp:109
 msgid "Print Selection"
-msgstr "打印选择"
+msgstr "打印选区"
 
 #: filldlg.cpp:46
 msgid "Set Fill-Column at:"
-msgstr "设置填充列为 :"
+msgstr "设置填充列为："
 
 #: filldlg.cpp:57
 msgid "Word Wrap"
@@ -506,23 +485,23 @@ msgstr "备份副本"
 
 #: filldlg.cpp:75
 msgid "Mail Command:"
-msgstr "邮寄命令"
+msgstr "邮件命令："
 
 #: filldlg.cpp:171
 msgid "You must enter an integer."
-msgstr "必须输入一个整数 "
+msgstr "必须输入一个整数。"
 
 #: mail.cpp:37
 msgid "Mail Document to:"
-msgstr "邮寄文件至:"
+msgstr "将文档发送给："
 
 #: mail.cpp:55
 msgid "Subject:"
-msgstr "主题:"
+msgstr "主题："
 
 #: mail.cpp:57
 msgid "Mail"
-msgstr "邮件"
+msgstr "发送"
 
 #: mail.cpp:96
 msgid "You must specify a Recipient"
@@ -532,7 +511,7 @@ msgstr "必须指定收件人"
 #~ msgstr "有关[&A]..."
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Background Color"
-msgstr "Cor de &Fundo"
+msgstr "背景颜色(&B)"
 
 msgid "&Close"
 msgstr "关闭(&C)"
@@ -547,7 +526,7 @@ msgid "&File"
 msgstr "文件(&F)"
 
 msgid "&Foreground Color"
-msgstr "Cor do &Texto"
+msgstr "前景颜色(&F)"
 
 msgid "&Help"
 msgstr "帮助(&H)"
@@ -609,14 +588,15 @@ msgstr "另存为(&A)..."
 msgid "Save"
 msgstr "保存"
 
+# [KDE1 Revival 2026-12] 原译文是葡萄牙语（Salvar como...），改为中文，与「S&ave as...」的译法一致
 msgid "Save as..."
-msgstr "Salvar como..."
+msgstr "另存为..."
 
 msgid "Sorry"
 msgstr "抱歉"
 
 msgid "Untitled"
-msgstr "尚未命名"
+msgstr "未命名"
 
 msgid "Yes"
 msgstr "是"
@@ -665,3 +645,33 @@ msgstr "行：000000 列：000"
 msgid "Line: 1 Col: 1"
 msgstr "行：1 列：1"
 
+
+# [KDE1 Revival 2026-12] 原先写死英文、没送交翻译的界面串：改为经翻译目录交付后补的译文
+#: kedit.cpp:294
+msgid "&Spellchecker..."
+msgstr "拼写检查器(&S)..."
+
+#: kedit.cpp:413
+msgid "INS"
+msgstr "插入"
+
+#: kedit.cpp:565
+msgid "Spellcheck:  Started."
+msgstr "拼写检查：已开始。"
+
+#: kedit.cpp:580
+#, c-format
+msgid "Spellcheck:  %d%% complete"
+msgstr "拼写检查：已完成 %d%%"
+
+#: kedit.cpp:587
+msgid "Spellcheck:  Complete"
+msgstr "拼写检查：已完成。"
+
+#: kedit.cpp:2247
+msgid "OVR"
+msgstr "覆盖"
+
+#: kedit.cpp:2364
+msgid "Spellchecker"
+msgstr "拼写检查器"

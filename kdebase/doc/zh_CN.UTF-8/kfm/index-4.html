@@ -1,0 +1,97 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KFM 手册：常见问题</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kfm file manager KDE">
+<META NAME="description" CONTENT="kfm file manager KDE">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kfm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A>
+<A HREF="index-3.html">上一页</A>
+<A HREF="index.html#toc4">目录</A>
+</P>
+<H3><A NAME="s4">4. 常见问题</A></H3>
+
+<P>
+<P>
+<H3><A NAME="ss4.1">4.1 如何在启动时运行程序</A>
+</H3>
+
+<P>
+<P>KFM 还能做更多的事。把程序、*.kdelnk 文件、可执行文件、目录，或者指向它们中任何一个的链接，扔到桌面上的 <CODE>Autostart</CODE> 文件夹里。Autostart 文件夹默认的路径是 <CODE>$HOME/Desktop/Autostart</CODE>，但您的设置可能有所不同，因为它是可以配置的。如果 KFM 找到一个 kdelnk 文件，它就会做您单击该文件时所期望做的事。把一个目录扔进自动启动文件夹，会打开一个显示该目录的 KFM 窗口；可执行文件当然会被执行。但是，您也可以把文档！放进自动启动文件夹。在这种情况下，KFM 会启动该文档的默认应用程序，并把该文档作为参数传给它。您可以利用这一点，例如在每次登录时用文字处理程序打开您的硕士论文。您也许会发现，把 <CODE>kdisplay -init</CODE> 和 <CODE>kpanel</CODE> 放进自动启动文件夹很有用。自动启动文件夹可以用来代替 <CODE>.xinitrc</CODE>
+<P>
+<P>
+<H3><A NAME="ss4.2">4.2 如何在没有任何已打开窗口的情况下启动 KFM</A>
+</H3>
+
+<P>
+<P>许多人觉得 KFM 总是打开主目录很烦人。您可以在启动 KFM 时加上选项 <CODE>-d</CODE> 来避免这种行为。
+<P>
+<P>
+<P>
+<H3><A NAME="ss4.3">4.3 如何为目录打开新视图</A>
+</H3>
+
+<P>
+<P>用鼠标左键单击会切换目录、执行可执行文件或打开文档。用鼠标右键单击会打开一个菜单，而在目录上用鼠标中键单击会为该目录打开一个新窗口。
+<P>
+<P>
+<H3><A NAME="ss4.4">4.4 如何选择多个文件</A>
+</H3>
+
+<P>
+<P>按住 Ctrl 键，在您想选择的每个文件上单击一次。现在单击鼠标右键，会显示出适用于您所选全部文件的所有操作。这样，您可以一次打开多个文档，或者删除/复制/移动若干文件。如果选中了多个文件，然后您开始拖动，那么所有选中的文件都会被拖动。
+<P>
+<P>
+<H3><A NAME="ss4.5">4.5 如何挂载设备</A>
+</H3>
+
+<P>
+<P>要挂载一个设备，您首先需要一个描述该设备的 *.kdelnk 文件。如果您还没有这样的文件，必须先阅读本手册的“用法”一节，了解如何创建这种文件。做好之后，您可以在该设备的图标上单击鼠标右键。现在您有了好几个挂载选项。卸载的方法与此完全相同。在能够访问设备之前，您必须先挂载它。设备挂载之后，单击即可打开它。有时可以挂载好几种文件系统。不过，如果默认的那一种就是正确的，那么您只要在未挂载的图标上单击一次，KFM 就会试着挂载该设备，然后打开一个窗口向您显示其内容。
+<P>
+<P>
+<H3><A NAME="ss4.6">4.6 如何打印</A>
+</H3>
+
+<P>
+<P>您可以把文档扔到打印机图标上。接下来就看您的打印机守护进程/过滤程序了。通常，只有把 TeX/DVI/PS/ASCII 文件扔到打印机上才有意义。请当心。最糟的情况是，您的打印机可能会吐出大堆纸，上面印满您想打印的那个文档的 ASCII 代码。别忘了先打开打印机的属性对话框，检查打印命令在您的系统上是否没问题。如果您在桌面上找不到打印机图标，就必须查阅本手册的“用法”一节，看看如何创建这样的打印机图标。
+<P>
+<P>
+<H3><A NAME="ss4.7">4.7 如何在桌面上链接 URL</A>
+</H3>
+
+<P>
+<P>您可以在硬盘上的任何位置链接任何 URL。打开 <CODE>模板</CODE> 文件夹，或者使用菜单 <CODE>文件-&gt;新建</CODE>，复制/创建一个新的 <CODE>URL.kdelnk</CODE> 文件或类似的东西。打开属性菜单，输入 URL。就这么简单。如果您在某个 KFM 窗口或者任何支持拖放（DND）的应用程序里有指向这个 URL 的链接，可以把该链接拖放到任何 KFM 窗口或桌面上。然后在弹出菜单中单击 <CODE>链接</CODE>，KFM 就会当场为您创建一个 <CODE>*.kdelnk</CODE> 文件。
+<P>
+<P>
+<H3><A NAME="ss4.8">4.8 如何查看 TAR 文件</A>
+</H3>
+
+<P>
+<P>您只要单击 <CODE>*.tar.gz *.tar *.tgz</CODE> 文件就可以查看它。现在您可以从 tar 文件里把文件拖出来。有些应用程序支持从 tar 文件里加载文档。例如，您可以用 KView 打开位于 tar 文件里的一幅图像。
+<P>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A>
+<A HREF="index-3.html">上一页</A>
+<A HREF="index.html#toc4">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

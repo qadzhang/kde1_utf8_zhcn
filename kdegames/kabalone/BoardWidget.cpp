@@ -295,10 +295,27 @@ void BoardWidget::choseMove(MoveList *pl)
   // │          已在取着模式 → 不重复进入（原行为）
   // │          否则记下着法表指针、置取着标志、算一次局面评分（原行为）
   if (pl == 0) {
+    /* [KDE1 Revival 2026-12] 退出取着模式时，把手里这一步拖动留在棋盘上的高亮撤掉
+       What : 合法的按下（或按下后拖到合法起点）起，棋盘 field[] 里就涂着高亮（showStart 或 showMove），
+              直到松开鼠标才还原；这里先还原再清标志
+       Why  : 新对局 / 恢复位置 / 悔棋都可能发生在用户按住棋子的时候（F2、Ctrl+O、Ctrl+Z）。
+              Board::begin 之后的局面是重置的没问题；悔棋却是对当前棋盘做的：不还原就悔回，
+              等用户松开鼠标时 showStart(…, 0) 按新的行棋方颜色把格子写回去——被拖的黄子会变成红子，
+              或者原位与目标格各留一枚。还原方式与 mouseMoveEvent 里的「restore board」一致：
+              起点高亮用 showStart(actMove, 0)，整步着法高亮用 showMove(actMove, 0)（还原 lastMove）
+       When: pl == 0 且手里有合法的拖动（startValid）时；没有拖动时只清标志 */
+    if (startValid) {
+      if (startShown)
+	board.showStart(actMove, 0);
+      else
+	board.showMove(actMove, 0);
+    }
     gettingMove = false;
     pList = 0;
     startValid = false;
     mbDown = false;
+    startShown = false;
+    setCursor(crossCursor);
     return;
   }
   if (!gettingMove && pl != 0) {

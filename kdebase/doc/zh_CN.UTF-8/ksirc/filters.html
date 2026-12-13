@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html>
+  <head>
+    <title>过滤器</title>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+  </head>
+  <body bgcolor=#FFFFFF>
+<center>
+<H1><img src="../../en/ksirc/ksirc.gif" width=400 height=100 alt="kSirc"></H1>
+</center>
+<center>
+[
+<A HREF="index.html">常规帮助</A> | 
+<A HREF="colours.html">颜色</A> |
+<A HREF="filters.html">过滤器</A> 
+]
+</CENTER>
+<HR>
+<H1>过滤规则及其编写方法</H1>
+
+如果您实在弄不明白，请等一等。我想做一个好用的
+“过滤器生成器”，让您只管一路单击下去就行。
+不过，这可能要等上一阵子。<P>
+
+过滤器试图找出“匹配”字符串，然后用“来自”和
+“发往”做替换。只用
+替换就可以简单地完成这两种操作，但这样可以对哪些字符串做
+替换进行更精细的控制。匹配、来自和发往全都是 perl 正则
+表达式。规则按自上而下的顺序求值。最上面的规则
+最先求值，然后是自上而下的第二条，依此类推。所有字符串都按
+下列方式求值：<P>
+
+$&lt;name&gt; 会展开为环境变量 &lt;name&gt;。
+这在您插入规则时立即完成，之后不会再
+改变。因此它大概没什么大用。<P>
+
+
+$$&lt;name&gt; 在匹配期间会替换为 perl 变量 $&lt;name&gt;。
+它可以是替换中的子串，如 $1、$2，
+也可以是 sirc 下可用的普通变量（如 $nick、
+$channel 等）。<P>
+
+在行的开头加上 <B><U>一次且仅一次</U></B> ~&lt;name&gt;~
+会把这一行文本发送到名为 &lt;name&gt; 的窗口。如果该
+窗口不存在，文本会进入最后拥有焦点的窗口。
+有几个特殊窗口，都以单个“!”为前缀：
+
+<DL>
+<DT><B>!default</B>
+<DD>当前的默认窗口。肯定存在。
+
+<DT><B>!all</B>
+<DD> 发送到每个窗口。这些文本不一定会在所有
+窗口中显示，取决于它们如何解析文本。例如，除非该昵称在此频道中，否则频道
+窗口不会显示 part/quit。
+
+<DT><B>!discard</B>
+<DD> 丢弃文本。
+</DL>
+
+表达式的其余部分按普通的 perl 正则表达式处理。很好地
+理解 perlre 手册页肯定会有帮助，但至少肯定需要对正则表达式有基本的
+了解。<P>
+
+<H3>示例：</H3>
+
+<OL>
+<H4><LI>想把所有的 boren 从 boren 转换成 BoreN</H4>
+
+匹配：.*<BR>
+来自：boren<BR>
+发往：BoreN
+<P>
+
+非常简单，匹配任何内容，然后把 boren 替换为 BoreN。
+
+<H4><LI>您想匹配所有含有 boren 的内容，并发送到
+名为 “boren” 的窗口</H4>
+
+匹配：boren<BR>
+来自：^<BR>
+发往：~boren~
+
+<P>
+查找 “boren”，如果找到，就把字符串的开头（^）
+替换为 ~boren~。
+
+<H4><LI>虽然第 2 条可行，但如果字符串上已经有 ~somewindow~，
+现在就会有两个：~boren~~somewindow~……所以您可以改用这种
+写法。</H4>
+
+匹配：boren<BR>
+来自：^(?:~\S+~)<BR>
+发往：~boren~
+<P>
+
+好了，“来自”行稍微复杂了一点。它表示匹配 0
+个或 1 个 “~\S+~”。也就是 1 个波浪号、一个或多个非空白
+字符，然后再来一个波浪号。多疑的人可能会用 (*:~\S+~)，
+它表示匹配 0 个或多个频道指令，以防前面的规则
+出问题。
+
+<H4><LI>服务器的 kill 消息往往又长、又难看、又烦人，等等。dalnet 上的基本
+消息如下：</H4>
+<PRE>
+*** Notice -- Received KILL message for BOBO!ANDY@line82-basel.datacomm.ch 
+from NickServ Path: empire.ny.us.dal.net[209.51.168.14]!trapdoor.ca.us.dal
+.net[206.86.127.252]!caris.ca.us.dal.net[208.1.222.221]!services.dal.net[2
+08.1.222.222]!services.dal.net (NickServ Enforcement)
+</PRE>
+当您有 +s 时，您会收到一大堆这种消息，您不会希望它们全部
+在屏幕上飞过。我要用 3 条规则一点一点地
+处理它们。您可以用更少的规则做到，但这样可以用清晰的步骤
+展示基本的规则结构，以及如何用多条
+规则解析一条消息。第一步是去掉消息中的 Path:
+部分，这是示例 4。<P>
+
+匹配：^\*\*\*.* KILL message for.*<BR>
+来自： Path: \S+<BR>
+发往：.
+<P>
+“匹配”查找以 *** 开头的消息，其中的 * 必须用 \ 转义，
+因为它们本身就表示前
+一个字符出现 0 次或多次。.* 表示匹配任何内容，直到找到 “ KILL message
+for”。这样我们就不会把 “-- Reicevied...” 等也匹配进去。末尾的
+.* 表示匹配任何内容直到行尾。（我想这并不是必需的）<P>
+
+“来自”行表示把空格、Path:、空格以及任何非空白
+字符替换为“发往”的内容。“发往”是 “.”，因此整个路径
+变成了一个句点。<P>
+
+现在消息如下：
+<PRE>*** Notice -- Received KILL message for BOBO!ANDY@line82-basel.datacomm.ch
+from NickServ. (NickServ Enforcement)
+</PRE>
+注意到 NickServ 后面新的 “.” 了吗？
+
+<H4><LI>好了，消息干净多了，但来自 nickserv 的 KILL 并不是
+那么重要，所以我们把它们转发到 !discard 窗口。</H4>
+
+匹配：^\*\*\*.*KILL message.*\(NickServ Enforcement\)<BR>
+来自：^(?:~\S+~)<BR>
+发往： ~!discard~
+<P>
+
+“匹配”规则查找 KILL 消息，并确认它来自
+NickServ。注意 \( 和 \)，因为 () 都用在正则表达式中，所以我们
+必须转义它们。这与示例 3 非常相似。<P>
+
+<H4><LI>我们现在已经过滤掉了所有 nickserv 的 kill，但是这条消息
+匆匆一瞥仍然相当难读。所以我们把它重新排列
+成类似这样：</H4>
+
+<PRE>*** [KILL] &lt;KILLER&gt; killed &lt;KILLED&gt; (reason)</PRE>
+
+匹配：\*\*\*.*KILL message<BR>
+来自：\*\*\*.*for (.*?) from (.*?)\. \((.*?)\).*<BR>
+发往：*** [KILL] $$2 killed $$1 ($$3)
+<P>
+
+好了，“匹配”查找 ***&lt;something&gt; KILL message。我们不能用 ^，
+因为可能刚刚在开头加上了 ~&lt;window&gt;~。<P>
+
+“来自”行更有意思一点。“for (.*?) ”查找
+单词 for，然后是一些文本。.*? 表示匹配零个或多个
+除换行符以外的任何字符，但不贪婪。遇到第一个
+终止条件就停下，而不是最后一个。换句话说，它
+匹配任何内容直到一个空格。外围的 () 表示保存
+其内容。每个 () 把匹配到的数据保存到 $# 中，# 从 1
+开始对应第一个子串，依此类推。在这个例子中，$1 得到被 kill 的人的
+昵称/用户信息。$2 则填入执行 kill 者的名字。
+在两个 () 之间我们有 kill 的原因。这里 ( 和 \( 有点
+容易混淆。记住 \( 匹配实际的字符 '('。<P>
+
+<H4><LI>如何让您的生活多彩起来。好了，您想给 ksirc 加点颜色。颜色信息请参阅
+README.colours，不过这里有一条过滤规则，用来高亮每行中
+&lt;NICK&gt; 之间的昵称：</H4>
+
+匹配：^(?:~\S+~)&lt;\S+&gt;<BR>
+来自：&lt;(\S+)&gt;<BR>
+发往：&lt;~4$$1~c&gt;
+<P>
+取出昵称，并在两个 &lt;&gt; 之间加上 4 号颜色。~c 清除颜色。
+
+    <hr>
+    <address><a href="mailto:asj@chowtown.cban.com">Andrew Stanley-Jones</a></address>
+<!-- Created: Sun Jan 11 12:07:05 MST 1998 -->
+<!-- hhmts start -->
+最后修改：1998 年 1 月 12 日（星期一）21:07:55 MST
+<!-- hhmts end -->
+ </body>
+</html>

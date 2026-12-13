@@ -333,7 +333,7 @@ void NetutilView::about()
 
 void NetutilView::HtmlHelp()
 { 
- KApplication::getKApplication()->invokeHTMLHelp("kfinger/kfinger.html", "");
+ KApplication::getKApplication()->invokeHTMLHelp("kfinger/index.html", "");	/* [KDE1 Revival 2026-12] 文档的首页是 index.html，文档目录里从来没有 kfinger.html，原路径打开的是空页 */
 }
 
 

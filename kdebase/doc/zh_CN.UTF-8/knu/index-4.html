@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>Knu 手册：域名解析选项卡</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE, utilities">
+<META NAME="description" CONTENT="Network Utilities">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/knu/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A> <A HREF="index-3.html">上一页</A> <A HREF="index.html#toc4">目录</A>
+</P>
+<H3><A NAME="s4">4. <I>域名解析</I>选项卡</A></H3>
+
+<P>
+<H3><A NAME="ss4.1">4.1 这是什么？</A>
+</H3>
+
+<P><I>域名解析</I>选项卡可用于执行主机名解析程序（<CODE>
+<A HREF="man:host">host(1)</A></CODE> 或 <CODE>
+<A HREF="man:nslookup">nslookup(8)</A></CODE>）。该主机名解析程序会向域名服务器询问所提问题的答案。
+<P>
+<IMG SRC="../../en/knu/knu-host.gif">
+<P>
+<H3><A NAME="ss4.2">4.2 说明</A>
+</H3>
+
+<P>此命令查找有关互联网主机和域名的信息。它从一组遍布世界各地、相互连接的服务器获取这些信息。这组相互连接的服务器称为域名服务器（DNS）。信息以<I>资源记录</I>的形式存储，这些记录属于按层次结构组织的<I>区域</I>（zone）。
+<P>默认情况下，此命令只是在主机名和互联网地址之间进行转换。不过，借助<I>搜索</I>选项，可以用它查找由域名服务器系统维护的有关域名的全部信息。打印出来的信息由所检索到的相关资源记录的各个字段组成。
+<P>主机栏中可以填主机名（域名）或数字形式的互联网地址。
+<P>数字形式的互联网地址由四个以点分隔的十进制数组成，例如 <CODE>192.16.199.1</CODE>，表示 32 位地址的四个字节。默认的操作是查找相关联的主机名。
+<P>主机名或域名由以点分隔的各级名称（标签）组成，例如 <CODE>nikhefh.nikhef.nl</CODE>。默认的操作是查找它的全部互联网地址。
+<P>对于末尾不带点的单个名称，会自动在末尾附加上本地域名。因此 <CODE>nikhef.nl</CODE> 域中的用户可以输入 <CODE>nikhapo</CODE>，而实际查找的是 <CODE>nikhapo.nikhef.nl</CODE>。在所有其他情况下，名称原样尝试。末尾带点的单个名称被视为顶级域，例如 <CODE>nl.</CODE>
+<P>关于此命令行为的更精确的描述，请参阅底层程序的手册页 <CODE>
+<A HREF="man:host">host(1)</A></CODE> 或 <CODE>
+<A HREF="man:nslookup">nslookup(8)</A></CODE>。
+<P>
+<H3><A NAME="ss4.3">4.3 选项</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>搜索</B><DD><P>它让您可以指定要查找的特定类型的资源记录信息。支持的类型列在下面。 
+<P>
+<DT><B>服务器</B><DD><P>这是要查询的域名服务器的名称（或地址）。
+</DL>
+<P>
+<H4>资源类型</H4>
+
+<P>可能的资源类型有：
+<P><CODE>A</CODE> —— 主机的互联网地址。
+<P><CODE>PTR</CODE> —— 主机名。
+<P><CODE>NS</CODE> —— 所指区域的名字服务器。
+<P><CODE>MX</CODE> —— 邮件交换服务器。
+<P><CODE>CNAME</CODE> —— 别名的规范名称。
+<P><CODE>SOA</CODE> —— 域的“授权起始”（start-of-authority）信息。
+<P><CODE>ANY</CODE> —— 所有可用的信息。
+<P>
+<P>
+<H4><I>Host 的作者</I></H4>
+
+<P>此程序最初来自 Rutgers 大学。它由 NIKHEF 的 Eric Wassenaar 重写，&lt;e07@nikhef.nl&gt;。
+<P>
+<H4><I>NsLookup 的作者</I></H4>
+
+<P>Andrew Cherenson
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A> <A HREF="index-3.html">上一页</A> <A HREF="index.html#toc4">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

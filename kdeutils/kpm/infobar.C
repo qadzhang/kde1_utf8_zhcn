@@ -6,6 +6,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <stdio.h>
 #include <qframe.h>
 #include <qbrush.h>
@@ -14,8 +17,24 @@
 #include "proc.h"
 #include "qps.h"
 
-const int BarGraph::label_width = 50;
-const int BarGraph::title_width = 28;
+// 标题（"cpu" / "mem" / "swap"）占的宽度：文字宽度加 8 像素间隔
+int BarGraph::titleWidth() const
+{
+    return fontMetrics().width(caption) + 8;
+}
+
+// 图例一格的宽度：最长的名字加色块（16 像素）与间隔（6 像素）；四个图例一排，柱子至少要这么宽
+int BarGraph::labelWidth() const
+{
+    int w = 0;
+    for (int i = 0; i < nbars; i++) {
+	int lw = fontMetrics().width(names[i]);
+	if (lw > w)
+	    w = lw;
+    }
+    return w + 22;
+}
+
 const int LoadGraph::history_scale = 100;
 
 Infobar::Infobar(QWidget *parent, const char *name)
@@ -108,6 +127,30 @@ Infobar::Infobar(QWidget *parent, const char *name)
     up_lbl->setFont(fnt);
 }
  
+/* ┌─ [KDE1 Revival 2026-12] 三根柱子按信息栏的宽度平分
+// │  What : 负载图右边的 cpu、mem、swap 三根柱子等宽，铺满信息栏（最窄 120 像素）
+// │  Why  : 原来各写死 200 像素：窗口拉宽后右边空着，而现在的字体下四个图例要 240 多像素，柱子里放不下
+// │  Who  : Infobar（进程列表上方的那一条）；主窗口每次改变大小都会调 resize
+// │  When : 信息栏尺寸变化时
+// │  Where: kdeutils/kpm/infobar.C
+// │  How  : 伪代码：起点 = 负载图右缘 → 可用宽度去掉间隔后三等分 → 依次摆放三根柱子与盖在它们上面的
+// │          文字标签 → 运行时长标签跟着第三根柱子 */
+void Infobar::resizeEvent(QResizeEvent *)
+{
+    const int gap = 2;
+    int x0 = load_graph->x() + load_graph->width() + gap;
+    int w = (width() - x0 - 4 * gap) / 3;
+    if (w < 120)
+	w = 120;
+    cpu_bar->setGeometry(x0, cpu_bar->y(), w, cpu_bar->height());
+    cpu_lbl->setGeometry(cpu_bar->geometry());
+    mem_bar->setGeometry(cpu_bar->x() + w + gap, cpu_bar->y(), w, cpu_bar->height());
+    mem_lbl->setGeometry(mem_bar->geometry());
+    swap_bar->setGeometry(mem_bar->x() + w + gap, cpu_bar->y(), w, cpu_bar->height());
+    swap_lbl->setGeometry(swap_bar->geometry());
+    up_lbl->setGeometry(swap_lbl->x(), up_lbl->y(), w, up_lbl->height());
+}
+
 void Infobar::mem_string(int kbytes, char *buf)
 {
     if(kbytes >= 10000)
@@ -280,7 +323,9 @@ BarGraph::~BarGraph()
 
 void BarGraph::resizeEvent(QResizeEvent *)
 {
-    bar_width = width() - 12 - title_width;
+    bar_width = width() - 12 - titleWidth();
+    if (bar_width < 8)
+	bar_width = 8;
     repaint();
 }
 
@@ -299,18 +344,18 @@ void BarGraph::refresh()
 
 void BarGraph::refreshBar(QPainter *p)
 {
-    drawBar(p, 4 + title_width + 4, 4, bar_width, 16);
+    drawBar(p, 4 + titleWidth() + 4, 4, bar_width, 16);
     
 }
 
 void BarGraph::drawContents(QPainter *p)
 {
-    p->drawText(4, 4, title_width, 16, AlignLeft | AlignVCenter, caption);
+    p->drawText(4, 4, titleWidth(), 16, AlignLeft | AlignVCenter, caption);
     refreshBar(p);
     if(!no_legend)
 	for(int i = 0; i < nbars; i++)
-	    drawLegend(p, 4 + label_width * i, 28,
-		       label_width, 16, i);
+	    drawLegend(p, 4 + labelWidth() * i, 28,
+		       labelWidth(), 16, i);
 }
 
 void BarGraph::drawBar(QPainter *p, int x, int y, int w, int h)

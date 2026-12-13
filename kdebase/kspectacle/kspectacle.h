@@ -12,6 +12,10 @@
  * │ Where: kdebase/kspectacle。
  * └────────────────────────────────────────────────────────────────────────────
  */
+
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef KSPECTACLE_H
 #define KSPECTACLE_H
 
@@ -172,7 +176,7 @@ private:
     void buildUi();
     void applyOptionsToUi();
     bool grabNow(const KSpecCaptureParams &p, QImage &image, QString &title);
-    bool regionCapture(const KSpecCaptureParams &p, QImage &image);
+    bool regionCapture(const KSpecCaptureParams &p, QImage &image, bool *cancelled = 0);
     bool waitForTrigger(const KSpecCaptureParams &p);
     void applyAfterAction();
     void maybeQuitAfterManualAction();

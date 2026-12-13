@@ -438,7 +438,8 @@ void App::processEvent(int itemid) {
       KConfig *config = kapp->getConfig();
       config->setGroup("Savegame");
       b->saveGame(config);
-      KMsgBox::message(this, "Information", 
+      /* [KDE1 Revival 2026-12] 框标题也走翻译：与「读档」那一处（locale->translate("Information")）同一句 */
+      KMsgBox::message(this, locale->translate("Information"), 
 		       locale->translate("Game saved"));
     }
     break;

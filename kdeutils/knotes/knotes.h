@@ -22,6 +22,9 @@
 
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KNOTES__
 #define __KNOTES__
 
@@ -144,6 +147,7 @@ private:
 
 };
 
+class KProcess;
 class ConfigDlg;
 class FontDlg;
 class QTabDialog;
@@ -179,6 +183,8 @@ public:
 protected:
 
   bool  eventFilter( QObject *, QEvent * );
+  /* [KDE1 Revival 2026-12] 弹出便签自己的右键菜单（正文区改在右键松开时弹，见 knotes.cpp 的 eventFilter） */
+  void  popupNoteMenu();
   void resizeEvent( QResizeEvent * );
   void  closeEvent( QCloseEvent * );
 
@@ -218,6 +224,11 @@ public slots:
   void  toggleIndentMode();
   void toDesktop(int);
   void toggleSticky();
+  /* [KDE1 Revival 2026-12] 邮件 / 打印命令经 KProcess 启动后的收尾槽（见 knotes.cpp 的 runNoteCommand） */
+  /* 启动邮件 / 打印命令模板（%s 占位依次取 values 里的值），正文经 stdin 送入；启动失败返回 false */
+  bool runNoteCommand(const QString &tmpl, const QStringList &values);
+  void cmdWroteStdin(KProcess*);
+  void cmdExited(KProcess*);
 
 private:
   void  setAutoIndent();
@@ -230,6 +241,9 @@ private:
   QPopupMenu *operations;
   QPopupMenu *desktops;
   KFM *kfm;
+  /* [KDE1 Revival 2026-12] 本便签启动、尚未退出的邮件 / 打印命令（不拥有对象：便签销毁时统一销毁） */
+  QList<KProcess> cmdJobs;
+
   int  frame3dID;
   int  dockID;
   QColor forecolor;

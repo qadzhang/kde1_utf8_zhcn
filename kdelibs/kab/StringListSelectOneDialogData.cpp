@@ -13,9 +13,19 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "StringListSelectOneDialogData.h"
 
 #define Inherited QDialog
+
+// [KDE1 Revival 2026-12] 引入 i18n 宏（定义在 kapp.h）。
+// What : Qt 设计师生成的对话框代码把标签文字写成了英文字面量、没送交翻译，中文界面显示英文——
+//        改为经翻译目录交付。
+// Why  : 界面文字一律走翻译目录（译文在 kdelibs/po/zh_CN.UTF-8.po，即所有程序都会回退加载的 kde 目录）。
+// When : 部件构造时取一次译文；两个按钮的文字是空串（由使用方填），不涉及翻译。
+#include <kapp.h>
 
 
 StringListSelectOneDialogData::StringListSelectOneDialogData
@@ -67,7 +77,7 @@ StringListSelectOneDialogData::StringListSelectOneDialogData
 	labelHeadline->setGeometry( 15, 15, 190, 20 );
 	labelHeadline->setMinimumSize( 10, 10 );
 	labelHeadline->setMaximumSize( 32767, 32767 );
-	labelHeadline->setText( "Select one of the strings:" );
+	labelHeadline->setText( i18n("Select one of the strings:") );
 	labelHeadline->setAlignment( 268 );
 	labelHeadline->setMargin( -1 );
 

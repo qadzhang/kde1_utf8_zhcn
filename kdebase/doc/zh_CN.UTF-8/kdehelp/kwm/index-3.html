@@ -1,0 +1,215 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>K 窗口管理器手册：配置</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE, window manager">
+<META NAME="description" CONTENT="KDE Window manager">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kdehelp/kwm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A> <A HREF="index-2.html">上一页</A> <A HREF="index.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 配置</A></H3>
+
+<P><EM>kwm</EM> 可以通过 KDE 控制中心（<B>应用程序启动器 &gt; KDE 控制中心</B>）来配置。打开“窗口”树即可使用各种配置选项。要配置虚拟桌面，请打开“应用程序”树并选择“面板”。
+<P>对于喜欢直接编辑配置文件的用户，本节说明 <CODE>kwmrc</CODE> 文件（位于 ~/.kde/share/config）中的各个选项。
+<P>
+<H3><A NAME="kwmrc"></A> <A NAME="ss3.1">3.1 kwmrc</A>
+</H3>
+
+<P>kwmrc 配置文件分为以下几节：
+<UL>
+<LI>
+<A HREF="#confButtons">按钮</A></LI>
+<LI>
+<A HREF="#confGeneral">常规</A></LI>
+<LI>
+<A HREF="#confSession">会话</A></LI>
+<LI>
+<A HREF="#confDesktop">桌面</A></LI>
+<LI>
+<A HREF="#confDecoration">装饰</A></LI>
+<LI>
+<A HREF="#confFocus">焦点</A></LI>
+</UL>
+<P>
+<H4><A NAME="confButtons"></A> [Buttons]</H4>
+
+<P>本节控制窗口控制按钮在标题栏中的位置。它包含如下形式的行：<BR><BR>
+Button<EM>X</EM>=<EM>按钮名</EM><BR><BR>
+其中 <EM>X</EM> 是字母 A 到 F 之一，<EM>按钮名</EM> 是 <CODE>Menu, Sticky, Iconify, Maximize, Close, Off</CODE> 之一。按钮 A、B、C 显示在窗口标题的左侧，D、E、F 显示在右侧。 
+<P>
+<P>
+<H4><A NAME="confGeneral"></A> [General]</H4>
+
+<P>本节定义了若干杂项配置项：
+<UL>
+<LI><B>AltTabStyle=<CODE>KDE|CDE</CODE>（默认为 <EM>KDE</EM>）</B> <BR>
+CDE 风格的 AltTab 功能可以与经典焦点策略配合使用。在使用经典焦点策略时，CDE 风格是默认值，因为在这种情况下 KDE 风格没有多大意义。对于其他所有焦点策略，您可以自行选择风格。</LI>
+<LI><B>AutoRaise=<EM>值</EM>（单位：毫秒）</B><BR> 
+当 <CODE>FocusPolicy</CODE> 为 <CODE>FocusFollowMouse</CODE> 时，此项决定从鼠标移入窗口、窗口获得焦点，到窗口被提升到最上层之间的延迟。
+<P>
+</LI>
+<LI><B>BorderSnapZone=<EM>值</EM>（单位：像素）</B> <BR>
+当用户移动窗口位置、窗口的某条边接近桌面边缘时，窗口会吸附到桌面边缘上。<EM>值</EM> 决定窗口与桌面边缘接近到什么程度才会吸附。
+<P>
+</LI>
+<LI><B>Button3Grab=<CODE>on|off</CODE></B><BR>
+为 <CODE>off</CODE> 时，涉及鼠标右键的窗口操作被禁用，以便应用程序窗口能接收鼠标右键事件。
+<P>
+</LI>
+<LI><B>ControlTab=<CODE>on|off</CODE></B> <BR> 
+为 <CODE>on</CODE> 时，用户可以按 <CODE>Ctrl+Tab</CODE> 在虚拟桌面之间切换。
+<P>
+</LI>
+<LI><B>ElectricBorder=<EM>值</EM>（单位：毫秒）</B><BR>
+当您有多个桌面时，ElectricBorder 功能让您把鼠标移到屏幕边缘即可在桌面之间切换。<EM>值</EM> 指定鼠标指针必须在边缘停留多长时间才会切换桌面。<EM>值</EM> 为 -1 时禁用此功能。
+<P>
+</LI>
+<LI><B>ElectricBorderPointerWarp=<CODE>NoWarp|MiddleWarp|FullWarp</CODE></B> <BR>
+如果 <CODE>ElectricBorder</CODE> 选项为 <CODE>on</CODE>，把此项设为 <CODE>on</CODE> 可在切换桌面时让鼠标移到相应的位置。
+<P>
+</LI>
+<LI><B>ElectricBorderNumberOfPushes=<EM>值</EM>（默认为 <EM>5 次</EM></B>） <BR>
+在不拖动窗口的情况下切换到另一个虚拟桌面时，需要在 <CODE>ElectricBorder</CODE> 属性所给的时间范围内把鼠标指针推到边界的次数。
+<P>
+</LI>
+<LI><B>FocusPolicy=<CODE>ClickToFocus|FocusFollowMouse|ClassicFocusFollowsMouse|ClassicSloppyFocus</CODE></B> <BR>
+<CODE>ClickToFocus</CODE> 要求用户在窗口中单击鼠标，窗口才获得焦点。<CODE>FocusFollowMouse</CODE> 总是把焦点给予鼠标所在的窗口。<CODE>ClassicFocusFollowsMouse</CODE> 则鼠标不在其上的窗口得不到焦点。kwm 的 focusFollowMouse 原本会把焦点交给新窗口，或通过 Alt-tab 切换焦点，以便更好地用键盘控制。
+<P>
+</LI>
+<LI><B>MaximizeOnlyVertically=<CODE>off|on</CODE></B> <BR>
+为 <CODE>on</CODE> 时，此设置把窗口的最大化限制为仅在垂直方向进行。
+<P>
+</LI>
+<LI><B>ResizeAnimation=<CODE>1..10（<EM>最大速度</EM>）</CODE></B> <BR> 
+为 <CODE>on</CODE> 时，最小化和最大化窗口时会显示图形动画。（默认为 <EM>1</EM>）
+<P>
+</LI>
+<LI><B>RstartProtocol=<CODE>...（默认为“<EM>rstart -v</EM>”）</CODE></B> <BR>  
+<P>
+</LI>
+<LI><B>ShapeMode=<CODE>off|on</CODE></B> <BR>
+当 ShapeMode 为 <CODE>on</CODE> 时，<EM>kwm</EM> 对窗口边框使用用户自定义的像素图，而不是默认的像素图（见下文）。
+<P>
+</LI>
+<LI><B>ShapePixmapTop=<EM>像素图</EM> <BR> 
+ShapePixmapBottom=<EM>像素图</EM><BR> 
+ShapePixmapLeft=<EM>像素图</EM> <BR>
+ShapePixmapRight=<EM>像素图</EM> <BR>
+ShapePixmapTopLeft=<EM>像素图</EM> <BR>
+ShapePixmapTopRight=<EM>像素图</EM> <BR>
+ShapePixmapBottomLeft=<EM>像素图</EM> <BR>
+ShapePixmapBottomRight=<EM>像素图</EM> </B><BR>
+这些选项指定当 <CODE>ShapeMode</CODE> 为 <CODE>on</CODE> 时，窗口相应的边和角显示哪些图像。<EM>像素图</EM> 应是像素图文件（.xpm）的文件名，该文件必须位于 share/apps/kwm/pics 中。
+<P>kwm 的源代码中有一个子文件夹“images”，其中包含形状扩展的一个示例。    
+<P>
+</LI>
+<LI><B>TitlebarLook=<CODE>shaded|plain|pixmap</CODE></B> <BR>
+此设置决定窗口标题栏的外观。选择 <CODE>pixmap</CODE> 可让 <EM>kwm</EM> 在标题栏中显示用户自定义的图像，图像由以下各项指定。
+<P>
+</LI>
+<LI><B>TitlebarPixmapActive=<EM>像素图</EM></B><BR>
+<B>TitlebarPixmapInactive=<EM>像素图</EM></B><BR>
+这些选项指定当 TitleBarLook 为 <CODE>pixmap</CODE> 时，活动窗口和非活动窗口的标题栏中分别显示哪些图像。
+<P>
+</LI>
+<LI><B>TitleAnimation=<EM>值</EM>（单位：毫秒）</B><BR>
+启用 TitleAnimation 后，<EM>kwm</EM> 会让过长的窗口标题（长到标题栏着色区域放不下）来回滑动，以便能看到完整内容。<EM>值</EM> 指定动画的速度。设为 0 则禁用动画。
+
+<P>
+</LI>
+<LI><B>TitlebarDoubleClickCommand=<CODE>winMaximize|winShade|winMove| winResize|winRestore|winIconify|winClose|winSticky| winOperations</CODE> </B><BR> 
+此选项让您指定用户双击标题栏时窗口执行什么操作。
+<P>
+</LI>
+<LI><B>TraverseAll=<CODE>on|off</CODE></B> <BR> 
+为 <CODE>on</CODE> 时，<CODE>Alt-tab</CODE> 操作会在所有桌面上的全部窗口之间循环切换。为 <CODE>off</CODE> 时，<CODE>Alt-tab</CODE> 只在当前桌面的窗口之间循环。
+<P>
+</LI>
+<LI><B>WindowMoveType=<CODE>Opaque|Transparent</CODE></B> <BR>
+此选项控制用户在桌面上把窗口从一个地方拖到另一个地方时出现的视觉反馈。<CODE>Transparent</CODE> 在拖动时只显示窗口轮廓，而 <CODE>Opaque</CODE> 显示整个窗口。 
+<P>
+</LI>
+<LI><B>WindowsPlacement=<CODE>cascade|interactive|manual|random|smart</CODE></B> <BR> 
+此选项决定窗口首次打开时 <EM>kwm</EM> 如何把它放置到桌面上。<CODE>manual</CODE> 让用户自己放置窗口。<CODE>interactive</CODE> 还需要一个附加的百分比值，如下所示：<BR><BR>
+<CODE>WindowsPlacement=interactive,25</CODE><BR><BR>
+采用 <CODE>interactive</CODE> 放置方式时，<EM>kwm</EM> 使用 <CODE>smart</CODE> 放置算法来放置窗口，除非这样放置会与现有窗口重叠超过指定的百分比；在那种情况下改用 <CODE>manual</CODE> 放置方式，让用户自己放置窗口。这个百分比可以大于 100。其他选项则由 <EM>kwm</EM> 来放置窗口。
+<P>
+</LI>
+<LI><B>WindowSnapZone=<EM>值</EM>（单位：像素）</B> <BR>
+当用户移动窗口位置、窗口的某条边接近另一个窗口的边时，正在移动的窗口的边会吸附到另一个窗口的边上。<EM>值</EM> 决定窗口与另一个窗口的边接近到什么程度才会吸附。
+</LI>
+</UL>
+<P>
+<H4><A NAME="confSession"></A> [Session]</H4>
+
+<P>
+<UL>
+<LI><B>proxyignore=<CODE>xemacs,xterm,...,</CODE></B> <BR>
+以逗号分隔的（非 KDE）应用程序列表，用户注销时不保存这些应用程序的应用程序状态（窗口属性）。列出应用程序名称时须带上其命令行参数。
+</LI>
+</UL>
+<P>
+<H4><A NAME="confDesktop"></A> [Desktop]</H4>
+
+<P>本节定义虚拟桌面的数量、名称和位置。它包含如下形式的行：
+<P>
+<UL>
+<LI><B>NumberOfDesktops=<EM>值</EM> </B><BR>
+指定虚拟桌面的数量。在撰写本文时，<EM>kwm</EM> 最多支持 8 个桌面。
+<P>
+</LI>
+<LI><B>Desktop<EM>#</EM>[C]=<EM>名称</EM> </B><BR>
+指定桌面 <EM>#</EM> 的<EM>名称</EM>，例如：<BR>
+<CODE>Desktop1[C]=One</CODE><BR>
+桌面的编号为 1 到 8。
+<P>
+</LI>
+<LI><B>Desktop<EM>#</EM>Region=<EM>几何参数</EM> </B><BR>
+指定桌面 <EM>#</EM> 的几何参数，例如：<BR>
+<CODE>Desktop1Region=101+0+923+722</CODE>
+</LI>
+</UL>
+<P>
+<H4><A NAME="confDecoration"></A> [Decoration]</H4>
+
+<P>
+<UL>
+<LI><B>noDecorationTitles=,</B></LI>
+<LI><B>tinyDecorationTitles=,</B></LI>
+<LI><B>noDecorationClasses=,</B></LI>
+<LI><B>tinyDecorationClasses=,</B></LI>
+</UL>
+<P>
+<H4><A NAME="confFocus"></A> [Focus]</H4>
+
+<P>
+<UL>
+<LI><B>noFocusTitles=,</B></LI>
+<LI><B>noFocusClasses=,</B></LI>
+</UL>
+<BR>
+每个属性都让您指定一个以逗号分隔的正则表达式列表。标题或类与某个指定表达式匹配的窗口将得到相应的装饰。 <BR> 
+<EM>注意：</EM>这些设置只影响新打开的窗口。修改 kwmrc 文件后，别忘了执行 <CODE>kwmcom <EM>configure</EM></CODE> 或重新启动 <CODE>kwm</CODE>。
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A> <A HREF="index-2.html">上一页</A> <A HREF="index.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

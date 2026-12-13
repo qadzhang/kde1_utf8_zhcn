@@ -23,11 +23,11 @@ msgstr "全局快捷键(&G)"
 
 #: main.cpp:88
 msgid "usage: kcmkeys [-init | {standard,global}]\n"
-msgstr "用法: kcmkeys [-init | {standard,global}]\n"
+msgstr "用法：kcmkeys [-init | {standard,global}]\n"
 
 #: main.cpp:132
 msgid "Key binding settings"
-msgstr "键盘关联设置"
+msgstr "快捷键设置"
 
 #: keyconfig.cpp:106
 msgid "Current scheme"
@@ -35,11 +35,11 @@ msgstr "当前方案"
 
 #: keyconfig.cpp:108
 msgid "KDE default"
-msgstr "KDE默认值"
+msgstr "KDE 默认"
 
 #: keyconfig.cpp:115
 msgid "&Key scheme"
-msgstr "键盘方案(&K)"
+msgstr "快捷键方案(&K)"
 
 #: keyconfig.cpp:126
 msgid "&Add ..."
@@ -47,7 +47,7 @@ msgstr "添加(&A) ..."
 
 #: keyconfig.cpp:148
 msgid "&Save changes"
-msgstr "保存所做改动(&S)"
+msgstr "保存更改(&S)"
 
 #: keyconfig.cpp:211
 msgid "Error removing scheme"
@@ -59,8 +59,9 @@ msgid ""
 "Perhaps you do not have permission to alter the file\n"
 "system where the key scheme is stored."
 msgstr ""
-"这个键盘方案不能删除.\n"
-"你可能没有权限."
+"无法删除这个快捷键方案。\n"
+"可能是您没有权限修改\n"
+"存放快捷键方案的文件系统。"
 
 #: keyconfig.cpp:343
 msgid "Naming conflict"
@@ -72,12 +73,13 @@ msgid ""
 "scheme. The one you entered already appears\n"
 "in the key scheme list."
 msgstr ""
-"请给新的键盘方案一个唯一的名字.\n"
-"你键入的名字在列表中已经存在."
+"请为新快捷键方案选择一个唯一的名称。\n"
+"您输入的名称已经出现在\n"
+"快捷键方案列表中。"
 
 #: savescm.cpp:18
 msgid "Add a key scheme"
-msgstr "添加键盘方案"
+msgstr "添加快捷键方案"
 
 #: savescm.cpp:32
 msgid ""
@@ -87,11 +89,11 @@ msgid ""
 "The keys currently used in the preview will\n"
 "be copied into this scheme to begin with."
 msgstr ""
-"给要添加到你的个人列表中的键盘\n"
-"方案一个名字.\n"
+"请输入要添加到个人列表中的\n"
+"新快捷键方案的名称(&E)。\n"
 "\n"
-"在预览中使用的键设置会被复制到\n"
-"这个键盘方案中."
+"当前预览中使用的按键\n"
+"将被复制到这个方案中作为初始内容。"
 
 #: ../../kwm/kwmbindings.cpp:1
 msgid "Task manager"
@@ -99,7 +101,7 @@ msgstr "任务管理器"
 
 #: ../../kwm/kwmbindings.cpp:2
 msgid "Kill window mode"
-msgstr "杀死"
+msgstr "强制终止窗口模式"
 
 #: ../../kwm/kwmbindings.cpp:3
 msgid "Execute command"
@@ -111,15 +113,15 @@ msgstr "窗口操作菜单"
 
 #: ../../kwm/kwmbindings.cpp:5
 msgid "Pop-up system menu"
-msgstr "弹出式系统菜单"
+msgstr "弹出系统菜单"
 
 #: ../../kwm/kwmbindings.cpp:7
 msgid "Window raise"
-msgstr "窗口放置在前"
+msgstr "提升窗口"
 
 #: ../../kwm/kwmbindings.cpp:8
 msgid "Window lower"
-msgstr "窗口放置在后"
+msgstr "降低窗口"
 
 #: ../../kwm/kwmbindings.cpp:9
 msgid "Window close"
@@ -131,7 +133,7 @@ msgstr "图标化窗口"
 
 #: ../../kwm/kwmbindings.cpp:11
 msgid "Window resize"
-msgstr "调整大小"
+msgstr "调整窗口大小"
 
 #: ../../kwm/kwmbindings.cpp:12
 msgid "Window move"
@@ -139,55 +141,55 @@ msgstr "移动窗口"
 
 #: ../../kwm/kwmbindings.cpp:13
 msgid "Window toggle sticky"
-msgstr "切换粘附模式"
+msgstr "切换粘滞模式"
 
 #: ../../kwm/kwmbindings.cpp:15
 msgid "Switch to desktop 1"
-msgstr "放置到桌面 1"
+msgstr "切换到桌面 1"
 
 #: ../../kwm/kwmbindings.cpp:16
 msgid "Switch to desktop 2"
-msgstr "放置到桌面 2"
+msgstr "切换到桌面 2"
 
 #: ../../kwm/kwmbindings.cpp:17
 msgid "Switch to desktop 3"
-msgstr "放置到桌面 3"
+msgstr "切换到桌面 3"
 
 #: ../../kwm/kwmbindings.cpp:18
 msgid "Switch to desktop 4"
-msgstr "放置到桌面 4"
+msgstr "切换到桌面 4"
 
 #: ../../kwm/kwmbindings.cpp:19
 msgid "Switch to desktop 5"
-msgstr "放置到桌面 5"
+msgstr "切换到桌面 5"
 
 #: ../../kwm/kwmbindings.cpp:20
 msgid "Switch to desktop 6"
-msgstr "放置到桌面 6"
+msgstr "切换到桌面 6"
 
 #: ../../kwm/kwmbindings.cpp:21
 msgid "Switch to desktop 7"
-msgstr "放置到桌面 7"
+msgstr "切换到桌面 7"
 
 #: ../../kwm/kwmbindings.cpp:22
 msgid "Switch to desktop 8"
-msgstr "放置到桌面 8"
+msgstr "切换到桌面 8"
 
 #: ../../kwm/kwmbindings.cpp:24
 msgid "Switch one desktop to the right"
-msgstr "将一个桌面向右移"
+msgstr "切换到右侧桌面"
 
 #: ../../kwm/kwmbindings.cpp:25
 msgid "Switch one desktop to the left"
-msgstr "将一个桌面向左移"
+msgstr "切换到左侧桌面"
 
 #: ../../kwm/kwmbindings.cpp:26
 msgid "Switch one desktop up"
-msgstr "将一个桌面向上移"
+msgstr "切换到上方桌面"
 
 #: ../../kwm/kwmbindings.cpp:27
 msgid "Switch one desktop down"
-msgstr "将一个桌面向下移"
+msgstr "切换到下方桌面"
 
 #: stdbindings.cpp:3
 msgid "New"
@@ -195,11 +197,11 @@ msgstr "新建"
 
 #: stdbindings.cpp:8
 msgid "Next"
-msgstr "后一个"
+msgstr "下一个"
 
 #: stdbindings.cpp:9
 msgid "Prior"
-msgstr "前一个"
+msgstr "上一个"
 
 #: stdbindings.cpp:14
 msgid "Find"
@@ -207,11 +209,11 @@ msgstr "查找"
 
 #: stdbindings.cpp:17
 msgid "Home"
-msgstr "到开始"
+msgstr "行首"
 
 #: stdbindings.cpp:18
 msgid "End"
-msgstr "到结束"
+msgstr "行尾"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Cancel"
@@ -261,10 +263,10 @@ msgstr "撤销"
 
 # [KDE1 Revival 2026-08-31] 应用特有词条人工补译
 msgid "&Enter a name for the new key scheme\n"
-msgstr "输入新按键方案的名称(&E)\n"
+msgstr "输入新快捷键方案的名称(&E)\n"
 
 msgid "Please choose a unique name for the new key\n"
-msgstr "请为新的按键方案选择一个唯一的名称\n"
+msgstr "请为新快捷键方案选择一个唯一的名称\n"
 
 msgid "Screenshot"
 msgstr "截图"

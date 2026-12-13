@@ -1,0 +1,51 @@
+<HTML>
+<HEAD>
+<TITLE>KDM 配置 - 用户</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+</HEAD>
+<BODY>
+<A HREF="kdm-backgnd.html"> 上一页 </A> |
+<A HREF="kdm-sess.html"> 下一页 </A>|
+<A HREF="index.html"> 目录</A>
+<HR>
+
+<H2>用户</H2>
+在这里您可以更改用户在登录窗口中的表示方式。
+<A HREF="#IMAGE"><H3>图像</H3></A>
+<A HREF="#SELECT"><H3>选择用户</H3></A>
+<P>
+<A NAME="IMAGE"><H3>图像</H3></A>
+系统中的每个用户都用一幅图像表示。用户的图像保存在一个名为 <CODE>$(KDEDIR)/share/apps/kdm/pics/users/$(USER).xpm.
+</CODE>的文件中。<BR>
+如果用户没有这样的文件，就改用文件 <CODE>$(KDEDIR)/share/apps/kdm/pics/users/default.xpm</CODE>。<BR>
+要为用户指定新图像，只需在某个列表框中选中该用户，然后：
+<UL>
+<LI>把图像文件拖放到右边的图像按钮上。
+</UL>
+或者
+<UL>
+<LI>单击图像按钮，然后从图像选择器中选择一幅新图像。
+</UL>
+如果当前没有选中任何用户，系统会询问您是否要更改默认图像。<BR>
+替换操作由一个 KFM 进程执行，因此如果图像文件已经存在，KFM 会提示您是否要替换它。如果您确认，图像就会被替换——您不必再按“应用”按钮。
+<P>
+<A NAME="SELECT"><H3>选择用户</H3></A>
+如果您选择不显示用户，用户就必须在登录窗口中输入自己的用户名。如果您选择显示用户，他们只需单击代表自己的图标，输入密码，再单击“开始”。
+<P>
+此页包含三个列表框。左边的大列表框显示系统中的所有用户，我们可以推测其中可能有真正的用户。<BR>
+右上方的列表框显示选中的用户，右下方的列表框显示我们不想在登录窗口中显示的用户。要把一个用户从一个列表框移到另一个列表框，请单击列表框中的用户名，然后选择“>>”，把用户从最左边的框移到最右边的框——或者“<<" to move the user from the rightmost box to the 
+leftmost box.
+<P>
+要显示的用户可以用两种方式选择：
+<UL>
+<LI>仅选中的用户：只显示右上方列表框中的用户。从最左边的列表框中选择用户，单击上面的“>>”按钮把它们移到选中用户列表框。然后选中“只显示选中的用户”单选按钮。
+<LI>除不显示的用户以外的所有用户：显示所有用户，但左下方列表框中的用户除外。从最左边的列表框中选择您不想显示的用户，单击下面的“>>”按钮把它们移到“不显示的用户”列表框。
+</UL>
+
+<HR>
+<A HREF="kdm-backgnd.html"> 上一页 </A> |
+<A HREF="kdm-sess.html"> 下一页 </A>|
+<A HREF="index.html"> 目录</A>
+
+</BODY>
+</HTML>

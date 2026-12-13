@@ -1,0 +1,74 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 磁盘导航器：选项</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kdisknav, disk navigator">
+<META NAME="description" CONTENT="KDiskNavigator documentation">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kdisknav/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-4.html">下一页</A>
+<A HREF="kdisknav-2.html">上一页</A>
+<A HREF="kdisknav.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 选项</A></H3>
+
+<P>
+<P>在 KPanel 菜单中选择“磁盘导航”-&gt;“选项”，即可打开选项对话框。其中可以设置以下选项：
+<P>
+<LI><B>“编辑个人菜单...”</B>、<B>“编辑公用菜单...”</B>：这两个按钮用来修改个人部分和共享部分中的条目（注意：只有超级用户才能修改共享部分）。两种情况下都会显示一个 KFM 窗口。请使用 KFM 在个人目录（<CODE>~/.kde/share/disknav</CODE>）和共享目录（<CODE>$KDEDIR/share/disknav</CODE>）中创建 URL 文件、链接和文件夹。更多细节请阅读“添加、修改和删除文件系统条目”一节。
+
+在选项对话框中单击“应用”或“确定”按钮后，会重新解析这些目录，并更新“磁盘导航”菜单。也可以从命令行修改个人目录和共享目录的内容（例如使用 shell 脚本）。这种情况下，必须重新启动面板（在 KPanel 菜单中选择“面板”-&gt;“重新开始”）才能重新解析这些目录。
+</LI>
+<LI><B>“显示最近打开的文件夹的最大数目:”</B>
+在“最新的”部分中保存多少个文件夹。
+</LI>
+<LI><B>“显示最近打开的文件的最大数目:”</B>
+在“最新的”部分中保存多少个文件（应用程序或文档）。
+</LI>
+<LI><B>“一个文件夹中的最大文件数:”</B>
+如果文件夹中的文件数超过此限制，就不显示该文件夹的内容（而是显示一个“文件太多”图标）。对于速度较慢的系统，建议不要把此限制设得太高。磁盘导航器的未来版本可能会解决这个问题（参见“限制”一节）。
+</LI>
+<LI><B>“显示隐藏文件”</B>
+设置是否在“磁盘导航”菜单中显示隐藏文件。
+</LI>
+<LI><B>“排序时忽略大小写:”</B>
+选中后，排序时采用“A”、“a”、“B”、“b”的顺序，而不是“A”、“B”、“a”、“b”。
+</LI>
+<LI><B>“显示公用部分:”</B>
+选中后显示共享部分。
+</LI>
+<LI><B>“显示个人部分:”</B>
+选中后显示个人部分。
+</LI>
+<LI><B>“显示最近访问部分:”</B>
+选中后显示“最新的”部分。请注意，关闭此选项后，最近访问的文件夹/文件列表就不再更新（有些用户可能出于“隐私”原因关闭此选项）。
+</LI>
+<LI><B>“显示选项:”</B>
+选中后显示选项条目。请注意，选项对话框也可以从 KPanel 配置对话框进入。这里的“选项”条目只是为经常修改磁盘导航器选项的人提供的快捷方式。
+</LI>
+<LI><B>“终端程序:”</B>
+按住 Shift 键选中“打开文件夹”时要运行的应用程序。
+</LI>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-4.html">下一页</A>
+<A HREF="kdisknav-2.html">上一页</A>
+<A HREF="kdisknav.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

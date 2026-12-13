@@ -72,7 +72,7 @@ void restart_the_panel();
 
 /* [KDE1 Revival 2026] 屏幕真实尺寸（分辨率热变更根治的基石）
  * ┌─ What : 经 XGetGeometry 直查根窗当前几何，写回 *w/*h
- * │  Why  : TQt3 以 -no-xrandr 构建，QApplication::desktop() 的宽高是
+ * │  Why  : TQt3 底座最初以 -no-xrandr 构建（2026-12 起底座启用 XRandr，见 build.sh，desktop() 缓存会随分辨率更新；直查根窗的做法保留——不依赖缓存刷新的时机），QApplication::desktop() 的宽高是
  * │        构造时刻的一次性缓存（qdesktopwidget_x11.cpp 的 d->rects），
  * │        虚拟机登录后热改分辨率（如 1280x976→1920x976）后永不过期——
  * │        面板重启后仍按缓存旧宽布局，即用户 2026-09-01 报障的
@@ -331,7 +331,8 @@ public slots:
 
   /* [KDE1 Revival 2026] 分辨率热变更自愈：定时直查根窗口实际几何，
    * 与上次记录不一致（VMware/虚拟机动态改分辨率）时整面板重启重建
-   * ——TQt3 以 -no-xrandr 构建，Qt 的 desktop() 宽高永不过期更新，
+   * ——TQt3 底座最初以 -no-xrandr 构建，Qt 的 desktop() 宽高永不过期更新
+   * （2026-12 起底座启用 XRandr，并接上 desktop()->resized() 即时触发），
    * 1999 年的面板只在构造时按当时屏幕布局一次（面板浮空/宽度截断
    * 报障的根源）。实现见 kpanel.C checkScreenResize()。 */
   void checkScreenResize();

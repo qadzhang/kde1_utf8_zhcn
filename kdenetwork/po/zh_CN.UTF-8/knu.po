@@ -21,7 +21,7 @@ msgstr "路由跟踪(&T)"
 
 #: knu.cpp:168 knu.cpp:321
 msgid "Host &resolution"
-msgstr "域名解析[&R]"
+msgstr "主机名解析(&R)"
 
 #: knu.cpp:181
 msgid "F&inger"
@@ -37,36 +37,33 @@ msgid ""
 "in the configuration file.\n"
 "\n"
 "So I can't do anything...\n"
-msgstr ""
-"在配置文件中没有命令被允许\n"
-"执行.\n"
-"什么都不能做 ...\n"
+msgstr "配置文件中没有启用任何\n命令。\n\n所以什么也做不了...\n"
 
 #: knu.cpp:246
 msgid "&New window"
-msgstr "打开新窗口[&N]"
+msgstr "打开新窗口(&N)"
 
 #: knu.cpp:249
 msgid "&Close window"
-msgstr "关闭窗口[&C]"
+msgstr "关闭窗口(&C)"
 
 #: knu.cpp:260
 msgid "Select &all"
-msgstr "选中所有的[&A]"
+msgstr "全部选中(&A)"
 
 #: knu.cpp:263
 msgid "C&lear output window"
-msgstr "清除输出窗口[&L]"
+msgstr "清除输出窗口(&L)"
 
 #: knu.cpp:266
 msgid "P&references..."
-msgstr "偏好[&R]..."
+msgstr "首选项(&R)..."
 
 # c-format
 #: knu.cpp:281
 #, c-format
 msgid "&About %s"
-msgstr "关于 %s[&A]"
+msgstr "关于 %s(&A)"
 
 #: knu.cpp:283
 msgid "About &Qt"
@@ -99,23 +96,21 @@ msgstr "网络实用工具"
 
 #: CommandDlg.cpp:131
 msgid "H&ost:"
-msgstr "主机[&O]:"
+msgstr "主机(&O)："
 
 #: CommandDlg.cpp:140
 msgid "&Go!"
-msgstr "开始![&G]"
+msgstr "开始！(&G)"
 
 #: CommandDlg.cpp:150
 msgid "&Stop"
-msgstr "停止[&S]"
+msgstr "停止(&S)"
 
 #: CommandDlg.cpp:166
 msgid ""
 "This command binary was not found. \n"
 "You can give its path in the Edit->Preferences... menu."
-msgstr ""
-"这个命令没有找到.\n"
-"你可以在 编辑->偏好... 菜单中设置它的路径."
+msgstr "找不到该命令的可执行文件。\n您可以在“编辑->首选项...”菜单中指定它的路径。"
 
 #: CommandDlg.cpp:351
 #, c-format
@@ -129,36 +124,27 @@ msgid ""
 "\n"
 "Please use Edit->Preferences... menu\n"
 "to configure it again.\n"
-msgstr ""
-"\n"
-"在你的培植文件\n"
-"%s/%src\n"
-"中有问题.\n"
-"在 [%s] 组中 ,\n"
-"不能找到有效的 \"path=\" 条目.\n"
-"\n"
-"请用 编辑->偏好... 菜单来\n"
-"重新配置.\n"
+msgstr "\n您的配置文件\n%s/%src\n有问题。\n在 [%s] 组中，\n找不到有效的“path=”条目。\n\n请使用“编辑->首选项...”菜单\n重新配置。\n"
 
 #: CommandDlg.cpp:360
 msgid "Error in pathname"
-msgstr "在路径名中有错误"
+msgstr "路径名错误"
 
 #: CommandDlg.cpp:516
 msgid "Binary"
-msgstr "程序"
+msgstr "可执行文件"
 
 #: CommandDlg.cpp:524
 msgid "Path&name:"
-msgstr "路径名[&N]:"
+msgstr "路径名(&N)："
 
 #: CommandDlg.cpp:533
 msgid "Additional &arguments:"
-msgstr "附加参数[&A]:"
+msgstr "附加参数(&A)："
 
 #: CommandDlg.cpp:558
 msgid "This command had been disabled in the configuration file."
-msgstr "在配置文件中此命令已经被禁止了."
+msgstr "该命令已在配置文件中被禁用。"
 
 #: OptionsDlg.cpp:69
 msgid " - configuration"
@@ -198,11 +184,11 @@ msgstr "最差"
 
 #: MtrDlg.cpp:142 PingDlg.cpp:100 TracerouteDlg.cpp:98
 msgid "Make host &name resolution"
-msgstr "进行域名解析[&N]"
+msgstr "进行主机名解析(&N)"
 
 #: HostDlg.cpp:331 PingDlg.cpp:227
 msgid "hos&t"
-msgstr "主机[&T]"
+msgstr "主机(&T)"
 
 #: HostDlg.cpp:335 PingDlg.cpp:231
 msgid "ns&lookup"
@@ -210,39 +196,39 @@ msgstr "ns&lookup"
 
 #: TracerouteDlg.cpp:115
 msgid "&Maximum number of hops:"
-msgstr "最大驿站数目[&M]:"
+msgstr "最大跳数(&M)："
 
 #: HostDlg.cpp:112
 msgid "address (A)"
-msgstr "地址 (A)"
+msgstr "地址（A）"
 
 #: HostDlg.cpp:113
 msgid "name (PTR)"
-msgstr "名字 (PTR)"
+msgstr "名字（PTR）"
 
 #: HostDlg.cpp:114
 msgid "name server (NS)"
-msgstr "名字服务器 (NS)"
+msgstr "名称服务器（NS）"
 
 #: HostDlg.cpp:115
 msgid "mail exchanger (MX)"
-msgstr "邮件交换服务器 (MX)"
+msgstr "邮件交换服务器（MX）"
 
 #: HostDlg.cpp:116
 msgid "alias (CNAME)"
-msgstr "别名 (CNAME)"
+msgstr "别名（CNAME）"
 
 #: HostDlg.cpp:117
 msgid "start of authority (SOA)"
-msgstr "权力声明开始 (SOA)"
+msgstr "授权起始（SOA）"
 
 #: HostDlg.cpp:118
 msgid "any record (ANY)"
-msgstr "任何记录 (ANY)"
+msgstr "任何记录（ANY）"
 
 #: HostDlg.cpp:124
 msgid "Se&arch for:"
-msgstr "搜索[&A]:"
+msgstr "搜索(&A)："
 
 #: HostDlg.cpp:136 HostDlg.cpp:287
 msgid "default server"
@@ -250,11 +236,11 @@ msgstr "默认服务器"
 
 #: FingerDlg.cpp:95 HostDlg.cpp:145
 msgid "Ser&ver:"
-msgstr "服务器[&V]:"
+msgstr "服务器(&V)："
 
 #: FingerDlg.cpp:77
 msgid "&User:"
-msgstr "用户[&U]:"
+msgstr "用户(&U)："
 
 #~ msgid "&Matt's traceroute"
 #~ msgstr "&Matt 的 traceroute"
@@ -263,7 +249,7 @@ msgid "&Cancel"
 msgstr "取消(&C)"
 
 msgid "&Contents"
-msgstr "内容(&C)"
+msgstr "目录(&C)"
 
 msgid "&Copy"
 msgstr "复制(&C)"
@@ -292,7 +278,6 @@ msgstr "TQt"
 
 msgid "TQt3 runtime"
 msgstr "TQt3 运行时"
-
 
 # [KDE1 Revival 2026-11-29] 门禁提取修复后补译（对齐 KDE6 zh_CN 术语；见 tests/static/i18n_coverage.py 头注）
 msgid ""

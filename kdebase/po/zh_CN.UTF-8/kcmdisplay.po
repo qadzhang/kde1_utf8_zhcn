@@ -9,7 +9,7 @@ msgstr "Project-Id-Version: kcmdisplay\n"
 
 #: backgnd.cpp:55
 msgid "Enter new desktop name"
-msgstr "键入新的桌面的名称"
+msgstr "输入新的桌面名称"
 
 #: backgnd.cpp:111 backgnd.cpp:164
 msgid "Desktop"
@@ -22,7 +22,7 @@ msgstr "重命名(&R) ..."
 #
 #: backgnd.cpp:197
 msgid "&Common Background"
-msgstr "通用背景(&C)"
+msgstr "共用背景(&C)"
 
 #: backgnd.cpp:225 colorscm.cpp:82
 msgid "Colors"
@@ -30,12 +30,12 @@ msgstr "颜色"
 
 #: backgnd.cpp:252
 msgid "&One Color"
-msgstr "单色(&C)"
+msgstr "单色(&O)"
 
 #
 #: backgnd.cpp:269
 msgid "&Two Color"
-msgstr "双色(&C)"
+msgstr "双色(&T)"
 
 #: backgnd.cpp:288
 msgid "Set&up ..."
@@ -43,12 +43,12 @@ msgstr "设置(&U) ..."
 
 #: backgnd.cpp:297
 msgid "Wallpaper"
-msgstr "墙纸"
+msgstr "壁纸"
 
 #
 #: backgnd.cpp:328 backgnd.cpp:1213 backgnd.cpp:1378 backgnd.cpp:1917
 msgid "No wallpaper"
-msgstr "没有墙纸"
+msgstr "没有壁纸"
 
 #: backgnd.cpp:361
 msgid "&Browse..."
@@ -56,7 +56,7 @@ msgstr "浏览(&B)..."
 
 #: backgnd.cpp:369
 msgid "Arrangement:"
-msgstr "布局:"
+msgstr "排列方式："
 
 #
 #: backgnd.cpp:376
@@ -90,7 +90,7 @@ msgstr "居中环绕"
 #
 #: backgnd.cpp:382
 msgid "Centred Maxpect"
-msgstr "居中最大"
+msgstr "居中最大化"
 
 #: backgnd.cpp:383
 msgid "Symmetrical Tiled"
@@ -120,7 +120,7 @@ msgstr "嵌入到面板(&D)"
 
 #: backgnd.cpp:444
 msgid "Cache size (kB):"
-msgstr "缓存大小(KB)"
+msgstr "缓存大小 (kB)："
 
 #
 #: backgnd.cpp:1345
@@ -134,15 +134,15 @@ msgstr "文件错误"
 
 #: backgnd.cpp:1391
 msgid "Can't load image file"
-msgstr "不能载入图像文件"
+msgstr "无法加载图像文件"
 
 #: backgnd.cpp:1414 backgnd.cpp:1887
 msgid "Unsupported URL"
-msgstr "不支持的URL"
+msgstr "不支持的 URL"
 
 #: backgnd.cpp:1415 backgnd.cpp:1888
 msgid "Sorry, this type of URL is currently unsupportedby the KDE Display Module"
-msgstr "对不起,KDE显示模块现在还不支持这种类型的URL"
+msgstr "抱歉，KDE 显示模块目前不支持这种类型的 URL"
 
 #: backgnd.cpp:1447
 msgid "Two color backgrounds"
@@ -158,7 +158,7 @@ msgstr "从右到左使用混和色(&R)"
 
 #: backgnd.cpp:1496
 msgid "Use &pattern"
-msgstr "使用花样(&P)"
+msgstr "使用图案(&P)"
 
 #: backgnd.cpp:1523
 msgid "Preview"
@@ -166,7 +166,7 @@ msgstr "预览"
 
 #: backgnd.cpp:1534
 msgid "Pattern &name"
-msgstr "花样名(&N)"
+msgstr "图案名称(&N)"
 
 #: backgnd.cpp:1573
 msgid "Current"
@@ -211,7 +211,7 @@ msgstr "浏览(&B) ..."
 
 #: backgnd.cpp:1755
 msgid "Timer Delay in seconds :"
-msgstr "计时器延时秒 :"
+msgstr "计时器延迟（秒）："
 
 #: backgnd.cpp:1767
 msgid "In &order"
@@ -219,7 +219,7 @@ msgstr "按顺序(&O)"
 
 #: backgnd.cpp:1784
 msgid "Desktops :"
-msgstr "桌面 :"
+msgstr "桌面："
 
 #: backgnd.cpp:1823
 msgid "&Add"
@@ -235,17 +235,17 @@ msgstr "选中的目录不存在"
 
 #: colorscm.cpp:104
 msgid "Color Scheme"
-msgstr "色彩主题"
+msgstr "配色方案"
 
 #
 #: colorscm.cpp:115
 msgid "Current scheme"
-msgstr "当前的色彩主题"
+msgstr "当前的配色方案"
 
 #
 #: colorscm.cpp:117
 msgid "KDE default"
-msgstr "KDE 默认值"
+msgstr "KDE 默认"
 
 #: colorscm.cpp:130
 msgid "&Add ..."
@@ -253,15 +253,15 @@ msgstr "添加(&A) ..."
 
 #: colorscm.cpp:147
 msgid "&Save changes"
-msgstr "保存改动(&S)"
+msgstr "保存更改(&S)"
 
 #: colorscm.cpp:161
 msgid "Widget color"
-msgstr "控件颜色"
+msgstr "部件颜色"
 
 #: colorscm.cpp:168
 msgid "Inactive title bar"
-msgstr "非活动窗口标题行"
+msgstr "非活动窗口标题栏"
 
 #: colorscm.cpp:169
 msgid "Inactive title text"
@@ -270,11 +270,11 @@ msgstr "非活动窗口标题文字"
 #
 #: colorscm.cpp:170
 msgid "Inactive title blend"
-msgstr "非活动窗口标题行混色"
+msgstr "非活动窗口标题栏混色"
 
 #: colorscm.cpp:171
 msgid "Active title bar"
-msgstr "活动窗口标题行"
+msgstr "活动窗口标题栏"
 
 #: colorscm.cpp:172
 msgid "Active title text"
@@ -282,7 +282,7 @@ msgstr "活动窗口标题文字"
 
 #: colorscm.cpp:173
 msgid "Active title blend"
-msgstr "活动窗口标题行混色"
+msgstr "活动窗口标题栏混色"
 
 #: colorscm.cpp:174
 msgid "Background"
@@ -310,7 +310,7 @@ msgstr "窗口文字"
 
 #: colorscm.cpp:207
 msgid "Contrast"
-msgstr "对比"
+msgstr "对比度"
 
 #: colorscm.cpp:223
 msgid "&Low"
@@ -328,8 +328,10 @@ msgstr "删除错误"
 msgid "This color scheme could not be removed.\n"
 "Perhaps you do not have permission to alter the file\n"
 "system where the color scheme is stored."
-msgstr "这个色彩主题不能删除.\n"
-"也许你不能改变存放色彩主题的文件系统(没有权限)"
+msgstr ""
+"无法删除这个配色方案。\n"
+"可能是您没有权限修改\n"
+"存放配色方案的文件系统。"
 
 #: colorscm.cpp:362
 msgid "Naming error"
@@ -339,13 +341,15 @@ msgstr "命名错误"
 msgid "Please choose a unique name for the new color\n"
 "scheme. The one you entered already appears\n"
 "in the color scheme list."
-msgstr "请给新的色彩主题选择一个唯一的名字 . 你所键入\n"
-"的名字在色彩主题列表里已经有了 ."
+msgstr ""
+"请为新配色方案选择一个唯一的名称。\n"
+"您输入的名称已经出现在\n"
+"配色方案列表中。"
 
 #
 #: savescm.cpp:18
 msgid "Add a color scheme"
-msgstr "添加一个色彩主题"
+msgstr "添加一个配色方案"
 
 #: savescm.cpp:32
 msgid "&Enter a name for the new color scheme\n"
@@ -353,11 +357,12 @@ msgid "&Enter a name for the new color scheme\n"
 "\n"
 "The colors currently used in the preview will\n"
 "be copied into this scheme to begin with."
-msgstr "请输入要添加到个人列表中的\n"
-"新色彩主题的名称(&E)。\n"
+msgstr ""
+"请输入要添加到个人列表中的\n"
+"新配色方案的名称(&E)。\n"
 "\n"
 "当前预览中使用的颜色\n"
-"将被复制到这个主题中作为初始内容。"
+"将被复制到这个方案中作为初始内容。"
 
 #: scrnsave.cpp:47
 msgid "Ignore"
@@ -369,7 +374,7 @@ msgstr "屏幕保护"
 
 #: scrnsave.cpp:49
 msgid "Lock Screen"
-msgstr "锁住屏幕"
+msgstr "锁定屏幕"
 
 #: scrnsave.cpp:112 scrnsave.cpp:181
 msgid "Screen Saver"
@@ -403,15 +408,15 @@ msgstr "分钟"
 
 #: scrnsave.cpp:266
 msgid "&Require password"
-msgstr "需要口令(&R)"
+msgstr "需要密码(&R)"
 
 #: scrnsave.cpp:272
 msgid "&Accept root password to unlock"
-msgstr "接受root用户口令解锁屏幕"
+msgstr "接受 root 密码以解锁(&A)"
 
 #: scrnsave.cpp:280
 msgid "Show &password as stars"
-msgstr "以 `*' 显示口令"
+msgstr "密码显示为星号(&P)"
 
 #: scrnsave.cpp:288
 msgid "Priority"
@@ -427,23 +432,23 @@ msgstr "低"
 
 #: general.cpp:221
 msgid "Style"
-msgstr "风格"
+msgstr "样式"
 
 #: general.cpp:229
 msgid "&Draw widgets in the style of Windows 95"
-msgstr "以 Windows 95 的风格来显示控件(&D)"
+msgstr "以 Windows 95 的样式绘制部件(&D)"
 
 #: general.cpp:245
 msgid "&Menubar on top of the screen in the style of MacOS"
-msgstr "以MacOS的风格把菜单条显示在屏幕顶端(&M)"
+msgstr "按 MacOS 风格将菜单栏显示在屏幕顶端(&M)"
 
 #: general.cpp:259
 msgid "&Apply fonts and colors to non-KDE apps"
-msgstr "在非KDE程序中使用相同的字体和颜色(&A)"
+msgstr "将字体和颜色应用到非 KDE 应用程序(&A)"
 
 #: general.cpp:529
 msgid "General font"
-msgstr "通用字体"
+msgstr "常规字体"
 
 #: general.cpp:534
 msgid "Fixed font"
@@ -489,12 +494,13 @@ msgstr "颜色(&C)"
 
 #: main.cpp:77
 msgid "&Style"
-msgstr "风格(&S)"
+msgstr "样式(&S)"
 
 #
 #: main.cpp:83
 msgid "usage: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
-msgstr "用法: kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
+msgstr ""
+"用法：kcmdisplay [-init | {background,screensaver,colors,fonts,style}]\n"
 
 #: main.cpp:150
 msgid "Display settings"
@@ -519,7 +525,7 @@ msgstr "新建"
 
 #: fontchooser.cpp:82
 msgid "&Typeface"
-msgstr "字样(&T)"
+msgstr "字体(&T)"
 
 #: fontchooser.cpp:89
 msgid "&Bold"
@@ -575,7 +581,7 @@ msgid "Cancel"
 msgstr "取消"
 
 msgid "Default"
-msgstr "Standard"
+msgstr "默认"
 
 msgid "Edit"
 msgstr "编辑"
@@ -587,10 +593,10 @@ msgid "Fonts"
 msgstr "字体"
 
 msgid "Large"
-msgstr "Grande"
+msgstr "大"
 
 msgid "Normal"
-msgstr "Normalno"
+msgstr "标准"
 
 msgid "OK"
 msgstr "确定"
@@ -599,7 +605,7 @@ msgid "Open"
 msgstr "打开"
 
 msgid "Panel"
-msgstr "Kontrolleiste"
+msgstr "面板"
 
 msgid "Save"
 msgstr "保存"
@@ -645,7 +651,7 @@ msgid "Color Schema Management"
 msgstr "配色方案管理"
 
 msgid "Color Schemas define a palette of colors together with further specifications of the rendering."
-msgstr "配色方案定义一组调色板颜色，以及渲染方式的其他规格。"
+msgstr "配色方案定义一组调色板颜色，以及对渲染方式的进一步规定。"
 
 msgid "Colourness"
 msgstr "色彩"
@@ -680,10 +686,10 @@ msgid "Session Management"
 msgstr "会话管理"
 
 msgid "Sessions are actually commands that can be executed from within konsole."
-msgstr "会话实际上是可以从 konsole 内执行的命令。"
+msgstr "会话实际上是可以在 konsole 内部执行的命令。"
 
 msgid "This is work in progress."
-msgstr "此项功能尚在开发中。"
+msgstr "此功能尚在开发中。"
 
 msgid "You have chosen a name used by a supplied color scheme"
 msgstr "您选用的名称与内置配色方案重名"

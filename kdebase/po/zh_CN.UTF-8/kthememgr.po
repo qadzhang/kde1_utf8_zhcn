@@ -46,10 +46,10 @@ msgid "Window text"
 msgstr "窗口文字"
 
 msgid "Disabled"
-msgstr "禁用"
+msgstr "已禁用"
 
 msgid "Selected"
-msgstr "已选"
+msgstr "已选中"
 
 msgid "Color Scheme"
 msgstr "配色方案"
@@ -359,9 +359,7 @@ msgstr "无法删除主题：\n"
 
 msgid "Failed to unpack %s with\n"
 "%s"
-msgstr "无法用\n"
-"%s\n"
-"解开 %s"
+msgstr "无法解开 %s，使用的命令：\n%s"
 
 msgid "Internal error in theme mappings\n"
 "(file theme.mappings) in group %s:\n"
@@ -413,8 +411,5 @@ msgstr "写入 %s 时出错：\n"
 msgid "Wrong file.\n"
 "The name of a theme file should end\n"
 "either with '.tar.gz' or '.tgz'\n"
-msgstr "文件不对。\n"
-"主题文件的名称应以\n"
-"“.tar.gz”或“.tgz”结尾\n"
-"\n"
+msgstr "文件不对。\n主题文件的名称应以“.tar.gz”\n或“.tgz”结尾\n"
 

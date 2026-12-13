@@ -137,7 +137,7 @@ msgid "Upside Down"
 msgstr "上下颠倒"
 
 msgid "Invert"
-msgstr "反转"
+msgstr "反色"
 
 msgid "Raw Fax Resolution:"
 msgstr "原始传真分辨率："
@@ -162,19 +162,19 @@ msgstr "高度："
 
 #: kfax.cpp:233 kfax.cpp:827
 msgid "Show &Tool Bar"
-msgstr "显示工具条[&T]"
+msgstr "显示工具栏(&T)"
 
 #: kfax.cpp:235 kfax.cpp:820
 msgid "Hide &Tool Bar"
-msgstr "隐藏工具条[&T]"
+msgstr "隐藏工具栏(&T)"
 
 #: kfax.cpp:238 kfax.cpp:800
 msgid "Show &Status Bar"
-msgstr "显示状态行[&S]"
+msgstr "显示状态栏(&S)"
 
 #: kfax.cpp:240 kfax.cpp:793
 msgid "Hide &Status Bar"
-msgstr "隐藏状态行[&S]"
+msgstr "隐藏状态栏(&S)"
 
 #: kfax.cpp:395
 #, c-format
@@ -199,35 +199,35 @@ msgstr "打开传真(&O)..."
 
 #: kfax.cpp:408
 msgid "Open &URL..."
-msgstr "打开 &URL"
+msgstr "打开 URL(&U)..."
 
 #: kfax.cpp:409
 msgid "Save to U&RL..."
-msgstr "保存到 U&RL"
+msgstr "保存到 URL(&U)..."
 
 #: kfax.cpp:426
 msgid "Zoom &in"
-msgstr "放大[&I]"
+msgstr "放大(&I)"
 
 #: kfax.cpp:427
 msgid "Zoom &out"
-msgstr "缩小[&O]"
+msgstr "缩小(&O)"
 
 #: kfax.cpp:434
 msgid "&Tool Bar"
-msgstr "工具条[&T]"
+msgstr "工具栏(&T)"
 
 #: kfax.cpp:435
 msgid "&Status Bar"
-msgstr "状态行[&S]"
+msgstr "状态栏(&S)"
 
 #: kfax.cpp:462
 msgid "Go back"
-msgstr "向后"
+msgstr "后退"
 
 #: kfax.cpp:465
 msgid "Go forward"
-msgstr "向前"
+msgstr "前进"
 
 #: kfax.cpp:470
 msgid "Go to start"
@@ -235,7 +235,7 @@ msgstr "跳至开头"
 
 #: kfax.cpp:473
 msgid "Go to end"
-msgstr "转到末尾"
+msgstr "跳至末尾"
 
 #: kfax.cpp:479
 msgid "Zoom in"
@@ -247,19 +247,19 @@ msgstr "缩小"
 
 #: kfax.cpp:487
 msgid "Print document"
-msgstr "打印文件"
+msgstr "打印文档"
 
 #: kfax.cpp:496
 msgid "Go to page ..."
-msgstr "跳至...页"
+msgstr "跳至页面..."
 
 #: kfax.cpp:582
 msgid "Open Location:"
-msgstr "打开位置:"
+msgstr "打开位置："
 
 #: kfax.cpp:604
 msgid "Save to Location:"
-msgstr "保存到位置:"
+msgstr "保存到位置："
 
 #: kfax.cpp:995
 #, c-format
@@ -271,7 +271,7 @@ msgstr "页面尺寸无效：\n宽 %.2f 高 %.2f\n"
 #: kfax.cpp:1011
 #, c-format
 msgid "Can't print to \"%s\"\n"
-msgstr "无法打印到 \"%s\"\n"
+msgstr "无法打印到“%s”\n"
 
 #: kfax.cpp:1022
 #, c-format
@@ -284,7 +284,7 @@ msgstr "保存中..."
 
 #: kfax.cpp:1099
 msgid "Loading ..."
-msgstr "正在载入..."
+msgstr "正在加载..."
 
 #: kfax.cpp:1126 kfax.cpp:1162
 msgid ""
@@ -302,7 +302,7 @@ msgstr "KFax 已在等待\n一个网络任务完成\n请稍候直至其结束\n"
 #: kfax.cpp:1191
 #, c-format
 msgid "Loading '%s'"
-msgstr "正在载入'%s'"
+msgstr "正在加载“%s”"
 
 #: kfax.cpp:1208
 msgid "Calling KFM"
@@ -310,11 +310,11 @@ msgstr "正在调用 KFM"
 
 #: kfax.cpp:1221
 msgid "Starting Job"
-msgstr "开始任务中"
+msgstr "正在开始任务"
 
 #: kfax.cpp:1224
 msgid "Connected"
-msgstr "连接上"
+msgstr "已连接"
 
 #: kfax.cpp:1226
 msgid "Waiting..."
@@ -336,7 +336,7 @@ msgstr "无法打开：\n%s\n"
 
 #: print.cpp:62
 msgid "Print Command:"
-msgstr "打印命令:"
+msgstr "打印命令："
 
 #: print.cpp:77
 msgid "Browse"
@@ -346,7 +346,7 @@ msgstr "浏览"
 msgid ""
 "You must enter a print command such as \"lpr\"\n"
 " if you wish to print to a printer."
-msgstr "如果您想要打印到打印机，必须输入打印命令，例如 \"lpr\"\n。"
+msgstr "如果要打印到打印机，\n必须输入打印命令，例如 \"lpr\"。"
 
 #~ msgid "&About..."
 #~ msgstr "有关[&A]..."
@@ -385,7 +385,7 @@ msgid "OK"
 msgstr "确定"
 
 msgid "Version "
-msgstr "Versão "
+msgstr "版本 "
 
 msgid "Yes"
 msgstr "是"
@@ -407,16 +407,16 @@ msgid "You must enter a print command such as \"lpr\"\n "
 msgstr "您必须输入打印命令，例如 \"lpr\"\n "
 
 msgid "US Letter 8.5x11 in"
-msgstr "美国信纸 (Letter) 8.5x11 英寸"
+msgstr "美国信纸（Letter）8.5x11 英寸"
 
 msgid "US Legal 8.5x14 in"
-msgstr "美国法律纸 (Legal) 8.5x14 英寸"
+msgstr "美国法律纸（Legal）8.5x14 英寸"
 
 msgid "US Ledger 11x17 in"
-msgstr "美国账簿 (Ledger) 11x17 英寸"
+msgstr "美国账簿纸（Ledger）11x17 英寸"
 
 msgid "US Executive 7.25x10.5 in"
-msgstr "美国行政纸 (Executive) 7.25x10.5 英寸"
+msgstr "美国行政纸（Executive）7.25x10.5 英寸"
 
 msgid "Japanese Letter 18.2x25.7 cm"
 msgstr "日本信纸 18.2x25.7 厘米"
@@ -472,9 +472,7 @@ msgid ""
 "Only the first page of the PC Research multipage file\n"
 "%1\n"
 "will be shown\n"
-msgstr ""
-"PC Research 多页文件 %1\n"
-"只显示第一页\n"
+msgstr "PC Research 多页文件\n%1\n只有第一页会显示\n"
 
 #: faxinput.cpp
 msgid "No fax found in file:\n%1\n"
@@ -487,3 +485,4 @@ msgstr "无法为新的传真图像分配内存\n"
 #: kfax.cpp
 msgid "Message"
 msgstr "提示"
+

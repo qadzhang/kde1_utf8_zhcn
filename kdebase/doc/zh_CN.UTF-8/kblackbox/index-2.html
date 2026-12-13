@@ -1,0 +1,36 @@
+<HTML>
+<HEAD>
+<TITLE>KBlackBox 游戏手册：安装</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+</HEAD>
+<BODY>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index-3.html">下一页</A>
+<A HREF="index.html#toc2">目录</A>
+<HR>
+<H2><A NAME="s2">2. 安装</A></H2>
+
+<P>KBlackBox 是一个 KDE 应用程序，因此您的计算机上必须装有 KDE——至少要有 kdesupport、kdelibs 和 kdebase 这几个软件包。实际的安装非常简单：
+<BLOCKQUOTE><CODE>
+<PRE>
+cd somewhere
+gunzip kblackbox-x.y.z.tgz
+tar -xvf kblackbox-x.y.z.tar
+cd kblackbox-x.y.z
+# This is for generating the configure script. It will be probably removed,
+# when kblackbox is a part of kdegames.
+make -f Makefile.dist
+#
+./configure
+make
+make install
+</PRE>
+</CODE></BLOCKQUOTE>
+
+执行 make install 时可能需要以 root 身份进行。</P>
+<HR>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index-3.html">下一页</A>
+<A HREF="index.html#toc2">目录</A>
+</BODY>
+</HTML>

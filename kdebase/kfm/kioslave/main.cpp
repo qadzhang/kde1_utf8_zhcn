@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <kapp.h>
 
 #include "kioslave_ipc.h"
@@ -346,7 +349,8 @@ void KIOSlave::unmount( const char *_point )
              */
             if( (retvalue = WEXITSTATUS( system( buffer ))) == 4 ) {
                 retvalue = 0;
-                sprintf( buffer, i18n( "The media \"%s\" can now be manually ejected" ), res );
+                /* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+                snprintf(buffer, sizeof(buffer), i18n( "The media \"%s\" can now be manually ejected" ), res );
                 QMessageBox::information( 0, i18n( "Volume Management" ), buffer );
             }
             err = testLogFile( buffer );

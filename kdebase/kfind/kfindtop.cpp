@@ -58,7 +58,8 @@ KfindTop::KfindTop(const char *searchPath) : KTopLevelWidget()
     //_mainMenu->enableMoving(false);
 
     _statusBar = new KStatusBar( this, "_statusBar");
-    _statusBar->insertItem("0 file(s) found", 0);
+    /* [KDE1 Revival 2026-12] 初始文字原来写死英文，改用后面更新状态栏的同一条译文 */
+    _statusBar->insertItem(kde_sprintf(i18n("%d file(s) found"), 0), 0);
     _statusBar->enable(KStatusBar::Hide);
     setStatusBar( _statusBar );
 

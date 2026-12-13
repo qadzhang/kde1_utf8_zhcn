@@ -47,7 +47,7 @@ msgstr "当前文件已修改。\n是否保存？"
 
 #: kiconedit.cpp:373
 msgid "Select All"
-msgstr "全部选择"
+msgstr "全选"
 
 #: kiconedit.cpp:391
 msgid "New &Window"
@@ -79,7 +79,7 @@ msgstr "清除(&R)"
 
 #: kiconedit.cpp:447
 msgid "Select &all"
-msgstr "全部选择(&A)"
+msgstr "全选(&A)"
 
 #: kiconedit.cpp:454
 msgid "1:1"
@@ -159,7 +159,7 @@ msgstr "直线"
 
 #: kiconedit.cpp:491
 msgid "Eraser (Transparent)"
-msgstr "橡皮擦(透明)"
+msgstr "橡皮擦（透明）"
 
 #: kiconedit.cpp:494
 msgid "&Tools"
@@ -318,7 +318,7 @@ msgstr ""
 "\n"
 "图标网格是用来绘制图标的区域。\n"
 "可以使用工具栏上的放大镜按钮放大或缩小视图。\n"
-"（提示：按住放大按钮数秒可缩放到预设比例）"
+"（提示：按住放大按钮数秒可缩放到预定义的比例）"
 
 #: kiconedit.cpp:791
 msgid ""
@@ -517,12 +517,7 @@ msgid ""
 "Zoom out by one.\n"
 "\n"
 "(Tip: Hold the button down for a few seconds to zoom to a predefined scale"
-msgstr ""
-"缩小\n"
-"\n"
-"缩小一级。\n"
-"\n"
-"（提示：按住按钮数秒可缩放到预设比例）"
+msgstr "缩小\n\n缩小一级。\n\n（提示：按住按钮数秒可缩放到预定义的比例）"
 
 #: kiconedit.cpp:859
 msgid ""
@@ -531,12 +526,7 @@ msgid ""
 "Zoom in by one.\n"
 "\n"
 "(Tip: Hold the button down for a few seconds to zoom to a predefined scale"
-msgstr ""
-"放大\n"
-"\n"
-"放大一级。\n"
-"\n"
-"（提示：按住按钮数秒可缩放到预设比例）"
+msgstr "放大\n\n放大一级。\n\n（提示：按住按钮数秒可缩放到预定义的比例）"
 
 #: kiconedit.cpp:863
 msgid ""
@@ -741,7 +731,7 @@ msgstr "选区已复制"
 msgid ""
 "There was an copying:\n"
 "to the clipboard!"
-msgstr "复制时出错：\n到剪贴板！"
+msgstr "出错：\n无法复制到剪贴板！"
 
 #: kicongrid.cpp:985
 msgid ""
@@ -761,7 +751,7 @@ msgstr "粘贴完成"
 
 #: kicongrid.cpp:1035 kicongrid.cpp:1061
 msgid "Invalid pixmap data in clipboard!\n"
-msgstr "剪贴板中的图像数据无效！\n"
+msgstr "剪贴板中的像素图数据无效！\n"
 
 #: kiconcombiview.cpp:81
 msgid "Folders:"
@@ -815,9 +805,7 @@ msgstr "URL：\n"
 msgid ""
 "\n"
 "seems to be malformed.\n"
-msgstr ""
-"\n"
-"格式似乎不合法。\n"
+msgstr "\n格式似乎有误。\n"
 
 #: kicon.cpp:100 kicon.cpp:146 kicon.cpp:169 kicon.cpp:181 kicon.cpp:194
 #: kicon.cpp:207 kicon.cpp:218 kicon.cpp:399 kicon.cpp:432
@@ -970,7 +958,7 @@ msgstr "致命错误！"
 
 #: kiconeditslots.cpp:403
 msgid "Sorry - not implemented."
-msgstr "抱歉 - 尚未实现。"
+msgstr "抱歉，尚未实现。"
 
 #: kiconeditslots.cpp:471 kiconeditslots.cpp:478
 #, c-format
@@ -999,7 +987,7 @@ msgstr "添加(&A)"
 
 #: kiconconfig.cpp:248
 msgid "Color or pixmap"
-msgstr "颜色或图像"
+msgstr "颜色或像素图"
 
 #: kiconconfig.cpp:256
 msgid "Colored background"
@@ -1007,7 +995,7 @@ msgstr "纯色背景"
 
 #: kiconconfig.cpp:261
 msgid "Pixmap background"
-msgstr "图像背景"
+msgstr "像素图背景"
 
 #: kiconconfig.cpp:276
 msgid "&Color..."
@@ -1015,7 +1003,7 @@ msgstr "颜色(&C)..."
 
 #: kiconconfig.cpp:279
 msgid "&Pixmap..."
-msgstr "图像(&P)..."
+msgstr "像素图(&P)..."
 
 #: kiconconfig.cpp:287
 msgid "&Built-in"
@@ -1037,8 +1025,7 @@ msgstr "绘图工具"
 msgid ""
 "Note: Other settings of the toolbars can be reached\n"
 "from the toolbar \"handle\" or from the \"Options\" menu"
-msgstr ""
-"提示：工具栏的其他设置可通过工具栏的“握柄”，或“选项”菜单访问。"
+msgstr "提示：工具栏的其他设置可通过工具栏的“握柄”\n或“选项”菜单访问。"
 
 #: kiconconfig.cpp:425 kiconconfig.cpp:438
 msgid "Show Icon"
@@ -1171,3 +1158,12 @@ msgstr "另存为"
 msgid "Warning"
 msgstr "警告"
 
+
+# [KDE1 Revival 2026-12] 原先写死英文、没送交翻译的界面串：改为经翻译目录交付后补的译文
+#: kiconedit.cpp:834
+msgid "Colors:       "
+msgstr "颜色数：       "
+
+#: kiconconfig.cpp:576
+msgid "Configure "
+msgstr "配置"

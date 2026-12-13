@@ -38,25 +38,23 @@ msgstr "缺少参数"
 msgid ""
 "Cannot create a Rule since not\n"
 "all the fields are filled in."
-msgstr ""
-"还有字段未填写,\n"
-"无法创建规则。"
+msgstr "还有字段未填写，\n无法创建规则。"
 
 #: FilterRuleEditorData.cpp:33
 msgid "Description:"
-msgstr "描述:"
+msgstr "描述："
 
 #: FilterRuleEditorData.cpp:51
 msgid "Match:"
-msgstr "匹配:"
+msgstr "匹配："
 
 #: FilterRuleEditorData.cpp:69
 msgid "From:"
-msgstr "来自:"
+msgstr "来自："
 
 #: FilterRuleEditorData.cpp:78
 msgid "To:"
-msgstr "发往:"
+msgstr "发往："
 
 #: FilterRuleEditorData.cpp:116 toplevel.cpp:147
 #: KSCutDialog/KSCutDialogData.cpp:49 KSTicker/speeddialogData.cpp:98
@@ -132,12 +130,7 @@ msgid ""
 "\n"
 "kSirc-ALPHA HAS EXPIRED!!\n"
 "Please upgrade or use a beta release"
-msgstr ""
-"kSirc Alpha 版有 8 周的\n"
-"有效期。\n"
-"\n"
-"kSirc-ALPHA 已过期!!\n"
-"请升级或改用 beta 版本"
+msgstr "kSirc Alpha 版有 8 周的\n有效期。\n\nkSirc-ALPHA 已过期！！\n请升级或改用 beta 版本"
 
 #: ksirc.cpp:68
 msgid ""
@@ -153,11 +146,11 @@ msgstr ""
 
 #: open_top.cpp:26
 msgid "New Window For"
-msgstr "新建窗口于"
+msgstr "新建窗口："
 
 #: open_topData.cpp:39
 msgid "Channel/Nick:"
-msgstr "频道/昵称:"
+msgstr "频道/昵称："
 
 #: servercontroller.cpp:160
 msgid "&Dock"
@@ -253,7 +246,7 @@ msgstr "提示"
 
 #: toplevel.cpp:140
 msgid "Lag in seconds to the server"
-msgstr "到服务器的延迟(秒)"
+msgstr "到服务器的延迟（秒）"
 
 #: toplevel.cpp:143
 msgid "&New Window..."
@@ -261,7 +254,7 @@ msgstr "新建窗口(&N)..."
 
 #: toplevel.cpp:144
 msgid "&Ticker Mode"
-msgstr "滚动条模式(&T)"
+msgstr "跑马灯模式(&T)"
 
 #: toplevel.cpp:166
 msgid "&Cut Window..."
@@ -329,19 +322,19 @@ msgstr "编辑服务器(&E)"
 
 #: KSOpenkSirc/open_ksircData.cpp:86
 msgid "Group:"
-msgstr "分组:"
+msgstr "分组："
 
 #: KSOpenkSirc/open_ksircData.cpp:103
 msgid "Server/Quick Connect to:"
-msgstr "服务器/快速连接到:"
+msgstr "服务器/快速连接到："
 
 #: KSOpenkSirc/open_ksircData.cpp:120
 msgid "Port:"
-msgstr "端口:"
+msgstr "端口："
 
 #: KSOpenkSirc/open_ksircData.cpp:147
 msgid "Server Desc:"
-msgstr "服务器描述:"
+msgstr "服务器描述："
 
 #: KSPrefs/UserMenuRefData.cpp:61
 msgid "Menu Name"
@@ -410,7 +403,7 @@ msgstr "步进大小"
 #: puke/kdynlib.cpp:70
 #, c-format
 msgid "No such file \"%s\"!"
-msgstr "文件 \"%s\" 不存在!"
+msgstr "文件“%s”不存在！"
 
 #: pws-0.5/pws/addwizard.cpp:130
 msgid ""
@@ -424,7 +417,7 @@ msgstr ""
 
 #: pws-0.5/pws/addwizard.cpp:137
 msgid "Name:"
-msgstr "名称:"
+msgstr "名称："
 
 #: pws-0.5/pws/addwizard.cpp:141
 msgid "MyServer"
@@ -440,7 +433,7 @@ msgstr ""
 
 #: pws-0.5/pws/addwizard.cpp:203
 msgid "Directory:"
-msgstr "目录:"
+msgstr "目录："
 
 #: pws-0.5/pws/addwizard.cpp:268
 msgid ""
@@ -451,18 +444,11 @@ msgid ""
 "The standard port for web servers is 80\n"
 "To use a port number under 1024 you will \n"
 "need the root password."
-msgstr ""
-"输入此服务器的端口。\n"
-"端口是服务器 URL 的一部分,\n"
-"例如 http://my.server.org:800 中\n"
-"800 就是端口号。\n"
-"Web 服务器的标准端口是 80。\n"
-"要使用 1024 以下的端口号,\n"
-"您需要 root 密码。"
+msgstr "输入此服务器的端口。\n端口是服务器 URL 的一部分，\n例如 http://my.server.org:800 中\n800 就是端口号。\nWeb 服务器的标准端口是 80。\n要使用 1024 以下的端口号，\n您需要 root 密码。"
 
 #: pws-0.5/pws/addwizard.cpp:280
 msgid "Port Number:"
-msgstr "端口号:"
+msgstr "端口号："
 
 #: pws-0.5/pws/addwizard.cpp:317
 msgid ""
@@ -470,10 +456,7 @@ msgid ""
 "the web server.\n"
 "Press OK to save it, Cancel to\n"
 "forget about it.\n"
-msgstr ""
-"您已完成 Web 服务器的配置。\n"
-"按“确定”保存,按“取消”\n"
-"放弃更改。\n"
+msgstr "您已完成\nWeb 服务器的配置。\n按“确定”保存，按“取消”\n放弃更改。\n"
 
 #: pws-0.5/pws/kfileio.cpp:26
 msgid "File I/O Error"
@@ -488,68 +471,54 @@ msgstr "确定"
 msgid ""
 "The specified file does not exist:\n"
 "%s"
-msgstr ""
-"指定的文件不存在:\n"
-"%s"
+msgstr "指定的文件不存在：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:54
 #, c-format
 msgid ""
 "This is a directory and not a file:\n"
 "%s"
-msgstr ""
-"这是一个目录而不是文件:\n"
-"%s"
+msgstr "这是一个目录而不是文件：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:61
 #, c-format
 msgid ""
 "You do not have read permissions to the file:\n"
 "%s"
-msgstr ""
-"您没有此文件的读取权限:\n"
-"%s"
+msgstr "您没有此文件的读取权限：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:72
 #, c-format
 msgid ""
 "Could not read file:\n"
 "%s"
-msgstr ""
-"无法读取文件:\n"
-"%s"
+msgstr "无法读取文件：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:75
 #, c-format
 msgid ""
 "Could not open file:\n"
 "%s"
-msgstr ""
-"无法打开文件:\n"
-"%s"
+msgstr "无法打开文件：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:78
 #, c-format
 msgid ""
 "Error while reading file:\n"
 "%s"
-msgstr ""
-"读取文件时出错:\n"
-"%s"
+msgstr "读取文件时出错：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:95
 #, c-format
 msgid "Could only read %u bytes of %u."
-msgstr "只能读取 %u 字节(共 %u)。"
+msgstr "只能读取 %u 字节（共 %u 字节）。"
 
 #: pws-0.5/pws/kfileio.cpp:124
 #, c-format
 msgid ""
 "File %s exists.\n"
 "Do you want to replace it ?"
-msgstr ""
-"文件 %s 已存在。\n"
-"要替换它吗?"
+msgstr "文件 %s 已存在。\n要替换它吗？"
 
 #: pws-0.5/pws/kfileio.cpp:126
 msgid "Information"
@@ -572,41 +541,33 @@ msgstr "警告"
 msgid ""
 "Failed to make a backup copy of %s.\n"
 "Continue anyway ?"
-msgstr ""
-"备份 %s 失败。\n"
-"仍然继续吗?"
+msgstr "备份 %s 失败。\n仍然继续吗？"
 
 #: pws-0.5/pws/kfileio.cpp:156 pws-0.5/pws/kfileio.cpp:174
 #, c-format
 msgid ""
 "Could not write to file:\n"
 "%s"
-msgstr ""
-"无法写入文件:\n"
-"%s"
+msgstr "无法写入文件：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:159
 #, c-format
 msgid ""
 "Could not open file for writing:\n"
 "%s"
-msgstr ""
-"无法打开文件进行写入:\n"
-"%s"
+msgstr "无法打开文件进行写入：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:163
 #, c-format
 msgid ""
 "Error while writing file:\n"
 "%s"
-msgstr ""
-"写入文件时出错:\n"
-"%s"
+msgstr "写入文件时出错：\n%s"
 
 #: pws-0.5/pws/kfileio.cpp:180
 #, c-format
 msgid "Could only write %d bytes of %d."
-msgstr "只能写入 %d 字节(共 %d)。"
+msgstr "只能写入 %d 字节（共 %d）。"
 
 #: pws-0.5/pws/pws.cpp:55
 msgid "E&xit"
@@ -618,7 +579,7 @@ msgstr "保存配置"
 
 #: pws-0.5/pws/pwswidget.cpp:83
 msgid "(Re)Start Server"
-msgstr "(重)启动服务器"
+msgstr "（重）启动服务器"
 
 #: pws-0.5/pws/pwswidget.cpp:85
 msgid "Log Window"
@@ -636,8 +597,152 @@ msgstr "添加服务器"
 msgid "Quit"
 msgstr "退出"
 
-
 # [KDE1 Revival 2026-11-29] 门禁提取修复后补译（对齐 KDE6 zh_CN 术语；见 tests/static/i18n_coverage.py 头注）
 msgid "Unable to open release notes file!!"
 msgstr "无法打开发行说明文件！"
+
+# [KDE1 Revival 2026-12] 源码里写死英文、没送交翻译的界面文字改为经翻译目录交付后补译（对齐 KDE6 zh_CN 术语）
+#: KSOpenkSirc/open_ksirc.cpp:86
+msgid "Recent Server"
+msgstr "最近的服务器"
+
+#: KSOpenkSirc/open_ksirc.cpp:283
+msgid "kSirc - Open Server"
+msgstr "kSirc - 打开服务器"
+
+#: KSOpenkSirc/open_ksirc.cpp:284
+msgid "Feature not implemented"
+msgstr "此功能尚未实现"
+
+#: KSPrefs/UserMenuRefData.cpp:59
+msgid "Seperator"
+msgstr "分隔符"
+
+#: KSPrefs/UserMenuRefData.cpp:60
+msgid "Action"
+msgstr "动作"
+
+#: KSPrefs/defaultfilters.cpp:52
+msgid "Disable"
+msgstr "禁用"
+
+#: KSPrefs/defaultfiltersdata.cpp:41
+msgid "Highlight Your Nick"
+msgstr "高亮显示您的昵称"
+
+#: KSPrefs/defaultfiltersdata.cpp:50
+msgid "Colour Nicks in Channels"
+msgstr "为频道中的昵称着色"
+
+#: KSPrefs/defaultfiltersdata.cpp:59
+msgid "Allow External Colours"
+msgstr "允许外部颜色"
+
+#: KSPrefs/defaultfiltersdata.cpp:66
+msgid "Allow &kSirc Colour codes"
+msgstr "允许 kSirc 颜色代码(&K)"
+
+#: KSPrefs/defaultfiltersdata.cpp:75
+msgid "&Allow &mirc Colour codes"
+msgstr "允许 &mirc 颜色代码(&A)"
+
+#: KSPrefs/defaultfiltersdata.cpp:93
+msgid "Foreground"
+msgstr "前景"
+
+#: KSPrefs/defaultfiltersdata.cpp:102
+msgid "Colour"
+msgstr "颜色"
+
+#: KSPrefs/defaultfiltersdata.cpp:110
+msgid "Sample"
+msgstr "示例"
+
+#: KSPrefs/generalData.cpp:58
+msgid "Auto Create Windows"
+msgstr "自动创建窗口"
+
+#: KSPrefs/generalData.cpp:67
+msgid "Beep on Notify"
+msgstr "通知时响铃"
+
+#: KSPrefs/generalData.cpp:76
+msgid "Nick Completion"
+msgstr "昵称自动补全"
+
+#: KSPrefs/generalData.cpp:85
+msgid "Colour Picker Popup"
+msgstr "颜色选择器弹出窗口"
+
+#: KSPrefs/generalData.cpp:94
+msgid "Auto Rejoin"
+msgstr "自动重新加入"
+
+#: KSPrefs/generalData.cpp:103
+msgid "Enable Background Pixmap"
+msgstr "启用背景像素图"
+
+#: KSPrefs/generalData.cpp:120
+msgid "Browse"
+msgstr "浏览"
+
+#: KSPrefs/generalData.cpp:128
+msgid "Display Topic in Caption"
+msgstr "在标题栏显示话题"
+
+#: KSPrefs/generalData.cpp:137
+msgid "Use MDI Mode (Must restart to take effect, experimental!!)"
+msgstr "使用 MDI 模式（须重新启动才生效，实验性功能！！）"
+
+#: KSPrefs/generalData.cpp:152
+msgid "Window History Length"
+msgstr "窗口历史长度"
+
+#: KSPrefs/serverchanneldata.cpp:51
+msgid "Servers"
+msgstr "服务器"
+
+#: KSPrefs/serverchanneldata.cpp:85
+msgid "Add"
+msgstr "添加"
+
+#: KSPrefs/startupdata.cpp:43
+msgid "Notify List"
+msgstr "通知列表"
+
+#: KSPrefs/startupdata.cpp:51
+msgid "Nick"
+msgstr "昵称"
+
+#: KSPrefs/startupdata.cpp:60
+msgid "Real Name"
+msgstr "真实姓名"
+
+#: KSPrefs/startupdata.cpp:105
+msgid "&Add"
+msgstr "添加(&A)"
+
+#: KSTicker/ksticker.cpp:68
+msgid "Font..."
+msgstr "字体..."
+
+#: KSTicker/ksticker.cpp:69
+msgid "Scroll Rate..."
+msgstr "滚动速度..."
+
+#: KSTicker/ksticker.cpp:70
+msgid "Scroll Constantly"
+msgstr "持续滚动"
+
+#: KSTicker/ksticker.cpp:73
+msgid "Hide..."
+msgstr "隐藏..."
+
+#: KSTicker/speeddialog.cpp:30
+msgid "Speed setup"
+msgstr "速度设置"
+
+#: pws-0.5/pws/server.cpp:24
+msgid "Web Server Event Log"
+msgstr "Web 服务器事件日志"
 

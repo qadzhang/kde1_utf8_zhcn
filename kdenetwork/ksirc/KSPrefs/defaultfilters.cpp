@@ -10,12 +10,16 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "defaultfilters.h"
 #include "../config.h"
 #include "../kspainter.h"
 #include <qpixmap.h>
 
 #include <kconfig.h>
+#include <kapp.h>  /* [KDE1 Revival 2026-12] i18n 宏（kapp.h 定义）：下拉项文字经翻译目录交付 */
 
 extern KConfig *kConfig;
 extern global_config *kSircConfig;
@@ -45,9 +49,12 @@ DefaultFilters::DefaultFilters
   connect(usHighlightColour, SIGNAL(activated(int)),
           this, SLOT(slot_setSampleUsColour()));
 
-  NickFColour->insertItem ( "Disable" );
-  NickBColour->insertItem ( "Disable" );
-  usHighlightColour->insertItem ( "Disable" );
+  /* [KDE1 Revival 2026-12] What：三个颜色下拉框的第 0 项「禁用」改为经翻译目录交付（原来写死英文）。
+   * Why：它是界面上的选项文字；后面的代码一律按 currentItem()-1 的序号取颜色（-1 即禁用），
+   * 不比较文字，翻译不影响行为。When：每次构造「默认过滤器」首选项页时 */
+  NickFColour->insertItem ( i18n("Disable") );
+  NickBColour->insertItem ( i18n("Disable") );
+  usHighlightColour->insertItem ( i18n("Disable") );
 
 // Assuming all ComboBox are of the same size and contain the same colours 
 // saves some cpu cycles not having to redo all this for each ComboBox

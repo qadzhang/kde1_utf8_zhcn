@@ -1,0 +1,298 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：问答</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-8.html">下一页</A> <A HREF="kppp-6.html">上一页</A> <A HREF="kppp.html#toc7">目录</A>
+</P>
+<H3><A NAME="s7">7. 问答</A></H3>
+
+<P>
+<H3><A NAME="ss7.1">7.1 常见问题</A>
+</H3>
+
+<P>
+<A NAME="&lt;em/kppp/ FAQ"></A> <H4>我无法让 <EM>kppp</EM> 正常工作。<EM>kppp</EM> 告诉我 pppd 已经终止，或者说超时了！ </H4>
+
+<P>您仔细读过这本手册了吗？这里再次列出最常见的陷阱。
+<P>
+<UL>
+<LI> 单击“详细信息”按钮。<EM>kppp</EM> 会给您显示一段 PPP 日志消息的摘录（在非 Linux 系统上、甚至在某些 Linux 发行版上可能不起作用）。这份日志有助于您查明问题所在。
+</LI>
+<LI> 请确认 pppd 是真正的 pppd 二进制文件，而不是脚本
+</LI>
+<LI> 请确认 pppd 是 setuid root 的。以 root 身份执行 <I>chmod u+s pppd</I> 即可设置这一模式。
+</LI>
+<LI> 请确认您的 <CODE>/etc/ppp/options</CODE> 文件存在，并且不含任何相互冲突的条目。拿不准时：让这个文件保持为空。 
+</LI>
+<LI> 使用符号链接 <CODE>/dev/modem</CODE> 可能引起一些冲突。请改用真实的设备来消除这个麻烦来源，即 <CODE>/dev/cuaX</CODE> 或 <CODE>/dev/ttySX</CODE>。注意：COM1 对应 ttyS0，COM2 对应 ttyS1，依此类推。 </LI>
+<LI> 请确认您设置了正确的权限。遇到麻烦时，不妨先以 root 身份运行，等之后一切都正常了，如果您不能让 <EM>kppp</EM> 以 setuid root 方式运行，再给它一个危害较小的权限。更妥当的做法大概是创建一个“modem”组。
+</LI>
+<LI> 您可能是过早启动了 pppd，也就是在远程服务器准备好协商 PPP 连接之前就启动了它。如果您使用登录脚本，应该用内置终端来核实您的登录过程。有些服务提供商要求您发送一条简单的“Send”或“Send ppp”来启动 PPP。有些用户甚至报告说，他们不得不在脚本末尾加上“Pause 1”或“Pause 2”来解决时序冲突。
+</LI>
+</UL>
+<P>如果这些都不管用，您可以用下面的命令从系统日志里获取一些调试信息：
+<BLOCKQUOTE><CODE>
+<PRE>
+# tail /var/log/messages
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H4><EM>kppp</EM> 提示“抱歉，无法打开调制解调器”。</H4>
+
+<P>
+<P>这意味着 <EM>kppp</EM> 没有打开调制解调器设备的权限，或者您在“调制解调器”选项卡中选择的调制解调器设备无效。首先请确认您选择了正确的调制解调器设备。确认无误之后，如果您想让 <EM>kppp</EM> 正确地为您配置 DNS，就必须给 <EM>kppp</EM> 访问调制解调器设备以及修改 <CODE>/etc/resolv.conf</CODE> 的权限。如果您能让 <EM>kppp</EM> 以 setuid root 运行，所有访问问题就都解决了；否则您就得自己弄清楚什么样的权限才符合您的需要。要让 <EM>kppp</EM> 具有 setuid root 权限，请这样做：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+% su root
+# chown root:root ${KDEDIR}/bin/kppp
+# chmod +s ${KDEDIR}/bin/kppp
+# exit
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<H4><EM>kppp</EM> 提示它无法创建调制解调器锁定文件。</H4>
+
+<P>这多半意味着您安装的 <EM>kppp</EM> 没有设置 SETUID 位，而执行 <EM>kppp</EM> 的您对锁定文件目录没有写权限，该目录默认是 <CODE>/var/lock</CODE>。例如在 Red Hat 系统上就是这种情况。请在调制解调器对话框里查看您所选定的确切位置。解决办法很简单——要么让 <EM>kppp</EM> 以 SETUID 方式运行（如果您放心这么做），要么让普通用户对 <CODE>/var/lock</CODE> 有写权限，要么创建一个 modem 组，让该组能够访问 <CODE>/var/lock</CODE> 文件。
+<P>
+<P>
+<A NAME="setuid"></A> <H4>为什么安装的 <EM>kppp</EM> 带有 SETUID 位？</H4>
+
+<P>
+<P>如果您懂一点 Unix 系统管理，就根本不需要 SETUID 位。只要创建一个 modem 组，把所有您想让其使用调制解调器的用户加入该组，并把调制解调器设备设为该组可读写即可。另外，如果您想让 <EM>kppp</EM> 的 DNS 配置功能正常工作，那么 <CODE>/etc/resolv.conf</CODE> 必须对该组的成员可读写。如果您想分别使用内置的 PAP 或 CHAP 支持，<CODE>/etc/ppp/pap-secrets</CODE> 和 <CODE>/etc/ppp/chap-secrets</CODE> 也一样。
+<P>请不要因为我把 <EM>kppp</EM> 安装成带 setuid 位而批评我。以前我总会收到大量绝望用户的来信，他们因为对 Unix 和设备权限了解得不够，没法让 <EM>kppp</EM> 正常工作，这样的邮件我实在应付不过来了。
+<P><EM>kppp</EM> 团队最近做了大量工作，使 <EM>kppp</EM> 在 setuid 下是安全的。不过，要不要以这种方式安装以及如何安装，仍由您自己决定。
+<P>您可能还想读一读<A HREF="kppp-8.html#security">安全性</A>一节。
+<P>
+<H4><EM>kppp</EM> 就那么停在那里干等：等待 OK</H4>
+
+<P>
+<P>
+<UL>
+<LI> 您试过 CR/LF 设置吗？试试 CR、LF 或 CR/LF。
+</LI>
+<LI> 您的调制解调器响应初始化可能需要一点时间。打开“调制解调器”选项卡上的“调制解调器命令”对话框，调整“初始化前延迟”和“初始化后延迟”。先把它们的值大幅调高，看看是否成功，之后再作细调。
+</LI>
+</UL>
+<P>
+<H4><A NAME="autohostname"></A> 连接一切正常，但我无法启动任何应用程序。</H4>
+
+<P>
+<P>您很可能启用了<A HREF="kppp-4.html#Auto-configure hostname">自动配置主机名</A>选项，于是 X 服务器在连接到您这台新改名的计算机时出了问题。如果您确实需要这个选项（多半并不需要），就得自己设置相应的授权。在开始连接之前执行 <I>xhost +</I> 可以解决问题，但请<B>当心</B>由此带来的安全风险，因为其他所有人都被授予了访问您的 X 服务器的权限。
+<P> 
+另一个麻烦来源（提醒 Red Hat 用户）：预装的某个网络脚本可能在捣鬼。把 <CODE>/etc/ppp/ip-up</CODE> 改个名字，pppd 就不会在每次连接时自动执行它了。
+<P>
+<P>
+<H4><EM>kppp</EM> 报告连接成功，但 Netscape 只是说“服务器没有 DNS 条目”</H4>
+
+<P>试着用 IP 地址 ping 另一台服务器，例如 <CODE>ping 195.0.254.76</CODE>。如果这样能通，您应该
+<P>
+<UL>
+<LI> 检查您是否为 <EM>kppp</EM> 提供了至少一个 DNS 地址</LI>
+<LI> 检查 <CODE>/etc/host.conf</CODE> 的内容。其中应该有一行类似于 <CODE>order hosts, bind</CODE> 的内容。<CODE>bind</CODE> 这个关键字告诉解析器库（resolver）在进行地址查找时也要向名字服务器查询。
+</LI>
+</UL>
+<P>
+<P>
+<P>
+<H4>怎样让 <EM>kppp</EM> 发送 \n 或 \r？</H4>
+
+<P>只要发送一个空字符串即可，如下面的脚本所示：
+<BLOCKQUOTE><CODE>
+<PRE>
+Send                                   # send an empty string
+Expect      ID:                        
+Send        itsme                     
+Expect      word:                      
+Send        forgot                    
+Expect      granted                    
+Send        ppp                        
+                                       
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H4><EM>kppp</EM> 报错：“无法创建锁定文件”</H4>
+
+<P>
+<P>这意味着您没有创建锁定文件的权限。如果您选择使用锁定文件，就必须对该目录（通常是 /var/lock）有写权限。当然，如果您已经给 <EM>kppp</EM> 设置了 setuid 权限，这就不是问题。请阅读有关<A HREF="kppp-3.html#lock files">锁定文件</A>的一节。
+<P>
+<P>
+<P>
+<H4>我的调制解调器拨号时噪音很大！</H4>
+
+<P>依次单击“设置”、“调制解调器”。您可以在这里分三档控制调制解调器的音量：关、中、高。对多数调制解调器来说，“中”和“高”的音量相同。如果这样不起作用，请确认在“设置”/“调制解调器”/“调制解调器命令”中为您的调制解调器填入了正确的设置！
+<P>
+<P>
+<H4>我把调制解调器音量设为“关”，也核对过调制解调器命令，但拨号时仍然能听到那种噪音！</H4>
+
+<P>如果您的调制解调器跟不上 <EM>kppp</EM> 向它发送命令的速度，音量初始化字符串就可能丢失。请把“设置”/“调制解调器”/“调制解调器命令”中“初始化后延迟”的值调大！
+<P>
+<P>依次单击“设置”、“调制解调器”。您可以在这里分三档控制调制解调器的音量：关、中、高。对多数调制解调器来说，“中”和“高”的音量相同。如果这样不起作用，请确认在“设置”/“调制解调器”/“调制解调器命令”中为您的调制解调器填入了正确的设置！
+<P>
+<P>
+<H4><EM>kppp</EM> 报告的调制解调器速度异乎寻常，比如 115200、57600 之类 </H4>
+
+<P>许多调制解调器默认只报告串行线路的速度，而不报告电话线路上的速度。您必须把这些调制解调器配置成报告真实的线路速度（在调制解调器初始化字符串或拨号字符串中添加）。对许多调制解调器来说，这个命令是“ATW2”。如果您想把它加到拨号字符串里（典型的如“ATD”），新的拨号字符串就是“ATW2D”。
+<P>
+<P>
+<H4><EM>kppp</EM> 报告“未知速率”</H4>
+
+<P>新型的调制解调器常常有非常复杂的连接消息，比如“CONNECT LAP.M/V42.bis/115000:RX/31200:TX”，<EM>kppp</EM> 无法正确解析这种消息。打开“显示日志窗口”，您就会看到连接速度。我目前正在设法解决这一问题，解析器现在已经比以前好多了，但还不够完善。
+<P>
+<P>
+<H4>连接速度慢</H4>
+
+<P>如果您对调制解调器速度不满意，请确认您已把连接速度（“设置”/“设备”/“连接速度”）设为 57600 或更高。请确认您的串口支持更高的速度。许多基于 i486 的系统在把速度设为 115200 时不能正常工作。如果您的 UART 芯片是 8250，那是不行的；如果是 16550 或 16550A，就应该完全没问题。
+<P>此外，请查阅您的调制解调器手册，寻找能启用高速模式的初始化字符串。
+<P>
+<P>
+<H4>连接速度真的非常慢</H4>
+
+<P>如果数据只是以每秒几个字节的速度一点点渗进来，您就应该检查您的硬件配置了。如果动一动鼠标反而能让传输变快，那这肯定是硬件问题。
+<P>用 <CODE>setserial -a /dev/ttySx</CODE> 获取有关您的串口的一些信息，并检查是否与系统中的其他部件存在中断冲突。
+<P>
+<P>
+<H4>我的电话线需要脉冲拨号而不是音频拨号（或者反过来）</H4>
+
+<P>您必须修改调制解调器的拨号字符串。几乎所有调制解调器都支持下列 AT 命令：
+<UL>
+<LI>ATDT - 选择音频拨号</LI>
+<LI>ATDP - 选择脉冲拨号</LI>
+</UL>
+<P>
+<P>
+<H4><EM>kppp</EM> 的行为十分古怪（不管什么情况）</H4>
+
+<P>您是不是用 gcc-2.8 编译了它或者那些库？这个版本的 gcc 有点问题，编译出来的东西不会按预期工作。
+<P>
+<P>
+<H4>怎样编写电话计费规则文件？</H4>
+
+<P>照着 <EM>kppp</EM> 自带的 TEMPLATE 规则文件写即可。您应该能在 <CODE>${KDEDIR}/share/apps/kppp/Rules</CODE> 里找到一份副本。用 <EM>kppp</EM> 的命令行选项 <CODE>-r</CODE> 检查您编写的规则文件的语法。
+<P>
+<P>
+<H4>我为所在的地区编写了一个电话计费规则文件。该把它提交到哪里，好让别人也能用上？</H4>
+
+<P>我乐意收到大家编写的任何规则文件。我会把它们放到我的 <EM>kppp</EM> <A HREF="http://devel-home.kde.org/kppp/index.html">网页</A>上。在给我发送新的规则文件之前，请确认 <EM>kppp</EM> 网页上还没有这个文件。然后把新的规则文件用电子邮件发给当前的维护者之一。
+<P>
+<P>
+<H4>我的电话计费规则文件能使用小数的时间单位吗，例如“(0.17,45.5)”？</H4>
+
+<P>可以。但您不应该使用小得异乎寻常的时间单位（小于十分之一秒），因为那会导致更高的 CPU 负载（不过我怀疑用现代的 CPU 您是否能察觉到 :-)）
+<P>
+<H4>我们国家有一个日期不固定的节日，它不同于复活节。</H4>
+
+<P>这种情况下，您需要编写新的代码来计算那个节日。请看一看 ruleset.cpp，仿照“easter”的例子来做。然后把补丁发给我们。
+<P>
+<P>
+<H4><EM>kppp</EM> 提示“抱歉，调制解调器没有准备好”。</H4>
+
+<P>取消勾选“调制解调器”选项卡上的“调制解调器声明 CD 线路”选项。您的硬件似乎不支持检测“载波检测”线。
+<P>
+<P>
+<H4>连接失败，并提示“等待 PPP 接口启动超时！”</H4>
+
+<P>PPP 守护进程没能及时联系上远程服务器。下面列出几条对一些用户有帮助的提示：
+<UL>
+<LI> 试试调整“线路结束”的设置（“设备”选项卡）</LI>
+<LI> 添加一条“Pause 1”或“Pause 2”脚本命令（即使您用的是 PAP 或 CHAP）</LI>
+<LI> 调大 pppd 超时（“PPP”选项卡）</LI>
+<LI> 使用真实的设备，而不是 /dev/modem 这个符号链接</LI>
+<LI> 切换一下“使用锁定文件”设置（“设备”选项卡）</LI>
+</UL>
+<P>
+<P>
+<H4>“抱歉，调制解调器忙”</H4>
+
+<P>
+<UL>
+<LI> 您可能不幸拥有一个 <A HREF="kppp-3.html#winmodem">WinModem</A></LI>
+<LI> 您是否正确配置了串口或内置调制解调器？中断可能设置得不正确。</LI>
+<LI> 确认没有其他软件正在访问调制解调器</LI>
+<LI> 如果您使用的是 2.2.5（或更新的）Linux 内核，可能与串口支持模块有冲突。详见 <A HREF="http://www.suse.de/sdb/en/html/sf_seriell.html">http://www.suse.de/sdb/en/html/sf_seriell.html</A>。</LI>
+</UL>
+<P>
+<H4>怎样禁用拨号音检测？</H4>
+
+<P>在拨号字符串中加入 X3，例如 ATX3DT。
+<P>
+<H2><A NAME="ss7.2">7.2 如何解读系统日志</A>
+</H2>
+
+<H3><A NAME="ss7.2">7.2 如何解读系统日志</A>
+</H3>
+
+<P>
+<H4>Serial line is looped back（串行线路被环回）</H4>
+
+<P>简短的回答：您还没有在对端系统上启动 PPP 软件。
+<P>更详细的解释请见 Al Longyear 在 <A HREF="http://www.dejanews.com/getdoc.xp?AN=184945314">http://www.dejanews.com/getdoc.xp?AN=184945314</A> 上的一篇文章。
+<P>
+<P>
+<H4>Signal 15（信号 15）</H4>
+
+<P>如果您看到下面这几行，多半 <EM>kppp</EM> 那边也刚报了超时错误。<EM>kppp</EM> 一直在等待 PPP 接口启动，在指定的超时时间过后放弃了。pppd 收到了 15 号信号（即 SIGTERM），被要求关闭。
+<BLOCKQUOTE><CODE>
+<PRE>
+pppd[26921]: pppd 2.3.5 started by me, uid 500
+pppd[26921]: Using interface ppp0
+pppd[26921]: Connect: ppp0 &lt;--> /dev/ttyS0
+pppd[26921]: Terminating on signal 15.
+pppd[26921]: Connection terminated.
+pppd[26921]: Exit.
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H4>Receive serial link is not 8-bit clean（接收的串行链路不是 8 位纯净的）</H4>
+
+<P>PPP 守护进程发现它收到的所有数据的第 8 位都是零，因而发出了警告。多数情况下这只说明远程 PPP 服务器还没有运行。您可能仍面对着一个登录提示符，它把您的 pppd 发送的所有数据都回显了回来。
+<P>
+<P>
+<H4>can't locate module ppp-compress（找不到模块 ppp-compress）</H4>
+
+<P>您是否见到了下面的消息？
+<BLOCKQUOTE><CODE>
+<PRE>
+modprobe: can't locate module ppp-compress-21 
+modprobe: can't locate module ppp-compress-26 
+modprobe: can't locate module ppp-compress-24
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>只要把下面这几行 
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+alias ppp-compress-21 bsd_comp 
+alias ppp-compress-24 ppp_deflate 
+alias ppp-compress-26 ppp_deflate 
+</PRE>
+</CODE></BLOCKQUOTE>
+
+加到您的 /etc/conf.modules 文件里。 
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-8.html">下一页</A> <A HREF="kppp-6.html">上一页</A> <A HREF="kppp.html#toc7">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

@@ -1,0 +1,62 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+ <META NAME="GENERATOR" CONTENT="SGML-Tools 1.0.9">
+ <TITLE>Konsole 手册：配置</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+ <LINK HREF="konsole-4.html" REL=next>
+ <LINK HREF="konsole-2.html" REL=previous>
+ <LINK HREF="konsole.html#toc3" REL=contents>
+</HEAD>
+<BODY>
+<A HREF="konsole-4.html">下一页</A>
+<A HREF="konsole-2.html">上一页</A>
+<A HREF="konsole.html#toc3">目录</A>
+<HR>
+<H2><A NAME="s3">3. 配置</A></H2>
+
+<P>通过选项菜单可以控制 konsole 外观的许多方面。既可以通过菜单栏进行配置，也可以在 konsole 的窗口上单击鼠标右键进行配置。
+<UL>
+<LI>菜单栏
+<P>勾选此选项会在窗口顶部显示菜单栏。与常规行为不同的是，菜单栏不接受快捷键，以免某些 Alt 键组合无法供客户端应用程序使用。
+<P>
+</LI>
+<LI>外框
+<P>选择是否绘制装饰性边框。
+<P>
+</LI>
+<LI>滚动条
+<P>滚动条提供了另一种控制历史缓冲区的方式。请不要把它与客户端应用程序内部的滚动混为一谈，尽管两者看起来常常很相似（也理应如此）。
+<P>
+</LI>
+<LI>字体
+<P>字体菜单提供两类完全不同的设置。第一类给出了一组不同大小的字体，以便选择既适合分辨率又符合期望窗口大小的字体。第二类是额外的“Linux”字体，它与上述所有字体的编码都不同。在运行 Linux 控制台模拟时必须选用这种字体。
+<P>
+</LI>
+<LI>大小
+<P>虽然可以用常规方式随意调整窗口大小，但有时需要把 konsole 窗口的大小设置成符合那些不能感知尺寸的老程序的要求。大小菜单提供了最常用的几种尺寸。如果都不合适，请按需要调整屏幕大小。更改大小时，konsole 会在标题中显示当前尺寸，以便于调整。
+<P>
+</LI>
+<LI>配色方案
+<P>此选项用于选择配色方案。（解释如何配置的小节尚缺，示例请参见 /opt/kde/share/apps/konsole。）
+<P>
+</LI>
+</UL>
+<P>出于一些历史原因，在 Linux 下运行时，退格键不应发出 CTRL-H。（据我所知，唯一真正依赖这种特殊行为的程序是 “emacs”，其中 CTRL-H 表示“帮助”。）尽管每个应用程序都可以正常配置，比如可以把 emacs 配置成用 F1 作为帮助键，但对键盘码的这种不寻常用法已经成为传统。不必为此担心，只要确保把选项
+<UL>
+<LI>BS 送出 DEL</LI>
+</UL>
+
+勾选上即可。
+<P>在这种情况下，按退格键时 konsole 发送的是 DEL 字符（十六进制 7F），而不是通常的 BS 字符（十六进制 08）。此时删除键发送的也不再是 DEL 字符。
+<P>以上所有选项都立即生效，但只对本次运行有效。要让这些调整永久生效，请单击选项：
+<UL>
+<LI>保存选项</LI>
+</UL>
+<P>
+<HR>
+<A HREF="konsole-4.html">下一页</A>
+<A HREF="konsole-2.html">上一页</A>
+<A HREF="konsole.html#toc3">目录</A>
+</BODY>
+</HTML>

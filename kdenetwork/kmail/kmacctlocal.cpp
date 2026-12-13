@@ -3,6 +3,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "kmacctlocal.h"
 #include "kmfolder.h"
 #include "kmmessage.h"
@@ -77,7 +80,7 @@ bool KMAcctLocal::processNewMail(KMIOStatus *statusWdg)
     QString aStr;
     aStr = i18n("Cannot open file:");
     aStr += mailFolder.path()+"/"+mailFolder.name();
-    KMsgBox::message(0,"KMail notification",aStr);
+    KMsgBox::message(0,i18n("KMail notification"),aStr); /* [KDE1 Revival 2026-12] 标题原来写死英文 */
     perror("cannot open file "+mailFolder.path()+"/"+mailFolder.name());
     return FALSE;
   }

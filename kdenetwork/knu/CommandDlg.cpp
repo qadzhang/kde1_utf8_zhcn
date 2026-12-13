@@ -121,7 +121,7 @@ CommandDlg::CommandDlg(QString,
   commandArgs = new QLineEdit(commandBinOK, "lineedit_1" );
   //CB commandArgs = new QComboBox(TRUE, this, "combobox_1" );//CB
   //CB commandArgs->setInsertionPolicy(QComboBox::AtTop);//CB
-  commandArgs->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, widgetHeight);
+  commandArgs->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, widgetHeight);
   connect(commandArgs, SIGNAL(returnPressed()), 
 	  this, SLOT(slotLauchCommand()));
   // [KDE1 Revival 2026] TQt3 的 TQLineEdit 无 textChanged(const char*) 信号，改接 TQString 版（否则静默失效）
@@ -523,7 +523,7 @@ CommandCfgDlg::makeWidget(QWidget *parent, bool makeLayouts)
   cfgBinNameLE = new QLineEdit(cfgBinGB);
   CHECK_PTR(cfgBinNameLE);
   cfgBinNameLE->setMinimumSize(widgetWidth, widgetHeight);
-  cfgBinNameLE->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, widgetHeight);
+  cfgBinNameLE->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, widgetHeight);
   
   cfgBinNameLbl = new QLabel(cfgBinNameLE, i18n("Path&name:"), cfgBinGB);
   CHECK_PTR(cfgBinNameLbl);
@@ -532,7 +532,7 @@ CommandCfgDlg::makeWidget(QWidget *parent, bool makeLayouts)
   cfgBinArgLE = new QLineEdit(cfgBinGB);
   CHECK_PTR(cfgBinArgLE);
   cfgBinArgLE->setMinimumSize(widgetWidth, widgetHeight);
-  cfgBinArgLE->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, widgetHeight);
+  cfgBinArgLE->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, widgetHeight);
   
   cfgBinArgLbl = new QLabel(cfgBinArgLE, i18n("Additional &arguments:"),
 			    cfgBinGB);

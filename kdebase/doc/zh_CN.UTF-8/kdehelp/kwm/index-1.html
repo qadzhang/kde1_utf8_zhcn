@@ -1,0 +1,73 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>K 窗口管理器手册：简介</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE, window manager">
+<META NAME="description" CONTENT="KDE Window manager">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kdehelp/kwm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-2.html">下一页</A> 上一页 <A HREF="index.html#toc1">目录</A>
+</P>
+<H3><A NAME="s1">1. 简介</A></H3>
+
+<P>本文档包含关于 <EM>kwm</EM> 的总体信息、功能参考，以及对<EM>kwm 控制模块</EM>和<EM>系统声音模块</EM>的开发者有用的技术信息。
+<P>关于如何在底层定制 kwm 的更多信息（只有 kwinconfig 的开发者才会感兴趣），请查看生成的 <A HREF="index-3.html#kwmrc">kwmrc</A> 和源代码。
+<P> 
+致所有程序员：要了解如何为了您的目的使用 kwm，请查看 libkdecore 中的 <CODE>kwm.h</CODE>。至于模块，<CODE>KWMModuleApplication</CODE> 类是说明如何编写模块的一个好例子。  
+<P>
+<H3><A NAME="Features"></A> <A NAME="ss1.1">1.1 功能特性</A>
+</H3>
+
+<P><EM>kwm</EM> 是 KDE 首选的窗口管理器。除了其他特性之外，它还提供：
+<P>
+<UL>
+<LI>与 KDE 完全集成。
+<P>
+</LI>
+<LI>完备的<A HREF="index-2.html#shortcuts">键盘控制</A>。
+<P>
+</LI>
+<LI>现代的观感，窗口标题和图标独具特色，而且不需要在晦涩难懂的资源文件中定义。
+<P>
+</LI>
+<LI>带历史记录的<A HREF="index-2.html#mini-cli">迷你命令行窗口</A>，让您快捷地使用 shell 提示符。
+<P>
+</LI>
+<LI>可以在运行时重新配置而无需重新启动。
+<P>
+</LI>
+<LI>第二代窗口管理器。KWM 的部件（按钮、菜单、列表框等）使用现代的 GUI 工具包，而不是用自制的或纯 Xlib 的实现把代码弄得臃肿不堪。
+<P>
+</LI>
+<LI>出色的焦点处理，即使您在不同的虚拟桌面上工作也是如此（不再有其他窗口管理器惯有的那种切换桌面就丢失焦点的问题）。
+<P>
+</LI>
+<LI>包含会话管理，以及一个可用的、面向旧式应用程序的会话管理代理。这个代理能够把您的应用程序恢复到先前的状态，包括窗口属性（最大化、粘滞、图标化等），并且恢复到正确的虚拟桌面上。
+<P>
+</LI>
+<LI>现代的模块概念，尽可能利用 X 服务器。KWM 模块还非常独立：它们可以在 kwm 之前或之后启动。KWM 可以在模块仍在运行时重新启动，并会自动重新连接它们。
+<P>
+</LI>
+<LI>在 <CODE>kwm.h</CODE> 中提供了对 X 服务器的一些扩展：现在应用程序甚至可以使自己最大化（或者设为粘滞、加上/去掉装饰或者其他），还能定义迷你图标。这对已映射（可见）的窗口同样有效。</LI>
+</UL>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-2.html">下一页</A> 上一页 <A HREF="index.html#toc1">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

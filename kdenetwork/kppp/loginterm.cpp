@@ -27,6 +27,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "loginterm.h"
 #include "main.h"
 #include "modem.h"
@@ -99,7 +102,9 @@ void LoginMultiLineEdit::readChar(unsigned char c) {
 LoginTerm::LoginTerm (QWidget *parent, const char *name)
   : QDialog(parent, name, FALSE)
 {
-  setCaption("Login Terminal Window");
+  /* [KDE1 Revival 2026-12] What：登录终端窗口的标题改为经翻译目录交付（原来写死英文、没送交翻译，
+   * 中文界面里这个窗口的标题是英文）。When：每次打开基于终端的登录窗口时 */
+  setCaption(i18n("Login Terminal Window"));
   setMinimumSize(300, 200);
   setMaximumSize(600, 400);
   resize(400, 300);

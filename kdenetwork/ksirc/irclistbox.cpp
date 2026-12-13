@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "irclistbox.h"
 #include <qtableview.h>  /* TQt3 迁移:TQtTableView(port 脚手架)声明 */
 #include <iostream>
@@ -46,6 +49,11 @@ KSircListBox::KSircListBox(QWidget * parent, const char * name, WFlags f) : QLis
   ScrollToBottom = TRUE;
   selectMode = FALSE;
   waitForClear = FALSE;
+  /* [KDE1 Revival 2026-12] selecting 一直没有初值：只有按下鼠标时才置 TRUE、松开时置 FALSE。堆上的对象里这一位是
+     随机数——为真时鼠标只要划过列表就进了「拖动选择」：欢迎窗口一出来整页反白、行尾漏出选区标记 ~s，选中的内容
+     还被送进剪贴板，并报「Row out of range」（上机截图与 stderr 实锤）。起点变量同样置成无效值 */
+  selecting = FALSE;
+  srow = sline = schar = lrow = -1;
 }
 
 KSircListBox::~KSircListBox() /*FOLD00*/

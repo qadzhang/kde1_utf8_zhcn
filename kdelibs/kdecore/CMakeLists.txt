@@ -3,7 +3,8 @@
 #   Modifications written with GLM-5.3 (Z.ai)（2026-08 TQt3 迁移）
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
-#   Modifications written with GLM-5.4 (Z.ai)（2026-11：会话合成器库 kcomposite 加入源文件清单与安装头文件清单）
+#   Modifications written with GLM-5.4 (Z.ai)（2026-11：会话合成器库 kcomposite 加入源文件清单与安装头文件清单；
+#     2026-12：安全保存 KSaveFile 加入源文件清单与安装头文件清单）
 set(KDECORE_SRCS
         kconfig.cpp
         kconfigbase.cpp
@@ -14,6 +15,7 @@ set(KDECORE_SRCS
         ksock.cpp
         drag.cpp
         kprocess.cpp
+        ksavefile.cpp
         kprocctrl.cpp
         klocale.cpp
         libintl.cpp
@@ -69,7 +71,7 @@ install(FILES
 	kconfig.h kconfigdata.h ksimpleconfig.h kconfigbase.h
     kcolorgroup.h kapp.h kcharsets.h
     kurl.h ksock.h drag.h  ckey.h kmisc.h
-    kprocess.h kprocctrl.h klocale.h kiconloader.h kdebug.h
+    kprocess.h kprocctrl.h klocale.h kiconloader.h kdebug.h ksavefile.h
     kstdaccel.h kwm.h krootprop.h kstring.h kpixmap.h dither.h
     kaccel.h kglobalaccel.h kckey.h kclipboard.h krect.h ksize.h
     kpoint.h kcomposite.h

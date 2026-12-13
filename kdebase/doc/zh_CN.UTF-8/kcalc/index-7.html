@@ -1,0 +1,61 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KCalc 手册：技巧与提示</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="">
+<META NAME="description" CONTENT="">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kcalc/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-8.html">下一页</A>
+<A HREF="index-6.html">上一页</A>
+<A HREF="index.html#toc7">目录</A>
+</P>
+<H3><A NAME="s7">7. 技巧与提示</A></H3>
+
+<P>
+<P>
+<H3><A NAME="ss7.1">7.1 字体</A>
+</H3>
+
+<P>我发现有好几个发行版不知道如何正确设置 FontPath，也不知道该安装哪些字体才能在 X11 下得到漂亮的字体。我没法帮您为 X11 收集好字体，但我可以给您看看我的 /etc/XF86Config 中的 FontPath 是什么样的——这会帮助您在 xemacs 和 kcalc 中都得到更好的效果：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+Section "Files"
+   RgbPath    "/usr/X11R6/lib/X11/rgb"
+   FontPath   "/usr/X11R6/lib/X11/fonts/misc:unscaled"
+   FontPath   "/usr/X11R6/lib/X11/fonts/75dpi:unscaled"
+   FontPath   "/usr/X11R6/lib/X11/fonts/100dpi:unscaled"
+   FontPath   "/usr/X11R6/lib/X11/fonts/Type1"
+   FontPath   "/usr/X11R6/lib/X11/fonts/Speedo"
+   FontPath   "/usr/X11R6/lib/X11/fonts/misc"
+   FontPath   "/usr/X11R6/lib/X11/fonts/75dpi"
+   FontPath   "/usr/X11R6/lib/X11/fonts/100dpi"
+   FontPath   "/usr/X11R6/lib/X11/fonts/cyrillic"
+EndSection
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-8.html">下一页</A>
+<A HREF="index-6.html">上一页</A>
+<A HREF="index.html#toc7">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

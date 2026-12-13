@@ -17,7 +17,7 @@ msgid "Enter Zoom factor (100 = 1x):"
 msgstr "输入缩放系数（100 = 1 倍）："
 
 msgid "Illegal zoom factor"
-msgstr "非法的缩放系数"
+msgstr "缩放系数无效"
 
 msgid "About KView"
 msgstr "关于 KView"
@@ -44,7 +44,7 @@ msgid "To &Desktop"
 msgstr "设为桌面背景(&D)"
 
 msgid "F&ilter"
-msgstr "过滤器(&I)"
+msgstr "滤镜(&I)"
 
 msgid "&Images"
 msgstr "图像(&I)"
@@ -56,7 +56,7 @@ msgid "&Close Window"
 msgstr "关闭窗口(&C)"
 
 msgid "&Full Screen"
-msgstr "全屏幕(&F)"
+msgstr "全屏(&F)"
 
 msgid "&Crop"
 msgstr "裁剪(&C)"
@@ -137,7 +137,7 @@ msgid "Printing..."
 msgstr "正在打印..."
 
 msgid "Enter brightness factor (%):"
-msgstr "输入亮度系数（%）:"
+msgstr "输入亮度系数（%）："
 
 msgid "Brightness factor must be positive"
 msgstr "亮度系数必须为正数"
@@ -164,7 +164,7 @@ msgid "Enter gamma value ( >0 ):"
 msgstr "输入伽马值（>0）："
 
 msgid "Bad Gamma value"
-msgstr "错误的伽马值"
+msgstr "伽马值无效"
 
 msgid "Gamma-correcting..."
 msgstr "正在伽马校正..."
@@ -173,7 +173,7 @@ msgid "Intensity:Gamma Correct..."
 msgstr "强度：伽马校正..."
 
 msgid "External.."
-msgstr "外部.."
+msgstr "外部..."
 
 msgid "Prev"
 msgstr "上一个"
@@ -224,7 +224,7 @@ msgid "Slide interval (sec)"
 msgstr "放映间隔（秒）"
 
 msgid "&Keys"
-msgstr "按键(&K)"
+msgstr "快捷键(&K)"
 
 #: viewer.cpp:282
 #, c-format
@@ -254,7 +254,7 @@ msgid "&Help"
 msgstr "帮助(&H)"
 
 msgid "&New Window"
-msgstr "&Nova Janela"
+msgstr "新建窗口(&N)"
 
 msgid "&OK"
 msgstr "确定(&O)"

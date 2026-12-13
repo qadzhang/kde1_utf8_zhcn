@@ -1,0 +1,187 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KTop 手册：使用 KDE 任务管理器</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="process monitor, top, ps">
+<META NAME="description" CONTENT="ktop">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/ktop/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 使用 KDE 任务管理器</A></H3>
+
+<P>
+<P>启动任务管理器后，您会看到一个带有
+两个页面的对话框。单击页面的标签
+即可切换到其他页面。
+<P>
+<H3><A NAME="ss3.1">3.1 主菜单</A>
+</H3>
+
+<P>
+<P>
+<H4>“文件”菜单 </H4>
+
+<P>
+<P>这个菜单只有一项。选择它，KTop 就会
+终止。终止时所有设置都会自动保存，
+并在下次启动 KTop 时恢复。
+<P>
+<H4>“刷新间隔”菜单</H4>
+
+<P>
+<P>刷新间隔决定进程列表多久更新
+一次。这对于计算每个
+进程的处理器负载尤其重要。负载是在两次更新之间的整个
+时间内平均的。有慢速、中速和快速三种更新
+速率可选。对大多数用途来说，中速是很好的
+折中。只有当进程列表页
+可见时，这个菜单才可用。
+<P>
+<H4>“进程”菜单</H4>
+
+<P>
+<P>这个菜单允许您向该进程发送某些信号，或更改
+它的调度优先级。后者并非在所有操作系统
+上都可用。更改优先级会影响进程为完成
+其工作所能获得的 CPU 时间量。作为普通用户，您通常
+只能增大这个数值，而增大数值会降低优先级。数值
+越大，进程获得 CPU 时间的可能性越小。这可以用在
+由许多人共用的系统上。长时间运行的作业
+（批处理作业）应当“renice”（调整 nice 值），以便为交互
+进程保持较短的响应时间。
+<P>只有在选中了某个进程之后，这个菜单才会启用。单击
+某个进程时，它也可以作为鼠标右键弹出菜单使用。
+<P>
+<H3><A NAME="ss3.2">3.2 进程列表页</A>
+</H3>
+
+<P>
+<P>进程列表页给出系统上的
+进程列表。列表可以按任意列排序。只需在列
+标题上按下鼠标左键。在同一
+列上再单击一次会反转排序方向。
+<P>
+<FIGURE>
+<EPS FILE="ProcessList.eps">
+<IMG SRC="../../en/ktop/ProcessList.gif">
+</FIGURE>
+<P>由于底层 Qt 部件的一个缺陷，各列只会自动
+变宽，不会变窄。希望这在
+下一个版本中会得到修复。
+<P>列表显示关于每个进程的以下信息。请
+注意，并非所有属性在每个操作系统上都可用。
+<P>
+<UL>
+<LI> <B>名称</B> 启动该进程的可执行文件的名称。
+</LI>
+<LI> <B>PID</B> 进程 ID。每个进程的唯一编号。
+</LI>
+<LI> <B>用户 ID</B> 启动该进程的用户的登录名。
+</LI>
+<LI> <B>CPU</B> 进程的处理器负载（百分比）。
+</LI>
+<LI> <B>时间</B> 进程到目前为止的总计算时间。
+</LI>
+<LI> <B>Nice 值</B> 调度优先级。
+</LI>
+<LI> <B>状态</B> 进程状态。
+</LI>
+<LI> <B>内存</B> 进程使用的
+内存总量（以 kBytes 计），包括共享内存。
+</LI>
+<LI> <B>常驻</B> 进程使用的
+物理内存量（以 kBytes 计）。
+</LI>
+<LI> <B>共享</B> 进程与其他
+进程共享的内存量（以 kBytes 计）。
+</LI>
+<LI> <B>命令行</B> 用来调用该进程的命令。
+</LI>
+</UL>
+<P>表格下方有四个按钮，下面从左
+到右依次说明。
+<P>
+<H4>“显示树”按钮</H4>
+
+<P>
+<P>此按钮用于在列表模式和树模式之间切换。在树模式下，
+进程以树的形式显示，以展示它们的调用者/被调用者
+关系。树是展示这种父子
+关系的优雅方式。<I>init</I> 进程是所有进程的祖先。
+<P>
+<FIGURE>
+<EPS FILE="ProcessTree.eps">
+<IMG SRC="../../en/ktop/ProcessTree.gif">
+</FIGURE>
+<P>
+<H4>进程过滤器 </H4>
+
+<P>
+<P>进程过滤器可以用来减少
+表格中显示的进程数量。您可以把不感兴趣的进程
+过滤掉。目前可以显示全部进程、仅系统
+进程、仅用户进程或仅自己的进程。
+<P>
+<H4>“刷新”按钮 </H4>
+
+<P>
+<P>此按钮可用来强制立即更新进程列表。
+<P>
+<H4>“结束任务”按钮 </H4>
+
+<P>
+<P>如果您想终止某个进程，可以单击
+此按钮向所选进程发送结束信号。
+<P>
+<H3><A NAME="ss3.3">3.3 性能监视页</A>
+</H3>
+
+<P>
+<P>性能监视页提供两个监视器，显示系统的总体
+处理器负载和已用内存总量。大多数 Unix
+系统会尽量把文件缓存在
+内存中，以减少对硬盘的访问。因此，物理
+内存几乎总是全部处于使用状态，这是正常现象。这不一定表示某些
+程序过度使用内存，而是良好缓存策略的
+表现。
+<P>
+<FIGURE>
+<EPS FILE="Perfmeter.eps">
+<IMG SRC="../../en/ktop/Perfmeter.gif">
+</FIGURE>
+<P>用作缓冲区或数据缓存的物理
+内存以绿色和黄色显示。红色部分是已换出的
+内存，也就是主存
+中为了给更重要的数据腾出空间而临时换出到硬盘上的
+数据。
+<P>在 Linux 2.2 SMP 系统上，您还会看到每个处理器各自的监视器。
+<P>如果 KTop 窗口足够大，不仅会显示负载/内存历史，
+还会显示每个数值的数字
+监视器。如果您没有看到它们，
+请把 KTop 窗口放大即可。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

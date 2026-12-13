@@ -26,7 +26,7 @@ msgstr "  分辨率              : 每英寸 %dx%d 点\n"
 #: info.cpp:61
 #, c-format
 msgid "  depths (%d)          : "
-msgstr "  颜色深度(%d)         : "
+msgstr "  颜色深度 (%d)       : "
 
 #: info.cpp:85
 #, c-format
@@ -63,24 +63,21 @@ msgid ""
 "No Information available\n"
 " or\n"
 "this system is not yet supported :-("
-msgstr ""
-"没有可查询的信息\n"
-"或者\n"
-"不支持这个系统 :-("
+msgstr "没有可用的信息\n或者\n尚不支持这个系统 :-("
 
 #: info_fbsd.cpp:73
 #, c-format
 msgid "%s, unknown speed"
-msgstr "%s, 速度未知"
+msgstr "%s，速度未知"
 
 #: info_fbsd.cpp:75
 #, c-format
 msgid "%s running at %s MHz"
-msgstr "%s 在 %s MHz上运行"
+msgstr "%s 运行在 %s MHz"
 
 #: info_fbsd.cpp:213
 msgid "Ahh couldn't open fstab!"
-msgstr "不能打开fstab文件!"
+msgstr "无法打开 fstab 文件！"
 
 #: info_fbsd.cpp:220 info_fbsd.cpp:221
 msgid "Device"
@@ -88,7 +85,7 @@ msgstr "设备"
 
 #: info_fbsd.cpp:223 info_fbsd.cpp:224
 msgid "Mount Point"
-msgstr "安装点"
+msgstr "挂载点"
 
 #: info_fbsd.cpp:226 info_fbsd.cpp:227
 msgid "FS Type"
@@ -96,20 +93,20 @@ msgstr "文件系统类型"
 
 #: info_fbsd.cpp:229 info_fbsd.cpp:230
 msgid "Mount Options"
-msgstr "安装选项"
+msgstr "挂载选项"
 
 #: info_hpux.cpp:54
 msgid "unknown CPU type"
-msgstr "未知的CPU类型"
+msgstr "未知的 CPU 类型"
 
 #
 #: info_hpux.cpp:62
 msgid "unavailable"
-msgstr "未知"
+msgstr "不可用"
 
 #: info_hpux.cpp:67
 msgid "Number of active processor(s)= "
-msgstr "活动的CPU数目= "
+msgstr "活动的处理器数目= "
 
 #: info_linux.cpp:99
 msgid "Value"
@@ -117,15 +114,15 @@ msgstr "值"
 
 #: info_linux.cpp:114
 msgid "DMA-Channel"
-msgstr "DMA通道"
+msgstr "DMA 通道"
 
 #: info_linux.cpp:115 info_linux.cpp:128
 msgid "used by"
-msgstr "被使用"
+msgstr "使用者"
 
 #: info_linux.cpp:127
 msgid "I/O-Range"
-msgstr "I/O范围"
+msgstr "I/O 范围"
 
 #: main.cpp:79
 msgid "&Memory"
@@ -141,15 +138,15 @@ msgstr "中断(&I)"
 
 #: main.cpp:88
 msgid "DMA-C&hannels"
-msgstr "DMA通道(&H)"
+msgstr "DMA 通道(&H)"
 
 #: main.cpp:91
 msgid "&IO-Ports"
-msgstr "&IO端口"
+msgstr "&IO 端口"
 
 #: main.cpp:94
 msgid "PCI-&Bus"
-msgstr "PCI总线(&B)"
+msgstr "PCI 总线(&B)"
 
 #: main.cpp:97
 msgid "S&ound"
@@ -169,7 +166,7 @@ msgstr "分区(&A)"
 
 #: main.cpp:109
 msgid "&X-Server"
-msgstr "&X服务器"
+msgstr "&X 服务器"
 
 #: main.cpp:120
 msgid ""
@@ -177,9 +174,8 @@ msgid ""
 "{memory,processor,interrupts,dma,ioports,pci,sound,devices,scsi,partitions,xs"
 "erver}]\n"
 msgstr ""
-"用法: kcminfo [-init | "
-"{memory,processor,interrupts,dma,ioports,pci,sound,devices,scsi,partitions,xs"
-"erver}]\n"
+"用法：kcminfo [-init | {memory,processor,interrupts,dma,ioports,pci,sound,de"
+"vices,scsi,partitions,xserver}]\n"
 
 #: main.cpp:148
 msgid "System Information"
@@ -217,12 +213,12 @@ msgstr "%10ld 字节  = %8.2f MB"
 #: memory.cpp:100 memory.cpp:101 memory.cpp:102 memory.cpp:103 memory.cpp:104
 #: memory.cpp:105 memory_fbsd.cpp:25 memory_fbsd.cpp:26 memory_fbsd.cpp:27
 msgid "Not available"
-msgstr "未知"
+msgstr "不可用"
 
 #: memory_hpux.cpp:23 memory_hpux.cpp:24 memory_hpux.cpp:25 memory_hpux.cpp:26
 #: memory_sgi.cpp:30
 msgid "Not Available"
-msgstr "未知"
+msgstr "不可用"
 
 #~ msgid "usage: kcminfo [-init | {processor,memory}]\n"
 #~ msgstr "用法: kcminfo [-init | {processor, memory}]\n"

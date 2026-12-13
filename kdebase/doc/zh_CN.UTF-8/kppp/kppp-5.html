@@ -1,0 +1,117 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：调制解调器技巧与提示</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-6.html">下一页</A>
+<A HREF="kppp-4.html">上一页</A>
+<A HREF="kppp.html#toc5">目录</A>
+</P>
+<H3><A NAME="s5">5. 调制解调器技巧与提示</A></H3>
+
+<P>本节旨在帮助心存畏惧的初学者入门调制解调器调整这门（并不那么）深奥的技艺。这里用到的命令都是 Hayes AT 标准命令，但各调制解调器并不完全相同，因此效果可能因设备而异。
+<P>
+<H3><A NAME="ss5.1">5.1 调制解调器会话</A>
+</H3>
+
+<P>
+<P>通过调制解调器会话，您可以直接与调制解调器交互。您输入命令，它会作出响应。在没有活动连接时，进入“设置/调制解调器/终端”对话框，即可获得一个调制解调器会话。这会打开一个用于交互式配置调制解调器的窗口。试着输入 <B>ATZ</B>（它会复位您的调制解调器），您应该会收到 <B>OK</B> 响应。用“文件/关闭”结束会话。
+<P>
+<H3><A NAME="ss5.2">5.2 调制解调器配置文件</A>
+</H3>
+
+<P>您之所以想直接向调制解调器发送命令，一个原因可能是您有一组想要保留的调制解调器配置，而不必为每次连接逐一指定。实现这一点的好办法是使用调制解调器配置文件。调制解调器可以有多个保存的配置文件，编号为 0、1……<B>AT&amp;V</B> 可用来查看全部配置文件。默认配置文件通常是 0（可以通过 <B>AT&amp;Y</B> 更改）。当前使用的配置文件称为“活动”配置文件。
+<P>当您更改某项设置时，被修改的是活动配置文件。<B>ATZ</B> 命令会让调制解调器载入默认配置文件，从而抹掉您所做的任何更改。要保存更改，请先用 <B>ATZ</B><EM>n</EM>（其中 <EM>n</EM> 是配置文件编号）载入您想修改的配置文件。做出所需的更改，然后用 <B>AT&amp;W<EM>n</EM></B> 保存。要让 <EM>kppp</EM> 使用您想要的配置文件，请更改调制解调器初始化字符串（“设置/调制解调器/调制解调器命令/初始化字符串”）。例如，<B>ATZ1</B> 会让 <EM>kppp</EM> 重置调制解调器并使用保存的 1 号配置文件。
+<P>如果您想重置调制解调器，回到某个已知的起始状态，请使用 <B>AT&amp;F&amp;W</B> 把活动配置文件设为出厂默认值，并把这些设置保存为默认配置文件。  
+<P>下一节给出了更改配置文件的示例。
+<P>
+<H3><A NAME="ss5.3">5.3 让调制解调器挂机</A>
+</H3>
+
+<P>有时您会发现 <EM>kppp</EM> 难以让调制解调器挂机。这很可能是 <EM>kppp</EM> 的设置与调制解调器的设置不匹配造成的。标准调制解调器用两种方法来决定挂机：命令方式和 DTR 方式。命令方式是向调制解调器发送一个转义序列，让它进入命令模式，然后发出挂机命令（ATH）。   
+<P>在 <EM>kppp</EM> 之外手工配置 pppd 软件包时，使用命令方式往往更有用，这样就可以退出终端会话后再启动 pppd，而调制解调器不会挂机。在大多数其他情况下，DTR 方式更可取，因为它更简单。
+<P>
+<H4>DTR（AT&amp;Dn）方式</H4>
+
+<P>使用 DTR 方式时，只要 <EM>kppp</EM> 停止使用调制解调器，调制解调器就会挂机。如果您建立一个调制解调器会话，用 AT&amp;V 查询状态，发现活动配置文件显示的设置中有 &amp;D0，那么 DTR 挂机方式就被禁用了。要启用 DTR 方式，请用“设置/更多/终端”建立一个调制解调器会话。然后：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+ATZ             # reset to default profile
+AT&amp;D2               # Set to hang up on DTR drop.
+AT&amp;W                # Write to default profile
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H4>DTR 方式的工作原理</H4>
+
+<P>只要主机与调制解调器之间串行线路上的数据终端就绪（DTR）线变为高电平，调制解调器就会挂机。<EM>kppp</EM> 打开串口时，DTR 线被拉低；在外置调制解调器上，您可以看到此时 DTR（或 TR）指示灯亮起。当 TR 指示灯熄灭时（因为 <EM>kppp</EM> 关闭了串口，或者发生了更糟糕的事！），调制解调器就会挂机。
+<P>
+<H4>命令方式</H4>
+
+<P>让调制解调器在连接时挂机的另一种方式（用于 AT&amp;Dn 中 n 不为 2 的情形）是让调制解调器在会话进行期间也接受命令。要让它正确挂机，请建立一个调制解调器会话，并把守护时间设为一个较短的间隔，如下所示：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+ATZ
+ATS12=5
+AT&amp;W
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>然后使用“设置/更多/调制解调器命令/守护时间”滑块，使其与寄存器（S12）的值相符（5）。这样调制解调器就应该能正确挂机了。
+<P>
+<H4>命令方式的工作原理</H4>
+
+<P>本地调制解调器与远端调制解调器连接后，就处于“连接”状态，此时它把收到的所有字符原样传送给远端调制解调器，不加解释。要让调制解调器把这些字符当作发给自己的命令来接受，必须让调制解调器进入命令状态。转义码就是用来做到这一点的。
+<P>转义码被定义为三段时间间隔，其长度由 S12 决定（单位为五十分之一秒）。
+<P>
+<UL>
+<LI>静默（必须持续 S12/50 秒以上）</LI>
+<LI>转义字符（由寄存器 S2 定义，默认为“+”）
+重复三次（每次间隔少于 S12/50 秒）</LI>
+<LI>静默（必须持续 S12/50 秒以上）
+</LI>
+</UL>
+<P>调制解调器进入命令状态后，您就可以向它发送命令了。要让它挂机，发送 ATH。<EM>kppp</EM> 使用的转义码和挂机字符串显示在“设置/更多/调制解调器命令”对话框中。它们应当与您的调制解调器相符。
+<P>
+<H3><A NAME="ss5.4">5.4 让音频拨号更快</A>
+</H3>
+
+<P>
+<P>如果您可以使用音频拨号，拨号所花的时间可以通过 S11 寄存器来改变。它给出拨号时发送每个音调的持续时间（单位为百分之一秒）。默认值通常是 95（差不多一秒。）拨号能有多快，取决于电话公司处理您线路的交换设备。最短的持续时间是 50，几乎快了一倍，这个速度通常可行。 
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+ATZ             # reset to default profile
+ATS11=50        # fastest possible dialling, use a higher number if it doesn't work.
+AT&amp;W                # Write to default profile
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-6.html">下一页</A>
+<A HREF="kppp-4.html">上一页</A>
+<A HREF="kppp.html#toc5">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

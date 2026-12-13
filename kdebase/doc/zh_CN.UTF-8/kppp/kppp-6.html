@@ -1,0 +1,150 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：PAP 与 CHAP</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-7.html">下一页</A>
+<A HREF="kppp-5.html">上一页</A>
+<A HREF="kppp.html#toc6">目录</A>
+</P>
+<H3><A NAME="s6">6. PAP 与 CHAP</A></H3>
+
+<P>
+<P>从 0.9.1 版开始，<EM>kppp</EM> 直接支持最常用的 PAP 身份验证形式。“在 <EM>kppp</EM> 中使用 PAP 与 CHAP”一节将概括地说明如何让 PAP 和 CHAP 在 <EM>kppp</EM> 中工作，而“在 <EM>kppp</EM> 中使用 PAP”一节将详细说明如何利用 <EM>kppp</EM> 内建的对最常见 PAP 版本的支持，商业互联网服务提供商（ISP）广泛使用的正是这个版本。 
+<P>
+<H3><A NAME="ss6.1">6.1 在 <EM>kppp</EM> 中使用 PAP</A>
+</H3>
+
+<P>
+<P>使用 PAP 有两种不同的方式：
+<P>
+<H4>客户端身份验证</H4>
+
+<P> 
+许多商业 ISP 采用这种形式。它基本上意味着您（或您的计算机）必须向 ISP 的 PPP 服务器验证自己的身份。PPP 服务器不必向您的计算机验证它自己，不过通常这没有必要，因为您知道自己连接的是哪台计算机（连接是您自己建立的）。所以这不是什么大的安全问题。<EM>kppp</EM> 直接支持这种形式。使用方法见下文说明。
+<P>
+<P>如果您的 ISP 只是给了您一个用户名和密码，并告诉您使用 PAP 身份验证，您就必须使用这种形式。
+<P>
+<H4>双向身份验证</H4>
+
+<P> 
+与上面相同，但您的计算机要求 ISP 的 PPP 服务器也验证它自己的身份。要建立连接，您必须选择身份验证方式“<I>基于脚本</I>”而不是“<I>PAP</I>”，并且必须手工编辑 <CODE>/etc/ppp/pap-secrets</CODE>。虽然 <EM>kppp</EM> 没有内建对这种形式的支持——但用 <EM>kppp</EM> 以这种 PAP 形式建立连接仍然很容易。详细步骤在前面“在 <EM>kppp</EM> 中使用 PAP 与 CHAP”一节中描述。
+<P>
+<P>
+<H4>为 PAP 准备 <EM>kppp</EM></H4>
+
+<P>
+<OL>
+<LI> 请确认 <CODE>/etc/ppp/options</CODE>（如果您确实有 <CODE>~/.ppprc</CODE> 这个文件的话，也包括它）<B>不</B>包含下列参数之一：
+<UL>
+<LI>+pap</LI>
+<LI>-pap</LI>
+<LI>papcrypt</LI>
+<LI>+chap</LI>
+<LI>+ua</LI>
+<LI>remotename</LI>
+</UL>
+<P>这些参数已经在里面的可能性很小，但还是确认一下为好。
+<P>
+</LI>
+<LI>启动 <EM>kppp</EM></LI>
+<LI>单击<I>设置</I></LI>
+<LI>选择您想对其使用 PAP 的账户，然后单击<I>编辑</I></LI>
+<LI>单击<I>拨号</I>标签页。</LI>
+<LI>在<I>身份验证</I>一栏中选择 <I>PAP</I></LI>
+<LI>如果不想每次拨号时都重新输入密码，请选中<I>保存密码</I>。这会保存该密码。请确保除您之外没有人能访问您的账户，否则此人就能拿到您的密码。</LI>
+<LI>就是这样。关闭对话框，输入 ISP 提供给您的用户名和密码，然后拨号。</LI>
+</OL>
+<P>
+<P>
+<H3><A NAME="PAP"></A> <A NAME="ss6.2">6.2 在 <EM>kppp</EM> 中使用 PAP 与 CHAP（另一种方法）</A>
+</H3>
+
+<P>以下内容基于
+<A HREF="mailto:kbrown@pdq.net">Keith Brown</A>
+的一封电子邮件，说明如何让 <EM>kppp</EM> 用于一般的 PAP 或 CHAP 账户。如果您的 ISP 只是给了您一个 PAP 账户的用户 ID 和密码，那么您多半可以跳过本节，只需阅读下一节“在 <EM>kppp</EM> 中使用 PAP”就够了。
+<P>
+<P>PAP 乍看之下比实际上要复杂得多。服务器（您要连接的机器）基本上只是告诉客户端（您的机器）用 PAP 进行身份验证。客户端（pppd）在一个特定的文件中查找这样一条记录：其中包含与本次连接匹配的服务器名和客户端名，然后发送它在那里找到的密码。就是这么回事！下面说说怎样做到这一点。我假定 pppd 版本为 2.2.0，并且配置文件标准地安装在 <CODE>/etc/ppp</CODE> 下。
+<P>
+<P>为了便于说明，假设我在“glob.net”有一个互联网账户，用户名为“booger”，密码为“foobar”。首先，我需要把所有这些信息加到文件 <CODE>/etc/ppp/pap-secrets </CODE>中。就我们的用途而言，一条记录的格式是：
+<P>
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+USERNAME  SERVERNAME   PASSWORD
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>于是我添加这一行：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+booger  glob  foobar
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>到文件中并保存。注意：服务器名我可以随便取，只要在 pppd 参数中使用同一个名字即可，稍后就会看到。我把它简写为“glob”。这个名字只是用来找到正确的密码。
+<P>
+<P>现在，我需要在 <EM>kppp</EM> 中设置我的连接。基本步骤与其他任何连接相同，这里就不详细展开了，只想提醒一句：您多半想确认 <CODE>/etc/ppp/options,</CODE> 是空的，而且多半也不需要任何登录脚本。在设置对话框的底部有一个 pppd 参数按钮。它会打开一个对话框，与用来编辑登录脚本的那个类似。我们在这里输入的值将作为命令行参数传给 pppd；对于带多个值的参数，需要在列表框中按正确的顺序把每个值作为单独的条目输入。
+<P>
+<P>我们可以先在这里放入想要的任何其他参数。现在我们需要添加 pppd 处理 PAP 身份验证所需的参数。在这个例子中，我要依次添加“user”、“booger”、“remotename”、“glob”。user 参数告诉 pppd 在 pap-secrets 中查找哪个用户名，并发送给服务器。remotename 只供 pppd 用来匹配 pap-secrets 文件中的条目，不会发送给服务器，所以再说一次，它可以随我所欲，只要与 pap-secrets 文件中的条目一致即可。
+<P>
+<P>就是这么简单。现在您应该能够自己建立到使用 PAP 身份验证的服务器的连接了。CHAP 不会有太大差别。chap-secrets 文件的格式和所用的 pppd 参数请参阅《Linux 网络管理员指南》。剩下的应该是水到渠成的事了，不过……效果嘛，啊，您知道后面那句怎么说。
+<P>
+<H3><A NAME="ss6.3">6.3 MS-CHAP</A>
+</H3>
+
+<P>
+<A HREF="mailto:birchallr@aecl.ca">Richard Birchall</A> 向我们提供了
+他如何配置 kppp 以连接到要求 MS-CHAP 身份验证的 NT RAS 服务器的详细步骤：
+<P>如何给 pppd 打补丁并安装 DES 库的说明，可以在
+<A HREF="http://www.xs4all.nl/~diedvdyk/PPP-NT-HOWTO/PPP-NT-HOWTO.html">PPP-NT-HOWTO</A> 以及 pppd 软件包中的 README.MSCHAP80 里找到。
+<P>如果您的 NT RAS 服务器不是 PDC（主域控制器），就必须把 NT 域名作为用户名的一部分包含进来，用反斜杠分隔。由于“\”字符对 pppd 有特殊含义，因此需要使用“\\”。相关说明见这里：
+<A HREF="http://metalab.unc.edu/LDP/FAQ/PPP-FAQ-12.html#ss12.2">http://metalab.unc.edu/LDP/FAQ/PPP-FAQ.html#ss12.2</A><P>我的 kppp 设置：
+<UL>
+<LI>不填 ID 和密码</LI>
+<LI>基于脚本</LI>
+<LI>无 pppd 参数</LI>
+<LI>无登录脚本</LI>
+</UL>
+<P>我的 /etc/ppp/chap-secrets 文件：
+<BLOCKQUOTE><CODE>
+<PRE>
+NTDOMAIN\\username   *       password
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>我的 /etc/ppp/options 文件：
+<BLOCKQUOTE><CODE>
+<PRE>
+debug
+name 'NTDOMAIN\\username'
+remotename *
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-7.html">下一页</A>
+<A HREF="kppp-5.html">上一页</A>
+<A HREF="kppp.html#toc6">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

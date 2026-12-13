@@ -13,9 +13,21 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "PrintDialogData.h"
 
 #define Inherited QDialog
+
+// [KDE1 Revival 2026-12] 引入 i18n 宏（定义在 kapp.h）。
+// What : Qt 设计师生成的对话框代码把按钮与标签文字写成了英文字面量、没送交翻译，中文界面显示英文——
+//        改为经翻译目录交付。
+// Why  : 界面文字一律走翻译目录（译文在 kdelibs/po/zh_CN.UTF-8.po，即所有程序都会回退加载的 kde 目录）；
+//        「OK」「Cancel」两个按钮派生类 PrintDialog 不重设，此前在中文界面里一直是英文；三个标签是
+//        设计器占位文字，派生类构造时会重设为正式文字。
+// When : 部件构造时各取一次译文；按钮宽度随后由 PrintDialog::initializeGeometry 按 sizeHint 重算。
+#include <kapp.h>
 
 
 PrintDialogData::PrintDialogData
@@ -31,7 +43,7 @@ PrintDialogData::PrintDialogData
 	buttonOK->setMinimumSize( 10, 10 );
 	buttonOK->setMaximumSize( 32767, 32767 );
 	connect( buttonOK, SIGNAL(pressed()), SLOT(accept()) );
-	buttonOK->setText( "OK" );
+	buttonOK->setText( i18n("OK") );
 	buttonOK->setAutoRepeat( FALSE );
 	buttonOK->setAutoResize( FALSE );
 	buttonOK->setAutoDefault( TRUE );
@@ -41,7 +53,7 @@ PrintDialogData::PrintDialogData
 	buttonCancel->setMinimumSize( 10, 10 );
 	buttonCancel->setMaximumSize( 32767, 32767 );
 	connect( buttonCancel, SIGNAL(pressed()), SLOT(reject()) );
-	buttonCancel->setText( "Cancel" );
+	buttonCancel->setText( i18n("Cancel") );
 	buttonCancel->setAutoRepeat( FALSE );
 	buttonCancel->setAutoResize( FALSE );
 
@@ -64,7 +76,7 @@ PrintDialogData::PrintDialogData
 	labelHeadline->setGeometry( 10, 10, 115, 30 );
 	labelHeadline->setMinimumSize( 10, 10 );
 	labelHeadline->setMaximumSize( 32767, 32767 );
-	labelHeadline->setText( "headline text:" );
+	labelHeadline->setText( i18n("headline text:") );
 	labelHeadline->setAlignment( 290 );
 	labelHeadline->setMargin( -1 );
 
@@ -81,7 +93,7 @@ PrintDialogData::PrintDialogData
 	labelRightFooter->setGeometry( 10, 45, 115, 30 );
 	labelRightFooter->setMinimumSize( 10, 10 );
 	labelRightFooter->setMaximumSize( 32767, 32767 );
-	labelRightFooter->setText( "right footer:" );
+	labelRightFooter->setText( i18n("right footer:") );
 	labelRightFooter->setAlignment( 290 );
 	labelRightFooter->setMargin( -1 );
 
@@ -98,7 +110,7 @@ PrintDialogData::PrintDialogData
 	labelLeftFooter->setGeometry( 10, 80, 115, 30 );
 	labelLeftFooter->setMinimumSize( 10, 10 );
 	labelLeftFooter->setMaximumSize( 32767, 32767 );
-	labelLeftFooter->setText( "left footer:" );
+	labelLeftFooter->setText( i18n("left footer:") );
 	labelLeftFooter->setAlignment( 290 );
 	labelLeftFooter->setMargin( -1 );
 

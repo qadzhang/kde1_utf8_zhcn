@@ -1,7 +1,11 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "mainwidget.h"
+#include "langpath.h"
 #include "helpwin.h"
 
 #include <qaccel.h>
@@ -30,7 +34,7 @@ KHelpMain::KHelpMain(const char *name)
 	helpwin = new KHelpWindow(this, name);     
 	CHECK_PTR(helpwin);
 
-	DOCS_PATH = kapp->kde_htmldir() + "/default/kdehelp/";
+	DOCS_PATH = kdehelpLangDir() + "kdehelp/";   /* [KDE1 Revival 2026-12] 按当前界面语言选目录，见 langpath.h */
 
 	createMenu();
 	createLocationbar();
@@ -580,8 +584,8 @@ void KHelpMain::slotCloneWindow()
 	{
 		// in that case, select the title page...
 		url = "file:";
-		url += kapp->kde_htmldir();
-		url += "/default/kdehelp/main.html";
+		url += kdehelpLangDir();	/* [KDE1 Revival 2026-12] 同上 */
+		url += "kdehelp/main.html";
 	}
 
 	win->openURL( url );

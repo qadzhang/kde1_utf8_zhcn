@@ -1,0 +1,206 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KFM 手册：用法</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kfm file manager KDE">
+<META NAME="description" CONTENT="kfm file manager KDE">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kfm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 用法</A></H3>
+
+<P>
+<P>
+<H3><A NAME="ss3.1">3.1 键盘快捷键</A>
+</H3>
+
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+Back in History                                 ALT + Left
+Forward in History                              ALT + Right
+One directory up                                ALT + Up
+Open a file/directory                           Return
+Open a popupmenu for the current file           ESC
+Move among the icons                            Left/Right/Up/Down
+Select/Unselect file                            Space
+Scroll up fast                                  Page Up
+Scroll down fast                                Page Down
+Scroll right (on WWW pages)                     Right
+Scroll left  (on WWW pages)                     Left
+Scroll up    (on WWW pages)                     Up
+Scroll down  (on WWW pages)                     Down
+Copy selected file to clipboard                 CTRL + C
+Paste files from clipboard to current directory CTRL + V
+Select files by pattern                         CTRL + S
+Open a terminal in the current directory        CTRL + T
+Open new location                               CTRL + L
+Find files                                      CTRL + F
+Close window                                    CTRL + W
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<H3><A NAME="ss3.2">3.2 如何安装新的数据类型</A>
+</H3>
+
+<P>
+<P>
+<H4>什么是数据类型</H4>
+
+<P>
+<P>文件里只有位和字节。必须知道如何解释它们，才能赋予它们意义。做到这一点的一个常用方法是看文件名。例如，如果文件以 <CODE>.gif</CODE> 结尾，您就会假定它是一幅 GIF 图像。大多数桌面环境（以下简称 DE）都是这么做的。KFM 也是如此，因为这样非常快，但并不方便。如果没有扩展名，就不知道这个文件属于哪种数据类型，这反过来又意味着 KFM 不知道哪个应用程序能处理这些数据。因此，如果 KFM 无法通过扩展名判断数据类型，它就会查看文件开头的几个字节，并在它的 magic 文件里查找一些信息。这称为 MIME 类型自动检测魔数，效果相当不错。所以，只要该数据类型在 magic 文件 <CODE>$KDEDIR/share/mimelnk/magic</CODE> 中有一个条目，KFM 就能知道文件 <CODE>MyGirlFriend</CODE> 包含的是一幅图像。
+<P>
+<P>您必须在 KFM 中注册数据类型。您这个可怜的小帮手必须知道这种数据类型的常用扩展名、一个图标、一段说明文字，可能还有一个默认应用程序（我们稍后会详细了解）以及 MIME 类型。
+<P>
+<H4>什么是 MIME 类型</H4>
+
+<P>
+<P>MIME 类型是一项互联网标准。这个标准是一种针对数据类型的命名方案。数据类型的名称分为两段。第一段说明数据的大类（图像、视频、音频、文本……），而由于文本有不同的种类（C 源代码、英文文本……），图像的保存格式也各不相同，如此等等，第二段说明的是具体格式。<CODE>image/gif</CODE> 就是一个很好的例子。第一段说明它是图像，第二段说明它以 GIF 格式保存。
+<P>
+<P>如果您拿不准正确的 MIME 类型，可以看一下 magic 文件，那里已经注册了非常多的 MIME 类型。
+<P>
+<P>通常，这一章只对系统管理员和应用程序开发者有意义。安装正确的 KDE 应该已经做好了这一切，不过总有人想知道事情是怎么回事，那么我们开始吧。
+<P>
+<P>目录 <CODE>$KDEDIR/share/mimelnk</CODE> 包含许多子目录，它们对应于 MIME 类型名称的第一段。例如，我们的例子 <CODE>image/gif</CODE> 由一个名为 <CODE>$KDEDIR/share/mimelnk/image/gif.kdelnk</CODE> 的文件表示。每个 KFM 配置文件都有 <CODE>.kdelnk</CODE> 扩展名。有时 KFM 会隐藏这个扩展名，因为它看上去不太美观。
+<P>
+<P>您迟早会发现，全局 KDE 目录中的目录结构与您的 <CODE>~/.kde</CODE> 目录中的目录结构是相同的。作为本地 Linux 机器的系统管理员，您通常可能想要编辑全局配置，而大学 UNIX 集群上的用户则可能只能编辑自己的个人配置。我们在这里讲的关于 <CODE>$KDEDIR</CODE> 目录的一切，也同样适用于 <CODE>~/.kde</CODE> 目录。要编辑 <CODE>$KDEDIR</CODE> 中的全局配置文件，您需要超级用户的密码；而编辑个人的东西当然就不需要了。
+<P>
+<P>
+<H4>内部原理</H4>
+
+<P>这些配置文件非常简单，当然也是人可读的。您可以在这里看一看：
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+# KDE Config File
+[KDE Desktop Entry]
+Type=MimeType
+MimeType=image/gif
+Icon=image.xpm
+Patterns=*.gif;*.GIF;
+Comment=Gif images
+Comment[de]=GIF Dokument
+Comment[nl]=Gif afbeelding
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<P>您不需要理解这是什么意思，因为 KFM 为您提供了图形用户界面，使事情简单得多。不过，黑客们什么都想知道、什么都想改动，所以这里做一个简要说明。
+<P>
+<P>第一行是每个 KDE 配置文件都有的头。每个 KFM 配置文件里都有 <CODE>Type</CODE> 行，用来区分配置文件的用途。接下来是 MIME 类型的名称、图标、以 <CODE>;</CODE> 分隔的模式列表，以及英文、德文……的说明。
+<P>
+<P>现在黑客们可以离开这一课了。
+<P>
+<H3><A NAME="ss3.3">3.3 如何安装新的应用程序</A>
+</H3>
+
+<P>
+<P>每个 KDE 应用程序都应该带有自己的配置文件，这样用户就不需要去编辑它们了。但是，在并非每个发行版都为 KDE 做好准备的情况下，您可能想配置现有的应用程序，使它们能在 KDE 下工作。在这一课里，我们试着把 XV 安装到 KDE（K 桌面环境）中。
+<P>
+<P>
+<H4>为什么以及在哪里</H4>
+
+<P>
+<P>每个应用程序都必须把一个配置文件放在目录树 <CODE>$KDEDIR/share/applnk</CODE> 中。此外，您在 <CODE>~/.kde/share/applnk</CODE> 中还有一个本地目录结构，可以在其中安装额外的应用程序。这些文件只有您自己能看到，其他用户看不到。KFM 和 KPanel 在启动时会扫描这些目录。KPanel 的系统菜单与这个目录结构相对应。这个目录里的图标用起来就像真正的应用程序一样。您可以单击它们来启动应用程序，也可以把文件拖放到它们上面。有时，把这样的配置文件放在 <CODE>applnk</CODE> 树之外也是个好主意。它们在任何目录里都能用，但只有 <CODE>applnk</CODE> 目录里的那些才会在启动时被扫描到。因此，如果您想把 XV 安装为图像的默认应用程序，就必须把配置文件移到这个特殊的树里。不过，也许有些应用程序您不想让它们出现在 KFM 或 KPanel 里，而只想出现在桌面上，那么您当然可以在桌面上或其他地方创建这样的配置文件。其步骤和我们这里讲的几乎相同。
+<P>
+<P>KFM 找到一个文件后，首先会设法弄清它的数据类型。然后，它会搜索所有为这种数据类型注册的应用程序。如果一个也没找到，就会提示用户。如果只找到一个，或者指定了默认应用程序，KFM 就会使用它；否则 KFM 会猜一个。使用鼠标右键的弹出菜单，可以看到为这种数据类型注册的所有应用程序的列表供您选择。
+<P>
+<P>
+<H4>逐步操作</H4>
+
+<P>
+<P>您现在可以继续看下一节，而黑客和开发者们可能想了解更多内部原理。
+<P>
+<P>我们要创建的配置文件看起来是这样的：
+<P>
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+# KDE Config File
+[KDE Desktop Entry]
+BinaryPattern=xv;
+MimeType=image/gif;image/jpeg;image/tiff;image/x-xbm;image/x-xpm;
+Comment=XV Image App
+Comment[de]=XV Graphik Programm
+Exec=xv %f
+TerminalOptions=
+Icon=image.xpm
+Path=
+Type=Application
+Terminal=0
+Name=XV
+Name[de]=XV
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>第一行包含一些魔数，第二行是这个应用程序的二进制文件可能使用的名称列表，以 <CODE>;</CODE> 分隔。这样，这个二进制文件也能得到一个漂亮的图标。接下来的一行是这个应用程序能处理的所有 MIME 类型的列表，后面是常见的那种多语言说明。<CODE>Exec</CODE> 标签包含经过 shell 引号处理的命令，启动这个应用程序时执行的就是它。<CODE>%f</CODE> 将被替换为文档的文件名，更多细节请看下一章。和每个 KFM 配置文件一样，这里也需要 <CODE>Type</CODE> 标签。把 <CODE>Terminal</CODE> 设为 1，就可以让 KFM 在终端中启动这个应用程序，需要的话还可以设置一些终端选项。此外，<CODE>Path</CODE> 标签让您可以指定工作目录。最后两行决定应用程序的名称。这个名称会用在 KFM 的上下文相关弹出菜单等地方。和说明一样，您必须提供英文版本，也可以提供不同的译文。
+<P>
+<P>
+<P>
+<H4>秘技</H4>
+
+<P>
+<P>大多数老式应用程序可能需要 <CODE>%f</CODE> 参数。这意味着它们只能接受本地硬盘上的文件。尽管如此，如果您使用了 URL，KFM 会先下载文件，然后再启动应用程序。如果文件被应用程序修改了，会提示用户是否要把它上传。
+<P>
+<P>您可以输入 <CODE>%u</CODE> 来代替 <CODE>%f</CODE>。这会让 KFM 把 URL 传给应用程序。外部文件不会被预先下载。有些 KDE 应用程序支持这个很酷的特性。
+<P>
+<P>还有一些别的标签可用。下面是一个简短的列表：
+<P>
+<UL>
+<LI><B><CODE>%k</CODE></B> 配置文件自身的路径和名称。如果您要启动的应用程序需要读取/修改启动它的那个配置文件，这就很有用。例如，用这种方法可以实现简单的打印机表示。桌面上代表打印机的那个文件，同时保存着您偏好的打印机设置。用 <CODE>%k</CODE> 把配置文件传给打印机的图形界面。</LI>
+<LI><B><CODE>%n</CODE></B> 文档的文件名，不含路径。</LI>
+<LI><B><CODE>%d</CODE></B> 文档的路径，不含文件名。<CODE>%d</CODE> 和 <CODE>%n</CODE> 标签合起来等同于 <CODE>%f</CODE>。</LI>
+<LI><B><CODE>%c</CODE></B> 应用程序的名称。这是应用程序的标题（可能是已翻译的），在 kdelnk 文件中设置。用这种方法您可以设置应用程序的标题。</LI>
+</UL>
+<P>
+<P>
+<H3><A NAME="ss3.4">3.4 书签</A>
+</H3>
+
+<P>
+<P>KFM 扩展了书签的含义。书签可以指向任何文件，也就是说，除了 HTML 页面和 FTP 目录之外，还可以指向文档、应用程序和 <CODE>*.kdelnk</CODE> 文件。在 KFM 中选定一个书签后，就会执行相应的操作：打开文档、启动应用程序等等。要把一个文件加入书签集合，只需在该文件上单击鼠标右键，然后选择“书签”项。
+<P>
+<P>
+<H4>编辑书签</H4>
+
+<P>
+<P>每个书签对应于 $HOME/.kde/share/apps/kfm/bookmarks 中的一个文件。书签菜单里有一个条目，让您很容易找到这个目录。给书签文件改名，书签菜单也会立即随之改变。如果您打开这种文件的属性，就可以配置这个书签，例如更改目标（URL）或图标。您可以随意移动、复制这个目录树中的文件以及给它们改名。请确保这些文件带有 <CODE>*.kdelnk</CODE> 后缀，这样 KFM 就能很容易地把它们和“普通”文件区分开来。
+<P>
+<H4>书签树</H4>
+
+<P>
+<P>在 $HOME/.kde/share/apps/kfm/bookmarks 中创建一个新目录，会同时创建书签菜单的一个子菜单。要把书签添加到新的子菜单，请把这个子菜单弹出来。它的第一个条目会为当前的 URL 添加一个书签。
+<P>
+<P>
+<H4>KFM 之外的书签</H4>
+
+<P>
+<P>程序 krootwm 让您能够访问书签。在桌面的背景上单击鼠标右键，（除了其他内容之外）会弹出书签菜单。对书签的修改目前还不会立即应用到 krootwm。目前，您必须重新启动 krootwm 才能使之生效。
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

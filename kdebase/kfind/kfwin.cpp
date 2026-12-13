@@ -146,7 +146,8 @@ void KfindWindow::updateResults(const char *file )
       {
 	/* [2026-08-31] 错误分支补 delete：原实现直接 return 泄漏刚 new 的清单 */
 	delete strl;
-	sprintf(str,i18n("%d file(s) found"),0);
+	/* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+	snprintf(str, sizeof(str), i18n("%d file(s) found"),0);
 	emit statusChanged(str);
 	return;
       };
@@ -203,7 +204,7 @@ void KfindWindow::updateResults(const char *file )
       strl->removeLast();
 
     lbx->insertStrList(strl,-1);
-    sprintf(str,i18n("%d file(s) found"),count);
+    snprintf(str, sizeof(str), i18n("%d file(s) found"),count);
     emit statusChanged(str);
 
 	unlink( file );

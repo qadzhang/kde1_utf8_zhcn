@@ -29,31 +29,31 @@ msgstr "叠罗汉"
 
 #: kmahjongg.cpp:209
 msgid "&Start new game"
-msgstr "开始新游戏[&S]"
+msgstr "开始新游戏(&S)"
 
 #: kmahjongg.cpp:211
 msgid "&Help me"
-msgstr "帮助我[&H]"
+msgstr "帮助我(&H)"
 
 #: kmahjongg.cpp:212
 msgid "&Undo last move"
-msgstr "取消上一步[&U]"
+msgstr "悔棋(&U)"
 
 #: kmahjongg.cpp:213
 msgid "&Demo mode"
-msgstr "演示模式[&D]"
+msgstr "演示模式(&D)"
 
 #: kmahjongg.cpp:214
 msgid "Show &matching tiles"
-msgstr "显示配对的子[&M]"
+msgstr "显示可配对的牌(&M)"
 
 #: kmahjongg.cpp:220
 msgid "&Load Background image..."
-msgstr "载入背景图象[&L]..."
+msgstr "载入背景图像(&L)..."
 
 #: kmahjongg.cpp:222
 msgid "&Statusbar"
-msgstr "状态条[&S]"
+msgstr "状态栏(&S)"
 
 #: kmahjongg.cpp:225
 #, c-format
@@ -68,69 +68,65 @@ msgstr ""
 
 #: kmahjongg.cpp:384 kmahjongg.cpp:398
 msgid "Unable to open bitmap file !"
-msgstr "不能打开位图文件 !"
+msgstr "无法打开位图文件！"
 
 #: kmahjongg.cpp:452
 msgid "Undo operation done successfully."
-msgstr "悔棋成功."
+msgstr "悔棋成功。"
 
 #: kmahjongg.cpp:455
 msgid "What do you want to undo? You have done nothing!"
-msgstr "你要悔棋吗 ? 你还没有走呢 !"
+msgstr "您要悔什么棋？您还什么都没做！"
 
 #: kmahjongg.cpp:470 kmahjongg.cpp:1434
 msgid "Sorry, you have lost the game."
-msgstr "抱歉 , 你输了."
+msgstr "抱歉，您输了。"
 
 #: kmahjongg.cpp:501
 msgid "Demo mode. Click mousebutton to stop."
-msgstr "演示模式.按鼠标停止."
+msgstr "演示模式。单击鼠标键停止。"
 
 #: kmahjongg.cpp:509
 msgid "Now it's you again."
-msgstr "该你了."
+msgstr "又轮到您了。"
 
 #: kmahjongg.cpp:529
 msgid "Your computer has lost the game."
-msgstr "你的计算机输了."
+msgstr "您的电脑输了。"
 
 #: kmahjongg.cpp:615
 msgid "Congratulations. You have won!"
-msgstr "恭喜.你赢了!"
+msgstr "恭喜，您赢了！"
 
 #: kmahjongg.cpp:641
 msgid "Calculating new game..."
-msgstr "计算机新的游戏 ..."
+msgstr "正在计算新游戏..."
 
 #: kmahjongg.cpp:647
 msgid "Error converting board information!"
-msgstr "转化游戏数据时发生错误!"
+msgstr "转换棋盘信息时出错！"
 
 #: kmahjongg.cpp:659
 msgid "Ready. Now it's your turn."
-msgstr "好了. 该你了."
+msgstr "好了，该您了。"
 
 #: kmahjongg.cpp:665
 msgid "Error generating new game!"
-msgstr "产生新的游行时发生错误!"
+msgstr "生成新游戏时出错！"
 
 #: kmahjongg.cpp:1663
 #, c-format
 msgid ""
 "Failed to load image:\n"
 "%s"
-msgstr ""
-"无法载入图象:\n"
-"%s"
+msgstr "无法载入图像：\n%s"
 
 #: kmahjongg.cpp:1674
 #, c-format
 msgid ""
 "Sorry, this image uses %d colors.\n"
 "Maximum allowed is %d"
-msgstr ""
-"抱歉 , 这个图象用了 %d 种颜色.\n"
-"最多只能用 %d 种"
+msgstr "抱歉，这幅图像使用了 %d 种颜色。\n最多允许 %d 种"
 
 #~ msgid "Mahjongg"
 #~ msgstr "Mahjongg"

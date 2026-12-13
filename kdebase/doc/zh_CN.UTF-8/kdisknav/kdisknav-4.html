@@ -1,0 +1,57 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 磁盘导航器：添加、修改和删除文件系统条目</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kdisknav, disk navigator">
+<META NAME="description" CONTENT="KDiskNavigator documentation">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kdisknav/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-5.html">下一页</A>
+<A HREF="kdisknav-3.html">上一页</A>
+<A HREF="kdisknav.html#toc4">目录</A>
+</P>
+<H3><A NAME="s4">4. 添加、修改和删除文件系统条目</A></H3>
+
+<P>
+<P>磁盘导航器菜单很容易自定义，可以放入经常访问的文件系统条目。安装之后，磁盘导航器菜单中包含一些示例条目（根目录、用户的主目录、用户的桌面等）。可以删除这些条目、更改它们的图标、添加新条目等。
+<P>要编辑磁盘导航器菜单的条目，请在磁盘导航器菜单中选择“选项...”。或者，在 KPanel 菜单中选择“面板”-&gt;“配置”，然后选择“磁盘导航”选项卡。
+<P>然后单击“编辑个人菜单...”或“编辑公用菜单...”按钮，分别编辑用户专用的条目和公用条目（由所有用户共享）。请注意，要修改共享条目，必须以 root 身份登录。
+<P>之后会显示一个 KFM 窗口，其中列出正在编辑的磁盘导航器部分（共享/个人）的条目。例如，如果您想添加一个指向 /opt/kde 的新条目，可以这样做：
+<P>
+<LI> 选择：文件 -&gt; 新 -&gt; URL。KFM 窗口中应出现一个名为“URL”的新图标。
+</LI>
+<LI> 用鼠标右键单击新图标，选择“属性”。
+</LI>
+<LI> 把文件名改为“KDE.kdelnk”。“KDE”就是这个条目在磁盘导航器菜单中显示的名称（<CODE>.kdelnk</CODE> 后缀会被忽略）。
+</LI>
+<LI> 选择“URL”选项卡，在 URL 输入框中填入 <CODE>/opt/kde</CODE>。
+</LI>
+<LI> 您也可以更改图标。这就是将在磁盘导航器菜单中显示的图标。
+</LI>
+<LI> 关闭 KFM 窗口，然后在磁盘导航器配置窗口中单击“确定”。这会重新启动 KPanel。之后，您就会在磁盘导航器菜单中看到新条目。</LI>
+<P>您也可以用符号链接代替 URL 文件。不过，使用符号链接有一些缺点，因此不作推荐。请阅读“特性与技巧”一节。
+<P>要从磁盘导航器菜单中删除一个条目，只需在用于编辑条目的 KFM 窗口中删除对应的 URL。
+<P>请注意，您也可以在这个窗口中创建文件夹，把同类条目归到一起。例如，可以创建一个“Network”文件夹，放入指向分布式文件系统挂载点（NFS、SAMBA 等）的入口点。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-5.html">下一页</A>
+<A HREF="kdisknav-3.html">上一页</A>
+<A HREF="kdisknav.html#toc4">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

@@ -3,6 +3,9 @@
 // This program is free software. See the file COPYING for details.
 // Author: Mattias Engdeg�rd, 1997
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef INFOBAR_H
 #define INFOBAR_H
 
@@ -63,8 +66,10 @@ private:
     const char *caption;
     bool no_legend;
 
-    static const int label_width;
-    static const int title_width;
+    /* [KDE1 Revival 2026-12] 标题与图例的宽度按当前字体量。原来写死 28 / 50 像素——按 1999 年的位图字体
+       留的；现在的界面字体下柱子压在标题 "cpu" 的最后一个字母上，图例四项挤在一起（上机巡检截图实锤） */
+    int titleWidth() const;
+    int labelWidth() const;
 };
 
 class LoadGraph : public QFrame
@@ -110,6 +115,12 @@ public:
 
     void refresh(bool step_load);
     void update_load();
+
+
+protected:
+    void resizeEvent(QResizeEvent *);
+
+public:
     QPixmap *load_icon(int w, int h) { return load_graph->make_icon(w, h); };
     void draw_icon(QPixmap *pm) {
       load_graph->draw_icon(pm);

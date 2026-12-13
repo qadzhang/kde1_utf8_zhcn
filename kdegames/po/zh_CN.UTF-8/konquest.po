@@ -23,19 +23,19 @@ msgstr "结束回合"
 
 #: gameboard.cc:203
 msgid ": Select source planet..."
-msgstr ": 请选择出发星球..."
+msgstr "：请选择出发星球..."
 
 #: gameboard.cc:221
 msgid ": Select destination planet..."
-msgstr ": 请选择目标星球..."
+msgstr "：请选择目标星球..."
 
 #: gameboard.cc:243
 msgid ": How many ships?"
-msgstr ": 派遣多少艘飞船?"
+msgstr "：派遣多少艘飞船？"
 
 #: gameboard.cc:267
 msgid "Ruler: Select starting planet."
-msgstr "标尺: 请选择起始星球。"
+msgstr "统治者：请选择起始星球。"
 
 #: gameboard.cc:287
 #, c-format
@@ -52,12 +52,12 @@ msgstr "距离"
 
 #: gameboard.cc:296
 msgid "Ruler: Select ending planet."
-msgstr "标尺: 请选择终点星球。"
+msgstr "统治者：请选择终点星球。"
 
 #: gameboard.cc:311
 #, c-format
 msgid "Turn #: %2d of %2d"
-msgstr "回合#: 第 %2d 回合,共 %2d 回合"
+msgstr "回合#：第 %2d 回合，共 %2d 回合"
 
 #: gameboard.cc:426
 #, c-format
@@ -110,7 +110,7 @@ msgstr "结束游戏"
 
 #: gameboard.cc:580
 msgid "Do you wish to retire this game?"
-msgstr "您要退出这局游戏吗?"
+msgstr "您要退出这局游戏吗？"
 
 #: gameboard.cc:581 gameenddlg.cc:20
 msgid "Yes"
@@ -136,9 +136,7 @@ msgstr "没有足够的飞船可派遣。"
 msgid ""
 "This is the last turn.\n"
 "Do you wish to add more turns?"
-msgstr ""
-"这是最后一个回合。\n"
-"要增加更多回合吗?"
+msgstr "这是最后一个回合。\n要增加更多回合吗？"
 
 #: gameenddlg.cc:24
 msgid "No"
@@ -233,47 +231,47 @@ msgstr "取消(&C)"
 #: newgamedlg.cc:162
 #, c-format
 msgid "Number of Neutral Planets: %2d"
-msgstr "中立星球数: %2d"
+msgstr "中立星球数：%2d"
 
 #: newgamedlg.cc:174
 #, c-format
 msgid "Number of turns: %2d"
-msgstr "回合数: %2d"
+msgstr "回合数：%2d"
 
 #: planet_info.cc:81 planet_info.cc:116 planet_info.cc:131
 msgid "Planet Name : "
-msgstr "星球名称: "
+msgstr "星球名称："
 
 #: planet_info.cc:84 planet_info.cc:134
 msgid "Owner : "
-msgstr "所有者: "
+msgstr "所有者："
 
 #: planet_info.cc:87
 msgid "Ships : "
-msgstr "飞船: "
+msgstr "飞船："
 
 #: planet_info.cc:90
 msgid "Production : "
-msgstr "产量: "
+msgstr "产量："
 
 #: planet_info.cc:93
 msgid "Kill Percent : "
-msgstr "杀伤率: "
+msgstr "杀伤率："
 
 #: planet_info.cc:137
 #, c-format
 msgid "Ships : %d"
-msgstr "飞船: %d"
+msgstr "飞船：%d"
 
 #: planet_info.cc:140
 #, c-format
 msgid "Production : %d"
-msgstr "产量: %d"
+msgstr "产量：%d"
 
 #: planet_info.cc:143
 #, c-format
 msgid "Kill Percent : %.3f"
-msgstr "杀伤率: %.3f"
+msgstr "杀伤率：%.3f"
 
 #: scoredlg.cc:18
 msgid "Player"
@@ -303,3 +301,6 @@ msgstr "被歼的飞船"
 msgid "OK"
 msgstr "确定"
 
+#: gameboard.cc
+msgid "Current Standings"
+msgstr "当前排名"

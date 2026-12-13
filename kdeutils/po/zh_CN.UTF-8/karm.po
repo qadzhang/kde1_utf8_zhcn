@@ -16,7 +16,7 @@ msgstr "任务名称"
 
 #: adddata.cpp:44
 msgid "Accumutated time (in minutes)"
-msgstr "累积时间(分钟)"
+msgstr "累积时间（分钟）"
 
 #: adddlg.cpp:25
 msgid "KArm: New Task"
@@ -30,13 +30,11 @@ msgstr "Karm: 保存时发生错误"
 msgid ""
 "There was an error trying to save your data file.\n"
 "Time accumulated this session will NOT be saved!\n"
-msgstr ""
-"在保存数据文件时发生错误.\n"
-"此次资料将不会被保存!\n"
+msgstr "保存数据文件时出错。\n本次会话累积的时间将不会保存！\n"
 
 #: karm.cpp:119
 msgid "Oh No!"
-msgstr "喔! 不!"
+msgstr "糟糕！"
 
 #: karm.cpp:205
 msgid ": Add New Task"
@@ -44,15 +42,15 @@ msgstr ": 添加新任务"
 
 #: karm.cpp:216
 msgid "Karm::createNewTask called and there's no dialog!"
-msgstr "调用 Karm::createNewTask 但没有对话框!"
+msgstr "调用 Karm::createNewTask 但没有对话框！"
 
 #: karm.cpp:243
 msgid ": Edit Task Entry"
-msgstr ": 编辑任务项目"
+msgstr ": 编辑任务条目"
 
 #: karm.cpp:256
 msgid "Karm::updateExistingTask called and there's no dlg!"
-msgstr "调用 Karm::updateExistingTask 但没有对话框!"
+msgstr "调用 Karm::updateExistingTask 但没有对话框！"
 
 #: karm.cpp:280
 msgid ": Deleting Task"
@@ -60,23 +58,23 @@ msgstr ": 删除任务"
 
 #: karm.cpp:281
 msgid "Are you sure you want to delete this task?"
-msgstr "确定要删除这个任务?"
+msgstr "确定要删除这个任务？"
 
 #: karm.cpp:283
 msgid "&Yes"
-msgstr "是[&Y]"
+msgstr "是(&Y)"
 
 #: top.cpp:57 top.cpp:139
 msgid "clock inactive"
-msgstr "计时器无效"
+msgstr "计时已停止"
 
 #: top.cpp:58
 msgid "This session:"
-msgstr "这个会话:"
+msgstr "这个会话："
 
 #: top.cpp:74 top.cpp:152
 msgid "Start Clock"
-msgstr "开动计时器"
+msgstr "启动计时器"
 
 #: top.cpp:79 top.cpp:154
 msgid "Stop Clock"
@@ -96,7 +94,7 @@ msgstr "编辑任务"
 
 #: top.cpp:132
 msgid "clock active"
-msgstr "计时器生效"
+msgstr "计时进行中"
 
 #: top.cpp:150
 msgid "Preferences"
@@ -117,11 +115,11 @@ msgstr ""
 
 #: top.cpp:200
 msgid "&Clock"
-msgstr "计时器[&C]"
+msgstr "计时器(&C)"
 
 #: top.cpp:201
 msgid "&Task"
-msgstr "任务[&T]"
+msgstr "任务(&T)"
 
 #: top.cpp:209
 msgid "&Preferences..."
@@ -129,7 +127,7 @@ msgstr "首选项(&P)..."
 
 #: top.cpp:223
 msgid "S&top"
-msgstr "停止[&S]"
+msgstr "停止(&S)"
 
 #: top.cpp:229
 msgid "&New"
@@ -162,7 +160,7 @@ msgid "&OK"
 msgstr "确定(&O)"
 
 msgid "&Start"
-msgstr "开始(&S)"
+msgstr "启动(&S)"
 
 msgid "E&xit"
 msgstr "退出(&X)"

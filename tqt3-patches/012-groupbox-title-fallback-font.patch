@@ -1,0 +1,62 @@
+# KDE1 Revival Project 补丁 012
+# 主题：分组框标题里的中文不再被裁掉顶部
+#
+# ┌─ What : TQGroupBox 的标题含 ASCII 之外的字符（中文……）时，标题矩形与边框线整体下移
+# │        (上升部 + 3) / 4 像素；纯 ASCII 标题原样不动
+# │  Why  : 中文标题的字形由回退字体（fontconfig 找到的 Noto Sans CJK 一类）画出，回退字体的
+# │        上升部比当前字体的度量高，而标题矩形从纵坐标 0 画起、高度只按当前字体的
+# │        fontMetrics().height() 算——字形顶部超出窗口部件上缘被裁掉（控制中心「面板」设置的
+# │        「位置」「任务栏」「风格」三个标题都缺了头；沙箱 :95 截图实测）。各个分组框都要靠
+# │        这一条，改 KDE1 的界面代码得改几十处，且布局边距各不相同，不如在绘制处统一留出余量
+# │  Who  : 全部 KDE1 程序里的 TQGroupBox
+# │  When : paintEvent（画标题）与 calculateFrame（算边框矩形）两处用同一个判定、同一个下移量，
+# │        边框线仍然穿过标题的垂直中线
+# │  Where: tqt3/src/widgets/qgroupbox.cpp
+# └────────────────────────────────────────────────
+--- a/src/widgets/qgroupbox.cpp	2026-12-09 22:49:26.404089980 +0800
++++ b/src/widgets/qgroupbox.cpp	2026-12-09 22:50:12.200637481 +0800
+@@ -202,6 +202,24 @@
+     bFlat = false;
+ }
+ 
++// [KDE1 Revival Project 补丁 012] 分组框标题是否由回退字体绘制
++// What : 标题里出现 ASCII 之外的文字（中文、日文、韩文……）时返回 TRUE，纯 ASCII 返回 FALSE
++// Why  : 这些文字的字形由回退字体（如 Noto Sans CJK）画出，回退字体的上升部比当前字体的度量高；
++//        标题矩形却从纵坐标 0 画起、高度只按当前字体的 fontMetrics().height() 算——字形顶部超出
++//        窗口部件上缘，被裁掉一截（「位置」「任务栏」这类中文标题看着缺了头）。
++//        拉丁文字用当前字体直接画出，不存在高差，保持原样
++// How  : 伪代码：逐个字符看，编码超出 ASCII 可打印范围（空格到波浪号）→ TRUE；否则 FALSE
++static bool tqt_groupbox_title_is_fallback( const TQString & text, int len )
++{
++    int n = TQMIN( len, (int)text.length() );
++    for ( int i = 0; i < n; i++ ) {
++	TQChar c = text.at( i );
++	if ( c.row() != 0 || c.cell() < 0x20 || c.cell() > 0x7e )
++	    return true;
++    }
++    return false;
++}
++
+ void TQGroupBox::setTextSpacer()
+ {
+     if ( !d->spacer )
+@@ -363,6 +381,8 @@
+ 	int va = style().styleHint(TQStyle::SH_GroupBox_TextLabelVerticalAlignment, this);
+ 	if(va & AlignTop)
+ 	    r.moveBy(0, fm.descent());
++	else if ( tqt_groupbox_title_is_fallback( str, lenvisible ) )
++	    r.moveBy( 0, ( fm.ascent() + 3 ) / 4 ); // [KDE1 Revival Project 补丁 012] 给回退字体的高字形留出上缘
+ 	TQColor pen( (TQRgb) style().styleHint(TQStyle::SH_GroupBox_TextLabelColor, this )  );
+ 	if ((!style().styleHint(TQStyle::SH_UnderlineAccelerator, this)) || ((style().styleHint(TQStyle::SH_HideUnderlineAcceleratorWhenAltUp, this)) && (!style().acceleratorsShown()))) {
+ 	    va |= NoAccel;
+@@ -718,7 +738,9 @@
+ 	    TQRect r = rect();
+ 	    int va = style().styleHint(TQStyle::SH_GroupBox_TextLabelVerticalAlignment, this);
+ 	    if(va & AlignVCenter)
+-		r.setTop( fm.height()/2 );				// frame rect should be
++		r.setTop( fm.height()/2				// frame rect should be
++			  + ( tqt_groupbox_title_is_fallback( str, lenvisible ) // [KDE1 Revival Project 补丁 012] 边框线跟着标题下移
++			       ? ( fm.ascent() + 3 ) / 4 : 0 ) );
+ 	    else if(va & AlignTop)
+ 		r.setTop(fm.ascent());
+ 	    setFrameRect( r );			//   smaller than client rect

@@ -40,6 +40,7 @@
 //   Modifications written with GLM-5.4 (Z.ai)
 #include "keditcl.h"
 #include <klocale.h>
+#include <ksavefile.h>
 #include <kapp.h>
 
 
@@ -1682,9 +1683,9 @@ int KEdit::saveFile(){
       return KEDIT_OK;
     }
 
-    QFile file(filename);
+    QFile probe(filename);
     QString backup_filename;
-    exists_already = file.exists();
+    exists_already = probe.exists();
 
     if(exists_already){
       stat_ok = stat(filename.data(), &st);
@@ -1696,7 +1697,19 @@ int KEdit::saveFile(){
       }
     }
 
-    if( !file.open( IO_WriteOnly | IO_Truncate )) {
+    /* ┌─ [KDE1 Revival 2026-12] 改经 KSaveFile 保存：先写同目录的临时文件，写全了再改名覆盖
+    // │  What : 目标文件的权限位先交给 KSaveFile（原来成功之后才 chmod），打开交给 KSaveFile::open()
+    // │  Why  : 原来 open(IO_Truncate) 一上来就把文件截成 0 字节：不设备份时写到一半失败，用户手里只剩残缺的
+    // │        前半截。改名到位之前任何一步失败，目标文件都是原封不动的；备份文件的制作与还原逻辑不变
+    // │        （不适合改名的文件与建不了临时文件的目录，KSaveFile 内部退回直接写，见 ksavefile.cpp）
+    // │  Who  : KEdit::saveFile
+    // │  When : 每次保存
+    // │  How  : 伪代码：目标存在且 stat 成功 → setMode(它的权限位) → open() 失败 → 还原备份、告警、返回错误 */
+    KSaveFile savefile(filename);
+    if(exists_already && stat_ok == 0)
+      savefile.setMode(st.st_mode);// preseve filepermissions
+    QFile *fp = savefile.open();
+    if( !fp ) {
       if(make_backup_copies)
         rename(backup_filename.data(),filename.data());
       QMessageBox::warning(
@@ -1714,7 +1727,7 @@ int KEdit::saveFile(){
     emit saving();
     mykapp->processEvents();
 
-    QTextStream t(&file);
+    QTextStream t(fp);
 
     int line_count = numLines();
 
@@ -1723,19 +1736,14 @@ int KEdit::saveFile(){
     }
 
     /* [KDE1 Revival 2026-12] 写完核对结果：磁盘满、配额用尽时文件只写了一半，原来照样返回「已保存」
-     *   并清掉已修改标记，用户关窗后内容就丢了。出错时保留已修改标记、把备份换回来、返回错误 */
-    file.close();
-    if(file.status() != IO_Ok) {
+     *   并清掉已修改标记，用户关窗后内容就丢了。出错时保留已修改标记、把备份换回来、返回错误。
+     *   finalize() 关闭文件、核对 I/O 状态、再改名到位，任一步失败都算没保存 */
+    if(!savefile.finalize()) {
       if(make_backup_copies && exists_already)
         rename(backup_filename.data(), filename.data());
       return KEDIT_OS_ERROR;
     }
     modified = FALSE;
-
-    /* [KDE1 Revival 2026-12] stat 成功过才按原权限回写：stat 失败时 st 是未初始化的栈内存，
-     *   chmod 会把一堆随机位写进文件权限 */
-    if(exists_already && stat_ok == 0)
-      chmod(filename.data(),st.st_mode);// preseve filepermissions
 
     return KEDIT_OK;
 

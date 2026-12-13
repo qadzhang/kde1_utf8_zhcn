@@ -10,7 +10,7 @@ msgstr ""
 
 #: cardmaps.cpp:63
 msgid "please wait, loading cards..."
-msgstr "请稍候, 正在载入纸牌..."
+msgstr "请稍候，正在载入纸牌..."
 
 #: cardmaps.cpp:67
 msgid "KPat - a Solitaire game"
@@ -19,12 +19,12 @@ msgstr "KPat - 单人纸牌游戏"
 #: cardmaps.cpp:105
 #, c-format
 msgid "kpat: PANIC, cannot load card pixmap \"%s\"\n"
-msgstr "kpat: 无法载入纸牌图形 \"%s\"\n"
+msgstr "kpat：无法载入纸牌图像“%s”\n"
 
 #: cardmaps.cpp:205
 #, c-format
 msgid "KPAT: access to invalid card %d, %d\n"
-msgstr "KPAT: 存取无效的卡片 %d, %d\n"
+msgstr "KPAT：存取无效的卡片 %d, %d\n"
 
 #: computation.cpp:98
 msgid "Easy 4"
@@ -68,23 +68,21 @@ msgstr "困难级 5"
 
 #: klondike.cpp:67
 msgid "Easy rules"
-msgstr "简单的规则"
+msgstr "简单规则"
 
 #: klondike.cpp:68
 msgid "Hard rules"
-msgstr "难的的规则"
+msgstr "困难规则"
 
 #: klondike.cpp:94
 msgid ""
 "This will end the current game\n"
 "Are you sure you want to do this?"
-msgstr ""
-"这样将结束当前的游戏\n"
-"确定要这么做吗?"
+msgstr "这样将结束当前的游戏\n确定要这么做吗？"
 
 #: grandf.cpp:35
 msgid "Try to move card:"
-msgstr "试着移动卡片:"
+msgstr "尝试移动纸牌："
 
 #: grandf.cpp:114 mod3.cpp:57
 msgid "Redeal"
@@ -96,7 +94,7 @@ msgstr "提示"
 
 #: grandf.cpp:175
 msgid "Only 3 deals allowed"
-msgstr "只有三次发牌机会"
+msgstr "只能发牌 3 次"
 
 #: ten.cpp:40
 msgid "Full Auto"
@@ -104,11 +102,11 @@ msgstr "全自动"
 
 #: pwidget.cpp:96
 msgid "&Restart game"
-msgstr "重新开始游戏[&R]"
+msgstr "重新开始游戏(&R)"
 
 #: pwidget.cpp:100
 msgid "&Klondike"
-msgstr "Klondike(&K)"
+msgstr "纸牌接龙(&K)"
 
 #: pwidget.cpp:101 pwidget.cpp:277
 msgid "MicroSolitaire"
@@ -128,7 +126,7 @@ msgstr "蠢蛋"
 
 #: pwidget.cpp:105 pwidget.cpp:269
 msgid "Grandfather"
-msgstr "老谋深算"
+msgstr "祖父"
 
 #: pwidget.cpp:106 pwidget.cpp:257
 msgid "Ten"
@@ -164,7 +162,7 @@ msgstr "科技"
 
 #: pwidget.cpp:120
 msgid "Card backside"
-msgstr "纸牌花样"
+msgstr "纸牌背面"
 
 #: pwidget.cpp:121
 msgid "Animation on startup"
@@ -180,15 +178,11 @@ msgid ""
 "\n"
 "by Paul Olav Tvetei\n"
 "\n"
-msgstr ""
-"\n"
-"\n"
-"by Paul Olav Tvetei\n"
-"\n"
+msgstr "\n\n作者：Paul Olav Tvetei\n\n"
 
 #: pwidget.cpp:129
 msgid "Additional work done by:\n"
-msgstr "额外工作由:\n"
+msgstr "以下人员参与了后续开发：\n"
 
 #: pwidget.cpp:273
 msgid "Klondike"
@@ -201,11 +195,11 @@ msgstr "拿破仑之墓"
 #: pwidget.cpp:294
 #, c-format
 msgid "kpat: unimplemented game type %d\n"
-msgstr "kpat: 尚未实现的游戏类型 %d\n"
+msgstr "kpat：尚未实现的游戏类型 %d\n"
 
 #: pwidget.cpp:344
 msgid "Could not load background image!"
-msgstr "无法载入背景图形!"
+msgstr "无法载入背景图像！"
 
 #: mod3.cpp:137
 msgid "No more cards"

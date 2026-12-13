@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 磁盘导航器：配置文件（高级主题）</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kdisknav, disk navigator">
+<META NAME="description" CONTENT="KDiskNavigator documentation">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kdisknav/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-7.html">下一页</A>
+<A HREF="kdisknav-5.html">上一页</A>
+<A HREF="kdisknav.html#toc6">目录</A>
+</P>
+<H3><A NAME="s6">6. 配置文件（<EM>高级主题</EM>）</A></H3>
+
+<P>
+<P>磁盘导航器的配置信息保存在 <CODE>~/.kde/share/config/kpanelrc</CODE> 配置文件中，所在的组是 <CODE>[kdisknav]</CODE>。
+<P>通常不需要手动编辑这个文件，因为这些都可以通过选项对话框完成。本节说明与磁盘导航器有关的条目。如果配置文件中缺少某个选项，就采用其默认值。请注意，如果 [kdisknav] 组损坏了，只需删除这里列出的全部条目即可修复（它们将采用默认值）。
+<P>
+<LI><B>MaxNavigableFolderEntries</B>=<EM>n</EM>：如果文件夹包含的条目多于 <EM>n</EM> 个，就显示“文件太多”消息。
+
+默认值：200
+</LI>
+<LI><B>MaxRecentFoldersEntries</B>=<EM>n</EM>：“最新的”菜单部分将包含最近通过磁盘导航器打开的 <EM>n</EM> 个文件夹。
+
+默认值：4
+</LI>
+<LI><B>MaxRecentFilesEntries</B>=<EM>n</EM>：“最新的”菜单部分将包含最近通过磁盘导航器打开的 <EM>n</EM> 个文件。
+
+默认值：4
+</LI>
+<LI><B>ShowDotFiles</B>=on/off：是否在磁盘导航器中显示点文件（隐藏文件）？
+
+默认值：off
+</LI>
+<LI><B>RecentFiles</B>=<EM>path1,path2,path3...</EM>：最近打开的文件的列表。
+</LI>
+<LI><B>RecentFolders</B>=<EM>path1,path2,path3...</EM>：最近打开的文件夹的列表。
+</LI>
+<LI><B>IgnoreCase</B>=on/off：磁盘导航器是否按区分大小写的方式排序文件？
+
+默认值：off
+</LI>
+<LI><B>Terminal</B>=<EM>app</EM>：用户按住 Shift 键单击“打开文件夹”时，用这个应用程序启动终端。
+这里可以加上命令行选项。
+
+默认值：kvt
+</LI>
+<LI><B>ShowGlobalSection</B>=on/off：共享部分是否作为磁盘导航器主菜单的一部分？
+
+默认值：on
+</LI>
+<LI><B>ShowLocalSection</B>=on/off：个人部分是否作为磁盘导航器主菜单的一部分？
+
+默认值：on
+</LI>
+<LI><B>ShowRecentSection</B>=on/off：“最新的”部分是否作为磁盘导航器主菜单的一部分？
+
+默认值：on
+</LI>
+<LI><B>ShowOptionEntry</B>=on/off：选项条目是否出现在磁盘导航器主菜单中？
+
+默认值：on
+</LI>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kdisknav-7.html">下一页</A>
+<A HREF="kdisknav-5.html">上一页</A>
+<A HREF="kdisknav.html#toc6">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

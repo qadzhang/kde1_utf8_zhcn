@@ -1,0 +1,8 @@
+#%PAM-1.0
+# KDE 1 的口令校验服务（kcheckpass1：屏幕保护程序解锁时核对用户口令）。
+# 与 login、su、lightdm 同一套标准认证栈（common-auth → pam_unix 等），
+# 管理员在 /etc/pam.d/common-* 里做的统一调整（指纹、智能卡、LDAP……）这里自动跟随。
+auth      include   common-auth
+account   include   common-account
+password  include   common-password
+session   include   common-session

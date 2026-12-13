@@ -10,11 +10,11 @@ msgstr ""
 
 #: kfdird.cpp:46
 msgid "Directories:"
-msgstr "目录:"
+msgstr "目录："
 
 #: kfdird.cpp:168 kfdird.cpp:193 kfdird.cpp:211
 msgid "Cannot open or read directory."
-msgstr "无法打开或读取目录."
+msgstr "无法打开或读取目录。"
 
 #
 #: kfindtop.cpp:121
@@ -36,7 +36,7 @@ msgstr "添加到压缩文件(&A)"
 
 #: kfindtop.cpp:135
 msgid "&Properties"
-msgstr "特性(&P)"
+msgstr "属性(&P)"
 
 #: kfindtop.cpp:138
 msgid "Open Containing &Folder"
@@ -57,11 +57,11 @@ msgstr "取消选择(&L)"
 
 #: kfindtop.cpp:162
 msgid "&Invert Selection"
-msgstr "反转选择(&I)"
+msgstr "反向选择(&I)"
 
 #: kfindtop.cpp:174
 msgid "&Preferences ..."
-msgstr "偏好设定(&P) ..."
+msgstr "首选项(&P) ..."
 
 #: kfindtop.cpp:179
 #, c-format
@@ -74,7 +74,7 @@ msgid ""
 "<coolo@kde.org>"
 msgstr ""
 "KFind %s\n"
-"find 应用程序的前端\n"
+"find 实用程序的前端\n"
 "Miroslav Flídr <flidr@kky.zcu.cz>\n"
 "\n"
 "特别感谢 Stephan Kulow\n"
@@ -86,7 +86,7 @@ msgstr "开始查找"
 
 #: kfindtop.cpp:204
 msgid "New Search"
-msgstr "新的查找"
+msgstr "新建查找"
 
 #: kfindtop.cpp:209
 msgid "Stop Search"
@@ -94,7 +94,7 @@ msgstr "停止查找"
 
 #: kfindtop.cpp:222
 msgid "Add to archive"
-msgstr "添加到压缩文件中"
+msgstr "添加到压缩文件"
 
 #: kfindtop.cpp:237
 msgid "Open Containing Folder"
@@ -106,11 +106,11 @@ msgstr "保存查找结果"
 
 #: kftabdlg.cpp:72
 msgid "&Named:"
-msgstr "名称为(&N):"
+msgstr "名称(&N)："
 
 #: kftabdlg.cpp:75
 msgid "&Look in:"
-msgstr "查找(&L)"
+msgstr "查找范围(&L)："
 
 #: kftabdlg.cpp:78
 msgid "&Browse ..."
@@ -122,11 +122,11 @@ msgstr "包含子文件夹(&S)"
 
 #: kftabdlg.cpp:118
 msgid " Name& Location "
-msgstr " 名称与位置 "
+msgstr " 名称与位置(&L) "
 
 #: kftabdlg.cpp:130
 msgid "and"
-msgstr "和"
+msgstr "与"
 
 #: kftabdlg.cpp:131
 msgid "month(s)"
@@ -142,19 +142,19 @@ msgstr "所有文件(&A)"
 
 #: kftabdlg.cpp:148
 msgid "Find all files created or &modified:"
-msgstr "寻找所有建立或修改的文件(&M):"
+msgstr "查找所有创建或修改的文件(&M)："
 
 #: kftabdlg.cpp:149
 msgid "&between"
-msgstr "期间(&B)"
+msgstr "介于(&B)"
 
 #: kftabdlg.cpp:150
 msgid "during the previou&s "
-msgstr "之前几月(&S) "
+msgstr "之前的(&S) "
 
 #: kftabdlg.cpp:151
 msgid "&during the previous "
-msgstr "之前几天(&D) "
+msgstr "之前的(&D) "
 
 #: kftabdlg.cpp:199
 msgid " Date Modified "
@@ -162,15 +162,15 @@ msgstr " 修改日期 "
 
 #: kftabdlg.cpp:206
 msgid "Of &type:"
-msgstr "文件类型(&T)"
+msgstr "类型(&T)："
 
 #: kftabdlg.cpp:208
 msgid "&Containing Text:"
-msgstr "包含文字(&C)"
+msgstr "包含文字(&C)："
 
 #: kftabdlg.cpp:213
 msgid "&Size is:"
-msgstr "文件大小(&S)"
+msgstr "大小(&S)："
 
 #: kftabdlg.cpp:217
 msgid "KB"
@@ -190,7 +190,7 @@ msgstr "符号链接"
 
 #: kftabdlg.cpp:240
 msgid "Special files (sockets, device files...)"
-msgstr "特殊文件(套接字, 设备文件 ...)"
+msgstr "特殊文件（套接字、设备文件...）"
 
 #: kftabdlg.cpp:241
 msgid "Executable files"
@@ -202,7 +202,7 @@ msgstr "SUID 可执行文件"
 
 #: kftabdlg.cpp:250
 msgid "(none)"
-msgstr "(无)"
+msgstr "（无）"
 
 #: kftabdlg.cpp:251
 msgid "At Least"
@@ -218,35 +218,35 @@ msgstr " 高级 "
 
 #: kftabdlg.cpp:501
 msgid "The date is not valid!!"
-msgstr "无效的日期!!"
+msgstr "日期无效！"
 
 #: kftabdlg.cpp:513
 msgid "The month(s) value isn't valid!!"
-msgstr "月份不对!!"
+msgstr "月份数值无效！"
 
 #: kftabdlg.cpp:524
 msgid "The day(s) value isn't valid!!"
-msgstr "天数不对!!"
+msgstr "天数无效！"
 
 #: kftabdlg.cpp:541
 msgid "The value in size isn't valid number!!"
-msgstr "无效的文件大小!!"
+msgstr "大小不是有效的数字！"
 
 #: kfoptions.cpp:52
 msgid "Preferences"
-msgstr "偏好设置"
+msgstr "首选项"
 
 #: kfoptions.cpp:74
 msgid "File format:"
-msgstr "文件格式:"
+msgstr "文件格式："
 
 #: kfoptions.cpp:76
 msgid "Save results to file:"
-msgstr "保存结果到文件:"
+msgstr "将结果保存到文件："
 
 #: kfoptions.cpp:79
 msgid "Save results to file ~/.kfind-results.html"
-msgstr "保存结果到文件 ~/.kfind-results.html"
+msgstr "将结果保存到文件 ~/.kfind-results.html"
 
 #: kfoptions.cpp:81
 msgid "Browse"
@@ -262,23 +262,23 @@ msgstr "保存"
 
 #: kfoptions.cpp:130
 msgid "Create Archive:"
-msgstr "建立压缩文件:"
+msgstr "创建压缩文件："
 
 #: kfoptions.cpp:132
 msgid "Add to Archive:"
-msgstr "添加到压缩文件中:"
+msgstr "添加到压缩文件："
 
 #: kfoptions.cpp:136
 msgid "Patterns:"
-msgstr "模式"
+msgstr "模式："
 
 #: kfoptions.cpp:139
 msgid "Add New"
-msgstr "加入新项目"
+msgstr "添加新项"
 
 #: kfoptions.cpp:180
 msgid "Archivers"
-msgstr "压缩文件"
+msgstr "压缩工具"
 
 #: kfwin.cpp:112 kfwin.cpp:119 kfwin.cpp:139 kfwin.cpp:166
 #, c-format
@@ -287,7 +287,7 @@ msgstr "找到 %d 个文件"
 
 #: kfwin.cpp:250
 msgid "It wasn't possible to save results!"
-msgstr "无法保存查找结果!"
+msgstr "无法保存结果！"
 
 #: kfwin.cpp:258 kfwin.cpp:260 kfwin.cpp:262
 msgid "KFind Results File"
@@ -302,9 +302,7 @@ msgstr "查找结果已经保存到文件\n"
 msgid ""
 "Do you really want to delete file:\n"
 "%s"
-msgstr ""
-"确定要删除文件? :\n"
-"%s"
+msgstr "确定要删除这个文件吗：\n%s"
 
 #: kfwin.cpp:304
 msgid "Delete File"
@@ -314,39 +312,39 @@ msgstr "删除文件"
 msgid ""
 "You have no permission\n"
 " to delete this file"
-msgstr "你没有权限删除这个文件"
+msgstr "您没有权限\n删除这个文件"
 
 #: kfwin.cpp:322
 msgid ""
 "It isn't possible to delete\n"
 "selected file"
-msgstr "无法删除选中的文件"
+msgstr "无法删除\n选中的文件"
 
 #: kfwin.cpp:340
 msgid ""
 "You have no permission\n"
 " to delete this directory"
-msgstr "你没有权限删除这个目录"
+msgstr "您没有权限\n删除这个目录"
 
 #: kfwin.cpp:345
 msgid ""
 "Specified directory\n"
 "is not empty!"
-msgstr "指定的目录不是空的!"
+msgstr "指定的目录\n不是空的！"
 
 #: kfwin.cpp:350
 msgid ""
 "It isn't possible to delete\n"
 "selected directory"
-msgstr "无法删除选定的目录"
+msgstr "无法删除\n选中的目录"
 
 #: kfwin.cpp:442
 msgid "Couldn't recognize archive type!"
-msgstr "无法认出压缩格式!"
+msgstr "无法识别压缩文件的类型！"
 
 #: kfwin.cpp:501
 msgid "Error while creating child process!"
-msgstr "建立子进程时发生错误!"
+msgstr "创建子进程时出错！"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Copy"
@@ -386,7 +384,7 @@ msgid "Error"
 msgstr "错误"
 
 msgid "Files"
-msgstr "Filer"
+msgstr "文件"
 
 msgid "Help"
 msgstr "帮助"
@@ -401,7 +399,7 @@ msgid "Open"
 msgstr "打开"
 
 msgid "Properties"
-msgstr "Propriedades"
+msgstr "属性"
 
 msgid "Quit"
 msgstr "退出"

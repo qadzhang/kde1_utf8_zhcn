@@ -243,6 +243,8 @@ void AbTop::restorePosition()
   
   timerState = notStarted;
   timer->stop();	
+  /* [KDE1 Revival 2026-12] 用户手里还没放下的拖动作废（按住棋子时恢复位置）；见 takeBack 的说明 */
+  boardWidget->choseMove(0);
   board->begin(Board::color1);
   moveNo = 0;
   stop = false;
@@ -567,7 +569,23 @@ void AbTop::playGame()
   }
   boardWidget->choseMove(0);
 
+  /* [KDE1 Revival 2026-12] 「电脑取着中」的标志从让出事件循环之前就置上，直到着法定下来才清除。
+     What : searching 原来只在 Board::bestMove() 运行期间为真；现在把上面那次 kapp->processEvents()
+            与随机取着那一段也包进来。
+     Why  : 落子之后、搜索开始之前还有一次让出事件循环（1999 年的原有写法）。与落子同一批到达的按键
+            （松开鼠标的瞬间就按下的 Ctrl+Z）正是在这里被处理：此时 searching 为假，悔棋不经 deferDuringSearch
+            登记而立即执行——悔回一轮后轮到电脑走子，takeBack 却让用户来走电脑这一手；返回后搜索照常进行、
+            电脑的着法又叠加落子，走子动画期间棋盘还留在取着模式（详见 takeBack 的说明）。
+     When: 轮到电脑走子时，从让出事件循环之前起到着法定下来（随机着法取定 / bestMove 返回）为止
+     Where: AbTop::playGame 的电脑走子分支 */
+  searching = true;
   kapp->processEvents();
+  if (pendingAction) {
+    /* 让出期间已经登记了动作：局面马上要被换掉，不必再为这个局面取着 */
+    searching = false;
+    runPendingAction();
+    return;
+  }
   if (moveNo <4) {
     /* Chose a random move making the position better for actual color */
 
@@ -609,18 +627,14 @@ void AbTop::playGame()
     // │  How  : 伪代码——
     // │          searching = true → actMove = bestMove() → searching = false
     // │          若登记了动作：清掉登记，按类型执行（悔棋 / 新对局 / 恢复位置），return
-    searching = true;
+    // 中文更正：searching 标志与登记动作的分派改由本函数前面统一置位、后面统一清除与执行
+    //（随机取着那段也在标志之内；理由见 boardWidget->choseMove(0) 之后的说明）
     actMove = (board->bestMove());
-    searching = false;
-    if (pendingAction) {
-      int action = pendingAction;
-      pendingAction = noAction;
-      switch (action) {
-      case pendingTakeBack:  takeBack();         return;
-      case pendingNewGame:   newGame();          return;
-      case pendingRestore:   restorePosition();  return;
-      }
-    }
+  }
+  searching = false;
+  if (pendingAction) {
+    runPendingAction();
+    return;
   }
 
   // ┌─ What : 电脑轮到走子却没有任何合法着法（着法表为空）→ 判负、本局结束
@@ -644,6 +658,23 @@ void AbTop::playGame()
   timerDone();
 }
 
+/* [KDE1 Revival 2026-12] 执行搜索期间登记下来的那个动作（登记已清掉）；返回后调用方直接 return
+   What : 把「按登记的动作类型分派」集中成一处：让出事件循环之后（搜索前）与搜索返回之后都要做同一件事
+   Why  : 原先只有搜索返回之后一处；现在取着之前让出事件循环时也可能已经登记了动作
+   When : playGame 发现 pendingAction 非空时
+   Where: AbTop::playGame
+   How  : 伪代码——取出登记并清零 → 按类型调用 takeBack / newGame / restorePosition */
+void AbTop::runPendingAction()
+{
+  int action = pendingAction;
+  pendingAction = noAction;
+  switch (action) {
+  case pendingTakeBack:  takeBack();         return;
+  case pendingNewGame:   newGame();          return;
+  case pendingRestore:   restorePosition();  return;
+  }
+}
+
 /* 伪代码：
      电脑正在搜索 → 登记 <action>（覆盖先前登记的动作），让搜索尽快收束，返回 true（调用方不要继续）
      否则 → 返回 false（调用方照常执行）
@@ -653,7 +684,8 @@ bool AbTop::deferDuringSearch(int action)
   // ┌─ What : 电脑搜索着法期间，把会改变局面的动作推迟到搜索返回之后
   // │  Why  : 见 playGame 里 searching 标志处的说明（processEvents 重入导致棋盘错乱）
   // │  Who  : takeBack()、newGame()、restorePosition() 三个槽
-  // │  When : 只在 Board::bestMove() 运行期间返回 true
+  // │  When : 电脑取着期间返回 true（[KDE1 Revival 2026-12] 原为「只在 Board::bestMove() 运行期间」，
+  // │         现在取着之前那次让出事件循环与随机取着也在 searching 之内，见 playGame）
   // │  Where: 动作编号存在 pendingAction，由 playGame 在搜索返回后执行
   // │  How  : 伪代码——
   // │          1. 不在搜索中 → 返回 false
@@ -680,6 +712,8 @@ void AbTop::newGame()
 
   timerState = notStarted;
   timer->stop();	
+  /* [KDE1 Revival 2026-12] 用户手里还没放下的拖动作废（按住棋子时按 F2）；见 takeBack 的说明 */
+  boardWidget->choseMove(0);
   board->begin(Board::color1);
   boardWidget->copyPosition();
   boardWidget->draw();
@@ -721,6 +755,12 @@ void AbTop::takeBack()
 
   if (timerState != notStarted) return;
   if (moveNo > 1) {
+    /* [KDE1 Revival 2026-12] 先撤掉用户手里没放下的那一步拖动（按住棋子时按 Ctrl+Z）
+       What : 退出取着模式并还原因拖动留在棋盘上的高亮（BoardWidget::choseMove(0)），再动棋盘
+       Why  : 悔回是对「棋盘处于正常状态」做的；拖动高亮改过 field[]，不先还原就悔回，还原高亮时会把
+              已经悔回的格子再写一遍——被拖的棋子在原位与目标格各留一个，子数凭空多出一枚
+       When: 悔回之前；用户手里没有拖动时这一步什么都不做 */
+    boardWidget->choseMove(0);
     board->takeBack();
     board->takeBack();
     boardWidget->copyPosition();
@@ -728,7 +768,24 @@ void AbTop::takeBack()
     moveNo -=2;
     updateStatus();
     updateToolBar();
-    userMove();
+    /* [KDE1 Revival 2026-12] 悔回一轮后轮到的是电脑 → 让电脑重新取着，而不是等用户替电脑走
+       What : 悔棋发生在电脑轮到走子的时候（电脑思考期间点的悔棋，搜索返回后代为执行；或与落子同一批
+              到达、在取着之前那次让出事件循环里执行），悔回一个回合后仍是电脑走子：这里调 playGame()，
+              由它按新的局面重新取着（开局前两手随机走子，之后搜索）
+       Why  : 原实现不分轮到谁，一律 userMove()——棋盘进入「等用户走棋」的取着模式，着法表却是电脑一方的：
+              状态栏显示「我正在思考…」，实际上停下来等用户拖动电脑的棋子；用户拖自己一方的棋子没有反应，
+              只能替电脑走一手，人机角色从此错位。在快机器上搜索只有几毫秒，这条路径主要在慢机器 /
+              虚拟机里被撞到，但一旦撞上这一局就废了
+       When: 仅当 iPlayNow()（电脑执当前行棋方，或「电脑玩者」为双方）为真
+       How  : 伪代码——moveNo 在 playGame 开头已经为电脑这一手加过 1，悔回时减了 2；这里先减回去再调
+              playGame()（它再加 1），走子序号与实际局面保持一致 → playGame 走电脑取着的原流程 → 动画
+              → 轮到用户时 userMove() */
+    if (iPlayNow()) {
+      moveNo--;
+      playGame();
+    }
+    else
+      userMove();
   }
 }
 
@@ -764,6 +821,11 @@ void AbTop::suggestion()
   // │  Where: AbTop
   // │  How  : 伪代码——searching 为真 → 返回；否则按原逻辑处理
   if (searching) return;
+  /* [KDE1 Revival 2026-12] 鼠标正按在棋盘上（取着模式中的拖动，含还没拖到合法起点的情况）时忽略提示
+     Why  : 提示动画用 showMove 在棋盘上涂高亮、结束时按 lastMove 还原；拖动也靠同一套高亮与 lastMove。
+            两者交错后还原的不再是当初涂上去的那一步：被拖的棋子停在目标格、原格空着，之后 playMove 又在
+            这张错位的棋盘上走子——子数与局面自此错乱（按住棋子时按 H 即可复现） */
+  if (boardWidget->dragging()) return;
 
   if (timerState != notStarted) return;
   Move m = haveHint();

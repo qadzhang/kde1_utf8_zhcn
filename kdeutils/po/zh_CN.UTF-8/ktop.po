@@ -52,7 +52,7 @@ msgid "KDE Task Manager (KTop) Version %s\n"
 "1999 : Chris Schlaeger <cs@kde.org>\n"
 msgstr "KDE 任务管理器 (KTop) 版本 %s\n"
 "\n"
-"版权:\n"
+"版权：\n"
 "1996 : A. Sanda <alex@darkstar.ping.at>\n"
 "1997 : Ralf Mueller <ralf@bj-ig.de>\n"
 "1997-98 : Bernd Johannes Wuebben <wuebben@kde.org>\n"
@@ -89,27 +89,27 @@ msgstr "调整任务优先级..."
 
 #: ProcessMenu.cpp:47
 msgid "send SIGINT\t(ctrl-c)"
-msgstr "发送 SIGINT\\t(ctrl-c)"
+msgstr "发送 SIGINT\t(ctrl-c)"
 
 #: ProcessMenu.cpp:48
 msgid "send SIGQUIT\t(core)"
-msgstr "发送 SIGQUIT\t(核心转储)"
+msgstr "发送 SIGQUIT\t（核心转储）"
 
 #: ProcessMenu.cpp:49
 msgid "send SIGTERM\t(term.)"
-msgstr "发送 SIGTERM\t(终止)"
+msgstr "发送 SIGTERM\t（终止）"
 
 #: ProcessMenu.cpp:50
 msgid "send SIGKILL\t(term.)"
-msgstr "发送 SIGKILL\t(强制终止)"
+msgstr "发送 SIGKILL\t（强制终止）"
 
 #: ProcessMenu.cpp:52
 msgid "send SIGUSR1\t(user1)"
-msgstr "发送 SIGUSR1\t(用户1)"
+msgstr "发送 SIGUSR1\t（用户 1）"
 
 #: ProcessMenu.cpp:53
 msgid "send SIGUSR2\t(user2)"
-msgstr "发送 SIGUSR2\t(用户2)"
+msgstr "发送 SIGUSR2\t（用户 2）"
 
 #: ProcessMenu.cpp:74 ProcessMenu.cpp:86 ProcessMenu.cpp:150 ProcessMenu.cpp:158 ProcessMenu.cpp:176
 msgid "Task Manager"
@@ -156,8 +156,7 @@ msgstr "未知信号"
 #, c-format
 msgid "Send signal %s to process %d?\n"
 "(Process name: %s  Owner: %s)\n"
-msgstr "发送信号 %s 给进程 %d？\n"
-"(进程名: %s  属主: %s)\n"
+msgstr "发送信号 %s 给进程 %d？\n（进程名：%s  所有者：%s）\n"
 
 #: ProcessMenu.cpp:126
 msgid "Abort"
@@ -167,9 +166,7 @@ msgstr "中止"
 msgid "Renice error...\n"
 "Specified process does not exist\n"
 "or permission denied."
-msgstr "调整 Nice 值出错...\n"
-"指定进程不存在\n"
-"或权限不足。"
+msgstr "调整 nice 值出错...\n指定进程不存在\n或权限不足。"
 
 #: TaskMan.cpp:80
 msgid "Processes &List"
@@ -201,7 +198,7 @@ msgstr "用户进程"
 
 #: ProcListPage.cpp:63
 msgid "Own processes"
-msgstr "本人进程"
+msgstr "自己的进程"
 
 #: ProcListPage.cpp:79
 msgid "Refresh Now"
@@ -245,7 +242,7 @@ msgstr "时间"
 
 #: ProcessList.cpp:702
 msgid "Nice"
-msgstr "Nice 值"
+msgstr "nice 值"
 
 #: ProcessList.cpp:703
 msgid "Status"
@@ -253,7 +250,7 @@ msgstr "状态"
 
 #: ProcessList.cpp:704
 msgid "Memory"
-msgstr "存储器"
+msgstr "内存"
 
 #: ProcessList.cpp:705
 msgid "Resident"
@@ -281,7 +278,7 @@ msgstr "无法读取进程状态\n"
 
 #: OSProcessList.cpp:367
 msgid "Your OS is not supported yet.  Sorry"
-msgstr "尚不支持您的操作系统。抱歉"
+msgstr "尚不支持您的操作系统，抱歉"
 
 #: OSProcess.cpp:123 OSProcess.cpp:154 OSProcess.cpp:171
 #, c-format
@@ -315,7 +312,7 @@ msgstr "????"
 #: OSProcess.cpp:320
 #, c-format
 msgid "Could not set new nice level for process %d"
-msgstr "无法为进程 %d 设置新的 nice 级别"
+msgstr "无法为进程 %d 设置新的 nice 值"
 
 #: OSProcess.cpp:334
 #, c-format
@@ -336,7 +333,7 @@ msgstr "用户 (%)"
 
 #: PerfMonPage.cpp:56 PerfMonPage.cpp:114
 msgid "Nice (%)"
-msgstr "Nice 值 (%)"
+msgstr "nice 值 (%)"
 
 #: PerfMonPage.cpp:57 PerfMonPage.cpp:115
 msgid "System (%)"
@@ -408,7 +405,7 @@ msgstr "暂不支持您的系统。\n"
 
 #: ReniceDlg.cpp:32
 msgid "Renice Process"
-msgstr "调整进程 Nice 值"
+msgstr "调整进程 nice 值"
 
 #: ReniceDlg.cpp:39
 #, c-format
@@ -418,10 +415,12 @@ msgid "You are about the change the scheduling priority of\n"
 "the number is the higher is the priority.\n"
 "\n"
 "Please enter the desired nice level:"
-msgstr "您将调整进程 %d 的调度优先级。注意只有超级用户\n"
-"(root) 才能调低进程的 Nice 值。数值越小优先级越高。\n"
+msgstr "您即将更改进程 %d 的调度优先级。\n"
+"请注意，只有超级用户 (root)\n"
+"才能调低进程的 nice 值。数值越小，\n"
+"优先级越高。\n"
 "\n"
-"请输入目标 Nice 值: "
+"请输入期望的 nice 值："
 
 #, fuzzy
 #~ msgid "Processes &Tree"
@@ -553,6 +552,5 @@ msgstr "无法打开文件“/proc/swaps”！\n"
 "对 /proc 文件系统的支持！"
 
 msgid "Cannot read swap info from '/proc/swaps'!\n"
-msgstr "无法从“/proc/swaps”读取交换空间信息！\n"
-"\n"
+msgstr "无法从 '/proc/swaps' 读取交换空间信息！\n"
 

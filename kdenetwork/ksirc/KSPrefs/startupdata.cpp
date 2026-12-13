@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "startupdata.h"
 
 #define Inherited QWidget
@@ -20,6 +23,7 @@
 #include <qlabel.h>
 #include <qbttngrp.h>
 #include <qpushbt.h>
+#include <kapp.h>  /* [KDE1 Revival 2026-12] i18n 宏（kapp.h 定义）：界面文字经翻译目录交付 */
 
 startupdata::startupdata
 (
@@ -29,13 +33,17 @@ startupdata::startupdata
 	:
 	Inherited( parent, name, 0 )
 {
+	/* [KDE1 Revival 2026-12] What：本页的分组框标题、两个标签与「添加」「删除」按钮改为经翻译目录交付。
+	 * Why：Qt Architect 生成的这份代码把它们写死成英文，中文界面里是英文。
+	 * When：每次构造「启动」首选项页时。这些文字只用于显示；startup.cpp 存盘读的是输入框内容，
+	 * 不比较这些文字，翻译不影响行为 */
 	QButtonGroup* dlgedit_ButtonGroup_1;
 	dlgedit_ButtonGroup_1 = new  QButtonGroup( this, "ButtonGroup_1" );
 	dlgedit_ButtonGroup_1->setGeometry( 10, 90, 380, 200 );
 	dlgedit_ButtonGroup_1->setMinimumSize( 10, 10 );
 	dlgedit_ButtonGroup_1->setMaximumSize( 32767, 32767 );
 	dlgedit_ButtonGroup_1->setFrameStyle( 49 );
-	dlgedit_ButtonGroup_1->setTitle( "Notify List" );
+	dlgedit_ButtonGroup_1->setTitle( i18n("Notify List") );
 	dlgedit_ButtonGroup_1->setAlignment( 1 );
 
 	QLabel* dlgedit_Label_1;
@@ -43,7 +51,7 @@ startupdata::startupdata
 	dlgedit_Label_1->setGeometry( 10, 10, 100, 30 );
 	dlgedit_Label_1->setMinimumSize( 10, 10 );
 	dlgedit_Label_1->setMaximumSize( 32767, 32767 );
-	dlgedit_Label_1->setText( "Nick" );
+	dlgedit_Label_1->setText( i18n("Nick") );
 	dlgedit_Label_1->setAlignment( 289 );
 	dlgedit_Label_1->setMargin( -1 );
 
@@ -52,7 +60,7 @@ startupdata::startupdata
 	dlgedit_Label_2->setGeometry( 10, 50, 100, 30 );
 	dlgedit_Label_2->setMinimumSize( 10, 10 );
 	dlgedit_Label_2->setMaximumSize( 32767, 32767 );
-	dlgedit_Label_2->setText( "Real Name" );
+	dlgedit_Label_2->setText( i18n("Real Name") );
 	dlgedit_Label_2->setAlignment( 289 );
 	dlgedit_Label_2->setMargin( -1 );
 
@@ -88,7 +96,7 @@ startupdata::startupdata
 	dlgedit_PushButton_1->setMinimumSize( 10, 10 );
 	dlgedit_PushButton_1->setMaximumSize( 32767, 32767 );
 	connect( dlgedit_PushButton_1, SIGNAL(clicked()), SLOT(nicks_delete()) );
-	dlgedit_PushButton_1->setText( "&Delete" );
+	dlgedit_PushButton_1->setText( i18n("&Delete") );
 	dlgedit_PushButton_1->setAutoRepeat( FALSE );
 	dlgedit_PushButton_1->setAutoResize( FALSE );
 
@@ -97,7 +105,7 @@ startupdata::startupdata
 	B_AddNicks->setMinimumSize( 10, 10 );
 	B_AddNicks->setMaximumSize( 32767, 32767 );
 	connect( B_AddNicks, SIGNAL(clicked()), SLOT(nicks_add()) );
-	B_AddNicks->setText( "&Add" );
+	B_AddNicks->setText( i18n("&Add") );
 	B_AddNicks->setAutoRepeat( FALSE );
 	B_AddNicks->setAutoResize( FALSE );
 

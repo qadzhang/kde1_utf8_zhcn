@@ -16,15 +16,15 @@ msgstr "打开 %s 时发生错误"
 
 #: hexwidget.cpp:66
 msgid "Save &As..."
-msgstr "另存新文件[&A]..."
+msgstr "另存为(&A)..."
 
 #: hexwidget.cpp:77
 msgid "&Toggle Toolbar"
-msgstr "切换工具条[&T]"
+msgstr "切换工具栏(&T)"
 
 #: hexwidget.cpp:80
 msgid "Hex Editor"
-msgstr "十六进制编辑器(Hex Editor)"
+msgstr "十六进制编辑器"
 
 #: hexwidget.cpp:82
 msgid ""
@@ -52,17 +52,13 @@ msgstr "尚未实现"
 msgid ""
 "The current file has been modified.\n"
 "Do you want to save it?"
-msgstr ""
-"当前的文件已经被修改.\n"
-"要保存吗?"
+msgstr "当前文件已被修改。\n要保存吗？"
 
 #: hexwidget.cpp:173
 msgid ""
 "The current file has been modified.\n"
 "Discard your changes?"
-msgstr ""
-"当前的文件已经被修改.\n"
-"放弃修改?"
+msgstr "当前文件已被修改。\n要放弃更改吗？"
 
 #: hexwidget.cpp:254
 msgid ""
@@ -71,14 +67,11 @@ msgid ""
 "\n"
 "Wait until this one is finished\n"
 "or stop the running one."
-msgstr ""
-"KHexdit 正在等待一个 internet\n"
-"任务执行完. 请等待它执行完,\n"
-"或者终止正在运行的任务."
+msgstr "KHexdit 已在等待\n一个网络任务完成\n\n请等它结束，\n或者中止正在运行的任务。"
 
 #: hexwidget.cpp:262
 msgid "Could not start KFM"
-msgstr "不能运行 KFM"
+msgstr "无法启动 KFM"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Close"
@@ -133,7 +126,7 @@ msgid "Open a file"
 msgstr "打开文件"
 
 msgid "Untitled"
-msgstr "尚未命名"
+msgstr "未命名"
 
 msgid "Warning"
 msgstr "警告"

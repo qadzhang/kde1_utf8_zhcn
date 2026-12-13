@@ -1,0 +1,34 @@
+<HTML><HEAD><TITLE>KFM 手册 - MIME 类型</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8"></HEAD>
+<BODY bgcolor=#FFFFFF>
+<a href="manual.html"><img border=0 src="../../en/kfm/manual.jpeg"></a><a href="keyboard.html"><img border=0 src="../../en/kfm/previous.jpeg"></a><a href="mime2.html"><img border=0 src="../../en/kfm/next.jpeg"></a><br>
+<h2>什么是数据类型</h2>
+<p>文件里只有位和字节。必须知道如何解释它们，才能赋予它们意义。做到这一点的一个常用方法是看文件名。例如，如果文件以 <tt>.gif</tt> 结尾，您就会假定它是一幅 GIF 图像。大多数桌面环境（以下简称 DE）都是这么做的。KFM 也是如此，因为这样非常快，但并不方便。如果没有扩展名，就不知道这个文件属于哪种数据类型，这反过来又意味着 KFM 不知道哪个应用程序能处理这些数据。因此，如果 KFM 无法通过扩展名判断数据类型，它就会查看文件开头的几个字节，并在它的<i>magic 文件</i>里查找一些信息。这称为<i>MIME 类型自动检测魔数</i>，效果相当不错。所以，只要该数据类型在 magic 文件 <tt>$KDEDIR/share/mimelnk/magic</tt> 中有一个条目，KFM 就能知道文件 <tt>MyGirlFriend</tt> 包含的是一幅图像。</p>
+<p>您必须在 KFM 中注册数据类型。您这个可怜的小帮手必须知道这种数据类型的常用扩展名、一个图标、一段说明文字，可能还有一个默认应用程序（我们稍后会详细了解）以及 MIME 类型。</p>
+
+<h2>什么是 MIME 类型</h2>
+<p>MIME 类型是一项互联网标准。这个标准是一种针对数据类型的命名方案。数据类型的名称分为两段。第一段说明数据的大类（图像、视频、音频、文本……），而由于文本有不同的种类（C 源代码、英文文本……），图像的保存格式也各不相同，如此等等，第二段说明的是具体格式。<tt>image/gif</tt> 就是一个很好的例子。第一段说明它是图像，第二段说明它以 GIF 格式保存。</p>
+<p>如果您拿不准正确的 MIME 类型，可以看一下 magic 文件，那里已经注册了非常多的 MIME 类型。</p>
+<p>通常，这一章只对系统管理员和应用程序开发者有意义。安装正确的 KDE 应该已经做好了这一切，不过总有人想知道事情是怎么回事，那么我们开始吧。
+<p>目录 <tt>$KDEDIR/share/mimelnk</tt> 包含许多子目录，它们对应于 MIME 类型名称的第一段。例如，我们的例子 <tt>image/gif</tt> 由一个名为 <tt>$KDEDIR/share/mimelnk/image/gif.kdelnk</tt> 的文件表示。每个 KFM 配置文件都有 <tt>.kdelnk</tt> 扩展名。有时 KFM 会隐藏这个扩展名，因为它看上去不太美观。</p>
+<p>您迟早会发现，全局 KDE 目录中的目录结构与您的 <tt>~/.kde</tt> 目录中的目录结构是相同的。作为本地 Linux 机器的系统管理员，您通常可能想要编辑全局配置，而大学 UNIX 集群上的用户则可能只能编辑自己的个人配置。我们在这里讲的关于 <tt>$KDEDIR</tt> 目录的一切，也同样适用于 <tt>~/.kde</tt> 目录。要编辑 <tt>$KDEDIR</tt> 中的全局配置文件，您需要超级用户的密码；而编辑个人的东西当然就不需要了。</p>
+<h2>逐步操作</h2>
+您现在可以继续看安装新 MIME 类型的<a href="mime2.html">逐步教程</a>，也可以留下来再读几行，了解一些内部原理。</p>
+<h2>内部原理</h2>
+这些配置文件非常简单，当然也是人可读的。您可以在这里看一看：</p>
+<pre>
+# KDE Config File
+[KDE Desktop Entry]
+Type=MimeType
+MimeType=image/gif
+Icon=image.xpm
+Patterns=*.gif;*.GIF;
+Comment=Gif images
+Comment[de]=GIF Dokument
+Comment[nl]=Gif afbeelding
+</pre>
+<p>您不需要理解这是什么意思，因为 KFM 为您提供了图形用户界面，使事情简单得多。不过，黑客们什么都想知道、什么都想改动，所以这里做一个简要说明。
+<p>第一行是每个 KDE 配置文件都有的头。每个 KFM 配置文件里都有 <tt>Type</tt> 行，用来区分配置文件的用途。接下来是 MIME 类型的名称、图标、以 <tt>;</tt> 分隔的模式列表，以及英文、德文……的说明。</p>
+<p>现在黑客们可以离开这一课了。</p>
+</BODY>
+</HTML>

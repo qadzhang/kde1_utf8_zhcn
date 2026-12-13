@@ -13,11 +13,11 @@ msgstr "移动(&M)"
 
 #: kpanel.C:299
 msgid "&Properties"
-msgstr "特性(&P)"
+msgstr "属性(&P)"
 
 #: kpanel.C:342
 msgid "Go!"
-msgstr "开始!"
+msgstr "开始！"
 
 #: kpanel.C:419
 msgid "No info available"
@@ -25,11 +25,11 @@ msgstr "没有信息"
 
 #: kpanel.C:458 props.C:207 props.C:208
 msgid "Logout"
-msgstr "退出"
+msgstr "注销"
 
 #: kpanel.C:466 props.C:206
 msgid "Lock screen"
-msgstr "锁住屏幕"
+msgstr "锁定屏幕"
 
 #: kpanel.C:475 kpanel.C:484
 msgid "Hide the panel"
@@ -49,7 +49,7 @@ msgstr "窗口列表"
 
 #: kpanel.C:1226 props.C:197
 msgid "Quickly navigate through the filesystem"
-msgstr "快速操纵文件系统"
+msgstr "在文件系统中快速导航"
 
 #: props.C:167
 msgid "Add Application"
@@ -57,7 +57,7 @@ msgstr "添加应用程序"
 
 #: props.C:169
 msgid "Add an application or a submenu onto the panel"
-msgstr "在窗口面板上添加应用程序或是子菜单"
+msgstr "在面板上添加应用程序或子菜单"
 
 #: props.C:175
 msgid "Add Disk Navigator"
@@ -65,7 +65,7 @@ msgstr "添加磁盘导航"
 
 #: props.C:177
 msgid "Add a Disk Navigator menu onto the panel"
-msgstr "在窗口面板上添加导航菜单"
+msgstr "在面板上添加磁盘导航菜单"
 
 #: props.C:180
 msgid "Add Windowlist"
@@ -73,7 +73,7 @@ msgstr "添加窗口列表"
 
 #: props.C:182
 msgid "Add a windowlist menu onto the panel"
-msgstr "在窗口面板上添加窗口列表菜单"
+msgstr "在面板上添加窗口列表菜单"
 
 #: events.C:860 props.C:183
 msgid "Configure"
@@ -85,15 +85,15 @@ msgstr "配置面板"
 
 #: props.C:186
 msgid "Edit Menus"
-msgstr "编辑菜单项"
+msgstr "编辑菜单"
 
 #: props.C:188
 msgid "Add or remove applications in the menu structure "
-msgstr "在菜单结构中添加或去掉应用程序 "
+msgstr "在菜单结构中添加或删除应用程序 "
 
 #: events.C:862 props.C:189
 msgid "Restart"
-msgstr "重新开始"
+msgstr "重新启动"
 
 #: props.C:191
 msgid "Restart panel"
@@ -109,15 +109,15 @@ msgstr "面板"
 
 #: props.C:204
 msgid "Lock Screen"
-msgstr "锁住屏幕"
+msgstr "锁定屏幕"
 
 #: props.C:451
 msgid "The menu editor is not installed."
-msgstr "菜单编辑器没有安装."
+msgstr "未安装菜单编辑器。"
 
 #: events.C:917 props.C:452
 msgid "Oops!"
-msgstr "错误!"
+msgstr "哎呀！"
 
 #: tools.C:648
 msgid "\n"
@@ -131,11 +131,11 @@ msgstr "KDiskNavigator"
 
 #: events.C:916
 msgid "Cannot put this as button onto the panel!"
-msgstr "不能把这个对象当作按钮放到面板上!"
+msgstr "无法把它作为按钮放到面板上！"
 
 #: pfilemenu.C:425
 msgid "(empty folder)"
-msgstr "(空文件夹)"
+msgstr "（空文件夹）"
 
 #: pfilemenu.C:480
 msgid "Open Folder"
@@ -143,43 +143,43 @@ msgstr "打开文件夹"
 
 #: pfilemenu.C:483
 msgid "Open this folder (+Shift: Launch a terminal here)"
-msgstr "打开这个文件夹(+Shift:在此打开一个终端窗口)"
+msgstr "打开此文件夹（+Shift：在此打开一个终端）"
 
 #: pfilemenu.C:491
 msgid "(Too Many Files)"
-msgstr "(文件太多)"
+msgstr "（文件太多）"
 
 #: pfilemenu.C:500
 msgid "(Access Denied)"
-msgstr "(拒绝存取)"
+msgstr "（拒绝访问）"
 
 #: pfilemenu.C:503
 msgid "(Unreadable)"
-msgstr "(不可读)"
+msgstr "（不可读）"
 
 #: pfilemenu.C:752
 msgid "Shared:"
-msgstr "共享:"
+msgstr "共享："
 
 #: pfilemenu.C:754
 msgid "Entries shared among all users"
-msgstr "所有用户共享的入口"
+msgstr "所有用户共享的条目"
 
 #: pfilemenu.C:773
 msgid "Personal:"
-msgstr "个人的:"
+msgstr "个人："
 
 #: pfilemenu.C:775
 msgid "Personal entries"
-msgstr "个人入口"
+msgstr "个人条目"
 
 #: pfilemenu.C:793
 msgid "Recent:"
-msgstr "最新的:"
+msgstr "最近："
 
 #: pfilemenu.C:795
 msgid "Recent entries"
-msgstr "最新的入口"
+msgstr "最近条目"
 
 #: pfilemenu.C:841
 msgid "Options..."
@@ -187,7 +187,7 @@ msgstr "选项..."
 
 #: pfilemenu.C:843
 msgid "Customize Disk Navigator"
-msgstr "定制磁盘导航"
+msgstr "自定义磁盘导航"
 
 msgid "Quit application"
 msgstr "退出应用程序"
@@ -198,3 +198,4 @@ msgstr "显示隐藏的图标"
 #: kpanel.C
 msgid "More tasks"
 msgstr "更多任务"
+

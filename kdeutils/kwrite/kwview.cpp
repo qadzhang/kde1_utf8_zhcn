@@ -21,6 +21,7 @@
 
 #include <kapp.h>
 #include <kfiledialog.h>
+#include <ksavefile.h>
 
 #include <kdir.h>
 
@@ -1232,35 +1233,37 @@ bool KWrite::writeFile(const char *name) {
     return false;
   }
 
-  QFile f(name);
-  if (f.open(IO_WriteOnly | IO_Truncate)) {
+  /* [KDE1 Revival 2026-12] 原子保存：经 KSaveFile 写同目录的临时文件，写全了再改名覆盖（见 kdelibs/kdecore/ksavefile.h）；
+     不适合改名的文件（别人的、带硬链接的、设备文件）与建不了临时文件的目录，KSaveFile 内部退回直接写 */
+  KSaveFile savefile(name);
+  QFile *f = savefile.open();
+  if (f) {
     /* ┌─ [KDE1 Revival 2026-12] 保存必须核对写入结果
-    // │  What : 写完全部内容后检查「每一笔都写够了字节数」且 QFile 的 I/O 状态正常，
-    // │        否则弹警告并返回 false（调用方据此不清修改标记）
-    // │  Why  : open(IO_Truncate) 已把原文件截成 0 字节；磁盘满、配额超限、写入被拒时
-    // │        原实现照样返回 true——状态栏报「已写入」、修改标记被清，文件实际残缺，
-    // │        用户关窗即丢数据。TQt3 的 QFile::close() 会把 fclose 的失败记入 status()，
-    // │        所以缓冲写推迟到关闭时才暴露的错误也能被这里抓到
+    // │  What : 写完全部内容后检查「每一笔都写够了字节数」，再由 KSaveFile::finalize() 关闭文件、
+    // │        核对 QFile 的 I/O 状态并改名到位；任一环节失败就弹警告并返回 false（调用方据此不清修改标记）
+    // │  Why  : 磁盘满、配额超限、写入被拒时原实现照样返回 true——状态栏报「已写入」、修改标记被清，
+    // │        文件实际残缺，用户关窗即丢数据。TQt3 的 QFile::close() 会把 fclose 的失败记入 status()，
+    // │        所以缓冲写推迟到关闭时才暴露的错误也能被这里抓到。写失败时临时文件被删掉，
+    // │        原文件原封不动（原实现 open(IO_Truncate) 一上来就把它截成 0 字节）
     // │  Who  : KWrite::writeURL（本地保存 / 另存为）、远程 PUT 落临时文件
     // │  When : 每次写文件之后
-    // │  How  : 伪代码：写出 → 关闭 → （写出不完整 或 status≠OK）→ 警告框、返回 false；
+    // │  How  : 伪代码：写出 → finalize（关闭 → 写入不完整 或 status≠OK → false）→ 失败则警告框、返回 false；
     // │        否则返回 true。警告文案经 kde_sprintf 填入文件名（译文的 UTF-8 格式串） */
-    bool complete = writeFile(f);
-    f.close();
-    if (!complete || f.status() != IO_Ok) {
-      QMessageBox::warning(this,
-        i18n("Sorry"),
-        kde_sprintf(i18n("Could not write to %s.\n\n"
-          "The document has not been saved.\n"
-          "Check that you have write access to this file\n"
-          "or that enough disk space is available."), name),
-        i18n("OK"),
-        "",
-        "",
-        0,0);
-      return false;
-    }
-    return true;//kWriteDoc->setFileName(name);
+    bool complete = writeFile(*f);
+    if (complete && savefile.finalize())
+      return true;//kWriteDoc->setFileName(name);
+    savefile.abort();
+    QMessageBox::warning(this,
+      i18n("Sorry"),
+      kde_sprintf(i18n("Could not write to %s.\n\n"
+        "The document has not been saved.\n"
+        "Check that you have write access to this file\n"
+        "or that enough disk space is available."), name),
+      i18n("OK"),
+      "",
+      "",
+      0,0);
+    return false;
   }
   QMessageBox::warning(this,
     i18n("Sorry"),
@@ -1316,6 +1319,8 @@ void KWrite::loadURL(const char *url, int flags) {
         name.prepend(": ");
         name.prepend(i18n("Read"));
       }
+      // [KDE1 Revival 2026-12] 状态栏给人看的是解码后的路径：原来显示百分号编码的网址，中文文件名是一串 %E7%A4%BA
+      KURL::decodeURL(name);
       emit statusMsg(name);
     }
   } else {
@@ -1373,6 +1378,7 @@ void KWrite::writeURL(const char *url, int flags) {
       name = url;
       name.prepend(": ");
       name.prepend(i18n("Wrote"));
+      KURL::decodeURL(name);   // [KDE1 Revival 2026-12] 同上
       emit statusMsg(name);
       setModified(false);
     }

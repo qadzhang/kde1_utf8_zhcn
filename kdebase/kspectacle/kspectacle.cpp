@@ -957,9 +957,20 @@ bool KSpectacle::grabNow(const KSpecCaptureParams &p, QImage &image, QString &ti
     return ok;
 }
 
-/* 矩形区域：先抓整屏做底图 → 弹出选区覆盖层 → 用户接受后从底图上裁出选区 */
-bool KSpectacle::regionCapture(const KSpecCaptureParams &p, QImage &image)
+/* ┌─ What : 矩形区域交互截图：抓整屏作底图 → 弹出选区覆盖层 → 裁出选区
+ * │  Why  : 区分「用户按 Esc / 空选区取消」与「抓屏失败」，避免取消时误弹错误框
+ * │  Who  : KSpectacle::captureInteractive / KSpectacle::captureBackground
+ * │  When : 矩形区域模式下截取前调用
+ * │  Where: kdebase/kspectacle/kspectacle.cpp
+ * │  How  : 伪代码：
+ * │         1. 若 cancelled 非空，先置为 false
+ * │         2. 抓整屏作底图；失败返回 false（cancelled 仍为 false）
+ * │         3. 弹出 KSpecRegionSelect 模态选区；未接受或选区为空则置 *cancelled = true 并返回 false
+ * │         4. 记录本次选区并裁出结果图，返回 true */
+bool KSpectacle::regionCapture(const KSpecCaptureParams &p, QImage &image, bool *cancelled)
 {
+    if (cancelled)
+        *cancelled = false;
     QImage shot;
     QRect whole = screenRect();
     if (!grabScreenRect(whole, shot))
@@ -972,8 +983,11 @@ bool KSpectacle::regionCapture(const KSpecCaptureParams &p, QImage &image)
     sel.setReleaseToCapture(p.releaseToCapture);
     if (m_remember && m_lastRegion.isValid() && whole.contains(m_lastRegion))
         sel.setInitialRect(m_lastRegion);
-    if (sel.exec() != KSpecRegionSelect::Accepted || sel.selection().isEmpty())
+    if (sel.exec() != KSpecRegionSelect::Accepted || sel.selection().isEmpty()) {
+        if (cancelled)
+            *cancelled = true;
         return false;
+    }
     m_lastRegion = sel.selection();
     image = shot.copy(m_lastRegion);
     return true;
@@ -1053,10 +1067,12 @@ bool KSpectacle::captureInteractive(const KSpecCaptureParams &p0)
     }
     QImage image;
     QString title;
-    bool ok = (p.mode == KSpecRectangularRegion) ? regionCapture(p, image) : grabNow(p, image, title);
+    bool cancelled = false;
+    bool ok = (p.mode == KSpecRectangularRegion) ? regionCapture(p, image, &cancelled) : grabNow(p, image, title);
     if (!ok) {
         if (wasVisible) show();
-        KMsgBox::message(this, "Spectacle", i18n("An error occurred while taking a screenshot."), KMsgBox::EXCLAMATION);
+        if (!cancelled)
+            KMsgBox::message(this, "Spectacle", i18n("An error occurred while taking a screenshot."), KMsgBox::EXCLAMATION);
         return false;
     }
     m_view->setImage(image);
@@ -1685,10 +1701,22 @@ int main(int argc, char *argv[])
             p.mode = KSpecRectangularRegion;
             p.releaseToCapture = cli.releaseCapture;
         }
-        win->show();                           /* 先出现界面再截图：取消后用户看到的是空界面而不是程序凭空消失 */
-        qApp->processEvents();
-        if (!win->captureInteractive(p))
+        /* ┌─ What : 启动即截图时不预先 show 主窗口，截完或取消后再显示主窗口
+         * │  Why  : 先 win->show() 再立刻进 captureInteractive() 调 hide()，会造成
+         * │         ① 闪现空窗并白等 300ms；② 在 X11 异步窗口管理下，MapRequest 与紧随的
+         * │         XWithdrawWindow 竞态，主窗口可能被窗口管理器映射回屏幕、被截进选区底图，
+         * │         且 TQt 状态与 X11 映射态脱节导致接受选区后画幅与按钮均不重绘
+         * │  Who  : kspectacle 默认 GUI 启动路径（非 -l / -E / -b / -s）
+         * │  When : 应用启动完成初始化、尚未进入主事件循环前
+         * │  Where: kdebase/kspectacle/kspectacle.cpp main()
+         * │  How  : 伪代码：
+         * │         直接调用 win->captureInteractive(p)：
+         * │         - 成功：其内部已把图像放进画幅并 show()+raise()+updateUi()
+         * │         - 取消/失败：调用 win->updateUi(); win->show()，展示空主窗口（不凭空退出） */
+        if (!win->captureInteractive(p)) {
             win->updateUi();
+            win->show();
+        }
     }
     rc = app.exec();
     delete win;

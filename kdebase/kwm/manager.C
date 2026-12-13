@@ -455,35 +455,53 @@ void Manager::mapRequest(XMapRequestEvent *e){
 
 
 // a window wants to be unmapped
+/* ┌─ What : 处理客户窗 UnmapNotify（含 ICCCM §4.1.4 发往根窗的合成撤回通知）
+ * │  Why  : 客户端调用 XWithdrawWindow（如 TQt3 的 TQWidget::hide()）会先 XUnmapWindow 再向根窗发送
+ * │         send_event=True 的合成 UnmapNotify（e->event == RootWindow）。当窗口处于 IconicState 或
+ * │         刚发出 MapRequest 尚未映射完成即撤回时，不会产生发往框架窗的真实 UnmapNotify；原条件仅放行
+ * │         c->winId() == e->event，导致上述撤回请求被丢弃、已隐藏窗口反被 kwm 映射出来，且下方
+ * │         IconicState 的 e->send_event 分支成死代码
+ * │  Who  : kwm 事件循环（main.C::x11EventFilter）调用
+ * │  When : 收到任意 UnmapNotify 时
+ * │  Where: kdebase/kwm/manager.C
+ * │  How  : 伪代码：
+ * │         1. 查找客户窗 c；仅当 e->window == c->window，且事件来自框架窗（e->event == c->winId()）
+ * │            或为发往根窗的合成撤回通知（e->send_event && e->event == qt_xrootwin()）时处理
+ * │         2. 仅对非合成通知检查 reparent 队列与 kwm 自产的 unmap_events 计数（切虚拟桌面用）
+ * │         3. 按 c->state 调用 withdraw(c)（IconicState 仅在 send_event 时撤回）
+ * │         正常显式隐藏时真实 UnmapNotify 已先将 c 移出表，紧随的合成通知查不到 c，不会二次撤回 */
 void Manager::unmapNotify(XUnmapEvent *e){
     Client *c;
     c = getClient(e->window);
-    if (c && c->window == e->window && c->winId() == e->event) {
+    bool isRootSynthetic = (e->send_event && e->event == qt_xrootwin());
+    if (c && c->window == e->window && (c->winId() == e->event || isRootSynthetic)) {
       XGrabServer(qt_xdisplay());
-      XEvent ev;
-      bool reparented;
-      XSync(qt_xdisplay(), False);
-      reparented = XCheckTypedWindowEvent (qt_xdisplay(), c->winId(),
-                                           ReparentNotify, &ev);
-      if(reparented){
-	// if we are reparenting then X will send us a synthetic unmap
-	// notify.
-	reparentNotify(&(ev.xreparent));
- 	XUngrabServer(qt_xdisplay());
-	return;
-      }
+      if (!isRootSynthetic) {
+        XEvent ev;
+        bool reparented;
+        XSync(qt_xdisplay(), False);
+        reparented = XCheckTypedWindowEvent (qt_xdisplay(), c->winId(),
+                                             ReparentNotify, &ev);
+        if(reparented){
+          // if we are reparenting then X will send us a synthetic unmap
+          // notify.
+          reparentNotify(&(ev.xreparent));
+          XUngrabServer(qt_xdisplay());
+          return;
+        }
 
-      if (c->unmap_events > 0){
-	// kwm is so clever that windows on other than the current
-	// virutal desktop are truely unmapped, not just hidden. This
-	// saves a lot of CPU time if the window is for example an
-	// animation application (video et. al.). Drawback: we can
-	// recieve a lot of unmap notifies after a desktop switch
-	// which have to be ignored. For that reason each client
-	// counts self generated unmap events.
-	c->unmap_events--;
- 	XUngrabServer(qt_xdisplay());
-	return;
+        if (c->unmap_events > 0){
+          // kwm is so clever that windows on other than the current
+          // virutal desktop are truely unmapped, not just hidden. This
+          // saves a lot of CPU time if the window is for example an
+          // animation application (video et. al.). Drawback: we can
+          // recieve a lot of unmap notifies after a desktop switch
+          // which have to be ignored. For that reason each client
+          // counts self generated unmap events.
+          c->unmap_events--;
+          XUngrabServer(qt_xdisplay());
+          return;
+        }
       }
       switch (c->state) {
       case IconicState:
@@ -3738,7 +3756,7 @@ static bool isDesktopCoreCommand(const char *cmd)
 // │  What : kwmScreenGeometry() 以 XGetGeometry 直查根窗口实时尺寸；
 // │        kwmScreenWidth/Height() 为便捷封装；
 // │        kwmInvalidateScreenGeometry() 供根窗 ConfigureNotify 失效缓存
-// │  Why  : TQt3 以 -no-xrandr 构建，Qt 的 desktop() 宽高在 kwm 启动后
+// │  Why  : TQt3 底座最初以 -no-xrandr 构建（2026-12 起底座启用 XRandr，见 build.sh，desktop() 缓存会随分辨率更新；直查根窗的做法保留——不依赖缓存刷新的时机），Qt 的 desktop() 宽高在 kwm 启动后
 // │        永不更新——虚拟机动态改分辨率后 kwm 全部按旧屏幕工作
 // │  When : 任意 kwm 逻辑取屏幕尺寸时；缓存 TTL 200ms 平衡实时性与
 // │        拖动热路径的 X 往返开销

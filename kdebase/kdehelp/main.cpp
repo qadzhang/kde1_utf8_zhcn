@@ -25,6 +25,7 @@
 #include "error.h"
 #include "khelp.h"
 #include "mainwidget.h"
+#include "langpath.h"
 #include <kfm.h>
 
 #include <X11/Xlib.h>
@@ -134,16 +135,13 @@ int main(int argc, char *argv[])
 		initDoc = argv[i];
 	}
 
-	if ( initDoc.isEmpty() )
-	{
-		initDoc = "file:";
-		initDoc += kapp->kde_htmldir();
-		initDoc += "/default/kdehelp/main.html";
-	}
-
+	/* [KDE1 Revival 2026-12] 没给参数时起始页是帮助浏览器自己的首页，按当前界面语言选目录
+	   （kdehelpLangDir，见 langpath.h）。它要用 KApplication 的语言信息，而应用对象在下面
+	   才创建——所以这里先留空，创建之后紧接着补上 */
 	url = initDoc;
 
-	if ( !strchr( url, ':' ) )
+	/* [KDE1 Revival 2026-12] 没给参数时 url 是空的，不在这里拼（原来 initDoc 总是非空） */
+	if ( !initDoc.isEmpty() && !strchr( url, ':' ) )
 	{
 		if ( initDoc[0] == '.' || initDoc[0] != '/' )
 		{
@@ -153,6 +151,18 @@ int main(int argc, char *argv[])
 
 		url = "file:";
 		url += initDoc;
+	}
+
+	// [KDE1 Revival 2026-12] 应用对象先于「单实例检测」创建：起始页要按界面语言选目录，语言信息
+	// 只有 KApplication 构造之后才有（kapp / klocale 这时才建好）。已有一个 kdehelp 在运行时，
+	// 这个进程只是把 URL 递过去然后退出，多构造一个应用对象没有副作用
+	KApplication a( argc, argv, "kdehelp" );
+
+	if ( url.isEmpty() )
+	{
+		url = "file:";
+		url += kdehelpLangDir();	/* [KDE1 Revival 2026-12] 按当前界面语言选目录，见 langpath.h */
+		url += "kdehelp/main.html";
 	}
 
 	// create data directory if necessary
@@ -220,8 +230,6 @@ int main(int argc, char *argv[])
 
 	// error handler for info and man stuff
 	Error.SetHandler( (void (*)(int, const char *))errorHandler );
-
-	KApplication a( argc, argv, "kdehelp" );
 
 	KHelpMain *helpWin;
 

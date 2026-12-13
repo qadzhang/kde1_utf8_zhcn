@@ -36,34 +36,31 @@ msgid ""
 "\n"
 "\n"
 "by Marcus Kreutzberger (kreutzbe@informatik.mu-luebeck.de)"
-msgstr ""
-"\n"
-"\n"
-"by Marcus Kreutzberger (kreutzbe@informatik.mu-luebeck.de)"
+msgstr "\n\n作者：Marcus Kreutzberger (kreutzbe@informatik.mu-luebeck.de)"
 
 #: KSameWidget.cpp:91
 msgid "Colors: XX"
-msgstr "颜色: XX"
+msgstr "颜色：XX"
 
 #: KSameWidget.cpp:92
 msgid "Board: XXXXXX"
-msgstr "棋局: XXXXX"
+msgstr "棋局：XXXXXX"
 
 #: KSameWidget.cpp:93
 msgid "Marked: XXXXXX"
-msgstr "标记: XXXXXX"
+msgstr "标记：XXXXXX"
 
 #: KSameWidget.cpp:94
 msgid "Score: XXXXXX"
-msgstr "分数: XXXXXX"
+msgstr "分数：XXXXXX"
 
 #: KSameWidget.cpp:134
 msgid "SameGame: New Game"
-msgstr "SameGame: 新的游戏"
+msgstr "SameGame：新的游戏"
 
 #: KSameWidget.cpp:135
 msgid "Do you want to resign?"
-msgstr "你要放弃吗 ?"
+msgstr "您要放弃吗？"
 
 #: HighScore.cpp:105 KSameWidget.cpp:141
 msgid "Board"
@@ -71,11 +68,11 @@ msgstr "棋局"
 
 #: KSameWidget.cpp:144
 msgid "Hello"
-msgstr "你好"
+msgstr "您好"
 
 #: KSameWidget.cpp:146
 msgid "Please &enter the board number:"
-msgstr "请输入棋局的号码[&E]:"
+msgstr "请输入棋局编号(&E)："
 
 #: KSameWidget.cpp:181
 msgid "menu load not supported"
@@ -100,12 +97,12 @@ msgstr "菜单颜色不支持"
 #: KSameWidget.cpp:203
 #, c-format
 msgid "Colors: %01i"
-msgstr "颜色: %01i"
+msgstr "颜色：%01i"
 
 #: KSameWidget.cpp:216
 #, c-format
 msgid "Board: %06i"
-msgstr "棋局: %06i"
+msgstr "棋局：%06i"
 
 #: KSameWidget.cpp:220
 msgid "GameOver"
@@ -114,12 +111,12 @@ msgstr "游戏结束"
 #: KSameWidget.cpp:225
 #, c-format
 msgid "Marked: %06i"
-msgstr "标记: %06i"
+msgstr "标记：%06i"
 
 #: KSameWidget.cpp:230
 #, c-format
 msgid "Score: %06i"
-msgstr "分数: %06i"
+msgstr "分数：%06i"
 
 #: HighScore.cpp:108
 msgid "Name"
@@ -127,7 +124,7 @@ msgstr "名称"
 
 #: HighScore.cpp:110
 msgid "Please &enter your name:"
-msgstr "请输入你的名字[&E]:"
+msgstr "请输入您的姓名(&E)："
 
 #: HighScore.cpp:149
 msgid "Anonymous"
@@ -158,7 +155,7 @@ msgid "Close"
 msgstr "关闭"
 
 msgid "Highscore"
-msgstr "高分"
+msgstr "最高分"
 
 msgid "OK"
 msgstr "确定"

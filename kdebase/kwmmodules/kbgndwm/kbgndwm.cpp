@@ -255,8 +255,9 @@ void KBGndManager::applyDesktop( int d )
 
 
 /* [KDE1 Revival 2026] 分辨率热变更监视（5W1H 见 kbgndwm.h 声明处）
- * How  : ① XGetGeometry 直查根窗真值（TQt3 -no-xrandr 下 desktop()
- *          缓存永不过期，不可作依据）；② 与上次记录相同 → 返回；
+ * How  : ① XGetGeometry 直查根窗真值（TQt3 最初的 -no-xrandr 构建下 desktop()
+ *          缓存永不过期，不可作依据；2026-12 起底座启用 XRandr 后缓存会更新，
+ *          直查根窗仍最直接）；② 与上次记录相同 → 返回；
  *        ③ 不同 → 记录新值 → QPixmapCache::clear()（缓存里全是旧尺寸
  *          的渲染结果，必须全部作废）→ applyDesktop(current) 按新
  *          尺寸重渲染并重设根窗背景 → ④ XClearArea 全屏清填：

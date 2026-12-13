@@ -128,7 +128,8 @@ void NNTP::PGetTextResponse()
         if (reportBytes && (byteCounter - oldbytes)>1024 )
         {
             char *buffer=new char[100];
-            sprintf (buffer,klocale->translate("Received %.2f Kb"),
+            /* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，这块 100 字节的缓冲会被超长译文冲出 */
+            snprintf(buffer, 100, klocale->translate("Received %.2f Kb"),
                     ((double)byteCounter)/1024);
             emit newStatus(buffer);
             qApp->processEvents();

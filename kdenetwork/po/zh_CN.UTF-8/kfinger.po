@@ -65,7 +65,7 @@ msgstr "Finger 结果"
 #: kfinger.C:272
 #, c-format
 msgid "Error on server : %s"
-msgstr "在服务器上出错: %s"
+msgstr "服务器出错：%s"
 
 #: kfinger.C:284
 #, c-format
@@ -93,7 +93,7 @@ msgstr "Kfinger 设置"
 
 #: kfinger.C:391 kfinger.C:431
 msgid "&Add"
-msgstr "添加[&A]"
+msgstr "添加(&A)"
 
 #: kfinger.C:401
 msgid "Server Name"
@@ -118,7 +118,7 @@ msgstr "定时 finger"
 #: kfinger.C:477 kfinger.C:664
 #, c-format
 msgid "Finger wait: %d\""
-msgstr "Finger 等待: %d\""
+msgstr "Finger 等待：%d\""
 
 #: kfinger.C:482
 msgid "Talk Command "
@@ -146,7 +146,7 @@ msgstr "Finger 用户"
 
 #: kfinger.C:533
 msgid "Lines to skip :"
-msgstr "要跳过的行 :"
+msgstr "跳过的行数："
 
 #: kfinger.C:541 kfinger.C:546
 msgid "Format..."
@@ -170,11 +170,11 @@ msgstr "与...交谈"
 
 #: kfinger.C:778
 msgid "Format string for var1(string)"
-msgstr "格式化 var1 字符串(字符串)"
+msgstr "var1 的格式字符串（字符串）"
 
 #: kfinger.C:784
 msgid "Fromat string for var2(int)"
-msgstr "格式化 var2 字符串(整型)"
+msgstr "var2 的格式字符串（整数）"
 
 #: kfinger.C:804 kfinger.C:810
 msgid "Offset"
@@ -198,11 +198,11 @@ msgstr "var2, var1"
 
 #: kfinger.C:854
 msgid "Output format string"
-msgstr "输出格式串"
+msgstr "输出格式字符串"
 
 #: kfinger.C:861
 msgid "Save & Quit"
-msgstr "保存并退出"
+msgstr "保存并退出(&Q)"
 
 #: kfinger.C:871
 msgid "Output parameters "

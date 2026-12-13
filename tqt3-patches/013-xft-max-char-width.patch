@@ -1,0 +1,93 @@
+# KDE1 Revival Project 补丁 013
+# 主题：最大字符宽度（TQFontMetrics::maxWidth）按实际会用到的字符实测
+#
+# ┌─ What : Xft 字体引擎的 maxCharWidth() 改为在拉丁区（U+0020..U+00FF）里取本字体真有的字符里最宽的步进；
+# │        TQFontMetrics::maxWidth() 在此之上再把全角字符（表意空格、假名、汉字、谚文、全角字母）的步进算进来
+# │  Why  : 原实现直接返回 XftFont 的 max_advance_width——整个字体文件里最宽的一个字形的步进。1999 年的 XLFD
+# │        核心字体按字符集加载，max_bounds 就是拉丁字符的宽度，与「最宽的字符」等价；可缩放的现代字体是整副
+# │        字形一起交出来的，Noto Sans CJK 里有步进 3 em 的字形：16 像素的字体量出 48 像素。凡按「一个字符多宽」
+# │        排版的调用方全部错位（沙箱 :95 截图实测）：KNotes 设置闹钟对话框的两个数字框宽 100 像素、互相压住、
+# │        数字被挤到框外；扫雷自定义局对话框的地雷数标签宽 528 像素；kdehelp 的 man 页表格宽度按它算，宽出数倍；
+# │        TQLineEdit 的最小宽度成了三个字符。各处调用点都改一遍既零碎又容易漏，也不解决 TQt 自己那一处，
+# │        不如把度量本身改对
+# │  Who  : 全部 KDE1 程序里调用 fontMetrics().maxWidth() 的代码（knotes、kmines、ksirtet、kghostview、
+# │        kdehelp、krn、pws）与 TQt 自身的 TQLineEdit::minimumSizeHint()
+# │  When : 每次查询时现算。字符映射与宽度走引擎自己的缓存表（cmapCache / widthCache），第二次起基本只是查表
+# │  Where: tqt3/src/kernel/qfontengine_x11.cpp（引擎）、tqt3/src/kernel/qfont.cpp（TQFontMetrics）
+# └─ How  : 伪代码：
+#            引擎：拼出拉丁区字符 → stringToCMap 取字形编号（字体里没有的为 0）→ recalcAdvances 取步进
+#                  → 跳过编号为 0 的 → 取最大 → 一个都没有则退回 max_advance_width
+#            度量：两个引擎的结果取最大 → 对每个全角代表字符按文字体系取引擎量步进、编号非 0 才参与取最大
+--- a/src/kernel/qfontengine_x11.cpp
++++ b/src/kernel/qfontengine_x11.cpp
+@@ -1905,7 +1905,34 @@
+ 
+ int TQFontEngineXft::maxCharWidth() const
+ {
+-    return tqRound(_font->max_advance_width*_scale);
++    // [KDE1 Revival Project 补丁 013] 最大字符宽度按「拉丁区里本字体真有的字符」实测
++    // What : 在 U+0020..U+00FF 里逐个取步进宽度，返回其中最大者；一个都取不到才退回原算法
++    // Why  : 原算法返回 XftFont 的 max_advance_width——那是整个字体文件里最宽的一个字形的步进，
++    //        跟拉丁字母无关。XLFD 核心字体是按字符集加载的，max_bounds 就是拉丁字符的宽度；
++    //        可缩放的现代字体是整副字形一起交出来的：Noto Sans CJK 里有步进 3 em 的字形，
++    //        16 像素的字体量出 48 像素——凡按「一个字符多宽」排版的调用方全部错位
++    //        （KNotes 闹钟对话框的数字框宽到互相压住、扫雷的自定义局对话框被撑开、
++    //        kdehelp 的 man 页表格宽出数倍、TQLineEdit 的最小宽度等于三个字符）
++    // Who  : TQFontMetrics::maxWidth()，经它到所有调用方
++    // When : 每次查询现算；字符映射与宽度走引擎自己的两张缓存表，第二次起基本只是查表
++    // Where: tqt3/src/kernel/qfontengine_x11.cpp
++    // How  : 伪代码：拼出拉丁区的可打印字符（U+0020..U+00FF）→ stringToCMap 取字形编号
++    //        （字体里没有的字符编号为 0）→ recalcAdvances 取步进 → 跳过编号为 0 的 → 取最大
++    //        → 一个都没有则退回 max_advance_width
++    TQChar chars[0xe0];
++    for ( uint i = 0; i < 0xe0; i++ )
++	chars[i] = TQChar( (ushort)(0x20 + i) );
++    glyph_t glyphs[0xe0];
++    advance_t advances[0xe0];
++    int nglyphs = 0xe0;
++    if ( stringToCMap( chars, 0xe0, glyphs, advances, &nglyphs, false ) != NoError )
++	return tqRound( _font->max_advance_width * _scale );
++    int w = 0;
++    for ( int i = 0; i < nglyphs; i++ ) {
++	if ( glyphs[i] && advances[i] > w )
++	    w = advances[i];
++    }
++    return w > 0 ? w : tqRound( _font->max_advance_width * _scale );
+ }
+ 
+ static const ushort char_table[] = {
+--- a/src/kernel/qfont.cpp
++++ b/src/kernel/qfont.cpp
+@@ -2137,7 +2137,31 @@
+     Q_ASSERT( lengine != 0 );
+ #endif // QT_CHECK_STATE
+ 
+-    return TQMAX(engine->maxCharWidth(), lengine->maxCharWidth());
++    int w = TQMAX(engine->maxCharWidth(), lengine->maxCharWidth());
++
++    // [KDE1 Revival Project 补丁 013] 再把全角字符算进来
++    // What : 表意空格、日文假名、汉字、韩文谚文、全角字母各取一个代表，按各自的文字体系选字体引擎量步进
++    // Why  : 上面两个引擎量的是拉丁区。主字体是不含汉字的拉丁字体时，汉字由回退字体画出，宽度是回退字体的
++    //        一个 em，可能比主字体最宽的拉丁字母还宽——调用方按 maxWidth() 留出的格子装不下一个汉字
++    //        （ksirtet 的联机昵称栏、扫雷的高分名字框都是按字符数乘它定的宽度）
++    // Who  : TQFontMetrics::maxWidth()
++    // When : 每次查询现算；引擎的宽度缓存表命中后只是查表
++    // Where: tqt3/src/kernel/qfont.cpp
++    // How  : 伪代码：对每个代表字符：按文字体系取引擎 → stringToCMap 取字形编号与步进 → 编号非 0 才参与取最大
++    static const ushort tqt_max_width_samples[] = { 0x3000, 0x3042, 0x4e00, 0xac00, 0xff21 };
++    for ( uint i = 0; i < sizeof(tqt_max_width_samples)/sizeof(tqt_max_width_samples[0]); i++ ) {
++	TQChar ch( tqt_max_width_samples[i] );
++	TQFont::Script script;
++	SCRIPT_FOR_CHAR( script, ch );
++	TQFontEngine *e = d->engineForScript( script );
++	glyph_t glyphs[2];
++	advance_t advances[2];
++	int nglyphs = 1;
++	e->stringToCMap( &ch, 1, glyphs, advances, &nglyphs, false );
++	if ( glyphs[0] && advances[0] > w )
++	    w = advances[0];
++    }
++    return w;
+ }
+ 
+ /*!

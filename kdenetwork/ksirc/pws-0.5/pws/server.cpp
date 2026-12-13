@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "server.h"
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -10,6 +13,7 @@
 #include <sys/mman.h>
 
 #include "../../irclistitem.h"
+#include <kapp.h>  /* [KDE1 Revival 2026-12] i18n 宏（kapp.h 定义）：窗口标题经翻译目录交付 */
 
 #include "server.moc"
 
@@ -17,7 +21,10 @@ PWSServer::PWSServer(QString script, QString logDir)
     : QObject()
 {
     log = new  KSircListBox();
-    log->setCaption("Web Server Event Log");
+    /* [KDE1 Revival 2026-12] What：Web 服务器事件日志窗口的标题改为经翻译目录交付。
+     * Why：它是窗口标题，原来写死英文、没送交翻译。When：每次启动 kSirc 内置 Web 服务器时。
+     * 写进日志框的 logit(...) 行是运行日志（带 kSirc 颜色控制码），不在此列 */
+    log->setCaption(i18n("Web Server Event Log"));
     log->resize(400,100);
 
     web = 0x0;

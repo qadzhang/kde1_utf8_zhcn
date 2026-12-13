@@ -75,6 +75,11 @@ class Player
 	QString address, name;
 	QLabel *label;
 	int height, lines;
+
+	/* [KDE1 Revival 2026-12] 这条连接上已经收到、还没处理的数据（TCP 是字节流：一条消息可能分几次到达，
+	 * 也可能几条消息一起到达——每次 read() 读到多少全看当时到了多少） */
+	char rbuf[MAX_BUFF];
+	int racc;
 };
 
 class NetObject
@@ -140,8 +145,11 @@ class NetObject
 	bool writeIsset(int sock) { return FD_ISSET(sock, &write_tmp); }
 	
 	void initSelect(int time=0);
-	bool checkData( const char *serror1, const char *serror2, QString& serror);
 	bool hasReceivedMsg(const char *msg);
+	/* [KDE1 Revival 2026-12] 把一条消息读全（见 net.cpp 的 fillMessage） */
+	int fillMessage(int i, int want, bool untilNul = FALSE, int waitMs = 0);
+	bool fillError(int r, int i, const char *died, const char *cancel, QString& serror);
+	void consumeMessage(int i, int used);
 	
 	int port, timeout, mode;
 	

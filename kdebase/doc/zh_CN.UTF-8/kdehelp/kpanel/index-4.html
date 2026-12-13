@@ -1,0 +1,188 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>K Panel 手册：开发者指南</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE panel">
+<META NAME="description" CONTENT="The KDE Panel Handbook">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kdehelp/kpanel/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A> <A HREF="index-3.html">上一页</A> <A HREF="index.html#toc4">目录</A>
+</P>
+<H3><A NAME="advanced"></A> <A NAME="s4">4. 开发者指南</A></H3>
+
+<P>本节介绍高级用户和开发者感兴趣的主题。涵盖以下内容：
+<P>
+<UL>
+<LI>
+<A HREF="#commands">kpanel 命令</A></LI>
+<LI>
+<A HREF="#kpanelrc">kpanelrc 配置文件</A></LI>
+</UL>
+<P>
+<H3><A NAME="commands"></A> <A NAME="ss4.1">4.1 kpanel 命令</A>
+</H3>
+
+<P>您可以通过 K 窗口管理器，用下面两种方法之一向 <EM>kpanel</EM> 发送命令：
+<P><CODE>KWM::sendKWMCommand(QString)</CODE>（在 KDE 应用程序中）<BR>
+或者<BR>
+<CODE>kwmcom <EM>command</EM></CODE>（从命令行） 
+<P><EM>kpanel</EM> 响应以下命令：
+<P>
+<UL>
+<LI><B>kpanel:restart</B> 重新启动面板，并重新加载它的配置文件。
+<P>
+</LI>
+<LI><B>kpanel:hide</B> 在当前桌面上隐藏面板，就像用户单击了面板末端的小纹理条一样。
+<P>
+</LI>
+<LI><B>kpanel:show</B> 在面板被隐藏时把它显示出来。
+<P>
+</LI>
+<LI><B>kpanel:system</B> 打开应用程序启动器。
+<P>
+</LI>
+<LI><B>kpanel:goXXXXYYYY</B> 在屏幕上的指定位置打开应用程序启动器。例如，<CODE>kpanel:go05000100</CODE> 在坐标 (500,100) 处打开菜单。
+<P>
+</LI>
+<LI><B>kpanel:icon:#:button</B> 更改面板上 <EM>button</EM> 所显示的图标。<EM>#</EM> 可以是 1-4，指的是在该按钮的 .kdelnk 文件里为该按钮定义的图标（形如 icon=<EM>像素图</EM>、icon2=<EM>像素图</EM> 等的行）。</LI>
+</UL>
+<P>
+<H3><A NAME="kpanelrc"></A> <A NAME="ss4.2">4.2 kpanelrc</A>
+</H3>
+
+<P><EM>kpanel</EM> 可以用 KDE 控制中心（<B>应用程序启动器 > KDE 控制中心</B>）来配置。从“应用程序”部分选择<B>面板</B>，即可处理各种配置选项。 
+<P>对于喜欢直接编辑配置文件的人，本节说明 kpanelrc 文件（位于 ~/.kde/share/config）中的各个选项。 
+<P>kpanelrc 配置文件分为两个小节：
+<UL>
+<LI>
+<A HREF="#krckpanel">kpanel</A></LI>
+<LI>
+<A HREF="#krckpanelButtons">kpanelButtons</A></LI>
+</UL>
+<P>
+<H4><A NAME="krckpanel"></A> [kpanel]</H4>
+
+<P>kpanel 小节包含若干控制 <EM>kpanel</EM> 行为的条目。
+<P>
+<UL>
+<LI><B>AutoHide=<CODE>on|off</CODE> </B><BR>
+为 <CODE>on</CODE> 时，当用户把指针移出面板后，面板会自动隐藏。
+<P>
+</LI>
+<LI><B>AutoHideTaskbar=<CODE>on|off</CODE> </B><BR>
+为 <CODE>on</CODE> 时，当用户把指针移出面板后，任务栏会自动隐藏。
+<P>
+</LI>
+<LI><B>BackgroundTexture=<EM>像素图</EM></B><BR>
+把 <EM>pixmap</EM> 显示为面板背景。
+<P>
+</LI>
+<LI><B>BoxHeight=<EM>值</EM>（单位：像素） </B><BR>
+<B>BoxWidth=<EM>值</EM>（单位：像素） </B><BR>
+这两项设置分别决定面板的高度和面板上按钮的宽度。
+<P>
+</LI>
+<LI><B>ClockAmPm=<CODE>on|off</CODE> </B><BR>
+为 <CODE>on</CODE> 时，面板上的时钟显示 AM/PM 指示；为 <CODE>off</CODE> 时，时钟按 24 小时制显示时间。
+<P>
+</LI>
+<LI><B>DateFont=<EM>字体</EM></B><BR>
+指定面板上时钟的字体。请使用 X 字体描述名，例如 <CODE>*-times-medium-i-normal--12-*</CODE>。
+<P>
+</LI>
+<LI><B>DateVisible=<CODE>true|false</CODE></B><BR>
+为 <CODE>false</CODE> 时，隐藏面板上的时钟。
+<P>
+</LI>
+<LI><B>DesktopButtonFont=<EM>字体</EM></B><BR>
+指定面板上虚拟桌面按钮的字体。
+<P>
+</LI>
+<LI><B>DesktopButtonHorizontalSize=<EM>值</EM> </B><BR>
+指定面板上虚拟桌面按钮的宽度。<EM>value</EM> 会乘以 <CODE>BoxWidth</CODE> 的一半。
+<P>
+</LI>
+<LI><B>DesktopButtonRows=<EM>值</EM> </B><BR>
+指定面板上虚拟桌面按钮的行数。
+<P>
+</LI>
+<LI><B>FoldersFirst=<CODE>on|off</CODE></B><BR>
+为 <CODE>on</CODE> 时，应用程序启动器菜单中的子菜单总是排在最前面。为 <CODE>off</CODE> 时，所有条目按字母顺序排列。
+<P>
+</LI>
+<LI><B>Margin=<EM>值</EM>（单位：像素）</B><BR>
+这个值指定面板上下边框的大小。
+<P>
+</LI>
+<LI><B>MenuToolTips=<EM>值</EM>（单位：毫秒）</B><BR>
+指定用户把鼠标停在应用程序启动器菜单的某个条目上多长时间之后才显示工具提示。
+<P>
+</LI>
+<LI><B>PanelHidden=00000000 </B><BR>
+这项设置指定面板在哪些桌面上是隐藏的。设置中有 8 个位置，对应 8 个桌面。某个位置为 0 表示面板在对应的桌面上可见；为 1 则表示面板被隐藏。例如，设置为 01011000 时，面板在桌面 2、4、5 上隐藏。
+<P>
+</LI>
+<LI><B>PersonalFirst=<CODE>on|off</CODE> </B><BR>
+为 <CODE>on</CODE> 时，用户的个人菜单设置作为首要选项出现在应用程序启动器菜单中。为 <CODE>off</CODE> 时，KDE 的默认选项是首要选项。
+<P>
+</LI>
+<LI><B>Position=<CODE>bottom|top|left|right</CODE> </B><BR>
+指定面板在屏幕上的位置。
+<P>
+</LI>
+<LI><B>Style=normal|tiny|large </B><BR>
+指定面板的样式。它由图形化的 kpanel 配置工具 <EM>kcmkpanel</EM> 使用，并不直接影响面板的外观。
+<P>
+</LI>
+<LI><B>TaskbarButtonHorizontalSize=<EM>值</EM> </B><BR>
+一个整数，指定任务栏的宽度。
+<P>
+</LI>
+<LI><B>TaskbarPosition=<CODE>top|top_left|bottom|hidden</CODE> </B><BR>
+指定任务栏在屏幕上的位置。若为 <CODE>hidden</CODE>，任务栏不可见。</LI>
+</UL>
+<P>
+<P>
+<H4><A NAME="krckpanelButtons"></A> [kpanelButtons]</H4>
+
+<P>这个小节指定面板按钮的布局。
+<P>
+<UL>
+<LI><B>Buttons=<EM>按钮1</EM>, <EM>按钮2</EM>, ...</B><BR>
+面板上按钮的列表，其中 <EM>button#</EM> 可以是 <CODE>system</CODE>（应用程序启动器）、<CODE>windowlist</CODE>（窗口列表）或某个 .kdelnk 文件的绝对路径。 
+<P>
+</LI>
+<LI><B>ButtonDelta=<EM>增量1</EM>, <EM>增量2</EM>, ...</B><BR>
+指定面板上各按钮的位置。这些 delta 是浮点数，对每个按钮而言，表示它与紧邻其左/上方的按钮之间的距离。
+<P>
+</LI>
+<LI><B>control=<EM>值</EM></B><BR>
+指定虚拟桌面按钮组位于哪个按钮之后。若为 0，该组紧跟在 K 按钮之后；若为 1，则位于 K 按钮之后的那个按钮后面，依此类推。
+<P>
+</LI>
+<LI><B>controldelta=<EM>增量</EM></B><BR>
+指定虚拟桌面按钮组与紧邻其左/上方的按钮之间的距离。
+<P>
+</LI>
+</UL>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-5.html">下一页</A> <A HREF="index-3.html">上一页</A> <A HREF="index.html#toc4">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

@@ -12,40 +12,40 @@ msgstr "Project-Id-Version: krn\n"
 
 #: main.cpp:219 main.cpp:232 main.cpp:246 main.cpp:264 main.cpp:279
 msgid "KRN-Missing Configuration info"
-msgstr "KRN - 没有找到配置信息"
+msgstr "KRN - 缺少配置信息"
 
 #: main.cpp:220
 msgid "Please enter your email adress"
-msgstr "请输入你的电子邮件地址"
+msgstr "请输入您的电子邮件地址"
 
 #: main.cpp:233
 msgid "Please enter your real name"
-msgstr "请输入你的真实姓名"
+msgstr "请输入您的真实姓名"
 
 #: main.cpp:247
 msgid "Please enter your organization's name"
-msgstr "请输入你所在的组织名称"
+msgstr "请输入您所在组织的名称"
 
 #: main.cpp:265
 msgid "Please enter your NNTP server name"
-msgstr "请输入你使用的 NNTP 服务器的名字"
+msgstr "请输入您的 NNTP 服务器名"
 
 #: main.cpp:280
 msgid "Please enter your SMTP server name"
-msgstr "请输入你使用的 SMTP 服务器的名字"
+msgstr "请输入您的 SMTP 服务器名"
 
 #: NNTP.cpp:120
 #, c-format
 msgid "Received %.2f Kb"
-msgstr "接收到 %.2f Kb"
+msgstr "已接收 %.2f Kb"
 
 #: NNTP.cpp:607
 msgid "Getting Article"
-msgstr "正在取文章"
+msgstr "正在获取文章"
 
 #: NNTP.cpp:749
 msgid "Article Received"
-msgstr "文章已取到"
+msgstr "已收到文章"
 
 #: groupdlg.cpp:130
 msgid "Connect to Server"
@@ -53,15 +53,15 @@ msgstr "连接到服务器"
 
 #: groupdlg.cpp:131
 msgid "Disconnect From Server"
-msgstr "从服务器断开"
+msgstr "断开与服务器的连接"
 
 #: groupdlg.cpp:132
 msgid "Get Active File"
-msgstr "取活动文件"
+msgstr "获取活动文件"
 
 #: groupdlg.cpp:134
 msgid "Post Queued Messages"
-msgstr "发表排队的信件"
+msgstr "发表队列中的邮件"
 
 #: groupdlg.cpp:136
 msgid "Exit"
@@ -69,15 +69,15 @@ msgstr "退出"
 
 #: groupdlg.cpp:139
 msgid "KRN - Group List"
-msgstr "KRN - 讨论组列表"
+msgstr "KRN - 新闻组列表"
 
 #: groupdlg.cpp:142 groupdlg.cpp:148
 msgid "Get Subjects"
-msgstr "取标题"
+msgstr "获取主题"
 
 #: groupdlg.cpp:143 groupdlg.cpp:149
 msgid "Get Articles"
-msgstr "取得文章"
+msgstr "获取文章"
 
 #: groupdlg.cpp:144 groupdlg.cpp:152 groupdlg.cpp:160
 msgid "Catchup"
@@ -85,7 +85,7 @@ msgstr "全部标为已读"
 
 #: groupdlg.cpp:150 groupdlg.cpp:158
 msgid "(un)Subscribe"
-msgstr "(取消)订阅"
+msgstr "订阅/退订"
 
 #: artdlg.cpp:158 groupdlg.cpp:151
 msgid "Untag"
@@ -97,7 +97,7 @@ msgstr "查找"
 
 #: artdlg.cpp:178 groupdlg.cpp:159
 msgid "(Un)Tag"
-msgstr "(取消)标记"
+msgstr "标记/取消标记"
 
 #: artdlg.cpp:171 artdlg.cpp:228 groupdlg.cpp:162 groupdlg.cpp:214
 msgid "Post New Article"
@@ -109,11 +109,11 @@ msgstr "发表所有排队的文章"
 
 #: groupdlg.cpp:165
 msgid "&Subscribed"
-msgstr "订阅[&S]"
+msgstr "已订阅(&S)"
 
 #: artdlg.cpp:212 groupdlg.cpp:166
 msgid "&Tagged"
-msgstr "标记的[&T]"
+msgstr "已标记(&T)"
 
 #: groupdlg.cpp:171
 msgid "Identity..."
@@ -137,7 +137,7 @@ msgstr "关于 Krn..."
 
 #: groupdlg.cpp:193
 msgid "&Newsgroup"
-msgstr "新闻组[&N]"
+msgstr "新闻组(&N)"
 
 #: groupdlg.cpp:200
 msgid "Connect to server"
@@ -145,15 +145,15 @@ msgstr "连接到服务器"
 
 #: groupdlg.cpp:202
 msgid "Disconnect from server"
-msgstr "从服务器断开"
+msgstr "断开与服务器的连接"
 
 #: groupdlg.cpp:205
 msgid "Get list of active groups"
-msgstr "取得活动讨论组列表"
+msgstr "获取活动新闻组列表"
 
 #: groupdlg.cpp:206
 msgid "Find group"
-msgstr "查找讨论组"
+msgstr "查找新闻组"
 
 #: groupdlg.cpp:209
 msgid "(Un)Subscribe"
@@ -165,11 +165,11 @@ msgstr "检查未读文章"
 
 #: groupdlg.cpp:365 groupdlg.cpp:587 groupdlg.cpp:929
 msgid "All Newsgroups."
-msgstr "所有新闻组."
+msgstr "全部新闻组。"
 
 #: groupdlg.cpp:475 groupdlg.cpp:569
 msgid "Subscribed Newsgroups."
-msgstr "订阅的新闻组."
+msgstr "已订阅的新闻组。"
 
 #: groupdlg.cpp:524
 msgid "Disconnected"
@@ -189,7 +189,7 @@ msgstr "已连接到服务器 - 允许发表文章"
 
 #: groupdlg.cpp:544
 msgid "Can't connect to server"
-msgstr "不能连接到服务器"
+msgstr "无法连接到服务器"
 
 #: groupdlg.cpp:546
 msgid "Connection to server failed"
@@ -201,23 +201,21 @@ msgstr "身份验证失败"
 
 #: groupdlg.cpp:558
 msgid "Connection to server failed: Authentication problem"
-msgstr "到服务器的连接失败: 身份验证问题"
+msgstr "到服务器的连接失败：身份验证出现问题"
 
 #: groupdlg.cpp:607
 msgid "Krn-Question"
-msgstr "Krn - 问题"
+msgstr "Krn - 询问"
 
 #: groupdlg.cpp:608
 msgid "The operation you requested needs a connection to the News server\n"
 "Should I attempt one?"
-msgstr "你请求的操作需要连接到新闻服务器上\n"
-"要尝试连接吗?"
+msgstr "您请求的操作需要连接到新闻服务器。\n要尝试连接吗？"
 
 #: groupdlg.cpp:872
 msgid "You don't have an active groups list.\n"
 " get it from server?"
-msgstr "你没有活动讨论组列表.\n"
-"从服务器上取得 ?"
+msgstr "您还没有活动新闻组列表。\n要从服务器获取吗？"
 
 #: groupdlg.cpp:888
 msgid "Listing active newsgroups"
@@ -225,27 +223,27 @@ msgstr "正在列出活动新闻组"
 
 #: groupdlg.cpp:903
 msgid "KRN - Find a Newsgroup"
-msgstr "KRN - 找到一个新闻组"
+msgstr "KRN - 查找新闻组"
 
 #: groupdlg.cpp:904
 msgid "Enter the name of the Newsgroup"
-msgstr "输入新闻组的名字"
+msgstr "请输入新闻组的名称"
 
 #: groupdlg.cpp:988
 msgid "Krn - Message"
-msgstr "Krn - 信件"
+msgstr "Krn - 消息"
 
 #: groupdlg.cpp:989
 msgid "I can't find the group you want!"
-msgstr "找不到你要的讨论组 !"
+msgstr "找不到您要的新闻组！"
 
 #: groupdlg.cpp:1082
 msgid "Getting messages in "
-msgstr "取得信件 "
+msgstr "正在获取文章："
 
 #: groupdlg.cpp:1095
 msgid "Getting list of messages in "
-msgstr "取得信件列表 "
+msgstr "正在获取文章列表："
 
 #: artdlg.cpp:151 artdlg.cpp:166
 msgid "Download"
@@ -253,11 +251,11 @@ msgstr "下载"
 
 #: artdlg.cpp:153 artdlg.cpp:275
 msgid "Mark Read"
-msgstr "标记已读"
+msgstr "标为已读"
 
 #: artdlg.cpp:154
 msgid "Mark Unread"
-msgstr "标记未读"
+msgstr "标为未读"
 
 #: artdlg.cpp:157 artdlg.cpp:177
 msgid "Decode"
@@ -269,7 +267,7 @@ msgstr "不过期"
 
 #: artdlg.cpp:168
 msgid "Lookup in Altavista"
-msgstr "在 Altavista 中查找"
+msgstr "在 Altavista 中搜索"
 
 #: artdlg.cpp:172 artdlg.cpp:259
 msgid "Reply by Mail"
@@ -277,11 +275,11 @@ msgstr "用邮件回复"
 
 #: artdlg.cpp:173
 msgid "Post Followup"
-msgstr "发表讨论"
+msgstr "发表跟帖"
 
 #: artdlg.cpp:174
 msgid "Post & Reply"
-msgstr "发表和回复"
+msgstr "跟帖并回复(&R)"
 
 #: artdlg.cpp:175 artdlg.cpp:265
 msgid "Forward"
@@ -293,19 +291,19 @@ msgstr "已标记的"
 
 #: artdlg.cpp:192
 msgid "Show Only Unread Messages"
-msgstr "只显示未读的信件"
+msgstr "只显示未读的文章"
 
 #: artdlg.cpp:194
 msgid "Show Only Cached Messages"
-msgstr "只显示缓存的信件"
+msgstr "只显示已缓存的文章"
 
 #: artdlg.cpp:196
 msgid "Show Locked Messages"
-msgstr "显示锁住的信件"
+msgstr "显示已锁定的文章"
 
 #: artdlg.cpp:198
 msgid "Expunge"
-msgstr "删除"
+msgstr "清除过期文章"
 
 #: artdlg.cpp:199
 msgid "Appearance..."
@@ -325,15 +323,15 @@ msgstr "更新"
 
 #: artdlg.cpp:214
 msgid "&Scoring"
-msgstr "记分[&S]"
+msgstr "评分(&S)"
 
 #: artdlg.cpp:221
 msgid "Previous Message"
-msgstr "前一个信件"
+msgstr "上一封"
 
 #: artdlg.cpp:223
 msgid "Next Message"
-msgstr "下一个信件"
+msgstr "下一封"
 
 #: artdlg.cpp:225
 msgid "Find Article"
@@ -341,7 +339,7 @@ msgstr "查找文章"
 
 #: artdlg.cpp:230
 msgid "Get Article List"
-msgstr "取得文章列表"
+msgstr "获取文章列表"
 
 #: artdlg.cpp:232
 msgid "Refresh Display"
@@ -373,11 +371,11 @@ msgstr "打印文章"
 
 #: artdlg.cpp:261
 msgid "Post a Followup"
-msgstr "发表讨论"
+msgstr "发表跟帖"
 
 #: artdlg.cpp:263
 msgid "Post & Mail"
-msgstr "发表和寄信"
+msgstr "跟帖并寄信(&M)"
 
 #: artdlg.cpp:269
 msgid "Tag Article"
@@ -385,19 +383,19 @@ msgstr "标记文章"
 
 #: artdlg.cpp:271
 msgid "Lock (keep in cache)"
-msgstr "锁定 (保存在缓存中)"
+msgstr "锁定（保留在缓存中）"
 
 #: artdlg.cpp:273
 msgid "Decode Article"
-msgstr "对文章进行解码"
+msgstr "解码文章"
 
 #: artdlg.cpp:277
 msgid "Mark UnRead"
-msgstr "标记未读"
+msgstr "标为未读"
 
 #: artdlg.cpp:299 sortDlg.cpp:34
 msgid "Sender"
-msgstr "发信人"
+msgstr "发件人"
 
 #: artdlg.cpp:300 sortDlg.cpp:35
 msgid "Date"
@@ -405,19 +403,19 @@ msgstr "日期"
 
 #: artdlg.cpp:301 sortDlg.cpp:36
 msgid "Lines"
-msgstr "行"
+msgstr "行数"
 
 #: artdlg.cpp:302 sortDlg.cpp:33
 msgid "Score"
-msgstr "分数"
+msgstr "评分"
 
 #: artdlg.cpp:303 sortDlg.cpp:32
 msgid "Subject"
-msgstr "标题"
+msgstr "主题"
 
 #: artdlg.cpp:469
 msgid "Threading..."
-msgstr "正在串接 ..."
+msgstr "正在整理线索..."
 
 #: artdlg.cpp:478
 msgid "Showing Article List"
@@ -425,35 +423,32 @@ msgstr "正在显示文章列表"
 
 #: artdlg.cpp:1323
 msgid "KRN - Existing File"
-msgstr "KRN - 存在的文件"
+msgstr "KRN - 文件已存在"
 
 #: artdlg.cpp:1324
 msgid "The File you selected already exists"
-msgstr "你所选中的文件已经存在"
+msgstr "您选择的文件已经存在"
 
 #: artdlg.cpp:1330
 msgid "OverWrite"
-msgstr "覆写"
+msgstr "覆盖"
 
 #: artdlg.cpp:1332
 msgid "Append"
-msgstr "添加到结尾"
+msgstr "追加"
 
 #: artdlg.cpp:1367 artdlg.cpp:1432
+# 程序名拼错（Krm → Krn）
 msgid "From: Krn\n"
 "To: You\n"
 "\n"
 "Error getting article.\n"
 "Server said:\n"
-msgstr "从: Krm\n"
-"到: 你\n"
-"\n"
-"取文章时发生错误.\n"
-"服务器信息:\n"
+msgstr "发件人：KRN\n收件人：您\n\n获取文章时出错。\n服务器回应：\n"
 
 #: artdlg.cpp:1541
 msgid "Getting Article List"
-msgstr "正在取文章列表"
+msgstr "正在获取文章列表"
 
 #: identDlg.cpp:41
 msgid "KRN-Identity Configuration"
@@ -461,11 +456,11 @@ msgstr "KRN - 身份配置"
 
 #: identDlg.cpp:50
 msgid "Here you should enter your personal information"
-msgstr "你应该在这儿输入你的个人信息"
+msgstr "请在此输入您的个人信息"
 
 #: identDlg.cpp:52
 msgid "You should know what these are!"
-msgstr "你应该知道这些是什么!"
+msgstr "您应该知道这些是什么！"
 
 #: identDlg.cpp:61
 msgid "Real Name"
@@ -497,11 +492,11 @@ msgstr "NNTP 服务器"
 
 #: NNTPConfigDlg.cpp:67
 msgid "Connect on Startup"
-msgstr "在启动时进行连接"
+msgstr "启动时连接"
 
 #: NNTPConfigDlg.cpp:71
 msgid "Connect without asking"
-msgstr "不需问就进行连接"
+msgstr "不经询问直接连接"
 
 #: NNTPConfigDlg.cpp:75
 msgid "Authenticate"
@@ -517,7 +512,7 @@ msgstr "密码"
 
 #: NNTPConfigDlg.cpp:91
 msgid "Ask before downloading more than"
-msgstr "下载超过此数量前先询问"
+msgstr "下载超过以下数量前先询问："
 
 #: NNTPConfigDlg.cpp:94
 msgid "articles"
@@ -529,15 +524,15 @@ msgstr "关于 KRN"
 
 #: aboutDlg.cpp:39
 msgid "Part of the KDE project."
-msgstr "KDE 计划的一部分."
+msgstr "KDE 项目的一部分。"
 
 #: aboutDlg.cpp:42
 msgid "Credits & Thanks"
-msgstr "致谢"
+msgstr "制作人员 & 致谢"
 
 #: aboutDlg.cpp:66
 msgid "And Many thanks to:"
-msgstr "非常感谢:"
+msgstr "同时感谢："
 
 #: aboutDlg.cpp:71
 msgid "All KDE developers"
@@ -553,19 +548,19 @@ msgstr "所有测试者"
 
 #: fontsDlg.cpp:39
 msgid "Message Display Settings"
-msgstr "信件显示设置"
+msgstr "文章显示设置"
 
 #: fontsDlg.cpp:46
 msgid "Header Style"
-msgstr "信头风格"
+msgstr "信头样式"
 
 #: fontsDlg.cpp:48
 msgid "Fancy"
-msgstr "非常花"
+msgstr "华丽"
 
 #: fontsDlg.cpp:49
 msgid "Brief"
-msgstr "简洁"
+msgstr "简略"
 
 #: fontsDlg.cpp:50
 msgid "Standard"
@@ -577,7 +572,7 @@ msgstr "长"
 
 #: fontsDlg.cpp:56
 msgid "Attachment Style"
-msgstr "附件风格"
+msgstr "附件样式"
 
 #: fontsDlg.cpp:58
 msgid "Iconic"
@@ -585,15 +580,15 @@ msgstr "图标式"
 
 #: fontsDlg.cpp:59
 msgid "Smart"
-msgstr "时髦"
+msgstr "智能"
 
 #: fontsDlg.cpp:60
 msgid "Inline"
-msgstr "嵌入"
+msgstr "内嵌"
 
 #: fontsDlg.cpp:67
 msgid "Font Size:"
-msgstr "字体大小:"
+msgstr "字体大小："
 
 #: fontsDlg.cpp:70
 msgid "Small"
@@ -641,7 +636,7 @@ msgstr "链接颜色"
 
 #: fontsDlg.cpp:103
 msgid "Followed Color"
-msgstr "访问过的颜色"
+msgstr "已访问链接的颜色"
 
 #: fontsDlg.cpp:107
 msgid "Use only one window"
@@ -709,15 +704,15 @@ msgstr "密送(&B)："
 
 #: kmcomposewin.cpp:353
 msgid "&Subject:"
-msgstr "主题(&S):"
+msgstr "主题(&S)："
 
 #: kmcomposewin.cpp:356
 msgid "&Newsgroups:"
-msgstr "新闻组(&N):"
+msgstr "新闻组(&N)："
 
 #: kmcomposewin.cpp:358
 msgid "&Followup-To:"
-msgstr "回帖目标(&F):"
+msgstr "跟帖至(&F)："
 
 #: kmcomposewin.cpp:430
 msgid "&Send"
@@ -745,7 +740,7 @@ msgstr "新建撰写器(&N)..."
 
 #: kmcomposewin.cpp:449
 msgid "New Mailreader"
-msgstr "新的邮件阅读器"
+msgstr "新建邮件阅读器"
 
 #: kmcomposewin.cpp:469 kmcomposewin.cpp:693 kmcomposewin.cpp:1836
 msgid "Mark all"
@@ -817,7 +812,7 @@ msgstr "新闻组(&N)"
 
 #: kmcomposewin.cpp:517
 msgid "&Followup-To"
-msgstr "回帖目标(&F)"
+msgstr "跟帖至(&F)"
 
 #: kmcomposewin.cpp:523
 msgid "Append S&ignature"
@@ -865,11 +860,11 @@ msgstr "打印邮件"
 
 #: kmcomposewin.cpp:582
 msgid "Cut selection"
-msgstr "剪切选中内容"
+msgstr "剪切所选内容"
 
 #: kmcomposewin.cpp:585
 msgid "Copy selection"
-msgstr "复制选中内容"
+msgstr "复制所选内容"
 
 #: kmcomposewin.cpp:588
 msgid "Paste clipboard contents"
@@ -935,7 +930,7 @@ msgstr "附件..."
 
 #: kmcomposewin.cpp:1287 kmreaderwin.cpp:782
 msgid "View Attachment: "
-msgstr "查看附件: "
+msgstr "查看附件："
 
 #: kmcomposewin.cpp:1458 kpgp.cpp:546
 msgid "Sorry, but this feature\n"
@@ -953,11 +948,11 @@ msgstr "收件人："
 
 #: kmcomposewin.cpp:1485
 msgid "Subject:"
-msgstr "主题:"
+msgstr "主题："
 
 #: kmcomposewin.cpp:1488
 msgid "Date:"
-msgstr "日期:"
+msgstr "日期："
 
 #: kmcomposewin.cpp:1565
 msgid "Choose Signature File"
@@ -983,8 +978,7 @@ msgstr "请在设置中指定\n"
 msgid "Please set the required fields in the\n"
 "identity settings:\n"
 "user-name and email-address"
-msgstr "请在身份设置中填写必填项:\n"
-"用户名与电子邮件地址"
+msgstr "请在身份设置的下列字段\n填写必填信息：\n用户名和电子邮件地址"
 
 #: kmsender.cpp:147
 msgid "You must specify a receiver"
@@ -1004,7 +998,7 @@ msgstr "正在启动发送进程..."
 
 #: kmsender.cpp:261
 msgid "Sending message: "
-msgstr "正在发送邮件: "
+msgstr "正在发送邮件："
 
 #: kmsender.cpp:289
 msgid "Done sending messages."
@@ -1023,7 +1017,7 @@ msgstr "请在设置中指定\n"
 #: kmsender.cpp:501
 #, c-format
 msgid "Failed to execute mailer program %s"
-msgstr "执行邮件程序 %s 失败"
+msgstr "无法执行邮件发送程序 %s"
 
 #: kmsender.cpp:589
 msgid "connecting to server"
@@ -1034,9 +1028,7 @@ msgstr "正在连接服务器"
 msgid "Cannot open SMTP connection to\n"
 "host %s for sending:\n"
 "%s"
-msgstr "无法建立到主机 %s 的 SMTP\n"
-"连接以发送:\n"
-"%s"
+msgstr "无法建立到主机 %s 的 SMTP\n连接以发送邮件：\n%s"
 
 #: kmsender.cpp:623
 msgid "Cannot close SMTP connection."
@@ -1056,10 +1048,7 @@ msgid "a SMTP error occured.\n"
 "Command: %s\n"
 "Response: %s\n"
 "Return code: %d"
-msgstr "发生 SMTP 错误。\n"
-"命令: %s\n"
-"响应: %s\n"
-"返回码: %d"
+msgstr "发生 SMTP 错误。\n命令：%s\n响应：%s\n返回码：%d"
 
 #: kmsender.cpp:724
 #, c-format
@@ -1068,15 +1057,15 @@ msgstr "正在发送 SMTP 命令：%s"
 
 #: findArtDlg.cpp:22
 msgid "KRN - Article Searcher"
-msgstr "KRN - 文章搜寻者"
+msgstr "KRN - 文章搜索器"
 
 #: findArtDlg.cpp:29
 msgid "Find Articles With:"
-msgstr "查找带...的文章:"
+msgstr "查找包含以下内容的文章："
 
 #: findArtDlg.cpp:34 rulesDlg.cpp:106
 msgid "In Field:"
-msgstr "在域:"
+msgstr "搜索字段："
 
 #: findArtDlg.cpp:53 rulesDlg.cpp:131
 msgid "Case Sensitive"
@@ -1107,43 +1096,37 @@ msgstr "文件 I/O 错误"
 #, c-format
 msgid "The specified file does not exist:\n"
 "%s"
-msgstr "指定文件不存在:\n"
-"%s"
+msgstr "指定的文件不存在：\n%s"
 
 #: kfileio.cpp:54
 #, c-format
 msgid "This is a directory and not a file:\n"
 "%s"
-msgstr "这是目录而不是文件:\n"
-"%s"
+msgstr "这是目录而不是文件：\n%s"
 
 #: kfileio.cpp:61
 #, c-format
 msgid "You do not have read permissions to the file:\n"
 "%s"
-msgstr "您没有此文件的读取权限:\n"
-"%s"
+msgstr "您没有此文件的读取权限：\n%s"
 
 #: kfileio.cpp:72 kmaddrbook.cpp:152
 #, c-format
 msgid "Could not read file:\n"
 "%s"
-msgstr "无法读取文件:\n"
-"%s"
+msgstr "无法读取文件：\n%s"
 
 #: kfileio.cpp:75 kmaddrbook.cpp:155
 #, c-format
 msgid "Could not open file:\n"
 "%s"
-msgstr "无法打开文件:\n"
-"%s"
+msgstr "无法打开文件：\n%s"
 
 #: kfileio.cpp:78
 #, c-format
 msgid "Error while reading file:\n"
 "%s"
-msgstr "读取文件时出错:\n"
-"%s"
+msgstr "读取文件时出错：\n%s"
 
 #: kfileio.cpp:95
 #, c-format
@@ -1168,22 +1151,19 @@ msgstr "无法备份 %s。\n"
 #, c-format
 msgid "Could not write to file:\n"
 "%s"
-msgstr "无法写入文件:\n"
-"%s"
+msgstr "无法写入文件：\n%s"
 
 #: kfileio.cpp:159
 #, c-format
 msgid "Could not open file for writing:\n"
 "%s"
-msgstr "无法打开文件进行写入:\n"
-"%s"
+msgstr "无法打开文件进行写入：\n%s"
 
 #: kfileio.cpp:163 kmaddrbook.cpp:158
 #, c-format
 msgid "Error while writing file:\n"
 "%s"
-msgstr "写入文件时出错:\n"
-"%s"
+msgstr "写入文件时出错：\n%s"
 
 #: kfileio.cpp:180
 #, c-format
@@ -1196,7 +1176,7 @@ msgstr "邮件部件属性"
 
 #: kmmsgpartdlg.cpp:62
 msgid "Name:"
-msgstr "名称:"
+msgstr "名称："
 
 #: kmmsgpartdlg.cpp:73
 msgid "Description:"
@@ -1208,7 +1188,7 @@ msgstr "编码："
 
 #: kmmsgpartdlg.cpp:89
 msgid "none (8bit)"
-msgstr "无 (8bit)"
+msgstr "无（8bit）"
 
 #: kmmsgpartdlg.cpp:90
 msgid "base 64"
@@ -1216,7 +1196,7 @@ msgstr "Base64"
 
 #: kmmsgpartdlg.cpp:91
 msgid "quoted printable"
-msgstr "引号-可打印"
+msgstr "可打印引用编码"
 
 #: kmreaderwin.cpp:320 kmreaderwin.cpp:333 kmreaderwin.cpp:352 kmreaderwin.cpp:373
 msgid "Cc: "
@@ -1244,11 +1224,11 @@ msgstr "密送："
 
 #: kmreaderwin.cpp:379
 msgid "Reply to: "
-msgstr "回复: "
+msgstr "回复地址："
 
 #: kmreaderwin.cpp:386
 msgid "Groups: "
-msgstr "组："
+msgstr "新闻组："
 
 #: kmreaderwin.cpp:425
 msgid "Encrypted message"
@@ -1272,7 +1252,7 @@ msgstr "未知密钥 ID"
 
 #: kmreaderwin.cpp:701
 msgid "Attachment: "
-msgstr "附件: "
+msgstr "附件："
 
 #: kmreaderwin.cpp:813
 msgid "Could not create temporary file"
@@ -1301,7 +1281,7 @@ msgstr "找不到 PGP 可执行文件。\n"
 
 #: kpgp.cpp:207
 msgid "The pass phrase is missing."
-msgstr "缺少口令句。"
+msgstr "缺少密码句。"
 
 #: kpgp.cpp:286 kpgp.cpp:312 kpgp.cpp:325 kpgp.cpp:344 kpgp.cpp:361
 msgid "PGP Warning"
@@ -1311,8 +1291,7 @@ msgstr "PGP 警告"
 msgid "Could not find the public keys for the\n"
 "recipients of this mail.\n"
 "Message will not be encrypted."
-msgstr "找不到此邮件收件人的公钥。\n"
-"邮件将不加密。"
+msgstr "找不到此邮件收件人\n的公钥。\n邮件将不加密。"
 
 #: kpgp.cpp:296
 msgid "Could not find the public keys for\n"
@@ -1334,9 +1313,7 @@ msgstr "解密邮件。"
 msgid "You just entered an invalid passphrase.\n"
 "Do you wan't to try again, continue and\n"
 "leave the message unsigned, or cancel sending the message?"
-msgstr "您输入的口令无效。\n"
-"要重试、继续发送但不签名，\n"
-"还是取消发送？"
+msgstr "您输入的密码句无效。\n要重试、继续发送但不签名，\n还是取消发送？"
 
 #: kpgp.cpp:331
 msgid "Retry"
@@ -1361,8 +1338,7 @@ msgstr "保持邮件原样，\n"
 #: kpgp.cpp:717
 msgid "Please enter your\n"
 "PGP passphrase"
-msgstr "请输入您的\n"
-"PGP 口令"
+msgstr "请输入您的\nPGP 密码句"
 
 #: kpgp.cpp:744
 msgid "PGP Security Check"
@@ -1378,7 +1354,7 @@ msgstr "PGP 用户身份："
 
 #: kpgp.cpp:782
 msgid "Store passphrase"
-msgstr "存储口令句"
+msgstr "保存密码句"
 
 #: kpgp.cpp:788
 msgid "Always encrypt to self"
@@ -1386,7 +1362,7 @@ msgstr "总是给自己加密"
 
 #: krnsender.cpp:60
 msgid "This server is read onlyyou can't post here!"
-msgstr "这个服务器是只读的 , 你不能在这儿发表文章 !"
+msgstr "此服务器为只读，您不能在这里发表文章！"
 
 #: kmaddrbookdlg.cpp:20
 msgid "Addressbook"
@@ -1402,7 +1378,7 @@ msgstr "KMail 错误"
 
 #: kmaddrbookdlg.cpp:179
 msgid "Storing addressbook failed"
-msgstr "保存通讯录失败"
+msgstr "保存地址簿失败"
 
 #: kmaddrbook.cpp:25
 msgid "KMail Error"
@@ -1418,35 +1394,35 @@ msgstr "KRN - 过期设置"
 
 #: expireDlg.cpp:36
 msgid "For how long should we keep things (in days)?"
-msgstr "保留信件多长时间(天) ?"
+msgstr "文章要保留多少天？"
 
 #: expireDlg.cpp:46
 msgid "Read:"
-msgstr "已读:"
+msgstr "已读："
 
 #: expireDlg.cpp:47
 msgid "Unread:"
-msgstr "未读:"
+msgstr "未读："
 
 #: expireDlg.cpp:50
 msgid "Article Bodies:"
-msgstr "文章主体:"
+msgstr "文章正文："
 
 #: expireDlg.cpp:55
 msgid "Article Headers:"
-msgstr "文章头部:"
+msgstr "文章信头："
 
 #: printdlg.cpp:21
 msgid "KRN - Print Settings"
-msgstr "KRN - 打印配置"
+msgstr "KRN - 打印设置"
 
 #: printdlg.cpp:26
 msgid "KRN - Printing Settings"
-msgstr "KRN - 打印配置"
+msgstr "KRN - 打印设置"
 
 #: printdlg.cpp:33
 msgid "General"
-msgstr "一般"
+msgstr "常规"
 
 #: printdlg.cpp:35
 msgid "Printing System"
@@ -1466,11 +1442,11 @@ msgstr "直接打印"
 
 #: printdlg.cpp:48
 msgid "Print using:"
-msgstr "打印时用:"
+msgstr "打印方式："
 
 #: printdlg.cpp:52
 msgid "Feed it with:"
-msgstr "送给:"
+msgstr "输入格式："
 
 #: printdlg.cpp:54
 msgid "Postscript"
@@ -1486,7 +1462,7 @@ msgstr "文本"
 
 #: rulesDlg.cpp:38
 msgid "KRN - Scoring Rules Editor"
-msgstr "KRN - 记分规则编辑器"
+msgstr "KRN - 评分规则编辑器"
 
 #: rulesDlg.cpp:45
 msgid "Global Rules"
@@ -1506,23 +1482,23 @@ msgstr "规则编辑器"
 
 #: rulesDlg.cpp:87
 msgid "Save as"
-msgstr "存为"
+msgstr "另存为"
 
 #: rulesDlg.cpp:101
 msgid "Match Articles With:"
-msgstr "用 ... 匹配文章:"
+msgstr "匹配文章的条件："
 
 #: rulesDlg.cpp:124
 msgid "Weight:"
-msgstr "字重:"
+msgstr "权重："
 
 #: rulesDlg.cpp:126
 msgid "Negative"
-msgstr "消极的"
+msgstr "负值"
 
 #: rulesDlg.cpp:190
 msgid "Rule name:"
-msgstr "规则名:"
+msgstr "规则名称："
 
 #: sortDlg.cpp:23
 msgid "KRN - Header Sorting"
@@ -1534,11 +1510,11 @@ msgstr "无"
 
 #: sortDlg.cpp:39
 msgid "Sort by:"
-msgstr "排序按照:"
+msgstr "排序依据："
 
 #: sortDlg.cpp:56
 msgid "Use Threading"
-msgstr "使用串连"
+msgstr "使用线索"
 
 #: charsetsDlg.cpp:27
 msgid "KRN - Charset Settings"
@@ -1570,11 +1546,11 @@ msgstr "引用未知字符(&Q)"
 
 #: expirestatusdlg.cpp:35
 msgid "Please wait a minute, I am expiring!"
-msgstr "请稍候，正在过期处理！"
+msgstr "请稍候，正在进行过期处理！"
 
 #: kpgpbase.cpp:315
 msgid "Bad pass Phrase; couldn't sign"
-msgstr "口令句错误；无法签名"
+msgstr "密码句错误；无法签名"
 
 #: kpgpbase.cpp:354
 msgid "error running pgp"
@@ -1582,7 +1558,7 @@ msgstr "运行 pgp 出错"
 
 #: kpgpbase.cpp:371 kpgpbase.cpp:662
 msgid "Bad pass Phrase; couldn't decrypt"
-msgstr "口令句错误；无法解密"
+msgstr "密码句错误；无法解密"
 
 #: kpgpbase.cpp:382 kpgpbase.cpp:673
 msgid "Do not have the secret key for this message"
@@ -1598,21 +1574,19 @@ msgstr "???（找不到文件 ~/.pgp/pubring.pgp）"
 
 #: kpgpbase.cpp:585
 msgid "The passphrase you entered is invalid."
-msgstr "您输入的口令无效。"
+msgstr "您输入的密码句无效。"
 
 #: kpgpbase.cpp:611
 msgid "The key(s) you wan't to encrypt your message\n"
 "to are not trusted. No encryption done."
-msgstr "用于加密的密钥不受信任。未做加密。"
+msgstr "用于加密这封邮件的密钥\n不受信任。未进行加密。"
 
 #: kpgpbase.cpp:614
 #, c-format
 msgid "The following key(s) are not trusted:\n"
 "%s\n"
 "They will not be able to decrypt the message"
-msgstr "以下密钥不受信任:\n"
-"%s\n"
-"它们将无法解密此邮件"
+msgstr "以下密钥不受信任：\n%s\n这些密钥将无法解密该邮件"
 
 #: TooManydlg.cpp:25
 msgid "KRN-Confirmation"
@@ -1624,23 +1598,23 @@ msgstr "读取多少篇文章？"
 
 #: TooManydlg.cpp:36
 msgid "Get them from"
-msgstr "获取来源"
+msgstr "获取范围："
 
 #: TooManydlg.cpp:37
 msgid "Oldest articles"
-msgstr "最旧文章"
+msgstr "最早的文章"
 
 #: TooManydlg.cpp:39
 msgid "Newest articles"
-msgstr "最新文章"
+msgstr "最新的文章"
 
 #: TooManydlg.cpp:43
 msgid "Make this the new threshold"
-msgstr "将此设为新阈值"
+msgstr "将此设为新的阈值"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Abort"
-msgstr "&Abortar"
+msgstr "中止(&A)"
 
 msgid "&Cancel"
 msgstr "取消(&C)"
@@ -1682,7 +1656,7 @@ msgid "Close"
 msgstr "关闭"
 
 msgid "Contents"
-msgstr "Obsah"
+msgstr "目录"
 
 msgid "Continue"
 msgstr "继续"
@@ -1729,8 +1703,9 @@ msgstr "删除"
 msgid "Save"
 msgstr "保存"
 
+# 原译文是葡萄牙语 Salvar como（残留的别国语言）
 msgid "Save as..."
-msgstr "Salvar como..."
+msgstr "另存为..."
 
 msgid "Undo"
 msgstr "撤销"
@@ -1752,11 +1727,10 @@ msgid "KRN - Decoder"
 msgstr "KRN - 解码器"
 
 msgid "KRN-Decoder"
-msgstr "KRN 解码器"
+msgstr "KRN - 解码器"
 
 msgid "Failed to create temporary attachment directory '%s': %s"
 msgstr "无法创建临时附件目录“%s”：%s"
-
 
 # [KDE1 Revival 2026-11-29] 门禁提取修复后补译（对齐 KDE6 zh_CN 术语；见 tests/static/i18n_coverage.py 头注）
 msgid "&Ok"
@@ -1765,3 +1739,66 @@ msgstr "确定(&O)"
 msgid "Ok"
 msgstr "确定"
 
+# [KDE1 Revival 2026-12] 源码里写死英文、没送交翻译的界面文字改为经翻译目录交付后补译（对齐 KDE6 zh_CN 术语）
+#: artdlg.cpp:399
+msgid "Reading Article List"
+msgstr "正在读取文章列表"
+
+#: artdlg.cpp:718
+#, c-format
+msgid "Calculating score for article %d"
+msgstr "正在计算文章 %d 的分数"
+
+#: artdlg.cpp:858
+#, c-format
+msgid "Printing %s"
+msgstr "正在打印 %s"
+
+#: artdlg.cpp:1260
+#, c-format
+msgid "From: KRN\nTo: You\nDate: now\nSubject: Problem getting article\n"
+"ID: <00@00>\n\nThis article seems to have expired or be missing from bothyour news server and Krn's local cache\n"
+"Or for some reason I just can't get it now.\n"
+"However, if you have a functional Internet connection, you maybe able to find it at Altavista following this link:\n"
+"%s\n\n\n"
+msgstr "From: KRN\nTo: You\nDate: now\nSubject: Problem getting article\nID: <00@00>\n\n这篇文章似乎已经过期，在您的新闻服务器和 Krn 的本地缓存中都找不到，\n或者由于某种原因现在无法获取。\n不过，如果您的互联网连接正常，也许可以通过下面的链接在 Altavista 上找到它：\n%s\n\n\n"
+
+#: groupdlg.cpp:724
+msgid "Getting active list from server"
+msgstr "正在从服务器获取活动列表"
+
+#: groupdlg.cpp:1020
+msgid "Sending "
+msgstr "正在发送 "
+
+#: groupdlg.cpp:1073
+msgid "Done."
+msgstr "完成。"
+
+#: groupdlg.cpp:1156
+msgid "KRN - Error"
+msgstr "KRN - 错误"
+
+#: groupdlg.cpp:1157
+msgid "Lost the connection to the server\nWant to reconnect?\n"
+msgstr "与服务器的连接已丢失。\n要重新连接吗？\n"
+
+#: kmcomposewin.cpp:1630
+msgid "Spellcheck complete."
+msgstr "拼写检查完成。"
+
+#: kmcomposewin.cpp:617
+msgid "Spellcheck message"
+msgstr "拼写检查邮件"
+
+#: kmcomposewin.cpp:1978
+msgid "Spellchecker"
+msgstr "拼写检查器"
+
+#: main.cpp
+msgid ""
+"I have detected another Krn running\n"
+"Do you REALLY want to continue?\n"
+"If you are sure there isn't one, press \"Yes\"\n"
+"But if there *is* another one, it's going to be UGLY\n"
+msgstr "检测到另一个 Krn 正在运行。\n您确实要继续吗？\n如果确定没有别的 Krn 在运行，请按“是”；\n但如果真有另一个在运行，后果会很糟糕。\n"

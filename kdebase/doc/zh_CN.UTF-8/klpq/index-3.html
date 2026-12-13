@@ -1,0 +1,57 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KLpq 手册：用法</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="printer queue kde qt X11">
+<META NAME="description" CONTENT="Displays the printer queue">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/klpq/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 用法</A></H3>
+
+<P>klpq [ [-n ] [-P 打印机 ] 文件1 文件2 URL1 URL2]
+<P>首次启动时，klpq 会询问您使用的是哪种打印假脱机程序。Klpq 支持 BSD、PPR 和 LPRng。如果您不知道系统里安装的是哪种假脱机程序，那么多半是 BSD。如果 klpq 没有显示您的打印队列，请试试其他设置（您可以在 <EM>配置->假脱机程序</EM> 中更改假脱机系统）。
+<P>不带任何参数时，klpq 会查找环境变量 PRINTER，并尝试显示相应队列的内容。如果没有设置 PRINTER，它就显示名为“lp”的队列的内容。如果不存在这个名字的队列，它就显示 printcap 文件中的第一个打印队列。
+<P>带上文件参数，您就可以把 klpq 当作 lpr 的替代品使用。您不必输入 <EM>lpr file_to_print; klpq</EM>，而可以直接输入 <EM>klpq file_to_print</EM>。Klpq 会替您执行 lpr。-P 选项指定要使用的假脱机区域。目前不支持 lpr 的其他选项。
+<P>-n 选项让 klpq 在命令行上给了文件名时不再显示队列。例如 <EM>klpq -n file_to_print</EM> 会让 klpq 把文件发送到打印机后立即退出。不带文件参数的 <EM>klpq -n</EM> 则会正常启动 klpq。
+<P>Klpq 现在支持在命令行上使用 URL 作为参数。Klpq 会使用 KFM 把文件复制到本地系统上的一个临时文件，再把它发送到打印机。请注意，在下载期间 klpq 必须一直运行。如果您提前退出了 klpq，这些文件就不会被打印。
+<P>拖放：您可以把任何 URL 从 KFM 中拖出，放到 klpq 窗口上。Klpq 会把该 URL 复制到一个临时文件，再把它发送到打印机。
+<P>Klpq 用起来相当简单，所以我只想说几点不那么明显的地方：
+<P>如果按下了<EM>自动</EM>按钮，klpq 每隔“no”秒就会重新读取一次当前打印队列，这样您就不必每次都去按<EM>更新</EM>按钮。您可以从菜单中选择 <EM>配置->自动更新</EM> 来更改秒数“no”。如果您把“no”设为 0，<EM>自动</EM>按钮就会被完全禁用。
+<P>如果您看到消息<EM>这是一个特权命令</EM>，说明您必须以 root 或其他有特权的用户身份才能执行这个命令；而如果您试图删除其他用户的打印任务，这个操作会被悄悄忽略。
+<P>程序定义了以下几个快捷键：
+<P>
+<UL>
+<LI><B>Key_U</B>：相当于按“更新”按钮。</LI>
+<LI><B>Key_R</B>：相当于按“删除”按钮。</LI>
+<LI><B>Key_T</B>：相当于按“移到最前”按钮。</LI>
+<LI><B>Key_A</B>：相当于按“自动”按钮。</LI>
+<LI><B>Key_Left</B>：显示上一个队列。</LI>
+<LI><B>Key_Right</B>：显示下一个队列。</LI>
+</UL>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

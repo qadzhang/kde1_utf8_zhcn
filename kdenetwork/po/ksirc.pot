@@ -334,3 +334,149 @@ msgstr ""
 #, c-format
 msgid "No such file \"%s\"!"
 msgstr ""
+
+# [KDE1 Revival 2026-12] 新送交翻译的条目同步进模板：源码里写死英文的界面文字改为 i18n() 后，
+# 与 zh_CN.UTF-8/ksirc.po 末尾同批条目一一对应（.pot 不参与构建与安装，只作各语言合并用的模板）
+#: KSOpenkSirc/open_ksirc.cpp:86
+msgid "Recent Server"
+msgstr ""
+
+#: KSOpenkSirc/open_ksirc.cpp:283
+msgid "kSirc - Open Server"
+msgstr ""
+
+#: KSOpenkSirc/open_ksirc.cpp:284
+msgid "Feature not implemented"
+msgstr ""
+
+#: KSPrefs/UserMenuRefData.cpp:59
+msgid "Seperator"
+msgstr ""
+
+#: KSPrefs/UserMenuRefData.cpp:60
+msgid "Action"
+msgstr ""
+
+#: KSPrefs/defaultfilters.cpp:52
+msgid "Disable"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:41
+msgid "Highlight Your Nick"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:50
+msgid "Colour Nicks in Channels"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:59
+msgid "Allow External Colours"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:66
+msgid "Allow &kSirc Colour codes"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:75
+msgid "&Allow &mirc Colour codes"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:93
+msgid "Foreground"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:102
+msgid "Colour"
+msgstr ""
+
+#: KSPrefs/defaultfiltersdata.cpp:110
+msgid "Sample"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:58
+msgid "Auto Create Windows"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:67
+msgid "Beep on Notify"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:76
+msgid "Nick Completion"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:85
+msgid "Colour Picker Popup"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:94
+msgid "Auto Rejoin"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:103
+msgid "Enable Background Pixmap"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:120
+msgid "Browse"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:128
+msgid "Display Topic in Caption"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:137
+msgid "Use MDI Mode (Must restart to take effect, experimental!!)"
+msgstr ""
+
+#: KSPrefs/generalData.cpp:152
+msgid "Window History Length"
+msgstr ""
+
+#: KSPrefs/serverchanneldata.cpp:51
+msgid "Servers"
+msgstr ""
+
+#: KSPrefs/serverchanneldata.cpp:85
+msgid "Add"
+msgstr ""
+
+#: KSPrefs/startupdata.cpp:43
+msgid "Notify List"
+msgstr ""
+
+#: KSPrefs/startupdata.cpp:51
+msgid "Nick"
+msgstr ""
+
+#: KSPrefs/startupdata.cpp:60
+msgid "Real Name"
+msgstr ""
+
+#: KSPrefs/startupdata.cpp:105
+msgid "&Add"
+msgstr ""
+
+#: KSTicker/ksticker.cpp:68
+msgid "Font..."
+msgstr ""
+
+#: KSTicker/ksticker.cpp:69
+msgid "Scroll Rate..."
+msgstr ""
+
+#: KSTicker/ksticker.cpp:70
+msgid "Scroll Constantly"
+msgstr ""
+
+#: KSTicker/ksticker.cpp:73
+msgid "Hide..."
+msgstr ""
+
+#: KSTicker/speeddialog.cpp:30
+msgid "Speed setup"
+msgstr ""
+
+#: pws-0.5/pws/server.cpp:24
+msgid "Web Server Event Log"
+msgstr ""

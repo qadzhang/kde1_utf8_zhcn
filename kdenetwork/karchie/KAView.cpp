@@ -30,6 +30,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "KAView.moc"
 #include "KAQueryFile.h"
 
@@ -451,8 +454,9 @@ KAViewFiletype::drawContents( QPainter * )
 
 
 KAView::KAView(QWidget *parent, const char *name, bool modal, WFlags f)
-  : QDialog( parent, name, modal, f )
+  : QWidget( parent, name, f )
 {
+  (void)modal;  // [KDE1 Revival 2026-12] 不再是对话框，这个参数留着只为保持声明不变
   /* TQt3 迁移(2026):box/filetype/fList 三个指针成员原依赖 BSS 零值,
    * 显式置空防野指针(构造早期即调 slotShowFileDiscriptor 触碰 box) */
   box = 0;

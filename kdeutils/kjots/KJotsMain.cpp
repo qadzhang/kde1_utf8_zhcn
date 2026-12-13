@@ -53,6 +53,7 @@
 #include <kiconloader.h>
 #include <kaccel.h>
 #include <kfiledialog.h>
+#include <ksavefile.h>
 #include <kkeydialog.h>
 
 extern "C" {
@@ -540,10 +541,14 @@ int KJotsMain::writeFile( QString name )
   int pos;
   TextEntry *entry;
   QString buf;
-  QFile folder(name);
-  if( !folder.open(IO_WriteOnly | IO_Truncate) )
+  /* [KDE1 Revival 2026-12] 改经 KSaveFile 保存：先写同目录的临时文件，写全了再改名覆盖——
+   * 原来 open(IO_Truncate) 一上来就把书截成 0 字节，写到一半失败，整本书只剩残缺的前半截；
+   * 不适合改名的文件与建不了临时文件的目录，KSaveFile 内部退回直接写（见 kdelibs/kdecore/ksavefile.h） */
+  KSaveFile savefile(name);
+  QFile *folderp = savefile.open();
+  if( !folderp )
     return -1;
-  QTextStream st( (QIODevice *) &folder);
+  QTextStream st( (QIODevice *) folderp);
   for( entry = entrylist.first(); entry != NULL; entry = entrylist.next() )
     {
       st << "\\NewEntry ";
@@ -560,8 +565,7 @@ int KJotsMain::writeFile( QString name )
       if( buf.right(1) != "\n" )
 	st << '\n';
     }
-  folder.close();
-  return 0;
+  return savefile.finalize() ? 0 : -1;
 }
 
 void KJotsMain::openFolder(int id)
@@ -710,7 +714,13 @@ void KJotsMain::saveFolder()
     return;
   entrylist.at(current)->text = me_text->text();  
   entrylist.at(current)->subject = le_subject->text();  
-  writeFile(current_folder_name);
+  /* [KDE1 Revival 2026-12] 保存失败要出声：原来 writeFile() 的返回值没人看——目标只读、磁盘满时
+   * 什么提示都没有，用户以为存上了，退出后这一本书的改动全丢 */
+  if( writeFile(current_folder_name) != 0 )
+    QMessageBox::message(klocale->translate("Warning"),
+			 kde_sprintf(klocale->translate("Could not save the book %s"),
+				     (const char *)current_folder_name.utf8()).data(),
+			 klocale->translate("OK"), this);
 }
 
 void KJotsMain::nextEntry()

@@ -53,6 +53,8 @@
 
 #include "knotes.moc"
 #include <kwm.h>
+#include <kprocess.h>
+#include <ksavefile.h>
 
 void findPostitFiles();
 
@@ -286,6 +288,8 @@ QString KPostitMultilineEdit::prefixString(QString string){
 
 KPostit::KPostit(QWidget *parent, const char *myname,int  _number, QString pname)
   : QFrame(parent, myname){
+  /* [KDE1 Revival 2026-12] 命令表只记指针：退出槽里要先摘表再 deleteLater（TQt3 信号发射路径里直接销毁发送者不安全） */
+  cmdJobs.setAutoDelete(FALSE);
 
     XSetTransientForHint(qt_xdisplay(), winId(), winId());
     KWM::setWmCommand(winId(), "");
@@ -306,6 +310,9 @@ KPostit::KPostit(QWidget *parent, const char *myname,int  _number, QString pname
     edit = new KPostitMultilineEdit(this);
     edit->setGeometry(0,30,200,100);
     edit->installEventFilter(this);
+    /* [KDE1 Revival 2026-12] TQt3 的多行编辑框是滚动视图：鼠标与右键菜单事件先送到它的 viewport（子窗口），
+       再由编辑框自己转发——只装在编辑框上的过滤器看不到这些事件，所以 viewport 上也要装一份 */
+    edit->viewport()->installEventFilter(this);
     edit->setFocus();
     edit->setFrameStyle(QFrame::NoFrame);
 
@@ -555,6 +562,174 @@ void KPostit::insertDate(){
 
 }
 
+/* ┌─ [KDE1 Revival 2026-12] 把带 %s 占位的命令模板改写成 sh -c 脚本：占位换成位置参数
+// │  What : 返回改写后的脚本，占位个数经 nsubs 带回——第 i 个 %s 按它在模板里所处的引号环境换成
+// │        ${i}（在双引号里）、'"${i}"'（在单引号里）或不加引号的 ${i}（裸露）；%% 换成字面的 %
+// │  Why  : 原来把主题/收件人（邮件）或便签名（打印）sprintf 进命令串再 popen()：用户随手输入的文本只要含引号、
+// │        分号、$(...)、反引号就被 shell 当作命令执行，中文与空格也会把没加引号的参数截断。命令模板本身是
+// │        用户在设置里配好的可信内容，而且可以带管道（默认打印命令末尾的 "| lpr"），不能简单切成参数表
+// │        （kedit 的做法）——改为：模板整段作为 sh -c 的脚本原样解析，各占位的值经 argv（$1、$2……）传入。
+// │        shell 先解析脚本再展开参数，展开结果不会被二次解析成命令，所以值里有什么字符都只是数据。
+// │        占位原有的引号环境保持不变（1999 年的行为）：在引号里 → 整体一个参数；裸露 → 仍按空格拆分
+// │        （收件人栏里空格分隔的多个地址还是多个参数）
+// │  Who  : KPostit::runNoteCommand
+// │  When : 每次发邮件 / 打印时各调用一次
+// │  Where: kdeutils/knotes/knotes.cpp
+// │  How  : 伪代码：逐字节扫描模板的 UTF-8 文本（引号、百分号都是 ASCII，不会落进多字节序列的内部）：
+// │          引号外的反斜杠连同它转义的下一个字节原样拷贝（不算引号）
+// │          单引号（不在双引号里时）→ 翻转「在单引号里」；双引号（不在单引号里时）→ 翻转「在双引号里」
+// │          遇到 %s → 占位序号 +1，按引号环境追加参数展开
+// │          遇到 %% → 追加 %；其余字节原样拷贝 */
+static QString knotes_cmd_script( const QString &tmpl, uint &nsubs )
+{
+  QCString bytes = tmpl.utf8();
+  const char *p = bytes.data();
+  QString script;
+  bool inSingle = false;
+  bool inDouble = false;
+  nsubs = 0;
+  while ( *p ) {
+    if ( *p == '\\' && !inSingle && p[1] ) {
+      script += *p++;
+      script += *p++;
+      continue;
+    }
+    if ( *p == '\'' && !inDouble ) {
+      inSingle = !inSingle;
+      script += *p++;
+      continue;
+    }
+    if ( *p == '"' && !inSingle ) {
+      inDouble = !inDouble;
+      script += *p++;
+      continue;
+    }
+    if ( p[0] == '%' && p[1] == 's' ) {
+      nsubs++;
+      QString ref;
+      ref.sprintf( "${%u}", nsubs );
+      if ( inSingle )
+	script += QString( "'\"" ) + ref + QString( "\"'" );
+      else
+	script += ref;
+      p += 2;
+      continue;
+    }
+    if ( p[0] == '%' && p[1] == '%' ) {
+      script += '%';
+      p += 2;
+      continue;
+    }
+    script += *p++;
+  }
+  return script;
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 出错提示里给用户看的命令：模板的各个 %s 依次换成本次的值
+// │  What : 仅用于显示——只是把值填回模板，不经 shell 执行
+// │  Why  : 命令失败时提示「无法把便签内容送入：<命令>」，给的是用户配置的那条命令填好参数的样子
+// │  Who  : KPostit::runNoteCommand
+// │  How  : 伪代码：对每个值：找到模板里第一个 %s → 换成这个值；找不到就停 */
+static QString knotes_display_command( const QString &tmpl, const QStringList &values )
+{
+  QString shown = tmpl;
+  for ( uint i = 0; i < values.size(); i++ ) {
+    int at = shown.find( "%s" );
+    if ( at < 0 )
+      break;
+    shown.replace( at, 2, values[i] );
+  }
+  return shown;
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 一条正在运行的邮件 / 打印命令
+// │  What : 在 KProcess 上多带两样数据：要送进 stdin 的正文、出错时给用户看的命令
+// │  Why  : KProcess::writeStdin 不复制缓冲（写完之前调用方不得释放），正文随命令对象走最稳——
+// │        同一张便签先后启动两条命令互不干扰，对象销毁时缓冲一并释放 */
+class KNotesCmd : public KProcess {
+public:
+  QCString body;
+  QString shown;
+};
+
+/* ┌─ [KDE1 Revival 2026-12] 启动邮件 / 打印命令并把便签正文送进它的标准输入
+// │  What : 把命令模板（knotes_cmd_script 改写后）交给 sh -c，占位的值经 argv 传入，正文经 stdin 异步送入
+// │  Why  : 原实现 popen 一个拼好的命令串、写完正文再 pclose：主题、收件人、便签名被 shell 二次解析
+// │        （详见 knotes_cmd_script），写正文期间界面阻塞，命令不存在、投递失败时没有任何提示。
+// │        sh 保留是因为模板可以带管道与重定向；命令与值分开传之后 shell 只解析模板
+// │  Who  : KPostit::mail()、KPostit::print()
+// │  When : 用户选「邮件」并在对话框确认、或选「打印」之后
+// │  Where: kdeutils/knotes/knotes.cpp；命令对象记在 cmdJobs 里，随便签销毁
+// │  How  : 伪代码：
+//            改写模板 → 新建命令对象，记下显示用的命令串
+//            参数表 = sh、-c、脚本、knotes（$0）、各个值（$1、$2……）
+//            接「写完 / 退出」两个信号；模板里没有占位或启动失败 → 提示后销毁对象、返回
+//            正文（每行后补换行）的 UTF-8 字节存进命令对象 → 整块交给 writeStdin
+//            （之后 cmdWroteStdin 关 stdin 让对方见到文件尾；cmdExited 核对退出状态、销毁对象） */
+bool KPostit::runNoteCommand( const QString &tmpl, const QStringList &values )
+{
+  uint nsubs = 0;
+  QString script = knotes_cmd_script( tmpl, nsubs );
+
+  KNotesCmd *job = new KNotesCmd();
+  *job << "sh" << "-c" << script << "knotes";
+  for ( uint i = 0; i < values.size(); i++ )
+    *job << values[i];
+  job->shown = knotes_display_command( tmpl, values );
+
+  connect( job, SIGNAL(processExited(KProcess*)), this, SLOT(cmdExited(KProcess*)) );
+  connect( job, SIGNAL(wroteStdin(KProcess*)), this, SLOT(cmdWroteStdin(KProcess*)) );
+
+  if ( nsubs == 0 || !job->start( KProcess::NotifyOnExit, KProcess::Stdin ) ) {
+    QMessageBox::information(
+			     this,
+			     klocale->translate("Sorry"),
+			     kde_sprintf( klocale->translate("Could not pipe the contents of this KNote into:\n %s"),
+					  (const char *)job->shown.utf8() ).data()
+			     );
+    delete job;
+    return false;
+  }
+
+  QString text;
+  int line_count = edit->numLines();
+  for ( int i = 0; i < line_count; i++ )
+    text += edit->textLine( i ) + '\n';
+
+  job->body = text.utf8();
+  job->writeStdin( job->body.data(), job->body.length() );
+  cmdJobs.append( job );
+  return true;
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 正文已全部进入命令的 stdin：关掉写端让对方见到文件尾
+// │  What : KProcess::wroteStdin 的槽，调用 closeStdin()
+// │  Why  : writeStdin 只负责把数据灌进管道，mail、a2ps 等要读到 EOF 才认为输入结束，不关写端子进程会一直等
+// │  When : writeStdin 交接的缓冲全部写完时（正文为空时 writeStdin 内部同步发一次） */
+void KPostit::cmdWroteStdin( KProcess *proc )
+{
+  proc->closeStdin();
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 邮件 / 打印命令退出：核对退出状态、收尾命令对象
+// │  What : 非 0 退出或被信号杀死时弹提示；命令对象从 cmdJobs 摘表后 deleteLater()
+// │  Why  : 原 pclose() 的返回值从不检查，命令不存在（sh 退出码 127）、投递或打印失败时用户毫无察觉；
+// │        用 deleteLater 而不是直接 delete：TQt3 信号发射路径里在槽内直接销毁发送者并不安全
+// │  When : 收到 processExited */
+void KPostit::cmdExited( KProcess *proc )
+{
+  KNotesCmd *job = static_cast<KNotesCmd *>( proc );
+  cmdJobs.removeRef( proc );
+  if ( !job->normalExit() || job->exitStatus() != 0 )
+    QMessageBox::warning(
+			 this,
+			 klocale->translate("Sorry"),
+			 kde_sprintf( klocale->translate("Could not pipe the contents of this KNote into:\n %s"),
+				      (const char *)job->shown.utf8() ).data()
+			 );
+  job->deleteLater();
+}
+
 void KPostit::mail(){
 
   Mail* maildlg ;
@@ -565,50 +740,16 @@ void KPostit::mail(){
     return;
   }
 
-  mykapp->processEvents();
-  mykapp->flushX();
-
-  FILE* mailpipe;
-
-  QString cmd;
-  cmd = postitdefaults.mailcommand;
-  cmd = cmd.sprintf(postitdefaults.mailcommand.data(),
-		    maildlg->getSubject().data(),maildlg->getRecipient().data());
-
-  /*  printf("%s\n",cmd.data());*/
-
+  /* ┌─ [KDE1 Revival 2026-12] 发邮件改走 runNoteCommand（命令模板与占位的值分开传，正文异步送入）
+  // │  What : 取主题、收件人，依次对应邮件命令模板里的第 1、2 个 %s
+  // │  Why  : 原来把两者 sprintf 进命令串再 popen()，详见 knotes_cmd_script 与 runNoteCommand 的说明
+  // │  When : 用户在邮件对话框确认之后
+  // │  How  : 伪代码：取主题 / 收件人 → 关对话框 → 交给 runNoteCommand */
+  QStringList values;
+  values.append( maildlg->getSubject() );
+  values.append( maildlg->getRecipient() );
   delete maildlg;
-
-  mailpipe = popen(cmd.data(),"w");
-  //  printf("popen %d\n",(int) mailpipe);
-
-  if(mailpipe == NULL){
-    QString str;
-    str.sprintf(
-    klocale->translate("Could not pipe the contents of this KNote into:\n %s"),cmd.data());
-
-    QMessageBox::information(
-			     this,
-			     klocale->translate("Sorry"),
-			     str.data()
-			     );
-
-    return;
-  }
-
-  QTextStream t(mailpipe,IO_WriteOnly );
-
-  int line_count = edit->numLines();
-
-  for(int i = 0 ; i < line_count ; i++){
-    t << edit->textLine(i) << '\n';
-  }
-  pclose(mailpipe);
-
-  //int exitstatus = pclose(mailpipe);
-  //  printf("pclose %d\n",exitstatus);
-
-
+  runNoteCommand( postitdefaults.mailcommand, values );
 
 }
 
@@ -673,44 +814,14 @@ void KPostit::save_all(){
 }
 void KPostit::print(){
 
-  mykapp->processEvents();
-  mykapp->flushX();
-
-  FILE* printpipe;
-
-  QString cmd;
-  cmd = postitdefaults.printcommand;
-  cmd = cmd.sprintf(postitdefaults.printcommand.data(),name.data());
-  //  printf("%s\n",cmd.data());
-
-  printpipe = popen(cmd.data(),"w");
-
-  if(printpipe == NULL){
-    QString str;
-
-    str.sprintf(
-		klocale->translate(
-		"Could not pipe the contents of this KNote into:\n %s"),
-		cmd.data()
-		);
-
-    QMessageBox::warning(
-			 this,
-			 klocale->translate("Sorry"),
-			 str.data()
-			 );
-    return;
-  }
-
-  QTextStream t(printpipe,IO_WriteOnly );
-
-  int line_count = edit->numLines();
-
-  for(int i = 0 ; i < line_count ; i++){
-    t << edit->textLine(i) << '\n';
-  }
-
-  pclose(printpipe);
+  /* ┌─ [KDE1 Revival 2026-12] 打印改走 runNoteCommand（命令模板与便签名分开传，正文异步送入）
+  // │  What : 便签名对应打印命令模板里的第 1 个 %s（默认模板把它放在 a2ps 的 --center-title 里）
+  // │  Why  : 原来把便签名 sprintf 进命令串再 popen()，详见 knotes_cmd_script 与 runNoteCommand 的说明
+  // │  When : 用户选「打印」之后
+  // │  How  : 伪代码：便签名作为第 1 个值 → 交给 runNoteCommand */
+  QStringList values;
+  values.append( name );
+  runNoteCommand( postitdefaults.printcommand, values );
 
 }
 
@@ -1169,10 +1280,15 @@ bool KPostit::savenotes(){
   notesfile = KApplication::localkdedir() + "/share/apps/knotes/notes/";
   notesfile += name;
 
-  QFile file(notesfile.data());
+  /* [KDE1 Revival 2026-12] 改经 KSaveFile 保存：先写同目录的临时文件，写全了再改名覆盖——
+   * 原实现不带 IO_Truncate 直接往旧文件上写，新内容比旧的短时文件尾部留着旧内容的残渣，
+   * 写到一半失败又是整张便签只剩半截；不适合改名的文件与建不了临时文件的目录，
+   * KSaveFile 内部退回直接写（见 kdelibs/kdecore/ksavefile.h） */
+  KSaveFile savefile(notesfile);
   //  QFile file2("/home/wuebben/knotes.txt");
 
-  if( !file.open( IO_WriteOnly)) {
+  QFile *filep = savefile.open();
+  if( !filep ) {
     return FALSE;
   }
 
@@ -1180,7 +1296,7 @@ bool KPostit::savenotes(){
     return FALSE;
   }*/
 
-  QTextStream t(&file);
+  QTextStream t(filep);
 // QTextStream t2(&file2);
 
   t << name <<'\n';
@@ -1236,25 +1352,73 @@ bool KPostit::savenotes(){
     t << edit->textLine(i) << '\n';
   }
 
-  file.close();
   //  file2.close();
 
   /* ┌─ [KDE1 Revival 2026-12] 保存结果以 I/O 状态为准
-  // │  What : QFile 的 I/O 状态正常才返回 TRUE
+  // │  What : finalize() 关闭文件、核对 I/O 状态、改名到位，全部正常才返回 TRUE
   // │  Why  : 原实现无条件返回 TRUE——磁盘满/配额超限时文件只写进去一部分（文件已被 "w" 截成 0），
   // │        调用方（退出时的「Could not save a KNote」询问、Close 时 likewise、wm_saveyourself）
   // │        全被蒙在鼓里，便笺内容静默丢失。TQt3 的 QFile 在 writeBlock 失败与 fclose 失败时
   // │        都会把错误记进 status()，关闭之后查一次即可
   // │  When : 每次保存便笺
-  // │  How  : 伪代码：close 后 status() == IO_Ok → TRUE，否则 FALSE */
-  return file.status() == IO_Ok;
+  // │  How  : 伪代码：finalize()（关闭 → status() == IO_Ok → 改名到位）→ TRUE，否则 FALSE */
+  return savefile.finalize();
+}
+
+/* ┌─ [KDE1 Revival 2026-12] 弹出便签自己的右键菜单
+// │  What : 把「列出各便签、插入日期、操作、选项、粘滞、移至桌面」这个菜单弹在鼠标指针处
+// │  Why  : 原来内联在 eventFilter 末尾；正文区的右键改到松开时再弹（见下），弹出部分得从两处调用
+// │  When : 鼠标右键按下（标题条、边框）或右键松开（正文区）
+// │  How  : 伪代码：桌面子菜单按当前桌面数重建 → 粘滞一项按窗口当前状态换文案 → popup(指针位置) */
+void KPostit::popupNoteMenu(){
+
+  static QPoint tmp_point;
+
+  tmp_point = QCursor::pos();
+
+  if(right_mouse_button){
+    desktops->clear();
+    int i;
+    int n = KWM::numberOfDesktops();
+    for (i=1; i <= n; i++){
+      QString b = "&";
+      b.append(KWM::getDesktopName(i));
+      desktops->insertItem(b, i);
+    }
+    desktops->setItemChecked(KWM::currentDesktop(), TRUE);
+    if (KWM::isSticky(winId()))
+      right_mouse_button->changeItem(KWM::getUnStickyString(), sticky_id);
+    else
+      right_mouse_button->changeItem(KWM::getStickyString(), sticky_id);
+    right_mouse_button->popup(tmp_point);
+  }
+
 }
 
 bool KPostit::eventFilter(QObject *o, QEvent *ev){
 
-  static QPoint tmp_point;
-
   QMouseEvent *e = (QMouseEvent *)ev;
+
+  /* ┌─ [KDE1 Revival 2026-12] 正文区的右键：弹出便签自己的菜单，而不是 TQt3 编辑框自带的右键菜单
+  // │  What : 正文区（多行编辑框）里：右键按下只吞掉、不弹；右键松开后 TQt3 发来的 ContextMenu 事件
+  // │        弹便签菜单并吞掉
+  // │  Why  : TQt3 的多行编辑框在右键松开时会弹出「撤销 / 剪切 / 粘贴」菜单（TQTextEdit::contextMenuEvent）。
+  // │        便签的菜单是在右键按下的那一刻弹的，一松开就被顶掉，正文区里右键只见得到编辑菜单——
+  // │        1999 年的「发送 / 打印 / 闹钟 / 重命名 / 删除」全都点不到（只有标题条和边框上右键才行）。
+  // │        编辑框的那些功能都有快捷键（Ctrl+Z、Ctrl+X、Ctrl+C、Ctrl+V、Ctrl+A），菜单还原成 1999 年的样子
+  // │  Who  : KPostit::eventFilter（装在正文区及其 viewport、标题条和便签窗口自己身上——viewport 是滚动视图
+  // │        里真正接收鼠标与右键菜单事件的子窗口）
+  // │  When : 正文区收到右键按下 / ContextMenu 事件
+  // │  How  : 伪代码：
+  //            对象是正文区 且 事件是 ContextMenu → popupNoteMenu() → 吞掉
+  //            对象是正文区 且 事件是右键按下 → 吞掉（不走下面「按下即弹」的旧路径）
+  //            其余照旧：右键按下即弹（标题条、边框） */
+  if ( (o == edit || o == edit->viewport()) && ev->type() == TQEvent::ContextMenu ) {
+    popupNoteMenu();
+    return TRUE;
+  }
+  if ( (o == edit || o == edit->viewport()) && ev->type() == Event_MouseButtonPress && e->button() == RightButton )
+    return TRUE;
 
 
   if (o == label){
@@ -1306,28 +1470,12 @@ bool KPostit::eventFilter(QObject *o, QEvent *ev){
   if(e->button() != RightButton)
     return FALSE;
 
-  tmp_point = QCursor::pos();
-
-  if(right_mouse_button){
-    desktops->clear();
-    int i;
-    int n = KWM::numberOfDesktops();
-    for (i=1; i <= n; i++){
-      QString b = "&";
-      b.append(KWM::getDesktopName(i));
-      desktops->insertItem(b, i);
-    }
-    desktops->setItemChecked(KWM::currentDesktop(), TRUE);
-    if (KWM::isSticky(winId()))
-      right_mouse_button->changeItem(KWM::getUnStickyString(), sticky_id);
-    else
-      right_mouse_button->changeItem(KWM::getStickyString(), sticky_id);
-    right_mouse_button->popup(tmp_point);
-  }
+  popupNoteMenu();
 
   return TRUE;
 
 }
+
 
 void KPostit::set3DFrame(){
 

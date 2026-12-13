@@ -1,3 +1,6 @@
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 #=============================================================================
 # FindTQt3.cmake — 探测 TQt3 底座并接通 KDE1→TQt3 迁移脚手架
 #
@@ -42,6 +45,14 @@ find_program(TQT3_MOC_EXECUTABLE NAMES tqmoc
     PATH_SUFFIXES bin
 )
 
+# tqlrelease（翻译编译工具，What/Why）：kdelibs 用它把 TQt 自带文字的译文（.ts）编成 qt.qm
+# （install_tqt_qm 宏）。build.sh 把它随 tqmoc 一起装进暂存区；缺了它不算 TQt3 不可用，
+# 由用到它的地方报错
+find_program(TQT3_LRELEASE_EXECUTABLE NAMES tqlrelease
+    HINTS ${_TQT3_ROOT_HINTS}
+    PATH_SUFFIXES bin
+)
+
 if (TQT3_INCLUDE_DIR AND TQT3_LIBRARY AND TQT3_MOC_EXECUTABLE)
     set(TQT3_FOUND 1)
     # 仓库根（What/Why）：优先显式 KDE1_REPO_ROOT（build.sh 传入——本文件被
@@ -81,9 +92,10 @@ if (TQT3_INCLUDE_DIR AND TQT3_LIBRARY AND TQT3_MOC_EXECUTABLE)
 
     message(STATUS "找到 TQt3：${TQT3_LIBRARY}")
     message(STATUS "  tqmoc：${TQT3_MOC_EXECUTABLE}")
+    message(STATUS "  tqlrelease：${TQT3_LRELEASE_EXECUTABLE}")
     if (NOT TQT3_NO_Q1COMPAT)
         message(STATUS "  已注入 q1compat 脚手架（-include）")
     endif ()
 endif ()
 
-mark_as_advanced(TQT3_INCLUDE_DIR TQT3_LIBRARY TQT3_MOC_EXECUTABLE)
+mark_as_advanced(TQT3_INCLUDE_DIR TQT3_LIBRARY TQT3_MOC_EXECUTABLE TQT3_LRELEASE_EXECUTABLE)

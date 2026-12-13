@@ -1,5 +1,8 @@
 
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "mainview.moc"
 
 #include <qlayout.h>
@@ -11,7 +14,7 @@
 #include "colorbar.h"
 
 MainView::MainView(QWidget *parent, const char *name)
-  : QDialog(parent,name)
+  : QWidget(parent,name)
 {
   int w, h; 
   w= 300;

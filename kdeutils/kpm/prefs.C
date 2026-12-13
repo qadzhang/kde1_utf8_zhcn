@@ -3,6 +3,9 @@
 // This program is free software. See the file COPYING for details.
 // Author: Mattias Engdeg�rd, 1997, 1998
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "prefs.h"
 #include "qps.h"
 
@@ -78,7 +81,10 @@ static Cbgroup groups[] = {
 Preferences::Preferences()
            : QDialog(0)
 {
-    setCaption("Preferences");
+    // [KDE1 Revival 2026-12] 这个窗口标题原来写死英文、没送交翻译，中文界面显示英文：
+    // 改为经翻译目录交付（What：首选项对话框的标题；Why：界面全面中文化；
+    // When：对话框构造时取译文；本文件的翻译调用是 TRANS = klocale->translate）
+    setCaption(TRANS("Preferences"));
     QVBoxLayout *tl = new QVBoxLayout(this, 10);
     
     const int border_x = 10;

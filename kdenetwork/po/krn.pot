@@ -1634,3 +1634,61 @@ msgstr ""
 #: TooManydlg.cpp:43
 msgid "Make this the new threshold"
 msgstr ""
+
+# [KDE1 Revival 2026-12] 新送交翻译的条目同步进模板：源码里写死英文的界面文字改为 i18n()/translate() 后，
+# 与 zh_CN.UTF-8/krn.po 末尾同批条目一一对应（.pot 不参与构建与安装，只作各语言合并用的模板）
+#: artdlg.cpp:399
+msgid "Reading Article List"
+msgstr ""
+
+#: artdlg.cpp:718
+#, c-format
+msgid "Calculating score for article %d"
+msgstr ""
+
+#: artdlg.cpp:858
+#, c-format
+msgid "Printing %s"
+msgstr ""
+
+#: artdlg.cpp:1260
+#, c-format
+msgid "From: KRN\nTo: You\nDate: now\nSubject: Problem getting article\n"
+"ID: <00@00>\n\nThis article seems to have expired or be missing from bothyour news server and Krn's local cache\n"
+"Or for some reason I just can't get it now.\n"
+"However, if you have a functional Internet connection, you maybe able to find it at Altavista following this link:\n"
+"%s\n\n\n"
+msgstr ""
+
+#: groupdlg.cpp:724
+msgid "Getting active list from server"
+msgstr ""
+
+#: groupdlg.cpp:1020
+msgid "Sending "
+msgstr ""
+
+#: groupdlg.cpp:1073
+msgid "Done."
+msgstr ""
+
+#: groupdlg.cpp:1156
+msgid "KRN - Error"
+msgstr ""
+
+#: groupdlg.cpp:1157
+msgid "Lost the connection to the server\nWant to reconnect?\n"
+msgstr ""
+
+#: kmcomposewin.cpp:1630
+msgid "Spellcheck complete."
+msgstr ""
+
+#: kmcomposewin.cpp:617
+msgid "Spellcheck message"
+msgstr ""
+
+#: kmcomposewin.cpp:1978
+msgid "Spellchecker"
+msgstr ""
+

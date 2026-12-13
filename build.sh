@@ -40,6 +40,8 @@
 #           若已存在但补丁集指纹变了（补丁有增删改）：把被补丁触及的文件从
 #           快照拷回、重新打入全部补丁、删 built/installed 标记强制增量重编重装
 #        b. 无 configured 标记则 configure（thread/xft/xrender/system 三方库/
+#           xrandr；configure 完成后把 dpkg-buildflags 里的加固选项追加进 .qmake.cache——
+#           TQt3 的 qmake 不读环境里的 CFLAGS/CXXFLAGS，见下方「TQt3 底座的加固标志」）
 #           -L 多架构库路径；prefix 用最终真实路径使插件路径烧入正确值）
 #        c. 无 built 标记则 make -jN
 #        d. 无 installed 标记则手动拷贝产物到暂存区（bin/lib/include/plugins/
@@ -109,13 +111,16 @@ fi
 #          流程构建时在 kdebase 就因 31 处「译文当格式串」触发 -Werror=format-security 编译失败，
 #          开发期构建却毫无察觉；装出来的 deb 与用户自己从源码包构建的 deb 也是两种二进制。
 #   Who  : TQt3 的 configure/make 与各模块的 cmake；非 Debian 环境（没有 dpkg-buildflags）不设任何标志。
+#          注意：cmake 直接读环境里的 CFLAGS/CXXFLAGS/LDFLAGS；TQt3 的 qmake 不读——它只认 mkspec 与
+#          .qmake.cache 里的 QMAKE_* 变量，加固选项由下方「TQt3 底座的加固标志」一段另行传入
 #   When : 构建开始前一次。环境里已有 CFLAGS/CXXFLAGS（dpkg-buildpackage 之下）时原样沿用。
 #   How  : 伪代码——
 #          1. 环境里没有 CFLAGS/CXXFLAGS 且有 dpkg-buildflags → 导出它的 CPPFLAGS/CFLAGS/CXXFLAGS/LDFLAGS
 #          2. CPPFLAGS 并进 CFLAGS/CXXFLAGS 后清空：cmake 只认 CFLAGS/CXXFLAGS/LDFLAGS 三个环境变量，
 #             单独的 CPPFLAGS（-D_FORTIFY_SOURCE=2）会被丢掉
 #          3. 把标志签名叫 k1_flags；各构建树把它记在 .flags-applied，签名一变就重新配置
-#             （TQt3 整树重建、模块删 configured 标记），不让新旧两种标志编出的对象文件混在一起
+#             （TQt3 整树重建、模块删 configured 标记），不让新旧两种标志编出的对象文件混在一起；
+#             TQt3 的加固选项与 configure 选项也计入签名
 if [ -z "${CFLAGS:-}${CXXFLAGS:-}" ] && command -v dpkg-buildflags >/dev/null 2>&1; then
 	eval "$(dpkg-buildflags --export=sh)"
 fi
@@ -127,6 +132,46 @@ fi
 export CFLAGS CXXFLAGS CPPFLAGS
 export LDFLAGS="${LDFLAGS:-}"
 k1_flags="C=[$CFLAGS] X=[$CXXFLAGS] L=[${LDFLAGS:-}]"
+
+# ┌─ TQt3 底座的加固标志（What/Why/Who/When/Where/How）
+#   What : 从 dpkg-buildflags 给出的编译/链接标志里挑出加固选项，configure 之后写进 tqt3-build/.qmake.cache：
+#          QMAKE_CFLAGS / QMAKE_CXXFLAGS 追加栈保护、_FORTIFY_SOURCE 等；QMAKE_LFLAGS 追加 relro。
+#          不带过来的：-g / -O2（mkspec 自己给：QMAKE_CFLAGS 有 -g，发行版带 -O2）、
+#          -ffile-prefix-map（调试路径映射，与加固无关）、-Wformat -Werror=format-security
+#          （对上游快照代码一票否决——一处不过整树编不出来，而 TQt3 不经手用户输入的格式串）、-Wdate-time
+#   Why  : TQt3 的 qmake 不读环境里的 CFLAGS/CXXFLAGS：mkspec 把 QMAKE_CFLAGS 写死成
+#          "-pipe -g …"，生成的 Makefile 里只有它自己的标志。实测底座库 libtqt-mt 一个 __stack_chk_fail、
+#          一个 __*_chk 符号都没有——与各模块的标志不是一套，README 里「同一套标志」的说法对底座不成立。
+#          .qmake.cache 是 configure 自己存放附加标志的地方（-I/-L 就以 "QMAKE_CXXFLAGS+= …" 的形式写在那里）；
+#          生成的各个 Makefile 都依赖它，追加之后下一趟 make 会重新生成 Makefile 再编译
+#   Who  : build.sh 的 TQt3 构建段；被测对象 tqt3-build/ 里的 libtqt-mt 与插件
+#   When : 环境标志定下来之后算一次；configure 成功之后写入
+#   Where: tqt3-build/.qmake.cache（构建树内的文件，pristine 快照 tqt3/ 不动）
+#   How  : 伪代码——逐个令牌看 CXXFLAGS：以 -fstack-protector 开头、-D_FORTIFY_SOURCE=、-fstack-clash-protection、
+#          -fcf-protection、-D_GLIBCXX_ASSERTIONS → 收进加固集合；逐个令牌看 LDFLAGS：-Wl,-z,relro /
+#          -Wl,-z,now / 二者合一 → 收进链接加固集合。环境里没有标志（非 Debian）→ 两个集合为空，什么都不写
+k1_tqt_hard=""
+for k1_f in $CXXFLAGS; do
+	case "$k1_f" in
+	-fstack-protector*|-D_FORTIFY_SOURCE=*|-fstack-clash-protection|-fcf-protection*|-D_GLIBCXX_ASSERTIONS)
+		k1_tqt_hard="$k1_tqt_hard${k1_tqt_hard:+ }$k1_f" ;;
+	esac
+done
+k1_tqt_hard_l=""
+for k1_f in ${LDFLAGS:-}; do
+	case "$k1_f" in
+	-Wl,-z,relro|-Wl,-z,now|-Wl,-z,relro,-z,now)
+		case " $k1_tqt_hard_l " in *" $k1_f "*) ;; *) k1_tqt_hard_l="$k1_tqt_hard_l${k1_tqt_hard_l:+ }$k1_f" ;; esac ;;
+	esac
+done
+# configure 选项写在一个变量里：指纹把它与加固选项一并记下，改了任何一项都会从 pristine 快照重建构建树
+# （configure 只在没有 configured 标记时跑一次；对象文件不随命令行标志变化而重编，只能整树重来）。
+# -xrandr：屏幕分辨率变了（虚拟机窗口拉伸、显示器切换、笔记本合盖接坞）TQt3 收到 XRandR 事件后更新
+# Xlib 的屏幕尺寸与 QApplication::desktop() 的几何——原来写 -no-xrandr，这两个缓存自登录起永不过期，
+# 之后弹出的菜单按旧屏幕尺寸裁边、桌面图标按旧尺寸排布。libxrandr 是 kcompmgr 的既有依赖，不新增包。
+# 不带 -Werror=format-security 的理由见上。其余选项的说明见下方 configure 处的注释。
+k1_tqt_cfg="-fast -xft -xrender -qt-gif -no-xcursor -xrandr -no-nis -no-imgfmt-mng -system-zlib -system-libpng -system-libjpeg -L/usr/lib/x86_64-linux-gnu -I/usr/include"
+k1_flags="$k1_flags T=[$k1_tqt_hard|$k1_tqt_hard_l|$k1_tqt_cfg]"
 
 # ┌─ TQt3 底座构建段（取代原 qt1 段） ─────────────────────────────────────────
 # │ What : 在 tqt3-build/ 中构建 TQt3 r14.1.6 并把产物拷入暂存区 <prefix>/tqt3
@@ -293,13 +338,28 @@ if [ ! -e configured ]; then
 	# -system-* 用 Debian 系统库；-L 补多架构库路径（configure 只认传统路径）；
 	# -no-nis 规避 SunRPC 头缺失（现代 glibc 已移除）；prefix 用最终真实路径
 	# 使 TQT_INSTALL_PLUGINS 等烧入值与 deb 安装后一致
-	( echo yes; sleep 2; echo yes ) | ./configure -thread \
-		-prefix "$prefix/tqt3" -fast -xft -xrender -qt-gif \
-		-no-xcursor -no-xrandr -no-nis -no-imgfmt-mng \
-		-system-zlib -system-libpng -system-libjpeg \
-		-L/usr/lib/x86_64-linux-gnu -I/usr/include \
+	# 选项清单在上方 k1_tqt_cfg（与构建标志指纹记在一起）
+	( echo yes; sleep 2; echo yes ) | ./configure -thread -prefix "$prefix/tqt3" $k1_tqt_cfg \
 		> "$PWD/configure.log" 2>&1 \
 	  || { echo "错误：TQt3 configure 失败，详见 tqt3-build/configure.log" >&2; exit 1; }
+	# 加固标志（What/Why/How 见上方「TQt3 底座的加固标志」）：追加进 configure 刚写好的 .qmake.cache。
+	# 只追加、不改写——configure 写进去的 .qmake.cache 路径、库目录等条目原样保留
+	if [ -n "$k1_tqt_hard$k1_tqt_hard_l" ]; then
+		{
+			echo "# [KDE1 Revival 2026-12] 加固标志：build.sh 追加，来源 dpkg-buildflags（改标志请改 build.sh，不要手改）"
+			if [ -n "$k1_tqt_hard" ]; then
+				echo "QMAKE_CFLAGS+= $k1_tqt_hard"
+				echo "QMAKE_CXXFLAGS+= $k1_tqt_hard"
+			fi
+			if [ -n "$k1_tqt_hard_l" ]; then
+				echo "QMAKE_LFLAGS+= $k1_tqt_hard_l"
+			fi
+			:
+		} >> .qmake.cache || { echo "错误：向 tqt3-build/.qmake.cache 追加加固标志失败（磁盘空间/权限？）" >&2; exit 1; }
+	fi
+	# XRandr 真的编进去了才算配置成功：configure 的探测结果写在 .qmake.cache 里（链上 libXrandr）；
+	# 探测失败时它会静默退回「不支持」，这里拦下来，不让一个悄悄关掉 XRandr 的底座混出去
+	grep -q '^QMAKE_LIBS_X11 = -lXrandr ' .qmake.cache 	  || { echo "错误：TQt3 configure 没有启用 XRandr（需要 libxrandr-dev），详见 tqt3-build/configure.log" >&2; exit 1; }
 	touch configured
 fi
 if [ ! -e built ]; then
@@ -322,7 +382,8 @@ if [ ! -e installed ]; then
 	# 是只读文件，重复安装时 cp 会拒绝覆盖；顺带保证旧版本残留不累积
 	rm -rf "$tqt3dir/bin" "$tqt3dir/lib" "$tqt3dir/include" "$tqt3dir/plugins" "$tqt3dir/mkspecs"
 	mkdir -p "$tqt3dir/bin" "$tqt3dir/lib" "$tqt3dir/include" "$tqt3dir/plugins" "$tqt3dir/mkspecs"
-	cp bin/tqmoc bin/tqmake bin/tqtfindtr bin/tqtrename140 "$tqt3dir/bin/" 2>/dev/null \
+	# [KDE1 Revival 2026-12] tqlrelease：kdelibs 用它把 TQt 自带文字的译文编成 qt.qm（见 KDE1Macros.cmake 的 install_tqt_qm）
+	cp bin/tqmoc bin/tqmake bin/tqtfindtr bin/tqtrename140 bin/tqlrelease "$tqt3dir/bin/" 2>/dev/null \
 	  || { echo "错误：拷贝 TQt3 bin/ 工具失败（tqmoc/tqmake 应已编译）" >&2; exit 1; }
 	cp -P lib/libtqt-mt.so* lib/*.prl "$tqt3dir/lib/" 2>/dev/null
 	# [KDE1 Revival 2026] 运行期插件路径烧入修正：Qt3 的 configure 以

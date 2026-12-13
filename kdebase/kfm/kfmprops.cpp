@@ -259,7 +259,7 @@ FilePropsPage::FilePropsPage( Properties *_props ) : PropsPage( _props )
     
     name = new QLineEdit( this );
     name->setMinimumSize(200, fontHeight);
-    name->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+    name->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
     layout->addWidget(name, 0, AlignLeft);
     name->setText( filename );
     // Dont rename trash or root directory
@@ -274,7 +274,7 @@ FilePropsPage::FilePropsPage( Properties *_props ) : PropsPage( _props )
     QLabel *fname = new QLabel( this );
     fname->setText( path );
     fname->setMinimumSize(200, fontHeight);
-    fname->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+    fname->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
     fname->setLineWidth(1);
     fname->setFrameStyle(QFrame::Box | QFrame::Raised);
     layout->addWidget(fname, 0, AlignLeft);
@@ -306,7 +306,7 @@ FilePropsPage::FilePropsPage( Properties *_props ) : PropsPage( _props )
         QLabel *lname = new QLabel( this );
         lname->setText( path );
         lname->setMinimumSize(200, fontHeight);
-        lname->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+        lname->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
         lname->setLineWidth(1);
         lname->setFrameStyle(QFrame::Box | QFrame::Raised);
         layout->addWidget(lname, 0, AlignLeft);
@@ -1445,7 +1445,7 @@ ApplicationPropsPage::ApplicationPropsPage( Properties *_props ) : PropsPage( _p
 
     binaryPatternEdit->raise();
     binaryPatternEdit->setMinimumSize(210, fontHeight);
-    binaryPatternEdit->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+    binaryPatternEdit->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
     binaryPatternEdit->setText( "" );
     binaryPatternEdit->setMaxLength( 512 );
 
@@ -1464,7 +1464,7 @@ ApplicationPropsPage::ApplicationPropsPage( Properties *_props ) : PropsPage( _p
 
     commentEdit->raise();
     commentEdit->setMinimumSize(210, fontHeight);
-    commentEdit->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+    commentEdit->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
     commentEdit->setMaxLength( 256 );
     layout->addWidget(commentEdit, 0, AlignLeft);
 
@@ -1476,7 +1476,7 @@ ApplicationPropsPage::ApplicationPropsPage( Properties *_props ) : PropsPage( _p
     nameEdit->raise();
     nameEdit->setMaxLength( 256 );
     nameEdit->setMinimumSize(210, fontHeight);
-    nameEdit->setMaximumSize(0x7fffffff  /* TQt3 迁移：QLayout::unlimited 已删 */, fontHeight);
+    nameEdit->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, fontHeight);
     layout->addWidget(nameEdit, 0, AlignLeft);
 
     layoutH = new QBoxLayout(QBoxLayout::LeftToRight);

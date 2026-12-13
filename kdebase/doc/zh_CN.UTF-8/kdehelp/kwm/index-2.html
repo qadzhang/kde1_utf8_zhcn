@@ -1,0 +1,163 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>K 窗口管理器手册：使用 kwm</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE, window manager">
+<META NAME="description" CONTENT="KDE Window manager">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kdehelp/kwm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 使用 <EM>kwm</EM></A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 命令行选项</A>
+</H3>
+
+<P><EM>kwm</EM> 提供以下命令行选项：
+<P>
+<DL>
+<DT><B> -version</B><DD><P>显示版本号（包括补丁级别）；不会启动 kwm
+<P>
+<DT><B> -nosession</B><DD><P>启动 <EM>kwm</EM>，但不恢复上一次的会话 
+</DL>
+<P>
+<P>
+<H3><A NAME="shortcuts"></A> <A NAME="ss2.2">2.2 快捷键</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>Alt-Esc 或 Control-Esc </B><DD><P>带注销按钮的“当前会话”管理器
+<DT><B>Alt-Tab 和 Alt-Shift-Tab </B><DD><P>在当前桌面的各窗口之间依次切换
+<P>
+<DT><B>Ctrl-Tab 和 Ctrl-Shift-Tab </B><DD><P>在虚拟桌面之间依次切换（可在 <A HREF="index-3.html#kwmrc">kwmrc</A> 中关闭）
+<P>
+<DT><B>Alt-F2 </B><DD><P>打开 <A HREF="#mini-cli">迷你命令行窗口</A><P>
+<DT><B>Alt-F3 </B><DD><P>窗口操作菜单 
+<P>
+<DT><B>Alt-F4 </B><DD><P>关闭窗口
+<P>
+<DT><B>Ctrl-F[1..8] </B><DD><P>切换到虚拟桌面
+<P>
+<DT><B>Ctrl-Alt-Esc </B><DD><P>销毁窗口模式（光标变成骷髅标志）
+</DL>
+<P>
+<P>
+<H3><A NAME="ss2.3">2.3 鼠标控制</A>
+</H3>
+
+<P><B>单击边框或标题栏</B>
+<UL>
+<LI>  <EM>鼠标左键</EM>：激活并提升窗口 <BR></LI>
+<LI>  <EM>鼠标中键</EM>：激活并降低窗口 <BR></LI>
+<LI>  <EM>鼠标右键</EM>：如果窗口已处于活动状态，则显示窗口操作菜单；否则激活该窗口，但不提升它   </LI>
+</UL>
+
+<B>双击标题栏可切换最大化状态</B>
+<P><B>拖动标题栏</B>
+<UL>
+<LI> <EM>鼠标左键</EM>：移动窗口并提升它</LI>
+<LI> <EM>鼠标中键</EM>：移动窗口但不提升它</LI>
+</UL>
+<P><B>拖动边角或边缘</B>
+<UL>
+<LI> <EM>鼠标左键</EM>：调整窗口大小并提升它</LI>
+<LI> <EM>鼠标中键</EM>：调整窗口大小但不提升它</LI>
+</UL>
+<P><B>整个窗口</B>
+<UL>
+<LI> <EM>Alt+鼠标左键</EM>：移动窗口</LI>
+<LI> <EM>Alt+鼠标中键</EM>：如果窗口已经位于最上层，则降低它</LI>
+<LI> <EM>Alt+鼠标右键</EM>：调整窗口大小</LI>
+</UL>
+<P><B>标题栏按钮（可配置）</B>
+<UL>
+<LI> <EM>菜单</EM>：显示窗口操作列表</LI>
+<LI> <EM>粘滞</EM>：切换粘滞模式的开关状态（从一个桌面切换到另一个桌面时，窗口会留在屏幕上）</LI>
+<LI> <EM>图标化</EM>：将窗口图标化</LI>
+<LI> <EM>最大化</EM>
+<UL>
+<LI> <EM>鼠标左键</EM>：最大化</LI>
+<LI> <EM>鼠标中键</EM>：垂直最大化</LI>
+<LI> <EM>鼠标右键</EM>：水平最大化</LI>
+</UL>
+</LI>
+<LI> <EM>关闭</EM>：关闭窗口（如果应用程序有需要保存的内容，可能会询问您）</LI>
+</UL>
+<P>
+<P>
+<H3><A NAME="mini-cli"></A> <A NAME="ss2.4">2.4 迷你命令行窗口</A>
+</H3>
+
+<P>按 <CODE>Alt-F2</CODE> 会显示一个小命令行窗口。请输入 Unix shell 命令（用 SHELL 环境变量来决定由哪个 shell 执行命令），或者输入以下内容之一：
+<UL>
+<LI> 输入某个 URL，即可打开一个显示该 URL 的 <EM>kfm</EM> 窗口。如果服务器名以 www. 或 ftp. 开头，则可以相应地省略 http:// 或 ftp://。 
+<P>
+</LI>
+<LI> 输入 <CODE>man:<EM>command</EM></CODE> 可打开一个 <EM>kfm</EM> 窗口，其中显示 <EM>command</EM> 的 Unix 手册页。</LI>
+</UL>
+<P>您可以使用上方向键调出以前输入过的命令。另外，您还可以使用 Tab 键补全输入了一部分的文件名，就像在许多 shell 中那样。
+<P>
+<P>
+<H3><A NAME="ss2.5">2.5 命令</A>
+</H3>
+
+<P>您可以通过以下两种方式之一向 kwm 发送命令：
+<P><CODE> KWM::sendKWMCommand(QString)</CODE>（在 KDE 应用程序中）<BR>
+或者<BR>
+<CODE> kwmcom <EM>command</EM> </CODE>（在命令行中）
+<P>这一点对 kglobalshortcut 的开发者尤其有用。
+<P>目前 <EM>kwm</EM> 支持以下命令：
+<UL>
+<LI><B>refreshScreen</B> 刷新屏幕</LI>
+<LI><B>darkenScreen</B> 使屏幕变暗。小心：这个命令会让桌面不再响应键盘/鼠标输入。</LI>
+<LI><B>logout</B> 显示注销对话框。</LI>
+<LI><B>commandLine</B> 打开 <A HREF="#mini-cli">迷你命令行窗口</A></LI>
+<LI><B>taskManager</B> 显示“当前会话”管理器。</LI>
+<LI><B>configure</B> 从 <A HREF="index-3.html#kwmrc">kwmrc</A> 重新加载配置。</LI>
+<LI><B>winMove<BR>
+winResize<BR>
+winRestore<BR>
+winIconify<BR>
+winClose<BR>
+winShade<BR>
+winSticky<BR>
+winOperations</B><BR>
+这些命令作用于当前活动的窗口，其功能与您预想的差不多。（<CODE>winOperations</CODE> 显示窗口操作菜单。）</LI>
+<LI><B>deskUnclutter<BR>
+deskCascade</B><BR>
+这些命令重新排列桌面上的窗口</LI>
+<LI><B>desktop<EM>[1-8]</EM></B> 切换到指定的桌面 </LI>
+<LI><B>desktop+1<BR>
+desktop+2<BR>
+desktop-1<BR>
+desktop-2<BR>
+desktop%2</B><BR>
+这些命令用于在桌面之间切换。<CODE>desktop%2</CODE> 在一个奇数编号的桌面与下一个更大的偶数编号的桌面之间来回切换，也就是在 1 和 2 之间、或者在 3 和 4 之间切换。这可以用来模拟虚拟 n*2 矩阵中的“上”和“下”，KDE 的虚拟桌面切换器使用的就是这种矩阵。类似地，<CODE>desktop+2</CODE> 表示“右”；<CODE>desktop-1</CODE> 表示“左”。</LI>
+</UL>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

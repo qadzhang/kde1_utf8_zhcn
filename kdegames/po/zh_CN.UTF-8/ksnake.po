@@ -17,11 +17,11 @@ msgstr "金蛇狂舞"
 
 #: game.cpp:45
 msgid "KConfig error ??\n"
-msgstr "KConfig 错误 ??\n"
+msgstr "KConfig 错误？\n"
 
 #: game.cpp:79
 msgid "New"
-msgstr "新建"
+msgstr "新游戏"
 
 #: game.cpp:80
 msgid "Pause"
@@ -29,7 +29,7 @@ msgstr "暂停"
 
 #: game.cpp:81
 msgid "High Scores..."
-msgstr "高分榜 ..."
+msgstr "最高分..."
 
 #: game.cpp:88 game.cpp:97
 msgid "0"
@@ -73,33 +73,30 @@ msgstr "小球"
 
 #: game.cpp:132
 msgid "Computer Snakes"
-msgstr "计算机的蛇"
+msgstr "电脑蛇"
 
 #: game.cpp:134
 msgid "Select background color..."
-msgstr "选择背景颜色 ..."
+msgstr "选择背景颜色..."
 
 #: game.cpp:135
 msgid "Select background pixmap"
-msgstr "选择背景位图"
+msgstr "选择背景像素图"
 
 #: game.cpp:137
 msgid "Change keys..."
-msgstr "改变键盘设置..."
+msgstr "更改按键..."
 
 #: game.cpp:139
 msgid "Starting Room..."
-msgstr "起点 ..."
+msgstr "起始房间..."
 
 #: game.cpp:146
 msgid ""
 "\n"
 "\n"
 "by Michel Filippi (mfilippi@sade.rhein-main.de)"
-msgstr ""
-"\n"
-"\n"
-"by Michel Filippi (mfilippi@sade.rhein-main.de)"
+msgstr "\n\n作者：Michel Filippi (mfilippi@sade.rhein-main.de)"
 
 #: rattler.cpp:278
 msgid ""
@@ -113,25 +110,23 @@ msgstr ""
 msgid ""
 "A game is already started\n"
 "Start a new one ?\n"
-msgstr ""
-"已经有一个游戏在进行\n"
-"另外开一个 ?\n"
+msgstr "已有一局游戏正在进行\n要开始新的一局吗？\n"
 
 #: rattler.cpp:353
 msgid "&Yes"
-msgstr "是[&Y]"
+msgstr "是(&Y)"
 
 #: rattler.cpp:353
 msgid "&No"
-msgstr "否[&N]"
+msgstr "否(&N)"
 
 #: startroom.cpp:23
 msgid "Snake Race Starting Room"
-msgstr "金蛇狂舞起点"
+msgstr "金蛇狂舞起始房间"
 
 #: startroom.cpp:41
 msgid "Starting Room"
-msgstr "起点"
+msgstr "起始房间"
 
 #: lcdrange.cpp:61
 #, c-format
@@ -146,7 +141,7 @@ msgstr ""
 
 #: score.cpp:46 score.cpp:77
 msgid "Snake Race High Scores"
-msgstr "金蛇狂舞高分排行榜"
+msgstr "金蛇狂舞最高分"
 
 #: score.cpp:50
 msgid "Hall of Fame"
@@ -154,20 +149,18 @@ msgstr "名人堂"
 
 #: score.cpp:54
 msgid "Today's High Scores"
-msgstr "今天的高分排行榜"
+msgstr "今日最高分"
 
 #: score.cpp:78
 msgid ""
 "you have achieved a high score!\n"
 " please enter your name"
-msgstr ""
-"你取得了一个高分!\n"
-" 请输入你的名字"
+msgstr "您取得了高分！\n 请输入您的姓名"
 
 #: pixServer.cpp:182
 #, c-format
 msgid "error loading %s, aborting\n"
-msgstr "载入%s时错误 , 退出\n"
+msgstr "载入 %s 时出错，正在中止\n"
 
 #: keys.cpp:24
 msgid "Defaults"
@@ -179,7 +172,7 @@ msgstr "改变方向键"
 
 #: keys.cpp:96
 msgid "Undefined key"
-msgstr "取消键定义"
+msgstr "未定义按键"
 
 #: keys.cpp:153
 msgid "Up"

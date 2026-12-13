@@ -570,7 +570,10 @@ KIconConfig::KIconConfig(QWidget *parent, KAccel *accel) : KNoteBook(parent, 0, 
   keys = accel;
   pprops = KIconEditProperties::getProperties(parent);
   tqWarning("KIconConfig - constructor");
-  setCaption("Configure ");
+  // [KDE1 Revival 2026-12] 这个对话框标题原来写死英文、没送交翻译，中文界面显示英文：
+  // 改为经翻译目录交付（What：图标编辑器配置对话框的标题；Why：界面全面中文化；
+  // When：对话框构造时取译文）
+  setCaption(i18n("Configure "));
   //keys = k; //new KAccel(parent);
   //dict = new QDict<KKeyEntry>( k->keyDict() );
   //tqWarning("Keys: %u", k->keyDict().count());

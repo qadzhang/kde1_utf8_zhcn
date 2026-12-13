@@ -316,7 +316,7 @@ void KBackground::doRandomize(bool fromTimer)
 
 /* [KDE1 Revival 2026] 屏幕真实尺寸（壁纸"背影"残留根治的基石）
  * ┌─ What : 经 XGetGeometry 直查根窗当前几何
- * │  Why  : TQt3 以 -no-xrandr 构建，QApplication::desktop() 的宽高是
+ * │  Why  : TQt3 底座最初以 -no-xrandr 构建（2026-12 起底座启用 XRandr，见 build.sh，desktop() 缓存会随分辨率更新；直查根窗的做法保留——不依赖缓存刷新的时机），QApplication::desktop() 的宽高是
  * │        构造时刻的一次性缓存（qdesktopwidget_x11.cpp 的 d->rects），
  * │        热改分辨率后永不过期——壁纸按旧尺寸渲染，根窗背景随
  * │        弹出菜单关闭等暴露重填时错位平铺，形成桌面"背影"

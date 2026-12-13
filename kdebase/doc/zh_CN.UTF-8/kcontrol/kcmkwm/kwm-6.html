@@ -1,0 +1,63 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 控制中心 - KWM：高级窗口管理器设置。</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDE,KControl,Window manager,KWM,Windows,Titlebar">
+<META NAME="description" CONTENT="KDE Control Center - KWM">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../../en/kcontrol/kcmkwm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+下一页 <A HREF="kwm-5.html">上一页</A> <A HREF="kwm.html#toc6">目录</A>
+</P>
+<H3><A NAME="s6">6. 高级窗口管理器设置。</A></H3>
+
+<P>此屏幕让您配置窗口管理器的各种高级功能。
+<P>在<B>键盘和鼠标</B>设置中：
+<UL>
+<LI>如果选择了<B>Ctrl-Tab 在各桌面间切换</B>，就可以用这个组合键切换桌面。</LI>
+<LI> Alt+Tab 组合键用于在不同窗口之间切换焦点，使每个窗口轮流成为活动窗口。如果选择了<B>Alt-Tab 仅限于当前桌面</B>，则只会在当前桌面已打开的窗口之间循环。通过<B>Alt-Tab 模式</B>列表框，可以把 Alt-Tab 键的动作选为 KDE 的图形化风格或“经典的”CDE 风格。KDE 风格的 Alt-Tab 模式保证连续单独按下 Alt+Tab 组合键时可以在两个窗口之间来回切换。按住 Alt 键不放并连续按 Tab，则可以浏览可用窗口的列表。CDE 风格的 Alt-Tab 模式的不同之处在于单独按下 Alt-Tab 时的动作：窗口总是被依次浏览。
+</LI>
+<LI> <B>截获鼠标右键</B>设置默认<B>打开</B>。引入此选项是因为一些非 KDE 的 X Window 应用程序（例如 Gimp）需要完全控制鼠标右键的使用。取消选择此选项，可让非 KDE 的 X Window 应用程序控制鼠标右键。
+</LI>
+</UL>
+<P>“<B>过滤器</B>”部分让具有指定<B>标题</B>或属于指定<B>类</B>的窗口可以采用与默认窗口配置不同的配置。
+<P>
+<P>
+<UL>
+<LI> <B>窗口标题</B>就是窗口的标题，即标题栏中显示的文字。</LI>
+<LI> <B>窗口类</B>是窗口的“X 类名”，它由在该窗口中运行的程序的名称得来。通常 X 类名是程序名称并把首字母大写（例如，<CODE>Emacs</CODE> 是运行 <CODE>emacs</CODE> 程序的窗口的 X 类名）；但如果程序名称以 x 开头，则<B>前两个</B>字母通常都大写（例如，<CODE>XTerm</CODE> 是 <CODE>xterm</CODE> 窗口的 X 类名）。</LI>
+</UL>
+<P>
+<P>具有与列表项匹配的<B>标题</B>或属于匹配的<B>类</B>的窗口可以具有以下特殊属性之一：可以配置成让这些<B>窗口会</B>
+<UL>
+<LI>使用小装饰，</LI>
+<LI>没有装饰，</LI>
+<LI>永不获得焦点，</LI>
+<LI>以粘滞方式启动，</LI>
+<LI>被排除在会话管理之外。</LI>
+</UL>
+
+每种“特殊属性”各有一个单独的列表，一个给定的标题或类可以属于多个这样的列表。
+<P>要<B>添加</B>条目到某个列表，请从“<B>窗口会</B>”下拉菜单中选择相应的“特殊属性”，然后在相应的“<B>如果它们满足以下条件</B>”框中输入标题或类，再单击“<B>+</B>”按钮把它加入列表。请注意，<I>部分匹配</I>就会选中该属性（例如，如果在类列表中输入了 <CODE>Kf</CODE>，所有名称与 <CODE>kf*</CODE> 匹配的应用程序都会被选中具有相应的属性）。
+<P>
+<P>要<B>删除</B>（或编辑并替换）某个条目，请双击它将它选中。（选中的项会被复制到用于添加新条目的框中。）单击“<B>-</B>”按钮把它删除。您也可以在新条目框中编辑这份副本，再用“<B>+</B>”重新添加它。
+<P>
+<P ALIGN="RIGHT">
+
+下一页 <A HREF="kwm-5.html">上一页</A> <A HREF="kwm.html#toc6">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

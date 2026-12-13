@@ -1016,11 +1016,12 @@ bool FloppyData::checkmount(){
 
 
   QString str;
-  str.sprintf(
+  /* [KDE1 Revival 2026-12] 翻译格式串走 kde_sprintf：译文交给 TQString::sprintf 时中文是乱码 */
+  str = kde_sprintf(
 	      i18n(
 	      "%s is mounted.\nPlease unmount the floppy first."
 	      )
-	      ,mdev.data());
+	      ,(const char *)mdev.data());
 
   QMessageBox::warning(this,
 		       i18n("KFloppy"),

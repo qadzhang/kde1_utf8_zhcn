@@ -25,6 +25,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qobject.h>
 #include <qlistbox.h>
 #include <qcombobox.h>
@@ -35,6 +38,14 @@
 #include <qmultilinedit.h>
 #include <qfontmetrics.h>
 #include <qapp.h>
+// [KDE1 Revival 2026-12] 引入 i18n 宏（定义在 kapp.h）：HTML 表单里 <input type=reset|submit> 没写 value 时，
+// 按钮文字由浏览器自己给出（"Reset" / "Submit Query"），原先写死英文、没送交翻译。
+// What：这两个默认按钮文字改为经翻译目录交付（译文在 kdelibs/po/zh_CN.UTF-8.po）。
+// Why：这是浏览器生成的控件文字、不是网页内容——当今 Chromium / Firefox 的中文界面同样按界面语言
+//      给出这两个默认文字（「重置」「提交查询」）。
+// When：HTMLReset / HTMLSubmit 构造且 value 为空时取一次译文；按钮文字只用于显示，表单提交编码
+//      取的是 value 属性（HTMLSubmit::encoding），不受影响。
+#include <kapp.h>
 #include "htmlform.h"
 #include <strings.h>
 #include "htmlform.h"
@@ -566,7 +577,7 @@ HTMLReset::HTMLReset( QWidget *parent, const char *v, const HTMLFont *f )
 	if ( strlen( value() ) != 0 )
 		((QPushButton *)widget)->setText( value() );
 	else
-		((QPushButton *)widget)->setText( "Reset" );
+		((QPushButton *)widget)->setText( i18n("Reset") );
 
 	QSize size = widget->sizeHint();
 	widget->resize( size );
@@ -596,7 +607,7 @@ HTMLSubmit::HTMLSubmit( QWidget *parent, const char *n, const char *v,
 	if ( strlen( value() ) != 0 )
 		((QPushButton *)widget)->setText( value() );
 	else
-		((QPushButton *)widget)->setText( "Submit Query" );
+		((QPushButton *)widget)->setText( i18n("Submit Query") );
 
 	QSize size = widget->sizeHint();
 	widget->resize( size );

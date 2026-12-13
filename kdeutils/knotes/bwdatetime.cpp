@@ -38,34 +38,45 @@
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 #include "bwdatetime.h"
+#include <qlayout.h>
 #include <kapp.h>
 
 
-BWDateTime:: BWDateTime(QDateTime qdt, QWidget *parent, const char *name) 
+BWDateTime:: BWDateTime(QDateTime qdt, QWidget *parent, const char *name)
   : QWidget(parent, name){
-   
+
    date_notvalid = FALSE;
    time_notvalid = FALSE;
 
+   /* ┌─ [KDE1 Revival 2026-12] 日期时间字段改由网格布局摆放
+   // │  What : 两行网格——第一行是「日期、月份、年份」三组标签与数字框，第二行是「时间」标签、
+   // │        时与分两个数字框、并排的上午/下午单选
+   // │  Why  : 原实现把每个部件的坐标与尺寸写死（标签 40 像素宽、数字框之间留 50 像素、单选叠成上下两个），
+   // │        是按 1999 年 12 点位图字体的度量排的。现在的界面字体一行 24 像素、一个汉字 16 像素：
+   // │        中文标签「日期：」本身就有 48 像素，盖在后面的数字框上；时与分两个数字框挨在一起没有间隔；
+   // │        上午/下午两个单选叠在同一个 27 像素高的格子里，各分到 13 像素，文字被裁掉一半。
+   // │        标签的宽度还随界面语言变（英文 "Day:" 是 32 像素），写死的坐标没法同时满足各种语言
+   // │  Who  : AlarmDlg（设置闹钟对话框）里的日期时间区
+   // │  When : 构造时建一次布局，之后由布局随字体与语言自动重排
+   // │  Where: kdeutils/knotes/bwdatetime.cpp
+   // │  How  : 伪代码：建 2 行 6 列的网格（边距 10、间距 8）→
+   // │          第一行：日期标签(0,0) 日(0,1) 月份标签(0,2) 月(0,3) 年份标签(0,4) 年(0,5) →
+   // │          第二行：时间标签(1,0) 时(1,1) 分(1,2)，单选组横跨第 3~5 列 →
+   // │          标签靠右垂直居中、数字框靠左垂直居中；单选组内部用横向布局把两个单选并排 */
+
    daylabel = new QLabel(klocale->translate("Day:"),this);
-   daylabel->setGeometry(10,10,40,25);
 
    day= new QtedSetInt(1, 31,  qdt.date().day(),QtedSetInt::RightJustified, this);
-   day->setGeometry(50, 15, day->width(), day->height());
 
    monthlabel = new QLabel(klocale->translate("Month:"),this);
-   monthlabel->setGeometry(90,10,60,25);
 
    month = new QtedSetInt(1, 12,  qdt.date().month(),
 			  QtedSetInt::RightJustified, this);
-   month->setGeometry(140, 15, month->width(), month->height());
 
    yearlabel = new QLabel(klocale->translate("Year:"),this);
-   yearlabel->setGeometry(180,10,60,25);
 
-   year  = new QtedSetInt(1, 3000,qdt.date().year(), 	
+   year  = new QtedSetInt(1, 3000,qdt.date().year(),
 			  QtedSetInt::RightJustified, this);
-   year->setGeometry(220, 15, year->width(), year->height());
 
 
    int myhour = qdt.time().hour();
@@ -76,25 +87,24 @@ BWDateTime:: BWDateTime(QDateTime qdt, QWidget *parent, const char *name)
      myhour = 12;
 
    timelabel = new QLabel(klocale->translate("Time:"),this);
-   timelabel->setGeometry(10,50,40,25);
-   hour  = new QtedSetInt(1, 12  ,myhour, 	
+   hour  = new QtedSetInt(1, 12  ,myhour,
 			  QtedSetInt::RightJustified, this);
-   hour->setGeometry(50, 55, hour->width(), hour->height());
-
-   minute= new QtedSetInt(0, 59,  qdt.time().minute() , 
+   minute= new QtedSetInt(0, 59,  qdt.time().minute() ,
 			  QtedSetInt::ZeroFilled, this);
-   minute->setGeometry(90, 55, minute->width(), minute->height());
 
 
    ampm = new QButtonGroup(this);
-   
-   am = new QRadioButton(i18n("AM"), ampm);   
-   pm = new QRadioButton(i18n("PM"), ampm);   
+   /* 按钮组是不带标题的分组框，缺省带一圈凹陷边框：两个单选盖住了它的大部分，只在中缝里露出两小段横线
+      （沙箱截图实测）。它只用来把两个单选编成互斥的一组，不需要边框 */
+   ampm->setFrameStyle(QFrame::NoFrame);
+
+   am = new QRadioButton(i18n("AM"), ampm);
+   pm = new QRadioButton(i18n("PM"), ampm);
 
    if(qdt.time().hour() < 12){
 
      pm->setChecked(FALSE);
-     am->setChecked(TRUE); 
+     am->setChecked(TRUE);
 
    }
    else{
@@ -104,18 +114,23 @@ BWDateTime:: BWDateTime(QDateTime qdt, QWidget *parent, const char *name)
 
    }
 
-   QSize size = am->sizeHint();
-   
-   ampm->setGeometry(140, 55, size.width(), minute->height());
+   QHBoxLayout *ampmLayout = new QHBoxLayout(ampm, 0, 12);
+   ampmLayout->addWidget(am);
+   ampmLayout->addWidget(pm);
 
-   int half = minute->height() / 2;
-   am->setGeometry(0, 0, size.width(), half);
-   pm->setGeometry(0, half, size.width(), half);
-
-   resize(300,95);
+   QGridLayout *grid = new QGridLayout(this, 2, 6, 10, 8);
+   grid->addWidget(daylabel, 0, 0, AlignRight | AlignVCenter);
+   grid->addWidget(day, 0, 1, AlignLeft | AlignVCenter);
+   grid->addWidget(monthlabel, 0, 2, AlignRight | AlignVCenter);
+   grid->addWidget(month, 0, 3, AlignLeft | AlignVCenter);
+   grid->addWidget(yearlabel, 0, 4, AlignRight | AlignVCenter);
+   grid->addWidget(year, 0, 5, AlignLeft | AlignVCenter);
+   grid->addWidget(timelabel, 1, 0, AlignRight | AlignVCenter);
+   grid->addWidget(hour, 1, 1, AlignLeft | AlignVCenter);
+   grid->addWidget(minute, 1, 2, AlignLeft | AlignVCenter);
+   grid->addMultiCellWidget(ampm, 1, 1, 3, 5, AlignLeft | AlignVCenter);
 
 }
-
 
 
 void BWDateTime::setTime(QDateTime dt) {

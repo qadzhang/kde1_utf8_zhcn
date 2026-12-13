@@ -13,11 +13,15 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "ksprogressdata.h"
 
 #define Inherited QFrame
 
 #include <qpushbt.h>
+#include <kapp.h>  /* [KDE1 Revival 2026-12] i18n 宏（kapp.h 定义）：界面文字经翻译目录交付 */
 
 ksprogressData::ksprogressData
 (
@@ -32,13 +36,17 @@ ksprogressData::ksprogressData
 	progress->setMinimumSize( 10, 10 );
 	progress->setMaximumSize( 32767, 32767 );
 
+	/* [KDE1 Revival 2026-12] What：「取消」按钮文字改为经翻译目录交付（原来写死英文、没送交翻译）。
+	 * Why：它是界面上的按钮文字。When：每次构造传输进度框时。另两个标签的设计期占位文字
+	 * （"fileName"、"XferStatus"）一构造完就被 ksprogress.cpp 的 setTopText/setBotText 覆盖，
+	 * 不是给人看的界面文字，保持原样 */
 	QPushButton* dlgedit_PushButton_1;
 	dlgedit_PushButton_1 = new  QPushButton( this, "PushButton_1" );
 	dlgedit_PushButton_1->setGeometry( 70, 90, 100, 30 );
 	dlgedit_PushButton_1->setMinimumSize( 10, 10 );
 	dlgedit_PushButton_1->setMaximumSize( 32767, 32767 );
 	connect( dlgedit_PushButton_1, SIGNAL(clicked()), SLOT(cancelPressed()) );
-	dlgedit_PushButton_1->setText( "&Cancel" );
+	dlgedit_PushButton_1->setText( i18n("&Cancel") );
 	dlgedit_PushButton_1->setAutoRepeat( FALSE );
 	dlgedit_PushButton_1->setAutoResize( FALSE );
 

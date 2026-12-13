@@ -23,12 +23,18 @@
 | `gui/xgrab.c` | 键盘抓取辅助程序的源码：`xgrab <秒数>` 对根窗 XGrabKeyboard 并持有指定秒数，用来模拟「别的客户抢到键盘期间」（回归电池 `t_kwm_grab_retry` 用；`regression.py` 的 `ensure_xgrab` 现场编译到 `$ROOT/tools/`） | 随 `regression.py` |
 | `gui/kvt_fuzz.py` | 终端模糊：向 kvt 灌随机转义序列与畸形 UTF-8，之后 reset、清屏打印的同一行文字画面，以及键入一行后的标记行画面，都必须与干净启动时一致（`K1T_FUZZ_N` 语料份数，缺省 24；`K1T_FUZZ_SEED` 随机种子） | 改动 kvt 的 screen.c / xsetup.c / command.c 之后 |
 | `gui/i18nprobe.cpp` | 译文查找探针：用固定 msgid 直接探「选某种语言时出什么译文」 | 随 `regression.py` |
+| `gui/ksavefileprobe.cpp` | 安全保存（KSaveFile）的无头探针：新文件 / 覆盖更短的内容 / 写到一半放弃 / 写入失败（RLIMIT_FSIZE 模拟磁盘满）/ 符号链接 / 硬链接 / 目录不可写，各做一遍并核对内容、权限与残留的临时文件 | 随 `regression.py` 的 `t_ksavefile` |
+| `gui/tqtcatprobe.cpp` | TQt 库自带界面文字的译文探针：构造 KApplication 后逐条调用 `TQApplication::translate`（中文与英文两种会话各跑一遍） | 随 `regression.py` 的 `t_tqt_catalog` |
+| `gui/fontmetprobe.cpp` | 字体度量探针：构造 KApplication 后对应用字体、粗体、等宽、点名的拉丁字体、6 像素小字各量一遍 `maxWidth()`（中文与英文两种会话各跑一遍；英文会话里主字体是拉丁字体、汉字靠回退字体） | 随 `regression.py` 的 `t_font_max_width` |
+| `gui/tour.py` | 界面巡检：逐个启动程序（各用一份沙箱 HOME 副本）、截下它的窗口、拼成缩略图总览，stderr 另存日志；给人翻看启动画面上的毛病（视图没显示、工具栏一片黑块、标题被压住、状态栏乱码） | 新纳入一批程序、动了字体与布局底座之后（手工跑） |
 | `gui/sni_fake_item.py` | 仿 ZCode 形态的假 StatusNotifierItem（PyGObject/Gio.DBus）：well-known 名注册、IconName 等读取报错、仅一张 1024x1024 像素图、Title 为空、带 ToolTip、菜单走 com.canonical.dbusmenu（含惰性子菜单）；另给控制接口换色/切状态/读交互日志（含 `AboutToShow:id` / `GetLayout:parent:depth`）/`SetMenuDelay(ms)` 把 AboutToShow/GetLayout 的应答各推迟这么多毫秒（仿慢指示器；日志仍在收到请求时记） | 随 `regression.py` 的 `t_sni_tray` |
 | `gui/clients.sh` | 列出 :95 上可见的受管窗口及几何/类名/标题 | 被测试库调用 |
 | `gui/kvt_asan.sh` | 按构建树里 kvt 目标的参数另编一份带 AddressSanitizer 的 kvt（不碰构建树），供终端模糊测试查内存错误 | 改过 kvt 的 screen.c 之后 |
-| `static/qt3_semantics_scan.py` | 静态门禁一：Qt1 写法在 TQt3 下变语义的十类文本模式（悬垂引用、失效信号签名、字节/码元混用、字体句柄、类名字符串……） | 任何源码改动之后 |
+| `static/qt3_semantics_scan.py` | 静态门禁一：Qt1 写法在 TQt3 下变语义的十二类文本模式（悬垂引用、失效信号签名、字节/码元混用、字体句柄、类名字符串……） | 任何源码改动之后 |
 | `static/qt3_signal_slot_scan.py` | 静态门禁二：全部 `SIGNAL()/SLOT()` 字符串引用的名字，在 KDE1 或 TQt3 的声明里必须存在 | 改动任何连接之后 |
 | `static/i18n_coverage.py` | 静态门禁三：源码里每条送交翻译的字符串都必须有 zh_CN 译文（译文非空且不带 fuzzy 标记——msgfmt 不编入 fuzzy 条目；或登记豁免） | 新增/改动界面字符串之后 |
+| `static/help_coverage.py` | 静态门禁四：英文帮助页逐页都有结构完好的中文页（骨架一致、行内标签不增不减、没有成句未译的英文、术语写法合规）；实现全在 `tools/help-xlate.py check --strict`，豁免表 `tools/help-keep.txt` | 改动帮助页或译文之后 |
+| `static/data_files.py` | 门禁五：对照上游 Makefile.am 的安装声明（`xxx_DATA`、`install-data-local` 里一条一条的命令与两种 for 循环），逐个核对安装树里的数据文件（图标、位图、音效、kdelnk……）都在；缺省核对 `$K1T_PREFIX`，再不然核对暂存区 | 改过任何 CMakeLists 的安装规则、纳入新的上游目录之后；回归电池的 `t_data_files` 每次都跑（对正式安装树的那一遍在 `verify_installed.sh` 里） |
 
 ## 跑法
 
@@ -37,12 +43,15 @@
 python3 tests/static/qt3_semantics_scan.py -q
 python3 tests/static/qt3_signal_slot_scan.py
 python3 tests/static/i18n_coverage.py
+python3 tests/static/help_coverage.py
+python3 tests/static/data_files.py $PWD/staging/usr/kde1                          # 数据文件齐全性（对安装树核对；不给参数时用 K1T_PREFIX / 暂存区）
 
 # ── GUI 测试（先起沙箱；被测安装树由 K1T_PREFIX 指定，缺省 /usr/kde1）──
 K1T_PREFIX=$PWD/staging/usr/kde1 tests/gui/sim.sh start 1920x992 xfce   # 沙箱会话（xfce 模式=沿用宿主的 XDG 目录布局）
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/regression.py         # 回归电池（可 --only 子串,子串）
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/smoke.py              # 冒烟巡检（--seed 改随机种子）
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/latency.py            # 延迟门禁
+K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/tour.py kcalc1 kedit "kwrite1|/tmp/示例.txt"   # 界面巡检（手工）：总览图在 $K1T_ROOT/tour/
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/kvt_fuzz.py           # 终端模糊
 K1T_PREFIX=$PWD/staging/usr/kde1 python3 tests/gui/differential.py       # 差分（会自行重启沙箱两次）
 K1T_PREFIX=$PWD/staging/usr/kde1 tests/gui/kvt_asan.sh                       # 另编带 AddressSanitizer 的 kvt（随后用 K1T_PREFIX=/tmp/k1sim/asanprefix 跑模糊测试）
@@ -77,12 +86,25 @@ tests/gui/verify_installed.sh
 - **面板里的任务一个不丢**（`regression.py` 的 `t_panel_tasks`）：面板设置「在面板中显示任务」（`[kpanel] ShowTasksInPanel`）缺省关，关着时主面板里没有任务按钮；打开后（改 HOME 副本 kpanelrc + `kwmcom kpanel:restart`）主面板里一个窗口一个按钮、等宽、排在启动器之后托盘/时钟之前，点非活动窗口的按钮激活它、点活动窗口的按钮最小化、再点恢复，关窗按钮消失；窗口多到放不下时出现「更多任务」按钮，列表里选得到被收起的任务。定位全靠按钮窗口上的 `_KDE1_PANEL_TASK`（值 = 任务窗口 id）与 `_KDE1_TASK_MORE` X 属性和 xwininfo 子窗树的绝对坐标；主面板按「含 `_KDE1_TASK_MORE` 子窗的 kpanel 窗口」认——独立任务栏在任务多时会增高成多行，按高度认会认错。任务挤满不变量：长标题（自然宽度远大于可用宽度/任务数）+ 任务数 1、2、5、7、9 时任务条最右像素（含「更多」按钮，若映射）严格在托盘区左缘之左——`max(x + w) ≤ dock_area.x`；托盘由一个假 SNI 条目钉住，dock_area 的几何经其子窗口（条目）的父窗取（`panel_dock_area()`），K = 7、9 另核对按钮宽 == (avail − (K−1)) / K 证明落在「按钮填满」区间——原排布 w = avail/n 在此区间末按钮压托盘 1..n−1 像素。子窗口坐标只用 xwininfo 的绝对值：本机 xdotool getwindowgeometry 对子窗口把偏移算两遍。
 - **名字存在**（`qt3_signal_slot_scan.py`）：`SIGNAL()/SLOT()` 字符串里的名字必须在 KDE1 或 TQt3 的 signals/slots 段里有声明。
 - **译文存在**（`i18n_coverage.py`）：按运行时真实的查找链（程序目录 → kde 回退目录）核对。
+- **帮助正文按语言打开且逐页齐全**（`help_coverage.py` 与 `regression.py` 的 `t_help_zh`）：中文会话里 kedit 按 F1 与直接启动帮助浏览器，打开的都是 `HTML/zh_CN.UTF-8/` 下的中文页、窗口标题是译过的；英文环境（`KDE_LANG=en`）打开 `HTML/en/` 下的英文页。
+- **TQt 库自带的界面文字也走译文**（`regression.py` 的 `t_tqt_catalog`）：中文会话里输入框右键菜单、消息框按钮、打印与颜色对话框的标准文字查得到汉字译文（饱和度不再是「星期六」），英文会话里每条原样返回。
+- **保存写到一半失败，原文件原封不动**（`regression.py` 的 `t_ksavefile`）：中文文件名与内容、新内容比旧的短、权限保持、写到一半放弃、磁盘满、符号链接、硬链接、目录不可写各做一遍——内容、权限正确，目录里没有残留的临时文件。
+- **KNotes 发送便签不执行收件人里的 shell 片段**（`regression.py` 的 `t_knotes_mail`）：正文区右键弹的是便签自己的菜单；邮件命令桩收到的参数里，主题整体是一个参数、收件人里的 `$(touch …)` 原样是数据且标记文件没有被创建，标准输入是便签正文的 UTF-8。
+- **联机协议分几次到达也读全**（`regression.py` 的 `t_ksirtet_net_client`、`t_ksirtet_net_server`）：开局消息、ready、名字、每一帧状态都拆成两段、隔着比定时周期还长的时间发——客户端照常开局并每轮回状态、服务器收全名字并把正确的对手名字广播出去。
+- **解锁核对密码走自带的 PAM 服务**（`regression.py` 的 `t_kcheckpass_pam`）：`kcheckpass1` 内嵌的服务名是 `kde1`，安装树对应位置有 `/etc/pam.d/kde1`（四个标准认证栈），错误密码被拒绝，strace 里找的是 `/etc/pam.d/kde1`。
+- **分辨率变了桌面当场跟随**（`regression.py` 的 `t_screen_resize`）：`xrandr --fb 1280x720` 之后面板宽度等于屏幕宽度、下沿贴底，工作区域同步更新，会话各进程都在；恢复原尺寸后面板与工作区域复原。
+- **对局中途的操作不出事**（`regression.py` 的 `t_games_scenario_*`）：kasteroids 按住射击键连发的同时掉头再推进，精灵最多的时候不崩；kabalone 在电脑取着期间点悔棋——悔回之后轮到电脑就由电脑接着走（原来会停下来等用户替电脑走子，人机角色错位），手里还没放下的拖动作废（原来松开时会在原位与目标格各留一枚棋子）；kreversi 电脑思考期间的存档、读档、停止思考与继续、退出；kpoker 发牌动画中途按 F2，挂着的发牌定时器真的停了；konquest 把舰队拖到棋盘外（三种鼠标键、五个方向），不留残留高亮。这些时间窗只有几毫秒，人手点不进去，用例靠 XTEST 注入输入事件，并按可观察的结果判定是否命中。
 - **关窗不是关描述符**（`qt3_semantics_scan.py` 的 R11）：QWidget 派生类的成员函数里不出现裸写的 `close(fd)`——它解析到的是 `TQWidget::close(bool alsoDelete)`，等于关窗并删除自己；要关描述符必须写 `::close(fd)`。类归属按全仓 `class` 定义连同 `tqt3/` 头文件的继承链判定（项目里的类名写 `QFoo`、TQt 头文件里写 `TQFoo`，当成同一个），`close(TRUE)` 这类有意关窗不报。
+- **译文不当 printf 格式串**（`qt3_semantics_scan.py` 的 R12）：源码里不出现 `x.sprintf(i18n(...), ...)` 与 `sprintf(buf, i18n(...), ...)`——TQString::sprintf 会把中文译文弄成乱码，C 的 sprintf 会被超长译文冲出定长缓冲；带译文的格式串一律经 `kde_sprintf`。调用跨行（`s.sprintf(` 与 `i18n(` 各在一行）的也要查到：四川省斗的状态栏整行方框就是这么漏过去的。
+- **最大字符宽度等于一个汉字的宽度**（`regression.py` 的 `t_font_max_width`，探针 `gui/fontmetprobe.cpp`）：应用字体、粗体、等宽、点名的拉丁字体、6 像素小字的 `fontMetrics().maxWidth()` 都等于「拉丁区里最宽的字符」与「一个汉字」中较大的那个；输入框的最小宽度放得下一个字符；连查 2000 次不到 200 毫秒。中文与英文两种会话各量一遍（TQt 补丁 013；没打补丁的库量出 48）。
+- **闹钟预填的「现在」设得上**（`regression.py` 的 `t_knotes_alarm`）：便签菜单「设置闹钟」打开的对话框里Shift+Tab、Shift+Tab 绕到「设置」、回车——到点后提醒框出现；响铃期间主线程没有睡进 nanosleep（/proc/<pid>/wchan 采样）；提醒框关得掉。对话框的尺寸由布局定，用例按「新出现的窗口」找它。
+- **启动画面没有缺图、视图在该在的地方**（`regression.py` 的 `t_startup_view`）：逐个启动巡检过的程序，stderr 里没有「找不到位图」「工具栏按钮像素图为空」「超出允许的最大尺寸」「Row out of range」；画图程序打开图片后主窗口里有画布视图；karchie 启动后只有一个窗口（视图嵌在主窗口里）；ksirc 欢迎窗口上划过鼠标，文字没有被整页选中。
+- **上游声明要装的数据文件都在**（`regression.py` 的 `t_data_files`，门禁 `static/data_files.py`）：对照上游 Makefile.am 的安装声明核对被测安装树，缺 0 个，且没有认不出的自定义安装命令。对正式安装树的那一遍在 `verify_installed.sh` 里（它不设 K1T_PREFIX）。
 
 - **一格一字**（`regression.py` 的 `t_kvt_grid_render`）：制表符、中文标点、替换符、希腊字母、DEC 图形字符、汉字之后的绿标记与纯 ASCII 行在同一列，且每一格都有墨迹；Unicode 制表符与 DEC 图形字符集画的方框横竖线都连贯；反显之下留一个孤立的 ESC 再发 reset，反显被关掉；一屏乱码之后 reset + 清屏，文字区与「只印这一行」的参考画面逐像素相同。绿标记用「█0123456789█」——█ 由终端自己画、占满整格，格子的左右上下缘、列宽、行高都由它精确量出，不在截图里搜索暗像素（窗口边框与光标会干扰）。
 - **常见操作不致崩溃**（`regression.py` 的 `t_app_crash_guards`）：十六进制编辑器在空文档里敲键、连按翻页与下移；计算器带参数启动；kghostview 没打开文档时按 Ctrl+P 并关掉提示框；kiconedit 在剪贴板是纯文本时按 Ctrl+V——程序都必须还活着、窗口还在。
 - **缺字体的 DVI 只报错**（`regression.py` 的 `t_kdvi_missing_font`）：打开一个按 tex.web 的格式定义手造的最小 DVI（字体 cmr10，本机没有 TeX 的像素字体）——kdvi 建出窗口并存活；回车关掉报错框后按 `-` 缩小（字形表重建）、按 `+` 放大、改窗口大小都仍存活；stderr 里没有 kpathsea 的致命报错（解析不了程序名时它在建窗口之前就 `exit(1)`）。
-- **解压落下的是选中的那一项**（`regression.py` 的 `t_ark_extract`）：含中文文件名的 tar.gz 在 ark 里「解压缩至」手输的目录——选「选中的文件」只有那一个文件落下、内容正确；「全部文件」解到含中文和空格的新目录时归档内容齐全；正常退出后 `/tmp` 下不留 ark 的临时目录。
+- **解压落下的是选中的那一项**（`regression.py` 的 `t_ark_extract`）：含中文文件名的 tar.gz 在 ark 里「解压到」手输的目录——选「选中的文件」只有那一个文件落下、内容正确；「全部文件」解到含中文和空格的新目录时归档内容齐全；正常退出后 `/tmp` 下不留 ark 的临时目录。
 - **kwrite 的中文替换与复制原样**（`regression.py` 的 `t_kwrite_replace_utf8`）：把「甲乙」全部替换成 XY 后正文是「XY丙丁」两行（匹配按 UTF-8 字节进行）；全选复制出来是原样的 UTF-8；粘贴一段中文再复制出来原样。kwrite 的「全选」没有快捷键（Ctrl+A 是到行首），用例走菜单的助记符（Alt+E、S）。
 - **klipper 历史菜单选谁就是谁**（`regression.py` 的 `t_klipper_history`）：往剪贴板放两条中文内容后按 Ctrl+Alt+V 弹出历史菜单，下移一格回车 → 剪贴板是最近那条，下移两格 → 是更早那条（历史菜单最新的在最上面）。
 - **带文件启动不出事**（`regression.py` 的 `t_apps_open_file`）：kedit、kwrite1 打开中文文本，khexdit 打开二进制，kghostview1 打开 PostScript，kview1 / kpaint1 打开 PNG——各启动后存活 3 秒且窗口在。冒烟巡检不带参数启动，抓不到「一打开文件就崩」。
@@ -91,7 +113,7 @@ tests/gui/verify_installed.sh
 
 ## 豁免表
 
-三个静态门禁各有一张已甄别的豁免表（`known_issues*.txt`），每项带理由。**真缺陷不进豁免表——直接修**；只有确认是误报（文本模式「形似而实非」）或本就不该翻译的字符串才登记。两条防「一张表把新发现整体合法化」的规矩：
+前三道静态门禁各有一张已甄别的豁免表（`known_issues*.txt`），每项带理由；数据文件齐全性门禁的豁免写在 `tests/static/data_files.py` 的 `EXEMPT`（整个目录）、`EXEMPT_FILE`（单个文件）、`CUSTOM_EXEMPT`（install-data-local 里有意不照办的命令）三张表里，每项带理由；帮助覆盖率门禁的豁免表是 `tools/help-keep.txt`（`PAGE <页面>` 整页不译、`<单元原文>` 单元保留英文，每项带理由；信箱网址、按键名、人名产品名这几类由工具自动认出，不必登记）。**真缺陷不进豁免表——直接修**；只有确认是误报（文本模式「形似而实非」）或本就不该翻译的字符串才登记。两条防「一张表把新发现整体合法化」的规矩：
 
 - 语义扫描的豁免按出现次数对账：同一条目（规则|文件|片段）在同文件里出现 N 次，表里就要有 N 行，每行只豁免一次出现——把一行已豁免的写法复制到同文件另一处不会自动豁免。`--emit-known` 重生成时，表里已有具体理由的条目原样保留，本次新出现的发现只写「TODO 待甄别」占位，扫描器把 TODO 理由视同未豁免（退出码 1），直到人工把理由写明。
 - 信号/槽扫描的豁免键是「引用所在相对路径|名字」：登记 kdvi.cpp 的宏参数 `s`，不等于放过任何文件里叫 `s` 的信号/槽；不带文件的名字级豁免会被拒绝。`--emit-known` 同样对新发现只写 TODO 占位。扫描器抹掉 `#if 0 … #endif` 时只抹 `#if 0` 的那一支，`#else`/`#elif` 分支是活代码、照常检查。
@@ -100,7 +122,7 @@ tests/gui/verify_installed.sh
 
 ## `tools/` 下的手工测试工具
 
-`tools/utf8-boundary-fuzz.c`（UTF-8 边界算法模糊/性质测试，纯 C、无依赖）与 `tools/utf8-metamorphic-test.cpp`（TQt3 编码路径的蜕变/差分断言，需链接 staging 的 libtqt-mt）**不在 `run_all.sh` 与三道静态门禁里，是改动对应源码时手工运行的复刻测试**：两者都是把被测算法的逻辑复刻一份放进测试（前者：ksame 的 `utf8_trim_boundary`、kfm 的 `writeWrapped` 字符切分、kwrite 的 `charLen`/`charLenBefore`；后者：`port/q1compat.h` 的 `kde_sprintf`），不是链接真实目标文件——源码改了而复刻没改，工具照样 ALL PASS（复刻漂移）。改动上述任何一处算法时必须同步改复刻，并手工跑：
+`tools/utf8-boundary-fuzz.c`（UTF-8 边界算法模糊/性质测试，纯 C、无依赖）与 `tools/utf8-metamorphic-test.cpp`（TQt3 编码路径的蜕变/差分断言，需链接 staging 的 libtqt-mt）**不在 `run_all.sh` 与五道门禁里，是改动对应源码时手工运行的复刻测试**：两者都是把被测算法的逻辑复刻一份放进测试（前者：ksame 的 `utf8_trim_boundary`、kfm 的 `writeWrapped` 字符切分、kwrite 的 `charLen`/`charLenBefore`；后者：`port/q1compat.h` 的 `kde_sprintf`），不是链接真实目标文件——源码改了而复刻没改，工具照样 ALL PASS（复刻漂移）。改动上述任何一处算法时必须同步改复刻，并手工跑：
 
 ```bash
 gcc -O2 -o /tmp/utf8-boundary-fuzz tools/utf8-boundary-fuzz.c && /tmp/utf8-boundary-fuzz   # 约 2 秒，ALL PASS 或 FAIL 计数
@@ -112,6 +134,7 @@ gcc -O2 -o /tmp/utf8-boundary-fuzz tools/utf8-boundary-fuzz.c && /tmp/utf8-bound
 - `sim.sh start` 以退出码区分成败：Xvfb 5 秒内连不上、或 kwm/kpanel/kfm 40 秒内没到齐，向 stderr 报失败位置与原因并退出 1（一键脚本据此判沙箱是否就绪）；成功时桌面已经画完并静止（连续两次「相隔 1 秒的两张全屏截图相同」才算静止，至多等 25 秒，超时只警告不失败）：回归电池拿启动后的第一帧当参考帧，壁纸或桌面图标晚几秒才画上来会被当成残影。
 - `sim.sh` 的清场按「环境里写着 `DISPLAY=:95`」认进程，但不碰自身的祖先进程链——在 `export DISPLAY=:95` 过的终端里执行 `stop` 不会把自己的 shell/终端杀掉。
 - 回归电池与冒烟巡检在同一个沙箱会话里先后运行时，先跑回归（`run_all.sh` 即此顺序）：冒烟的随机交互可能把会话恢复出来的终端关掉，随后跑回归会让 `t_session_restore`（恢复的终端数为 0）与 `t_panel_tasks`（独立任务栏里没有任务按钮）误报；两者在新起的会话上复跑通过，就是这种情况。
+- 沙箱 HOME 副本上面板的「在面板中显示任务」固定为关（`sim.sh` 的 `seed_panel_tasks`），与真机上这个选项当时的开关无关：开着时主面板里每开一个窗口就多一个任务按钮，「操作前后画面一致」的断言（`t_residue`、差分测试）全部误报——窗口拖回原位后画面与拖动前的差别正是面板上多出来的那个按钮（2026-12-13 全量跑时两处都挂在这一条上）。要测这个选项本身的 `t_panel_tasks` 自己改副本里的配置、测完改回。同理，用例的前提数据要由用例自己准备：`t_knotes_mail` 自己写便签文件，不依赖沙箱里那张便签碰巧的内容；写死的译文（`t_language` 的「新建截图」）随译文审校一起改。
 - 要检验「正常退出」不能用 `xdotool windowclose`——它是直接销毁窗口（XDestroyWindow），不是窗口管理器的关闭请求，客户程序不会走关闭事件；用点击取得焦点后 Alt+F4，由 kwm 发关闭请求。kwm 不支持 `_NET_ACTIVE_WINDOW`，`xdotool windowactivate` 无效。
 - 测试里起 xclip 持有剪贴板时把它的输出丢开（`stdout` / `stderr` 指向 `DEVNULL`）：xclip 会派生一个常驻子进程持有选区，子进程若继承了本进程的输出，把输出接在管道上的调用方（`… | tail`）会一直等它关闭管道。
 - 改过 kvt 的屏幕缓冲（`screen.c`）之后，除回归电池与终端模糊外，再用 `gui/kvt_asan.sh` 编一份带 AddressSanitizer 的 kvt 跑一遍模糊测试——屏幕缓冲的分配大小与搬动逻辑出错时，普通构建往往只是「偶尔花屏」，消毒器构建会直接报出来（报告在 `$K1T_ROOT/asan/Report.*`）。

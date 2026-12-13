@@ -355,8 +355,16 @@ void TopLevel::setupToolBar(){
 void TopLevel::setupStatusBar(){
     KStatusBar *statusbar;
     statusbar = statusBar();//new KStatusBar( this );
-    statusbar->insertItem("Line:000000 Col: 000", ID_LINE_COLUMN);
-    statusbar->insertItem("XXX", ID_INS_OVR);
+    /* [KDE1 Revival 2026-12] 行列位置的占位文本原来写死英文、没送交翻译：这格的宽度是
+     * KStatusBar 在 insertItem 时按占位文本量出来、之后 changeItem 不再变，占位文本不跟着
+     * 译文走，中文的「行：… 列：…」就被裁。改为经翻译目录交付（与 kedit 同一写法）。
+     * What：状态栏行列位置格的宽度占位；Why：界面全面中文化且不能裁字；When：建状态栏时 */
+    statusbar->insertItem(i18n("Line:000000 Col: 000"), ID_LINE_COLUMN);
+    /* [KDE1 Revival 2026-12] 插入/改写模式指示原来写死英文、没送交翻译（占位 "XXX" 与 INS/OVR），
+     * 中文界面显示英文缩写：改为经翻译目录交付。同样因为这一格的宽度只在 insertItem 时量一次，
+     * 占位文本直接用译文「插入」（init() 在 show() 之前就调 newStatus() 写入实际模式，占位文本
+     * 不会上屏）。What：状态栏插入/改写指示；Why：界面全面中文化且不能裁字；When：建状态栏时 */
+    statusbar->insertItem(i18n("INS"), ID_INS_OVR);
     statusbar->insertItem("*", ID_MODIFIED);
     statusbar->insertItem("", ID_GENERAL);
 
@@ -496,7 +504,9 @@ void TopLevel::newStatus() {
 
   config = kWrite->config();
   options->setItemChecked(menuVertical,config & cfVerticalSelect);
-  statusBar()->changeItem(config & cfOvr ? "OVR" : "INS",ID_INS_OVR);
+  // [KDE1 Revival 2026-12] 插入/改写指示原来写死英文、没送交翻译：改为经翻译目录交付
+  //（What：状态栏插入/改写指示；Why：界面全面中文化；When：每次切换插入/改写模式）
+  statusBar()->changeItem(config & cfOvr ? i18n("OVR") : i18n("INS"),ID_INS_OVR);
   statusBar()->changeItem(kWrite->isModified() ? "*" : "",ID_MODIFIED);
 }
 

@@ -33,7 +33,7 @@ msgstr "按任意键开始游戏"
 
 #: board.cpp:371
 msgid "Highscores file not writable !"
-msgstr "高分排行榜文件无法写入 !"
+msgstr "最高分文件无法写入！"
 
 #: net.cpp:129
 msgid "Illegal port"
@@ -41,15 +41,15 @@ msgstr "不合法的端口"
 
 #: net.cpp:135
 msgid "Null address"
-msgstr "空的地址"
+msgstr "空地址"
 
 #: net.cpp:142
 msgid "Unknown address"
-msgstr "未知的地址"
+msgstr "未知地址"
 
 #: net.cpp:157
 msgid "Cannot create socket"
-msgstr "无法建立套接字"
+msgstr "无法创建套接字"
 
 #: net.cpp:196
 msgid "at"
@@ -61,11 +61,11 @@ msgstr "连接错误"
 
 #: net.cpp:243 net.cpp:299
 msgid "Server unreachable"
-msgstr "服务器无法到达"
+msgstr "服务器不可达"
 
 #: net.cpp:266
 msgid "The server has died"
-msgstr "服务器已死"
+msgstr "服务器已终止"
 
 #: net.cpp:267
 msgid "Cancel from server"
@@ -81,7 +81,7 @@ msgstr "无法传送到服务器端"
 
 #: net.cpp:324
 msgid "Client timeout (No message from server)"
-msgstr "客户端超时(服务器没有任何讯息)"
+msgstr "客户端超时（服务器没有发来任何消息）"
 
 #: net.cpp:329
 msgid "Server has vanished"
@@ -89,23 +89,23 @@ msgstr "服务器消失了"
 
 #: net.cpp:366
 msgid "Bind error"
-msgstr "关联错误"
+msgstr "绑定错误"
 
 #: net.cpp:371
 msgid "Listen error"
-msgstr "Listen 错误"
+msgstr "监听错误"
 
 #: net.cpp:390
 msgid "Unknown message from unknown player (??)"
-msgstr "未知的玩者发来未知的消息 (??)"
+msgstr "未知玩家发来未知消息 (??)"
 
 #: net.cpp:449 net.cpp:490
 msgid "Unknown message from client"
-msgstr "客户端传来未知的讯息"
+msgstr "客户端传来未知消息"
 
 #: net.cpp:486
 msgid "Client has died"
-msgstr "客户端已死"
+msgstr "客户端已终止"
 
 #: net.cpp:487
 msgid "Cancel from client"
@@ -113,7 +113,7 @@ msgstr "客户端取消连接"
 
 #: net.cpp:494
 msgid "Timeout"
-msgstr "超过时间没有反应"
+msgstr "超时"
 
 #: net.cpp:520
 msgid "No message from client"
@@ -129,7 +129,7 @@ msgstr "客户端传来未知的数据"
 
 #: net.cpp:533
 msgid "End message from client"
-msgstr "客户端传来结束的讯息"
+msgstr "客户端传来结束消息"
 
 #: net.cpp:550
 msgid "Cannot send to client"
@@ -137,7 +137,7 @@ msgstr "无法传送到客户端"
 
 #: dialogs.cpp:61
 msgid "High Scores"
-msgstr "高分排行榜"
+msgstr "最高分"
 
 #: dialogs.cpp:84 dialogs.cpp:93
 msgid "Hall of Fame"
@@ -145,7 +145,7 @@ msgstr "名人堂"
 
 #: dialogs.cpp:156
 msgid "No option yet !"
-msgstr "没有任何选项 !"
+msgstr "尚无选项！"
 
 #: dialogs.cpp:175 dialogs.cpp:232
 msgid "Network Dialog"
@@ -159,19 +159,19 @@ msgstr "服务器模式"
 #
 #: dialogs.cpp:179
 msgid "Client"
-msgstr "客户模式"
+msgstr "客户端模式"
 
 #: dialogs.cpp:183
 msgid "Player name :"
-msgstr "玩者姓名 :"
+msgstr "玩家姓名："
 
 #: dialogs.cpp:185
 msgid "Server address :"
-msgstr "服务器地址 :"
+msgstr "服务器地址："
 
 #: dialogs.cpp:187
 msgid "Port :"
-msgstr "端口 :"
+msgstr "端口："
 
 #: dialogs.cpp:199
 msgid "Connect"
@@ -179,11 +179,11 @@ msgstr "连接"
 
 #: dialogs.cpp:202
 msgid "Connecting ..."
-msgstr "正在连接 ..."
+msgstr "正在连接..."
 
 #: dialogs.cpp:205
 msgid "Play !"
-msgstr "开始玩 !"
+msgstr "开始！"
 
 #: dialogs.cpp:252
 msgid "Network game"
@@ -195,15 +195,15 @@ msgstr "服务器模式"
 
 #: dialogs.cpp:258
 msgid "Client mode"
-msgstr "客户模式"
+msgstr "客户端模式"
 
 #: dialogs.cpp:336
 msgid "Waiting for other player(s) ..."
-msgstr "等待其他的玩家 ..."
+msgstr "正在等待其他玩家..."
 
 #: field.cpp:27
 msgid "New game"
-msgstr "开始新游戏"
+msgstr "新游戏"
 
 #: field.cpp:28
 msgid "Pause game"
@@ -211,7 +211,7 @@ msgstr "暂停游戏"
 
 #: field.cpp:30
 msgid "High scores"
-msgstr "高分排行榜"
+msgstr "最高分"
 
 #: field.cpp:31
 msgid "Move left"
@@ -223,11 +223,11 @@ msgstr "右移"
 
 #: field.cpp:33
 msgid "Drop down"
-msgstr "丢下"
+msgstr "落到底部"
 
 #: field.cpp:34
 msgid "One line down"
-msgstr "往下一行"
+msgstr "下移一行"
 
 #: field.cpp:35
 msgid "Rotate left"
@@ -243,7 +243,7 @@ msgstr "分数"
 
 #: field.cpp:55
 msgid "Lines removed"
-msgstr "行被移去"
+msgstr "已消行数"
 
 #: field.cpp:59
 msgid "Level"
@@ -251,31 +251,31 @@ msgstr "等级"
 
 #: field.cpp:63
 msgid "Next tile"
-msgstr "下一个花样"
+msgstr "下一个方块"
 
 #: field.cpp:185
 msgid "&Restart game"
-msgstr "重新开始游戏[&R]"
+msgstr "重新开始游戏(&R)"
 
 #: field.cpp:186
 msgid "&Pause game"
-msgstr "暂停游戏[&P]"
+msgstr "暂停游戏(&P)"
 
 #: field.cpp:187
 msgid "&Multiplayer game"
-msgstr "多人游戏[&M]"
+msgstr "多人游戏(&M)"
 
 #: field.cpp:189
 msgid "&High scores"
-msgstr "高分排行榜[&H]"
+msgstr "最高分(&H)"
 
 #: main.cpp:25 main.cpp:74
 msgid "Hide menu"
-msgstr "隐藏菜单条"
+msgstr "隐藏菜单栏"
 
 #: main.cpp:30
 msgid "&Keys"
-msgstr "按键设定[&K]"
+msgstr "按键设置(&K)"
 
 #: main.cpp:35
 msgid "by"

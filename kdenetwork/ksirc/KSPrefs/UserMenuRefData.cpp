@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "UserMenuRefData.h"
 
 #define Inherited QFrame
@@ -53,8 +56,11 @@ UserMenuRefData::UserMenuRefData
 	connect( MenuType, SIGNAL(highlighted(int)), SLOT(typeSetActive(int)) );
 	MenuType->setSizeLimit( 2 );
 	MenuType->setAutoResize( FALSE );
-	MenuType->insertItem( "Seperator" );
-	MenuType->insertItem( "Action" );
+	/* [KDE1 Revival 2026-12] What：用户菜单类型的两个下拉项改为经翻译目录交付（原来写死英文）。
+	 * Why：它们是界面上的选项文字；UserMenuRef.cpp 按 currentItem() 的序号判断类型，不比较文字，
+	 * 翻译不影响行为。When：每次构造「用户菜单」首选项页时 */
+	MenuType->insertItem( i18n("Seperator") );
+	MenuType->insertItem( i18n("Action") );
 
 	QLabel* dlgedit_Label_1;
 	dlgedit_Label_1 = new  QLabel( this, "Label_1" );

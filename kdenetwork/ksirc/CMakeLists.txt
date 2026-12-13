@@ -262,3 +262,55 @@ target_link_libraries(ksticker
     ${KDE1_KDECORE}
     ${KDE1_KDEUI})
 install(TARGETS ksticker RUNTIME DESTINATION ${KDE1_BINDIR})
+
+# 帮助正文装到 share/doc/kde1/HTML/en/ksirc/：「帮助」菜单请求的是 ksirc/index.html
+install(FILES
+    doc/en/index.html
+    doc/en/colours.html
+    doc/en/filters.html
+    doc/en/keys.html
+    doc/en/ksirc.gif
+    DESTINATION ${KDE1_HTMLDIR}/en/ksirc )
+
+# ┌─ [KDE1 Revival 2026-12] 上游 Makefile.am 声明、此前 CMake 漏装的数据文件
+# │  What : kdenetwork/ksirc/KSOpenkSirc → share/apps/ksirc（2 个）；kdenetwork/ksirc/img → share/apps/ksirc/icons（17 个）；kdenetwork/ksirc/pws-0.5/pws → share/icons/mini（1 个）；kdenetwork/ksirc/pws-0.5/pws/pics → share/apps/ksirc/pics（2 个）
+# │  Why  : CMake 的安装规则是对着 Makefile.am 重写的，漏掉数据文件不会有任何编译期或运行期报错——
+# │         界面上只是少图（空白的工具栏按钮、默认图标、不出现的信箱状态图）。2026-12 上机巡检各程序的
+# │         启动画面时才发现；此后由 tests/static/data_files.py 对照上游清单逐个核对，缺口过不了门禁
+# │  Who  : kdenetwork/ksirc（安装规则的落点）；核对它的门禁 tests/static/data_files.py
+# │  When : 构建后安装（make install / dpkg-buildpackage）
+# │  Where: kdenetwork/ksirc/CMakeLists.txt
+# │  How  : install(FILES 源文件… DESTINATION 安装目录)；上游改名安装的（mini-kcalc.xpm → mini/kcalc.xpm）
+# │         加 RENAME
+#
+install(FILES
+    KSOpenkSirc/servers.ini
+    KSOpenkSirc/servers.txt
+    DESTINATION ${KDE1_DATADIR}/ksirc)
+#
+install(FILES
+    img/arrow.gif
+    img/blueball.gif
+    img/bluepin.gif
+    img/channel.xpm
+    img/channels.xpm
+    img/greenpin.gif
+    img/info.gif
+    img/info1.gif
+    img/ksirc.gif
+    img/ksirc_a.xpm
+    img/ksirc_b.xpm
+    img/ksirc_dock.xpm
+    img/madsmiley.gif
+    img/mini-run.gif
+    img/server.xpm
+    img/smiley.gif
+    img/star.gif
+    DESTINATION ${KDE1_DATADIR}/ksirc/icons)
+#
+install(FILES pws-0.5/pws/mini-pws.xpm DESTINATION ${KDE1_MINIDIR} RENAME pws.xpm)
+#
+install(FILES
+    pws-0.5/pws/pics/pws_general.xpm
+    pws-0.5/pws/pics/pws_www.xpm
+    DESTINATION ${KDE1_DATADIR}/ksirc/pics)

@@ -48,9 +48,38 @@ void MyTimer::start(){
 void MyTimer::stop(){
 
   killTimers();
+  /* [KDE1 Revival 2026-12] killTimers() 把补响用的定时器一并停掉了：记下的定时器号随之作废，
+     不清零的话下一次 ring() 以为它还在走、不再重起，闹钟到点就只响一声 */
+  ringId = 0;
 
 }
-void MyTimer::timerEvent( QTimerEvent * ){
+/* ┌─ [KDE1 Revival 2026-12] 闹钟到点：响铃三声，不阻塞事件循环
+// │  What : 立即响一声，另两声各隔一秒由专用定时器补响
+// │  Why  : 原来在到期处理里 QApplication::beep(); sleep(1) 连做三次：sleep 期间整个 knotes 进程
+// │        （所有便签都在这一个进程里）不处理任何事件——不重画、不响应输入，连提醒框都晚两秒才出来
+// │  Who  : MyTimer::timerEvent（到期处理）对每个到期的闹钟各调用一次
+// │  When : 闹钟到期
+// │  How  : 伪代码：响一声 → 还差两声 → 起一个 1 秒的定时器（已在响则只把剩余次数补足为两声）
+// │          定时器到点（timerEvent 里按定时器号分辨）：再响一声、剩余次数减一；响够就停掉定时器 */
+void MyTimer::ring()
+{
+  QApplication::beep();
+  if ( ringLeft < 2 )
+    ringLeft = 2;
+  if ( !ringId )
+    ringId = startTimer( 1000 );
+}
+
+void MyTimer::timerEvent( QTimerEvent *e ){
+
+  if ( e->timerId() == ringId ) {
+    QApplication::beep();
+    if ( --ringLeft <= 0 ) {
+      killTimer( ringId );
+      ringId = 0;
+    }
+    return;
+  }
 
   this->stop();
 
@@ -79,13 +108,7 @@ void MyTimer::timerEvent( QTimerEvent * ){
 
     {
 
-      QApplication::beep();
-      mykapp->processEvents();
-      sleep(1);
-      QApplication::beep();
-      mykapp->processEvents();
-      sleep(1);
-      QApplication::beep();
+      ring();
 
 
       // now we need to reset the Caption of the PostitWindow whose
@@ -135,13 +158,13 @@ void MyTimer::timerEvent( QTimerEvent * ){
       }
 
       QString str;
-      str.sprintf("Alarm for KNote:\n"\
-		  "\n%s",
-		  entry->name.data());
+      /* [KDE1 Revival 2026-12] 提醒框的正文原来写死英文、没送交翻译；格式串走 kde_sprintf */
+      str = kde_sprintf(klocale->translate("Alarm for KNote:\n\n%s"), entry->name.data());
 
+      /* [KDE1 Revival 2026-12] 提醒框的标题原来写死英文，没送交翻译 */
       QMessageBox::information(
 			       t,
-			       "Alarm",
+			       klocale->translate("Alarm"),
 			       str.data()
 			       );
 

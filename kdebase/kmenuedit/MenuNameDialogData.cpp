@@ -13,6 +13,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "MenuNameDialogData.h"
 
 #define Inherited QDialog
@@ -49,11 +52,11 @@ MenuNameDialogData::MenuNameDialogData
 
 	i_personal = new QLineEdit( this, "LineEdit_1" );
 	i_personal->setMinimumSize(fontMetrics().width("----------"), h);
-	i_personal->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, h);
+	i_personal->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, h);
 
 	i_default = new QLineEdit( this, "LineEdit_2" );
 	i_default->setMinimumSize(fontMetrics().width("----------"), h);
-	i_default->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, h);
+	i_default->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, h);
 
 	int w = (int)(1.8 * QMAX(fontMetrics().width(klocale->translate("OK")),
 			   fontMetrics().width(klocale->translate("Cancel"))));

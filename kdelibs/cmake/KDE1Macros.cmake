@@ -1,6 +1,9 @@
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
 #   Modifications written with GLM-5.3 (Z.ai)
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 #
 # This file is included by FindKDE11.cmake, don't include it directly.
 
@@ -59,6 +62,34 @@ function (install_gmo)
             RENAME ${module}.mo)
     endforeach ()
     add_custom_target(gmo_${language}_${module} ALL DEPENDS ${elements})
+endfunction ()
+
+# ┌─ What : 把一份 TQt 翻译目录（.ts，TQt3 库自带界面文字的译文）编译成 qt.qm，装进语言目录的 LC_MESSAGES/
+# │  Why  : TQt 库内部的界面文字（打印对话框、输入框右键菜单、颜色/字体对话框……）走 TQt 自己的翻译器
+# │        （TQTranslator，只读 .qm），不经过 gettext 的 .mo——各程序的 po 管不到它们。
+# │        译文随语言放在语言目录下：没装这种语言就没有这个文件，照常显示英文
+# │  Who  : kdelibs/po/<语言>/ 的 CMakeLists
+# │  When : cmake 配置期登记；构建期用 tqlrelease 编译；安装期落盘
+# │  Where: 源文件 kdelibs/po/<语言>/tqt3_<语言>.ts；产物 <语言目录>/LC_MESSAGES/qt.qm，
+# │         由 KApplication 构造时装进翻译器（见 kdelibs/kdecore/kapp.cpp）
+# │  How  : install_tqt_qm(<语言目录名> <ts 文件路径>)；tqlrelease 由 FindTQt3.cmake 找到（暂存区的 TQt3 工具）
+function (install_tqt_qm language tsfile)
+    if (NOT TQT3_LRELEASE_EXECUTABLE)
+        message(FATAL_ERROR
+            "install_tqt_qm：找不到 tqlrelease（TQt3 的翻译编译工具），${tsfile} 无法编译——"
+            "它随 TQt3 底座装进暂存区，请先跑 ./build.sh")
+    endif ()
+    get_filename_component(_ts "${tsfile}" ABSOLUTE)
+    set(_qm "${CMAKE_CURRENT_BINARY_DIR}/qt_${language}.qm")
+    add_custom_command(
+        OUTPUT ${_qm}
+        COMMAND ${TQT3_LRELEASE_EXECUTABLE}
+        ARGS ${_ts} -qm ${_qm}
+        MAIN_DEPENDENCY ${_ts} VERBATIM)
+    add_custom_target(qm_${language}_tqt ALL DEPENDS ${_qm})
+    install(FILES ${_qm}
+        DESTINATION ${KDE1_LOCALE}/${language}/LC_MESSAGES
+        RENAME qt.qm)
 endfunction ()
 
 function (install_charsets)

@@ -1,0 +1,187 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KBiff 手册：问题、解答与技巧</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="">
+<META NAME="description" CONTENT="">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kbiff/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+下一页 <A HREF="kbiff-5.html">上一页</A>
+<A HREF="kbiff.html#toc6">目录</A>
+</P>
+<H3><A NAME="s6">6. 问题、解答与技巧</A></H3>
+
+<P>
+<H3><A NAME="ss6.1">6.1 还有其他支持 KDE 的“biff”工具吗？</A>
+</H3>
+
+<P>
+<P>有。据我所知至少有两个。每种“biff”都有自己的长处。
+<B>KOrn</B> 是最早的一个。它的主要长处是能用一个实例监视多个
+邮箱，并有效地显示每个邮箱中的
+邮件数。如果您有很多邮箱，又不喜欢花哨的图标，那么
+KOrn 可能比 KBiff 更合适。另一个“biff”是 <B>KNewMail</B>。
+KNewMail 试图模仿 Windows 的 NewMail 工具。它检查 POP3
+邮件并显示每封邮件的主题行。
+<H3><A NAME="ss6.2">6.2 再问一次，“配置方案”和“邮箱”到底有什么区别？</A>
+</H3>
+
+<P>
+<P>“配置方案”是 KBiff 的一个实例要监视的
+一组一个或多个邮箱。配置方案的一个例子是“Inbox”。“邮箱”则是
+KBiff 可以监视的一个物理实体。邮箱的一个例子是
+“/usr/var/username”。
+<H3><A NAME="ss6.3">6.3 如何使用我自己的像素图？</A>
+</H3>
+
+<P>
+<P>简短的回答：在设置对话框里选择它们。
+稍长一点的回答：KBiff
+在标准的 KDE 图标路径中查找它的图标。目前，这个路径是
+<PRE>
+kdedir()/share/apps/kbiff/toolbar
+kdedir()/share/toolbar
+kdedir()/share/icons
+kdedir()/share/apps/kbiff/pics
+$HOME/.kde/share/apps/kbiff/toolbar
+$HOME/.kde/share/toolbar
+$HOME/.kde/share/icons
+$HOME/.kde/share/apps/kbiff/pics
+</PRE>
+<P>其中“kdedir()”通常是“/opt/kde”，$HOME 是您的主
+目录。如果您把像素图放在这些目录中的任何一个里（建议用最后
+一个），KBiff 查找和使用
+它们就应该没有问题。
+<P>如果您打算嵌入 KBiff，就应该为您的像素图准备一个 22x22（或更小）的
+版本。小像素图的名称应该是大
+像素图的名称前面加上“mini-”。因此，如果您想用默认的“oldmail.xpm”
+像素图表示旧邮件，但在嵌入时想用您自己的较小的“mycoolpixmap.xpm”像素图，
+就应该把您的像素图改名为“mini-oldmail.xpm”。如果
+不这样做，即使在面板里 KBiff 也会使用大版本。
+<P>注意，KBiff 根据旧邮件像素图决定自己的大小。因此，如果您的
+旧邮件像素图是 100x100，而其他所有像素图都是 32x32……那么，每当新邮件
+到达时 KBiff 看起来都会非常奇怪。
+<H3><A NAME="ss6.4">6.4 如何在 KBiff 中使用 elm（或 mutt 或 PINE）？</A>
+</H3>
+
+<P>
+<P>您试了在“邮件客户端”文本框里填“elm”，对吧？糟糕！
+‘elm’、‘mutt’ 和 ‘PINE’ 都需要在终端里运行，而 KBiff 不
+提供终端。作者用下面这个作为他的邮件客户端： 
+<PRE>
+kvt -vt_geometry 80x35 -caption Mail -no_scrollbar -e mutt &amp;
+</PRE>
+<P>如果您使用 KMail 或 Netscape 之类的图形界面电子邮件客户端，那么
+只需在文本框里填上客户端的名字。不需要终端。
+<H3><A NAME="ss6.5">6.5 为什么 KBiff 不播放我的 newmail.au 文件？</A>
+</H3>
+
+<P>
+<P>KBiff 用 KAudio 类在新邮件到达时播放声音。目前，
+这个类只支持 .wav 文件。如果您想在新
+邮件到达时播放 .au 文件，可以试着获取 SOX 软件包，并在“运行命令”选项里填入 ‘play newmail.au’（或者就填
+‘cat newmail.au &gt; /dev/audio’）。
+<H3><A NAME="ss6.6">6.6 没有会话管理时 KBiff 能工作吗？</A>
+</H3>
+
+<P>
+<P>能。会话管理默认是开启的，但您可以在
+设置对话框里关闭它。仍然可以让 KBiff 在 KDE 启动时启动，方法是带上 ‘-profile’ 选项把
+KBiff 放进您的自动启动文件夹。
+<H3><A NAME="ss6.7">6.7 在“关于”对话框中单击您的电子邮件地址没有反应！</A>
+</H3>
+
+<P>
+<P>要是能把 ‘mailto:granroth@kde.org’ 这个 URL 交给 kfm 处理
+就好了……遗憾的是，这还没有实现。不过，我确实编写了一些支持代码。
+只要把环境变量 MAILER 设为您的邮件程序，
+这个链接就应该能用。
+<PRE>
+e.g.
+% setenv MAILER kvt -e mutt
+</PRE>
+<P>注意，这还有一个令人愉快的副作用：普通 kfm 中的 ‘mailto:’ 链接
+也会使用您的邮件程序。
+<H3><A NAME="ss6.8">6.8 当我用 KBiff 监视我的邮箱时，所有其他“biff”工具都停止</A>
+工作了。这是怎么回事？</H3>
+
+<P>
+<P>这是 KBiff 中新的邮件计数代码造成的。KBiff 要想知道
+一个 mbox 邮箱里有多少封新邮件，就必须打开它
+来读取。这时，大多数其他 “biff” 工具（包括您的
+shell 内置的那个）都会以为您读过了邮箱，把它宣布为
+旧（或“已读”）邮件。
+<P>有三种办法可以绕过这个问题：
+<OL>
+<LI>不用 KBiff。</LI>
+<LI>用 ‘file’ 协议代替 ‘mbox’ 协议（注意，您将
+不再知道到达了多少封新邮件）</LI>
+<LI>把您所有的 ‘mbox’ 邮箱转换成 ‘maildir’</LI>
+</OL>
+<H3><A NAME="ss6.9">6.9 如何在 KBiff 中使用 Netscape Mail？</A>
+</H3>
+
+<P>
+<P>您试了 ‘netscape -mail’，对吧？接着您发现，如果
+Netscape 已经在运行，这样会让它抱怨有个锁文件，对吧？好吧，
+这里有一个 KBiff 用户 Steven Boger 
+<A HREF="mailto:sboger@marcus-online.net">(sboger@marcus-online.net)</A>
+提供的变通办法。像下面这样创建一个 shell 脚本：
+<PRE>
+#!/bin/sh
+</PRE>
+
+<PRE>
+if [ -L "$HOME/.netscape/lock" ]; 
+then 
+netscape -remote 'xfeDoCommand(openInbox)' 
+else 
+netscape -mail &amp; 
+fi
+</PRE>
+<P>
+<H3><A NAME="ss6.10">6.10 在 IMAP 模式下 KBiff 会截掉开头的斜杠。这是程序错误吗？</A>
+</H3>
+
+<P>不是，这是个特性！很少很少有人在 IMAP 中使用绝对
+路径。几乎所有邮箱都可以（而且实际上也是）相对于
+用户的主目录来访问，或者使用 ‘inbox’ 之类的符号名。
+<P>如果您想读取 
+<PRE>
+/var/spool/mail/username
+</PRE>
+ 请试着输入
+<PRE>
+inbox
+</PRE>
+ 作为邮箱名。
+<P>
+<H3><A NAME="ss6.11">6.11 我有一个很棒的特性想要实现。我该怎么做？</A>
+</H3>
+
+<P>首先，看一看源代码发行版中的 TODO 文件（或者网页
+上的）。如果您请求的特性已经在里面了，那就耐心等等——它很
+有可能会被实现。如果不在里面……嗯，问问也无妨。
+给我发电子邮件吧！
+<P>
+<P ALIGN="RIGHT">
+
+下一页 <A HREF="kbiff-5.html">上一页</A>
+<A HREF="kbiff.html#toc6">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

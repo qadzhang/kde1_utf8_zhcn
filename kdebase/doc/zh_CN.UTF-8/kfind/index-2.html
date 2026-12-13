@@ -1,0 +1,114 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KFind 文档：安装</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kfind finfd">
+<META NAME="description" CONTENT="Documentation for kfind">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kfind/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 安装</A></H3>
+
+<P>
+<P>
+<H3><A NAME="ss2.1">2.1 如何获取 KFind</A>
+</H3>
+
+<P>KFind 是 KDE 项目 <A HREF="http://www.kde.org">http://www.kde.org</A> 的核心应用程序。KFind 可以在 KDE 项目的主 FTP 站点 <A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A> 上找到。
+<P>
+<H3><A NAME="ss2.2">2.2 系统要求</A>
+</H3>
+
+<P>要成功编译 KFind，需要 <CODE> libkdecore</CODE> 和 <CODE> libkfm</CODE> 的最新版本。所有必需的库以及 KFind 本身都可以在 <A HREF="ftp://ftp.kde.org/pub/kde/">ftp://ftp.kde.org/pub/kde/</A> 上找到。
+<P>
+<H3><A NAME="ss2.3">2.3 编译和安装</A>
+</H3>
+
+<P><B>Kfind</B> 通常是 KDE 发行版的组成部分，因此在正常安装 KDE 的过程中，它会随其他 KDE 应用程序一起自动安装。
+<P>要在您的系统上编译并安装 KFind，请在 KFind 发行包的基目录中键入以下命令：
+<BLOCKQUOTE><CODE>
+<PRE>
+ 
+% ./configure 
+% make 
+% make install 
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>由于 KFind 使用 <CODE>autoconf</CODE>，编译它应该不会有什么麻烦。如果遇到问题，请报告给 <B>KDE</B> 邮件列表。
+<P>
+<H3><A NAME="ss2.4">2.4 配置</A>
+</H3>
+
+<P>配置通常通过首选项对话框完成；详情请参见本手册的用户部分。下面是对 <B>kfind</B> 配置的技术说明，供感兴趣的读者参考。
+<P>
+<P><B>Kfind</B> 从配置文件（通常是 <CODE>~/.kfindrc</CODE>）读取配置参数。
+<P>这个文件包含有关保存查找结果、可用压缩工具的信息以及其他配置参数；这些参数可以在 <CODE>Kfind</CODE> 的<B>首选项</B>对话框中编辑。 
+<P>
+<P><B>一般信息：</B>资源文件由若干节组成。每一节以方括号中的节标题开始，例如 <CODE>[Saving]</CODE>
+<P>
+<P>节标题后面的信息与 <CODE>Kfind</CODE> 运行的某个特定方面相关。
+<P>
+<P><B>保存配置：</B>配置文件保存着用于保存查找结果的文件的文件名和格式。这个参数存放在 .<I>kfindrc</I> 文件的 <CODE>[Saving] </CODE>节中，如下所示：
+<BLOCKQUOTE><CODE>
+<PRE>
+[Saving]
+Format=HTML
+Filename=/root/result.html
+</PRE>
+</CODE></BLOCKQUOTE>
+
+其中 <CODE>Format</CODE> 条目可以取值 <CODE>HTML </CODE>或 <CODE>Plain Text</CODE>。
+<P>
+<P><B>压缩工具配置：</B><CODE>kfind </CODE>可用的压缩工具在 <I>.kfindrc</I> 文件的 <CODE>[Archiver Types]</CODE> 节中指定，如下所示：
+<BLOCKQUOTE><CODE>
+<PRE>
+[Archiver Types]
+Archivers=tar;zip;zoo;
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>每个压缩工具由各自的条目详细描述：
+<BLOCKQUOTE><CODE>
+<PRE>
+[tar]
+ExecOnCreate=tar cf %a -C %d %n
+ExecOnUpdate=tar uf %a -C %d %n
+Comment=Tar
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>第一行是新建压缩文件时要执行的命令，第二行用于更新已有的压缩文件。第三行是在<B>首选项</B>对话框中用来描述压缩工具的注释。这些命令中可以使用变量，变量以开头的 % 号表示。
+<P>以下是合法的命令行变量列表：
+<P>
+<P><CODE>%a</CODE> 压缩文件的完整名称
+<P>
+<P><CODE>%f</CODE> 普通文件名
+<P>
+<P><CODE>%d</CODE> 父目录。如果给定的参数是文件（而不是目录），那么它给出该文件所在的目录。
+<P>
+<P><CODE>%n</CODE> 文件的名称。如果给定的参数是目录，那么它就是该目录的名称。
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A>
+<A HREF="index-1.html">上一页</A>
+<A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

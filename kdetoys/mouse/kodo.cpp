@@ -203,27 +203,32 @@ Kodometer::Kodometer(QWidget* parent,const char* name)
 
     menu = new QPopupMenu();
 
+    /* [KDE1 Revival 2026-12] 右键菜单的菜单项原来全部写死英文、没送交翻译，中文界面显示英文：
+     * 改为经翻译目录交付（kdetoys/po/zh_CN.UTF-8/kodo.po）。
+     * What：右键弹出菜单的八个菜单项；Why：界面全面中文化；When：构造时建菜单即取译文；
+     * 快捷键标记 &X 留在字符串里随译文走，CTRL+KEY 快捷键与槽连接不变。
+     * 首项「Mouspedometa」是不可点的标题项、内容只有程序名（专有名词），不送交翻译。 */
     menu->insertItem("Mouspedometa");
     menu->insertSeparator();
     
     enabledID=menu->insertItem
-	("&Enable",this,SLOT(toggleEnabled()),CTRL+Key_E);
+	(i18n("&Enable"),this,SLOT(toggleEnabled()),CTRL+Key_E);
     
     metricID=menu->insertItem
-	("&Metric Display",this,SLOT(toggleUnits()),CTRL+Key_M);
+	(i18n("&Metric Display"),this,SLOT(toggleUnits()),CTRL+Key_M);
     
     autoResetID=menu->insertItem
-	("Auto &Reset Trip",this,SLOT(toggleAutoReset()),CTRL+Key_R);
+	(i18n("Auto &Reset Trip"),this,SLOT(toggleAutoReset()),CTRL+Key_R);
     
-    menu->insertItem("Reset &Trip",this,SLOT(resetTrip()),CTRL+Key_T);
-    menu->insertItem("Reset &Odometer",this,SLOT(resetTotal()),CTRL+Key_O);
+    menu->insertItem(i18n("Reset &Trip"),this,SLOT(resetTrip()),CTRL+Key_T);
+    menu->insertItem(i18n("Reset &Odometer"),this,SLOT(resetTotal()),CTRL+Key_O);
     menu->insertSeparator();
     
-    menu->insertItem("&About Mouspedometa...",this,SLOT(about()),CTRL+Key_A);
-    menu->insertItem("&Help",this,SLOT(help()),CTRL+Key_H);
+    menu->insertItem(i18n("&About Mouspedometa..."),this,SLOT(about()),CTRL+Key_A);
+    menu->insertItem(i18n("&Help"),this,SLOT(help()),CTRL+Key_H);
     menu->insertSeparator();
     
-    menu->insertItem("&Quit",this,SLOT(quit()),CTRL+Key_Q);
+    menu->insertItem(i18n("&Quit"),this,SLOT(quit()),CTRL+Key_Q);
     menu->setCheckable( TRUE );
 
     
@@ -1004,12 +1009,15 @@ void Kodometer::about()
 */
 
     
-    QMessageBox::about( this, "About Mouspedometa",
-			"Mouspedometa measures your desktop mileage.\n"
+    /* [KDE1 Revival 2026-12] 「关于」对话框的标题与正文原来写死英文、没送交翻译，中文界面
+     * 显示英文：改为经翻译目录交付。What：关于框的标题和正文；Why：界面全面中文化；
+     * When：每次弹出关于框时取译文。程序名、作者、版权行、网址照原样留在译文里。 */
+    QMessageBox::about( this, i18n("About Mouspedometa"),
+			i18n("Mouspedometa measures your desktop mileage.\n"
 			"Copyright 1998 Armen Nakashian\n\n"
 			"This program is free, do with it what you will.\n"
 			"This program is part of the K Desktop Environment.\n\n"
-			"http://yawara.anime.net/kodo/\n\n");
+			"http://yawara.anime.net/kodo/\n\n"));
 }
 
 int main(int argc,char **argv)

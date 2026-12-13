@@ -12,7 +12,7 @@
 
 把 KDE 1 系列的最终版本 **KDE 1.1.2**（1999 年 9 月 13 日发布）在 2026 年的 Debian 12 (bookworm) 上跑起来；在此基础上实施**路线乙（UTF-8 现代化补丁）**，使这个 27 年前的桌面在现代系统上流畅、稳定地运行完整的简体中文（zh-CN）环境。
 
-> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-12`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准——`package.sh` 与 `dpkg-buildpackage` 的版本号都取自这里）。
+> 本项目发布版本：**1.2.0 RC1**（复活版版本号，区别于上游 1.1.2；Debian 包版本 `1.2.0~rc1-13`，修订号随每次重新打包递增，以 `debian/changelog` 首条为准——`package.sh` 与 `dpkg-buildpackage` 的版本号都取自这里）。
 
 **总体目标（验收标准，详见 `AGENTS.md` §1）：**
 
@@ -66,7 +66,7 @@
 
 **本项目做法（2026-08 起以 TQt3 为底座）：**
 
-宿主系统保持 UTF-8 不动；GUI 底座为 **TQt3**（原生 Unicode：TQString 内部 UTF-16、fontconfig/Xft 抗锯齿渲染、原生 XIM 与 UTF8_STRING 剪贴板支持——**与当今 KDE/XFCE 同一套字体管理与显示**，直接使用现代 TTF/OTF 中文字体）。KDE1 六模块经 `port/` **迁移脚手架**（strangler fig 模式）完成编译迁移：`TQTextCodec::setCodecForCStrings(UTF-8)` 全局开关统一字符串编码语义，例外点（system() 参数/环境变量/QFile 字节流/X11 属性/协议字节）按 Qt1 路线勘定的语义地图逐点复审。po 翻译文件 UTF-8 化并持续补译（对齐 KDE6 术语）；XIM 输入接入 fcitx5 / fcitx。脚手架随模块显式 TQ 化逐步摘除，终态整体拆除——不留在最终架构里。
+宿主系统保持 UTF-8 不动；GUI 底座为 **TQt3**（原生 Unicode：TQString 内部 UTF-16、fontconfig/Xft 抗锯齿渲染、原生 XIM 与 UTF8_STRING 剪贴板支持——**与当今 KDE/XFCE 同一套字体管理与显示**，直接使用现代 TTF/OTF 中文字体）。KDE1 六模块经 `port/` **迁移脚手架**（strangler fig 模式）完成编译迁移：`TQTextCodec::setCodecForCStrings(UTF-8)` 全局开关统一字符串编码语义，例外点（system() 参数/环境变量/QFile 字节流/X11 属性/协议字节）按 Qt1 路线勘定的语义地图逐点复审。po 翻译文件 UTF-8 化并持续补译（对齐 KDE6 术语）；帮助正文 373 页与 TQt 库自带的界面文字也已中文化，分别经 `tests/static/help_coverage.py` 与回归用例 `t_tqt_catalog` 把守；XIM 输入接入 fcitx5 / fcitx。脚手架随模块显式 TQ 化逐步摘除，终态整体拆除——不留在最终架构里。
 
 ## 构建与运行（Debian 12 bookworm）
 
@@ -90,14 +90,14 @@ sudo apt install build-essential cmake git pkg-config \
 sudo apt install fonts-noto-cjk fcitx5 fcitx5-chinese-addons \
      fcitx pulseaudio-utils \
      xvfb gettext x11-utils x11-xserver-utils imagemagick xdotool \
-     xterm dbus-x11
+     xterm dbus-x11 strace
 
 ./build.sh --prefix=/usr/kde1
 ```
 
 构建顺序：tqt3 → kdelibs → kdebase → kdegames / kdegraphics / kdeutils / kdenetwork / kdetoys（脚本自动完成）。`build.sh` 只做编译，并把安装结果经 DESTDIR 重定向到仓库内 `./staging` 暂存区——零提权、不写入任何系统目录；需要干净重建时，先执行 `./clean.sh` 清理各模块构建产物（`build/` 目录）与暂存区，再重新运行 `./build.sh`。
 
-编译标志与 Debian 打包是同一套：`build.sh` 统一采用 `dpkg-buildflags` 给出的标志（`-O2`、栈保护、`_FORTIFY_SOURCE`、`-Wformat -Werror=format-security`、relro 链接；KDE1 模块另加 `-fno-strict-aliasing`），非 Debian 环境没有这个工具时不加任何标志。TQt3 是例外：它走自己的 configure，不带这组加固标志，并且关闭了 XRandr（`-no-xrandr`）。因此开发期构建出的二进制与从源码包构建出的完全一致；源码包的标准构建路径是解包 `dist/src/` 里的 `.dsc` 后执行 `dpkg-buildpackage -us -uc -b`（`debian/rules` 依次调用 `./build.sh` 与 `./package.sh --stage-only`，与直接出 deb 共用同一套拆包逻辑）。
+编译标志与 Debian 打包是同一套：`build.sh` 统一采用 `dpkg-buildflags` 给出的标志（`-O2`、栈保护、`_FORTIFY_SOURCE`、`-Wformat -Werror=format-security`、relro 链接；KDE1 模块另加 `-fno-strict-aliasing`），非 Debian 环境没有这个工具时不加任何标志。TQt3 的 qmake 不读环境里的编译标志，所以 `build.sh` 在 configure 之后把这组标志里的加固选项（栈保护、`_FORTIFY_SOURCE`、relro 链接）追加进构建树的 `.qmake.cache`（`-g`、`-O2` 由 TQt3 自己的 mkspec 给出；`-Werror=format-security` 不带——它对上游快照代码是一票否决）；TQt3 启用 XRandr，屏幕分辨率在会话中途变化时 TQt 的屏幕尺寸随之更新、桌面当场跟随。configure 选项、加固选项与补丁集都计入构建标志指纹，改了任意一项 `build.sh` 会从 pristine 快照重建整棵 `tqt3-build/`。因此开发期构建出的二进制与从源码包构建出的完全一致；源码包的标准构建路径是解包 `dist/src/` 里的 `.dsc` 后执行 `dpkg-buildpackage -us -uc -b`（`debian/rules` 依次调用 `./build.sh` 与 `./package.sh --stage-only`，与直接出 deb 共用同一套拆包逻辑）。
 
 开发期运行（不安装，直接从暂存区起；`~/.xinitrc` 末行 `exec startkde` 后执行 `startx`）：
 
@@ -115,14 +115,18 @@ KDE 1 安装于独立前缀，与本机 Qt5 / Qt6 应用互不干扰。
 
 | 包 | 内容 |
 |---|---|
-| `kde1-core` | TQt3 + kdelibs + kdebase（桌面必需；**不含任何译文**） |
+| `kde1-core` | TQt3 + kdelibs + kdebase（桌面必需；**不含任何译文**）；另带 kcheckpass1 的 PAM 服务配置 `/etc/pam.d/kde1`（包的管理配置文件，屏幕保护解锁时核对密码用） |
 | `kde1-games` `kde1-graphics` `kde1-utils` `kde1-network` `kde1-toys` | 五个可选应用包，按模块各归各包 |
-| `kde1-l10n-<语言>` | 界面译文，每种语言一个独立包（简体中文为 `kde1-l10n-zh-cn`），可单独安装/卸载 |
+| `kde1-l10n-<语言>` | 该语言的界面译文、帮助正文与 TQt 自带文字的译文，每种语言一个独立包（简体中文为 `kde1-l10n-zh-cn`），可单独安装/卸载 |
 | `kde1` | 元包：会话入口 + startkde 包装；推荐安装五个应用包与简体中文语言包，其余语言包仅作建议 |
 
 ### 界面语言（中文是独立、可选的语言）
 
 界面语言不写死在程序里：全部界面文字经翻译目录（gettext）交付，缺省**跟随登录语言**（lightdm 里选了哪种语言，KDE 1 就是哪种语言），也可以事后在 **KDE 控制中心 → 区域设置 → 界面语言** 里改选任何已安装的语言——下拉框只列出确实装了译文的语言，英文作为源语言始终可选；更改只对新启动的程序生效，要让面板、桌面也换过来需注销后重新登录。没有安装或没有选中中文语言包时，整个桌面是英文的。
+
+**帮助正文**也按语言分目录：安装树下 `share/doc/kde1/HTML/<语言>/<程序>/` 是各程序的手册，简体中文 373 页全部译出（译法对齐当今 KDE 6 的 zh_CN 官方术语；终端模拟器的技术参考页是面向开发者的转义序列代码表，保持英文）。程序里按 F1 打开的是当前语言的手册，帮助浏览器自己的起始页也按语言选目录，某一页缺失时逐页退回英文。中文页由 `tools/help-xlate.py` 从英文页与人工译文生成（`kdebase/doc/zh_CN.UTF-8/`，不要手改），门禁 `tests/static/help_coverage.py` 保证英文帮助有增改时中文页跟着更新。
+
+**TQt 库自带的界面文字**（打印对话框、输入框右键菜单、颜色/字体对话框的标准按钮）不经过 gettext：译文在语言包的 `LC_MESSAGES/qt.qm`（源文件 `kdelibs/po/<语言>/tqt3_<语言>.ts`，构建时用 tqlrelease 编译，KApplication 启动时装载），没装语言包就照常显示英文。
 
 ### 会话合成器
 
@@ -154,15 +158,15 @@ KDE 1 安装于独立前缀，与本机 Qt5 / Qt6 应用互不干扰。
 
 未识别的控制序列缺省静默忽略；排查时设 `KVT_SEQ_DEBUG=1`，kvt 把它们报到标准错误。
 
-### 归档工具 ark、DVI 查看器 kdvi 与 PostScript / PDF 查看器 kghostview
+### 压缩工具 ark、DVI 查看器 kdvi 与 PostScript / PDF 查看器 kghostview
 
-- **ark**：浏览、解压、增删成员都由外部程序完成（GNU tar、gzip / bzip2 / lzop / compress、zip / unzip、lha、ar）。成员名一律作为独立参数交给这些程序（`--` 之后、关闭通配符匹配），归档里一个长得像命令行选项的名字（如 `--to-command=sh`）点上去只会解出它自己；中文文件名正常列出与解压，目标目录可以含中文和空格；「选中的文件」只落下选中的那一项；进度条不再阻塞界面，可以中途取消；回写归档走同目录临时文件再改名，失败不动原归档；临时目录每次随机命名，退出即清理。各格式对应的外部程序见 `kde1-utils` 的 Recommends / Suggests。
+- **ark**：浏览、解压、增删成员都由外部程序完成（GNU tar、gzip / bzip2 / lzop / compress、zip / unzip、lha、ar）。成员名一律作为独立参数交给这些程序（`--` 之后、关闭通配符匹配），压缩文件里一个长得像命令行选项的名字（如 `--to-command=sh`）点上去只会解出它自己；中文文件名正常列出与解压，目标目录可以含中文和空格；「选中的文件」只落下选中的那一项；进度条不再阻塞界面，可以中途取消；回写压缩文件走同目录临时文件再改名，失败不动原压缩文件；临时目录每次随机命名，退出即清理。各格式对应的外部程序见 `kde1-utils` 的 Recommends / Suggests。
 - **kdvi**：字体查找走系统的 kpathsea。DVI 的页面正文需要 TeX 的像素字体（PK）——系统装有 TeX Live 时才会显示（必要时勾选「选项 → 生成PK字体」，由 TeX 的 `mktexpk` 现场生成）；没有装时打开 DVI 会提示找不到字体，程序照常运行，改缩放、关掉提示框都不会崩溃。字体文件或 DVI 文件本身损坏时同理：弹一次中文报错框，不再无声退出。
 - **kghostview**：渲染交给系统的 ghostscript（经 `execvp` 直接调用，不经 shell）。PostScript 与 PDF 都有页表、可以跳页；PDF 的分页显示依赖 ghostscript 10 的 `--permit-file-read` 放行原文件（缺省的 `-dSAFER` 会拒绝，1999 年的调用方式在新版 ghostscript 下转不出页表）；PDF 可按页范围打印（经 ps2write 转换）。
 
 ### 测试
 
-`tests/` 下是本项目的测试体系：虚拟屏沙箱上的回归电池、冒烟巡检、合成器开/关差分、延迟门禁、终端模糊测试，以及三道静态门禁（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率）。用法与各测试断言的不变量见 `tests/README.md`。
+`tests/` 下是本项目的测试体系：虚拟屏沙箱上的回归电池、冒烟巡检、合成器开/关差分、延迟门禁、终端模糊测试，以及五道门禁（Qt1→TQt3 语义扫描、信号/槽名核对、翻译覆盖率、帮助覆盖率、数据文件齐全性——对照上游 Makefile.am 的安装清单核对安装树，漏装的图标、位图、音效在这里被拦下）。`tests/gui/tour.py` 是界面巡检：逐个启动程序、截下窗口、拼成缩略图总览，给人翻看启动画面上的毛病。用法与各测试断言的不变量见 `tests/README.md`。
 
 BSD 备注（继承自上游）：FreeBSD 需创建 `/usr/local/libdata/ldconfig/kde1`（内容为 `/usr/kde1/lib`）并重启 ldconfig，且需加载 `pty` 模块才能使用终端。
 

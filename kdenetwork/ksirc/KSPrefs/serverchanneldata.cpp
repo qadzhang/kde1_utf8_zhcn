@@ -13,12 +13,16 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "serverchanneldata.h"
 
 #define Inherited QFrame
 
 #include <qbttngrp.h>
 #include <qpushbt.h>
+#include <kapp.h>  /* [KDE1 Revival 2026-12] i18n 宏（kapp.h 定义）：界面文字经翻译目录交付 */
 
 serverchanneldata::serverchanneldata
 (
@@ -28,13 +32,17 @@ serverchanneldata::serverchanneldata
 	:
 	Inherited( parent, name, 0 )
 {
+	/* [KDE1 Revival 2026-12] What：本页的分组框标题与「添加」「删除」按钮改为经翻译目录交付。
+	 * Why：Qt Architect 生成的这份代码把它们写死成英文，中文界面里是英文。
+	 * When：每次构造「服务器/频道」首选项页时。列表框里装的是服务器名、频道名（数据，不译）；
+	 * 这些文字只用于显示，不参与比较或存盘 */
 	QButtonGroup* dlgedit_ButtonGroup_2;
 	dlgedit_ButtonGroup_2 = new  QButtonGroup( this, "ButtonGroup_2" );
 	dlgedit_ButtonGroup_2->setGeometry( 10, 150, 380, 150 );
 	dlgedit_ButtonGroup_2->setMinimumSize( 10, 10 );
 	dlgedit_ButtonGroup_2->setMaximumSize( 32767, 32767 );
 	dlgedit_ButtonGroup_2->setFrameStyle( 49 );
-	dlgedit_ButtonGroup_2->setTitle( "Channels" );
+	dlgedit_ButtonGroup_2->setTitle( i18n("Channels") );
 	dlgedit_ButtonGroup_2->setAlignment( 1 );
 
 	QButtonGroup* dlgedit_ButtonGroup_1;
@@ -43,7 +51,7 @@ serverchanneldata::serverchanneldata
 	dlgedit_ButtonGroup_1->setMinimumSize( 10, 10 );
 	dlgedit_ButtonGroup_1->setMaximumSize( 32767, 32767 );
 	dlgedit_ButtonGroup_1->setFrameStyle( 49 );
-	dlgedit_ButtonGroup_1->setTitle( "Servers" );
+	dlgedit_ButtonGroup_1->setTitle( i18n("Servers") );
 	dlgedit_ButtonGroup_1->setAlignment( 1 );
 
 	LB_Servers = new  QListBox( this, "ListBox_3" );
@@ -68,7 +76,7 @@ serverchanneldata::serverchanneldata
 	dlgedit_PushButton_1->setMinimumSize( 10, 10 );
 	dlgedit_PushButton_1->setMaximumSize( 32767, 32767 );
 	connect( dlgedit_PushButton_1, SIGNAL(clicked()), SLOT(channels_delete()) );
-	dlgedit_PushButton_1->setText( "Delete" );
+	dlgedit_PushButton_1->setText( i18n("Delete") );
 	dlgedit_PushButton_1->setAutoRepeat( FALSE );
 	dlgedit_PushButton_1->setAutoResize( FALSE );
 
@@ -77,7 +85,7 @@ serverchanneldata::serverchanneldata
 	B_AddChannels->setMinimumSize( 10, 10 );
 	B_AddChannels->setMaximumSize( 32767, 32767 );
 	connect( B_AddChannels, SIGNAL(clicked()), SLOT(channels_add()) );
-	B_AddChannels->setText( "Add" );
+	B_AddChannels->setText( i18n("Add") );
 	B_AddChannels->setAutoRepeat( FALSE );
 	B_AddChannels->setAutoResize( FALSE );
 
@@ -87,7 +95,7 @@ serverchanneldata::serverchanneldata
 	dlgedit_PushButton_4->setMinimumSize( 10, 10 );
 	dlgedit_PushButton_4->setMaximumSize( 32767, 32767 );
 	connect( dlgedit_PushButton_4, SIGNAL(clicked()), SLOT(servers_delete()) );
-	dlgedit_PushButton_4->setText( "Delete" );
+	dlgedit_PushButton_4->setText( i18n("Delete") );
 	dlgedit_PushButton_4->setAutoRepeat( FALSE );
 	dlgedit_PushButton_4->setAutoResize( FALSE );
 
@@ -96,7 +104,7 @@ serverchanneldata::serverchanneldata
 	B_AddServers->setMinimumSize( 10, 10 );
 	B_AddServers->setMaximumSize( 32767, 32767 );
 	connect( B_AddServers, SIGNAL(clicked()), SLOT(servers_add()) );
-	B_AddServers->setText( "Add" );
+	B_AddServers->setText( i18n("Add") );
 	B_AddServers->setAutoRepeat( FALSE );
 	B_AddServers->setAutoResize( FALSE );
 

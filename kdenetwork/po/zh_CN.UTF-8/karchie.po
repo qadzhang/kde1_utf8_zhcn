@@ -55,7 +55,7 @@ msgstr "子串(&S)"
 
 #: KAMenu.cpp:102
 msgid "Substring &case insensitive"
-msgstr "子串,不区分大小写(&C)"
+msgstr "子串，不区分大小写(&C)"
 
 #: KAMenu.cpp:103
 msgid "&Regular expression"
@@ -63,15 +63,15 @@ msgstr "正则表达式(&R)"
 
 #: KAMenu.cpp:104 KASettings.cpp:422
 msgid "Exact, then substring"
-msgstr "先精确,再子串"
+msgstr "先精确，再子串"
 
 #: KAMenu.cpp:105
 msgid "Exact, then substring case ins."
-msgstr "先精确,再不区分大小写子串"
+msgstr "先精确，再不区分大小写子串"
 
 #: KAMenu.cpp:106 KASettings.cpp:424
 msgid "Exact, then regular expression"
-msgstr "先精确,再正则表达式"
+msgstr "先精确，再正则表达式"
 
 #: KAMenu.cpp:114
 msgid "n&ormal"
@@ -235,7 +235,7 @@ msgstr "recvfrom 失败"
 
 #: KAQuery.cpp:303
 msgid "Reply: sendto failed"
-msgstr "应答: sendto 失败"
+msgstr "应答：sendto 失败"
 
 #: KAQuery.cpp:304
 msgid "Link exists with same name"
@@ -263,7 +263,7 @@ msgstr "命名空间未随 object:: 关闭"
 
 #: KAQuery.cpp:311
 msgid "No alias for namespace NS#:"
-msgstr "命名空间 NS# 无别名:"
+msgstr "命名空间 NS# 无别名："
 
 #: KAQuery.cpp:312
 msgid "Specified namespace not found"
@@ -387,7 +387,7 @@ msgstr "您正在使用此程序的旧版本"
 
 #: KAQuery.cpp:349
 msgid "From server: "
-msgstr "来自服务器: "
+msgstr "来自服务器："
 
 #: KAQuery.cpp:351
 msgid "Unrecognized line in response from server"
@@ -407,7 +407,7 @@ msgstr "主机(&H)"
 
 #: KASettings.cpp:72
 msgid "&Timeout (seconds)"
-msgstr "超时(秒)(&T)"
+msgstr "超时（秒）(&T)"
 
 #: KASettings.cpp:83
 msgid "Maximal &retries"
@@ -431,7 +431,7 @@ msgstr "子串"
 
 #: KASettings.cpp:420
 msgid "Substring case insensitive"
-msgstr "子串,不区分大小写"
+msgstr "子串，不区分大小写"
 
 #: KASettings.cpp:421
 msgid "Regular expression"
@@ -439,7 +439,7 @@ msgstr "正则表达式"
 
 #: KASettings.cpp:423
 msgid "Exact, then substring case insensitive"
-msgstr "先精确,再不区分大小写子串"
+msgstr "先精确，再不区分大小写子串"
 
 #: KASettings.cpp:427
 msgid "Normal"
@@ -496,21 +496,21 @@ msgstr "    第 0 次尝试"
 
 #: KAStatusBar.cpp:52
 msgid "Host: none                               "
-msgstr "主机: 无                                   "
+msgstr "主机：无                                   "
 
 #: KAStatusBar.cpp:53
 msgid "Status: ready                        "
-msgstr "状态: 就绪                            "
+msgstr "状态：就绪                            "
 
 #: KAStatusBar.cpp:81
 #, c-format
 msgid "Status: %s"
-msgstr "状态: %s"
+msgstr "状态：%s"
 
 #: KAStatusBar.cpp:91
 #, c-format
 msgid "Hosts: %s"
-msgstr "主机: %s"
+msgstr "主机：%s"
 
 #: KAStatusBar.cpp:101
 #, c-format
@@ -520,7 +520,7 @@ msgstr "%d 个结果"
 #: KAStatusBar.cpp:111
 #, c-format
 msgid "Progress: %d"
-msgstr "进度: %d"
+msgstr "进度：%d"
 
 #: KAStatusBar.cpp:121
 #, c-format
@@ -529,7 +529,7 @@ msgstr "第 %d 次尝试。"
 
 #: KAView.cpp:66
 msgid "Searchstring, press <ENTER> to start search"
-msgstr "搜索串,按 <回车> 开始搜索"
+msgstr "搜索字符串，按 <ENTER> 开始搜索"
 
 #: KAView.cpp:68
 msgid "Search &Term"
@@ -549,40 +549,38 @@ msgstr "文件"
 
 #: KAView.cpp:268
 msgid "Host:"
-msgstr "主机:"
+msgstr "主机："
 
 #: KAView.cpp:270
 msgid "Path:"
-msgstr "路径:"
+msgstr "路径："
 
 #: KAView.cpp:272
 msgid "File:"
-msgstr "文件:"
+msgstr "文件："
 
 #: KAView.cpp:274
 msgid "Size:"
-msgstr "大小:"
+msgstr "大小："
 
 #: KAView.cpp:276
 msgid "Mode:"
-msgstr "模式:"
+msgstr "模式："
 
 #: KAView.cpp:278
 msgid "Date:"
-msgstr "日期:"
+msgstr "日期："
 
 #: KArchie.cpp:441 KArchie.cpp:483
 #, c-format
 msgid ""
 "Couldn't open \n"
 "\"%s\""
-msgstr ""
-"无法打开\n"
-"\"%s\""
+msgstr "无法打开\n“%s”"
 
 #: KArchie.cpp:446 KArchie.cpp:488
 msgid "KArchie: bad file"
-msgstr "KArchie: 文件损坏"
+msgstr "KArchie：文件损坏"
 
 #: KArchie.cpp:720
 msgid "Malformed url"
@@ -590,7 +588,7 @@ msgstr "URL 格式错误"
 
 #: KArchie.cpp:724
 msgid "Maybe bad list entry, please select an other file"
-msgstr "列表条目可能损坏,请选择其它文件"
+msgstr "列表条目可能有误，请选择其他文件"
 
 #: KArchie.cpp:725
 msgid "KArchie: bad URL"
@@ -598,7 +596,7 @@ msgstr "KArchie: URL 无效"
 
 #: KArchie.cpp:744
 msgid "KArchie: Wrong fileselection"
-msgstr "KArchie: 文件选择错误"
+msgstr "KArchie：文件选择错误"
 
 #: KArchie.cpp:745
 msgid "The selected file is not writeable"
@@ -606,15 +604,13 @@ msgstr "所选文件不可写"
 
 #: KArchie.cpp:752
 msgid "KArchie: Overwrite file ?"
-msgstr "KArchie: 覆盖文件吗?"
+msgstr "KArchie：覆盖文件吗？"
 
 #: KArchie.cpp:753
 msgid ""
 "The selected file is not write protected\n"
 "Should it be overwritten ?"
-msgstr ""
-"所选文件没有写保护\n"
-"要覆盖它吗?"
+msgstr "所选文件没有写保护\n要覆盖它吗？"
 
 #: KArchie.cpp:756
 msgid "No"
@@ -626,15 +622,12 @@ msgstr "是"
 
 #: KArchie.cpp:766
 msgid "KArchie: bad selection"
-msgstr "KArchie: 无效选择"
+msgstr "KArchie：无效选择"
 
 #: KArchie.cpp:767
 msgid ""
 "No file selected !\n"
 "Please select a file in the list of queryresults\n"
 "or do a query."
-msgstr ""
-"未选择文件!\n"
-"请在查询结果列表中选择一个文件,\n"
-"或先进行查询。"
+msgstr "未选择文件！\n请在查询结果列表中选择一个文件，\n或先进行查询。"
 

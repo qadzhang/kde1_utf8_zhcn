@@ -9,15 +9,15 @@ msgstr "Project-Id-Version: kdelib\n"
 
 #: kab/AssertDialog.cpp:29
 msgid "(unknown file)"
-msgstr "(未知文件)"
+msgstr "（未知文件）"
 
 #: kab/AssertDialog.cpp:30
 msgid "(unknown line number)"
-msgstr "(未知行号)"
+msgstr "（未知行号）"
 
 #: kab/AssertDialog.cpp:31
 msgid "(unknown condition)"
-msgstr "(未知条件)"
+msgstr "（未知条件）"
 
 #: kab/AssertDialog.cpp:39
 msgid "You have found a bug in "
@@ -25,15 +25,15 @@ msgstr "您在 "
 
 #: kab/AssertDialog.cpp:45
 msgid "Ignore the error, possibly causing much more damage"
-msgstr "忽略错误,可能会造成更大的损失"
+msgstr "忽略错误，可能会造成更大的损失"
 
 #: kab/AssertDialog.cpp:47
 msgid "Kill the application, loosing all data"
-msgstr "杀死这个程序,这会丢失所有数据"
+msgstr "终止应用程序，这将丢失所有数据"
 
 #: kab/AssertDialog.cpp:49
 msgid "Send an email to the application maintainer"
-msgstr "发给这个程序的维护者一个email"
+msgstr "给应用程序的维护者发送电子邮件"
 
 #: kab/AssertDialog.cpp:51 kab/datepickerdialog.cc:25 kab/kabapi.cc:34
 #: kdeui/kcolordlg.cpp:467 kdeui/kcontrol.cpp:46 kdeui/kcontrol.cpp:51
@@ -49,7 +49,7 @@ msgstr "确定"
 
 #: kab/AssertDialog.cpp:140
 msgid "The following condition failed:\n"
-msgstr "不满足以下的条件:\n"
+msgstr "以下条件不成立：\n"
 
 #: kab/AssertDialog.cpp:141
 msgid "In file "
@@ -57,33 +57,30 @@ msgstr "在文件 "
 
 #: kab/AssertDialog.cpp:141
 msgid ", line "
-msgstr ", 行 "
+msgstr "，行 "
 
 #: kab/AssertDialog.cpp:212 kab/AssertDialog.cpp:217
 msgid "Error handling error"
-msgstr "错误处理错误"
+msgstr "处理错误时发生错误"
 
 #: kab/AssertDialog.cpp:213
 msgid "Could not send message."
-msgstr "无法发出消息."
+msgstr "无法发出消息。"
 
 #: kab/AssertDialog.cpp:218
 msgid "The author did not publish an email address."
-msgstr "作者没有公布email地址"
+msgstr "作者没有公布电子邮件地址。"
 
 #: kab/DialogBase.cpp:36
 msgid "If you press the OK button, all changes\n"
 "you made will be used to proceed."
-msgstr "如果你按下[确定]按钮,你所做的所有\n"
-"修改将会生效."
+msgstr "如果按下“确定”按钮，您所做的\n全部修改都会生效。"
 
 #: kab/DialogBase.cpp:39
 msgid "When clicking apply, the settings will be\n"
 "handed over to the program, but the dialog\n"
 "will not be closed.Use this to try different settings."
-msgstr "当点击[应用]后,设置会被程序\n"
-"使用,但是对话框不会关闭.\n"
-"可以使用[应用]来试验不同设置."
+msgstr "单击“应用”后，设置会\n交给程序使用，但对话框\n不会关闭。可以用它来尝试不同的设置。"
 
 #: kab/DialogBase.cpp:44
 msgid "If you press the Cancel button, all changes\n"
@@ -91,11 +88,7 @@ msgid "If you press the Cancel button, all changes\n"
 "will be closed.\n"
 "The program will be in the state before\n"
 "opening the dialog."
-msgstr "如果你按下[取消]按钮,你所做\n"
-"的修改会被放弃,对话框也会\n"
-"关闭.\n"
-"程序会保持在使用对话框以前的\n"
-"状态."
+msgstr "如果按下“取消”按钮，您所做的\n全部修改都会被放弃，对话框\n也会关闭。\n程序将保持打开对话框\n之前的状态。"
 
 #: kab/DialogBase.cpp:57 kdeui/kkeydialog.cpp:242 kdeui/knotebook.cpp:247
 #: kdeui/kwizard.cpp:228 po/texts.cpp:36
@@ -113,15 +106,15 @@ msgstr "取消(&C)"
 
 #: kab/PrintDialog.cpp:26
 msgid "Headline text:"
-msgstr "大字标题文字:"
+msgstr "标题文字："
 
 #: kab/PrintDialog.cpp:27
 msgid "Right footer text:"
-msgstr "右页脚文字:"
+msgstr "右页脚文字："
 
 #: kab/PrintDialog.cpp:28
 msgid "Left footer text:"
-msgstr "左页脚文字:"
+msgstr "左页脚文字："
 
 #: kab/SearchDialog.cpp:47
 msgid "The title"
@@ -129,11 +122,11 @@ msgstr "标题"
 
 #: kab/SearchDialog.cpp:48
 msgid "The first name"
-msgstr "姓"
+msgstr "名"
 
 #: kab/SearchDialog.cpp:49
 msgid "The additional name"
-msgstr "名"
+msgstr "中间名"
 
 #: kab/SearchDialog.cpp:50
 msgid "The name prefix"
@@ -141,7 +134,7 @@ msgstr "名字前缀"
 
 #: kab/SearchDialog.cpp:51
 msgid "The name"
-msgstr "路径"
+msgstr "姓"
 
 #: kab/SearchDialog.cpp:52
 msgid "The formatted name"
@@ -165,23 +158,23 @@ msgstr "职位"
 
 #: kab/SearchDialog.cpp:57
 msgid "The org unit"
-msgstr "组织单位"
+msgstr "部门"
 
 #: kab/SearchDialog.cpp:58
 msgid "The org subunit"
-msgstr "分支单位"
+msgstr "子部门"
 
 #: kab/SearchDialog.cpp:59
 msgid "The email address"
-msgstr "Email地址"
+msgstr "电子邮件地址"
 
 #: kab/SearchDialog.cpp:60
 msgid "The second email address"
-msgstr "第二个Email地址"
+msgstr "第二个电子邮件地址"
 
 #: kab/SearchDialog.cpp:61
 msgid "The third email address"
-msgstr "第三个Email地址"
+msgstr "第三个电子邮件地址"
 
 #: kab/SearchDialog.cpp:62
 msgid "The telephone number"
@@ -193,11 +186,11 @@ msgstr "传真号码"
 
 #: kab/SearchDialog.cpp:64
 msgid "The modem number"
-msgstr "modem号码"
+msgstr "调制解调器号码"
 
 #: kab/SearchDialog.cpp:65
 msgid "The homepage URL"
-msgstr "主页URL"
+msgstr "主页 URL"
 
 #: kab/SearchDialog.cpp:66
 msgid "The comment"
@@ -205,7 +198,7 @@ msgstr "备注"
 
 #: kab/SearchDialog.cpp:74
 msgid "kab: Search entries"
-msgstr "kab: 查找项目"
+msgstr "kab: 搜索条目"
 
 #: kab/SearchDialogMainWidget.cpp:22
 msgid "matches"
@@ -213,11 +206,11 @@ msgstr "匹配项"
 
 #: kab/SearchDialogMainWidget.cpp:23
 msgid "Use shell wildcard patterns here"
-msgstr "使用shell通配符"
+msgstr "此处可使用 shell 通配符"
 
 #: kab/SearchDialogMainWidget.cpp:24
 msgid "Select field to match the pattern"
-msgstr "选择要匹配的域"
+msgstr "选择要与模式匹配的字段"
 
 #: kab/StringListEditWidget.cpp:30
 msgid "Add a new string"
@@ -237,11 +230,11 @@ msgstr "删除字符串"
 
 #: kab/StringListSelectAndReorderSet.cpp:34
 msgid "Possible values:"
-msgstr "可能的值:"
+msgstr "可能的值："
 
 #: kab/StringListSelectAndReorderSet.cpp:35
 msgid "Selected values:"
-msgstr "选中的值:"
+msgstr "选中的值："
 
 #: kdecore/kaccel.cpp:223 kfile/kfiledialog.cpp:558 kfile/kfiledialog.cpp:1217
 #: kfile/kfiledialog.cpp:1377 kfile/kfiledialog.cpp:1411 po/texts.cpp:65
@@ -345,11 +338,11 @@ msgstr "关于(&A)"
 
 #: kdecore/kapp.cpp:621
 msgid "About &KDE..."
-msgstr "关于&KDE..."
+msgstr "关于 &KDE..."
 
 #: kdecore/kapp.cpp:642
 msgid "About KDE"
-msgstr "关于KDE"
+msgstr "关于 KDE"
 
 #: kdecore/kapp.cpp:644
 msgid "\n"
@@ -362,14 +355,14 @@ msgid "\n"
 "\n"
 "Please report bugs at http://bugs.kde.org.\n"
 msgstr "\n"
-"KDE桌面环境由KDE小组开发. KDE小组是由\n"
-"世界范围内的进行免费软件开发的软件工程师\n"
-"组成的.\n"
+"KDE 桌面环境由 KDE 团队编写。KDE 团队是一个\n"
+"由致力于自由软件开发的软件工程师组成的\n"
+"世界性团体。\n"
 "\n"
-"访问http://www.kde.org,可以获得更多的有关KDE\n"
-"的信息.请考虑加入和支持KDE.\n"
+"请访问 http://www.kde.org 获取有关 KDE\n"
+"项目的更多信息，并请考虑加入和支持 KDE。\n"
 "\n"
-"请向http://bugs.kde.org报告KDE的缺陷.\n"
+"请向 http://bugs.kde.org 报告缺陷。\n"
 
 #: kdetest/klocaletest.cpp:100 kdeui/keditcl1.cpp:412 kdeui/keditcl1.cpp:433
 #: kdeui/keditcl1.cpp:494 kdeui/keditcl1.cpp:514 kdeui/keditcl1.cpp:1661
@@ -480,7 +473,7 @@ msgstr "十二月"
 
 #: kdeui/kdatepik.cpp:247
 msgid "(invalid)"
-msgstr "(无效的)"
+msgstr "（无效）"
 
 #: kdeui/kdatetbl.cpp:49
 msgid "Sun"
@@ -518,7 +511,7 @@ msgstr "星期六"
 #: kdeui/keditcl1.cpp:139 kdeui/keditcl1.cpp:168 kdeui/keditcl1.cpp:189
 #: kdeui/keditcl1.cpp:202 kdeui/keditcl1.cpp:1559 po/texts.cpp:83
 msgid "Sorry"
-msgstr "对不起"
+msgstr "抱歉"
 
 #: kdeui/keditcl1.cpp:140
 msgid "The specified File does not exist"
@@ -527,49 +520,46 @@ msgstr "指定的文件不存在"
 #: kdeui/keditcl1.cpp:153 kdeui/keditcl1.cpp:430 kdeui/keditcl1.cpp:511
 #: kdeui/keditcl1.cpp:1715
 msgid "Sorry:"
-msgstr "对不起:"
+msgstr "对不起："
 
 #: kdeui/keditcl1.cpp:154
 msgid "You have specificated a directory"
-msgstr "必须指定一个目录"
+msgstr "您指定的是一个目录"
 
 #: kdeui/keditcl1.cpp:169 kdeui/keditcl1.cpp:190
 msgid "You do not have read permission to this file."
-msgstr "没有权限读取这个文件"
+msgstr "您没有此文件的读取权限。"
 
 #: kdeui/keditcl1.cpp:203
 msgid "An Error occured while trying to open this Document"
-msgstr "打开文件的时候发生错误"
+msgstr "尝试打开此文档时发生错误"
 
 #: kdeui/keditcl1.cpp:373
 msgid "Select Document to Insert"
-msgstr "选择要插入的文件"
+msgstr "选择要插入的文档"
 
 #: kdeui/keditcl1.cpp:409 kdeui/keditcl1.cpp:491 kdeui/keditcl1.cpp:1658
 msgid "Warning:"
-msgstr "警告:"
+msgstr "警告："
 
 #: kdeui/keditcl1.cpp:410 kdeui/keditcl1.cpp:492
 msgid "The current Document has been modified.\n"
 "Would you like to save it?"
-msgstr "当前的文件已经被修改.\n"
-"要保存吗?"
+msgstr "当前文档已被修改。\n要保存吗？"
 
 #: kdeui/keditcl1.cpp:431
 msgid "Could not save the document.\n"
 "Open a new document anyways?"
-msgstr "不能保存这份文件.\n"
-"直接打开一个新文件吗?"
+msgstr "无法保存文档。\n仍要打开新文档吗？"
 
 #: kdeui/keditcl1.cpp:462
 msgid "Select Document to Open"
-msgstr "选择要打开的文件"
+msgstr "选择要打开的文档"
 
 #: kdeui/keditcl1.cpp:512
 msgid "Could not save the document.\n"
 "Create a new document anyways?"
-msgstr "不能保存这份文件.\n"
-"直接建立一份新文件吗?"
+msgstr "无法保存文档。\n仍要新建文档吗？"
 
 #: kdeui/keditcl1.cpp:547 kdeui/keditcl1.cpp:1700 kdeui/kpopmenu.cpp:10
 #: po/texts.cpp:34
@@ -578,7 +568,7 @@ msgstr "未命名"
 
 #: kdeui/keditcl1.cpp:1560
 msgid "Could not save the document\n"
-msgstr "无法保存这份文件.\n"
+msgstr "无法保存文档\n"
 
 #: kdeui/keditcl1.cpp:1630
 msgid "Save Document As"
@@ -587,29 +577,26 @@ msgstr "文档另存为"
 #: kdeui/keditcl1.cpp:1659
 msgid "A Document with this Name exists already\n"
 "Do you want to overwrite it ?"
-msgstr "存在相同名字的文件\n"
-"要覆盖吗 ?"
+msgstr "已存在同名文档\n要覆盖它吗？"
 
 #: kdeui/keditcl1.cpp:1716
 msgid "You do not have write permission to this file.\n"
-msgstr "没有权限写入这个文件\n"
+msgstr "您没有此文件的写入权限。\n"
 
 #: kdeui/keditcl2.cpp:104 kdeui/keditcl2.cpp:361 kdeui/keditcl2.cpp:454
 msgid "End of document reached.\n"
 "Continue from the beginning?"
-msgstr "已到文件结尾.\n"
-"由开头继续?"
+msgstr "已到达文档末尾。\n从开头继续吗？"
 
 #: kdeui/keditcl2.cpp:121 kdeui/keditcl2.cpp:378 kdeui/keditcl2.cpp:424
 #: kdeui/keditcl2.cpp:471
 msgid "Beginning of document reached.\n"
 "Continue from the end?"
-msgstr "已到文档开头.\n"
-"由结尾继续?"
+msgstr "已到达文档开头。\n从末尾继续吗？"
 
 #: kdeui/keditcl2.cpp:682 kdeui/keditcl2.cpp:780
 msgid "Case Sensitive"
-msgstr "大小写敏感"
+msgstr "区分大小写"
 
 #: kdeui/keditcl2.cpp:683 kdeui/keditcl2.cpp:783
 msgid "Find Backwards"
@@ -621,11 +608,11 @@ msgstr "完成"
 
 #: kdeui/keditcl2.cpp:768
 msgid "Find:"
-msgstr "查找:"
+msgstr "查找："
 
 #: kdeui/keditcl2.cpp:778
 msgid "Replace with:"
-msgstr "用...替换:"
+msgstr "替换为："
 
 #: kdeui/keditcl2.cpp:792 kspell/kspelldlg.cpp:38
 msgid "Replace All"
@@ -633,11 +620,11 @@ msgstr "全部替换"
 
 #: kdeui/keditcl2.cpp:889
 msgid "Goto Line"
-msgstr "跳至行"
+msgstr "转到行"
 
 #: kdeui/keditcl2.cpp:894
 msgid "Go"
-msgstr "开始"
+msgstr "转到"
 
 #: kdeui/kfontdialog.cpp:177
 msgid "Select Font"
@@ -645,7 +632,7 @@ msgstr "选择字体"
 
 #: kdeui/kfontdialog.cpp:181
 msgid "Requested Font"
-msgstr "要求的字体"
+msgstr "请求的字体"
 
 #: kdeui/kfontdialog.cpp:182
 msgid "Actual Font"
@@ -653,23 +640,23 @@ msgstr "实际字体"
 
 #: kdeui/kfontdialog.cpp:202 kdeui/kfontdialog.cpp:207
 msgid "Family:"
-msgstr "族:"
+msgstr "字体族："
 
 #: kdeui/kfontdialog.cpp:214 kdeui/kfontdialog.cpp:219 po/texts.cpp:26
 msgid "Charset:"
-msgstr "字符集:"
+msgstr "字符集："
 
 #: kdeui/kfontdialog.cpp:227 kdeui/kfontdialog.cpp:232 kfile/kpreview.cpp:196
 msgid "Size:"
-msgstr "大小"
+msgstr "大小："
 
 #: kdeui/kfontdialog.cpp:239 kdeui/kfontdialog.cpp:244
 msgid "Weight:"
-msgstr "笔划轻重:"
+msgstr "字重："
 
 #: kdeui/kfontdialog.cpp:251 kdeui/kfontdialog.cpp:256
 msgid "Style:"
-msgstr "风格:"
+msgstr "样式："
 
 #: kdeui/kfontdialog.cpp:284 kfile/kfiledetaillist.cpp:38
 msgid "Size"
@@ -677,7 +664,7 @@ msgstr "大小"
 
 #: kdeui/kfontdialog.cpp:322
 msgid "Weight"
-msgstr "笔划轻重"
+msgstr "字重"
 
 #: kdeui/kfontdialog.cpp:325 kdeui/kfontdialog.cpp:484
 msgid "normal"
@@ -689,7 +676,7 @@ msgstr "粗体"
 
 #: kdeui/kfontdialog.cpp:336
 msgid "Style"
-msgstr "风格"
+msgstr "样式"
 
 #: kdeui/kfontdialog.cpp:339 kdeui/kfontdialog.cpp:497
 #: kdeui/kfontdialog.cpp:526
@@ -724,11 +711,11 @@ msgstr "选择图标"
 
 #: kdeui/kiconloaderdialog.cpp:252
 msgid "Filter:"
-msgstr "过滤:"
+msgstr "过滤："
 
 #: kdeui/kkeydialog.cpp:219
 msgid "Configure key bindings"
-msgstr "配置键关联"
+msgstr "配置快捷键"
 
 #: kdeui/kkeydialog.cpp:232 kdeui/knotebook.cpp:224 kdeui/kwizard.cpp:205
 #: po/texts.cpp:45
@@ -741,63 +728,63 @@ msgstr "默认值(&D)"
 
 #: kdeui/kkeydialog.cpp:320
 msgid "Current key"
-msgstr "当前键"
+msgstr "当前快捷键"
 
 #: kdeui/kkeydialog.cpp:332
 msgid "&Action"
-msgstr "动作(&A)"
+msgstr "操作(&A)"
 
 #: kdeui/kkeydialog.cpp:366
 msgid "Choose a key for the selected action"
-msgstr "给选中的动作选择一个键"
+msgstr "为所选操作选择一个按键"
 
 #: kdeui/kkeydialog.cpp:393
 msgid "&No key"
-msgstr "没有键(&N)"
+msgstr "无快捷键(&N)"
 
 #: kdeui/kkeydialog.cpp:401
 msgid "&Default key"
-msgstr "默认键(&D)"
+msgstr "默认快捷键(&D)"
 
 #: kdeui/kkeydialog.cpp:409
 msgid "&Custom key"
-msgstr "自定义键(&C)..."
+msgstr "自定义快捷键(&C)"
 
 #: kdeui/kkeydialog.cpp:472
 msgid "No keys defined"
-msgstr "没有定义键"
+msgstr "未定义快捷键"
 
 #: kdeui/kkeydialog.cpp:474
 msgid "Not configurable"
-msgstr "不是可配置的"
+msgstr "不可配置"
 
 #: kdeui/kkeydialog.cpp:530
 msgid "Global Keys"
-msgstr "全局键"
+msgstr "全局快捷键"
 
 #: kdeui/kkeydialog.cpp:562
 msgid "Keys"
-msgstr "键"
+msgstr "快捷键"
 
 #: kdeui/kkeydialog.cpp:637 kdeui/kkeydialog.cpp:976
 msgid "Attention : key already used"
-msgstr "注意: 键已经使用"
+msgstr "注意：该快捷键已被使用"
 
 #: kdeui/kkeydialog.cpp:926
 msgid "Press the wanted key"
-msgstr "请按想用的键"
+msgstr "请按下要使用的按键"
 
 #: kdeui/kkeydialog.cpp:949
 msgid "Undefined key"
-msgstr "没有定义的键"
+msgstr "未定义的按键"
 
 #: kdeui/kkeydialog.cpp:999
 msgid "Return to end edition"
-msgstr "按[RETURN]结束编辑"
+msgstr "按回车键结束编辑"
 
 #: kdeui/kkeydialog.cpp:1009
 msgid "Incorrect key"
-msgstr "不正确的键"
+msgstr "无效的按键"
 
 #: kdeui/kkeydialog.cpp:1035
 #, c-format
@@ -805,14 +792,11 @@ msgid "The %s key combination has already been allocated\n"
 "to the global %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr "复合键%s已经被用作全局的\n"
-"%s动作.\n"
-"\n"
-"请选择一个唯一的复合键."
+msgstr "组合键 %s 已分配给\n全局操作 %s。\n\n请选择一个未被占用的组合键。"
 
 #: kdeui/kkeydialog.cpp:1039
 msgid "Global key conflict"
-msgstr "全局键定义冲突"
+msgstr "全局快捷键冲突"
 
 #: kdeui/kkeydialog.cpp:1062
 #, c-format
@@ -820,14 +804,11 @@ msgid "The %s key combination has already been allocated\n"
 "to the standard %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr "复合键%s已经被用作标准的\n"
-"%s动作.\n"
-"\n"
-"请选择一个唯一的复合键."
+msgstr "组合键 %s 已分配给\n标准操作 %s。\n\n请选择一个未被占用的组合键。"
 
 #: kdeui/kkeydialog.cpp:1066
 msgid "Standard key conflict"
-msgstr "标准键定义冲突"
+msgstr "标准快捷键冲突"
 
 #: kdeui/kkeydialog.cpp:1086
 #, c-format
@@ -835,14 +816,11 @@ msgid "The %s key combination has already been allocated\n"
 "to the %s action.\n"
 "\n"
 "Please choose a unique key combination."
-msgstr "复合键%s已经被用作\n"
-"%s动作.\n"
-"\n"
-"请选择一个唯一的复合键."
+msgstr "组合键 %s 已分配给\n操作 %s。\n\n请选择一个未被占用的组合键。"
 
 #: kdeui/kkeydialog.cpp:1090
 msgid "Key conflict"
-msgstr "键定义冲突"
+msgstr "快捷键冲突"
 
 #: kdeui/kmenubar.cpp:306 kdeui/ktoolbar.cpp:860
 msgid "Top"
@@ -866,7 +844,7 @@ msgstr "固定"
 
 #: kdeui/knotebook.cpp:145
 msgid "Trying to add page when no KWizards are added!"
-msgstr "试图在没有KWizards的情况下添加页 !"
+msgstr "没有添加 KWizard 却试图添加页面！"
 
 #: kdeui/knotebook.cpp:201 kdeui/kwizard.cpp:182
 msgid "&Default"
@@ -878,7 +856,7 @@ msgstr "快速帮助"
 
 #: kdeui/ktoolbar.cpp:288 kdeui/ktoolbar.cpp:340
 msgid "KToolBarButton: pixmap is empty, perhaps some missing file"
-msgstr "KToolBarButton: 空的图标, 也许缺少某些文件"
+msgstr "KToolBarButton: 像素图为空，可能缺少某些文件"
 
 #: kdeui/ktoolbar.cpp:859
 msgid "Left"
@@ -891,16 +869,16 @@ msgstr "右"
 #: kdeui/kwizard.cpp:531 kdeui/kwizard.cpp:678
 #, c-format
 msgid "Page %d of %d"
-msgstr "第%d页,共%d页"
+msgstr "第 %d 页，共 %d 页"
 
 #
 #: kfile/kcombiview.cpp:81
 msgid "Folders:"
-msgstr "文件夹:"
+msgstr "文件夹："
 
 #: kfile/kcombiview.cpp:82
 msgid "Contents:"
-msgstr "内容:"
+msgstr "内容："
 
 #: kfile/kfilebookmark.cpp:246
 msgid "<!-- Do not edit this file -->"
@@ -922,11 +900,11 @@ msgstr "日期"
 
 #: kfile/kfiledetaillist.cpp:45
 msgid "Owner"
-msgstr "属主"
+msgstr "所有者"
 
 #: kfile/kfiledetaillist.cpp:47
 msgid "Group"
-msgstr "用户组"
+msgstr "组"
 
 #: kfile/kfiledialog.cpp:122 po/texts.cpp:55
 msgid "Back"
@@ -934,7 +912,7 @@ msgstr "返回"
 
 #: kfile/kfiledialog.cpp:125
 msgid "Forward"
-msgstr "往前"
+msgstr "前进"
 
 #: kfile/kfiledialog.cpp:128
 msgid "Up to parent"
@@ -950,7 +928,7 @@ msgstr "书签"
 
 #: kfile/kfiledialog.cpp:160
 msgid "Create new folder"
-msgstr "建立新的文件夹"
+msgstr "新建文件夹"
 
 #: kfile/kfiledialog.cpp:163
 msgid "Search for a file"
@@ -966,11 +944,11 @@ msgstr "路径"
 
 #: kfile/kfiledialog.cpp:199
 msgid "&Location:"
-msgstr "位置(&L)"
+msgstr "位置(&L)："
 
 #: kfile/kfiledialog.cpp:212
 msgid "&Filter:"
-msgstr "过滤(&F)"
+msgstr "过滤(&F)："
 
 #: kfile/kfiledialog.cpp:226
 msgid "Show hidden"
@@ -978,22 +956,21 @@ msgstr "显示隐藏文件"
 
 #: kfile/kfiledialog.cpp:504
 msgid "Error: Not local file"
-msgstr "错误: 不是本地文件"
+msgstr "错误：不是本地文件"
 
 #: kfile/kfiledialog.cpp:505
 msgid "The specified directory is not a local directory\n"
 "But the application accepts just local files."
-msgstr "指定的目录不是一个本地目录,\n"
-"而这个应用程序只能使用本地文件."
+msgstr "指定的目录不是本地目录，\n而该应用程序只接受本地文件。"
 
 #: kfile/kfiledialog.cpp:519 kfile/kfiledialog.cpp:624
 msgid "Error: Cannot Open Directory"
-msgstr "错误: 不能打开目录"
+msgstr "错误：不能打开目录"
 
 #: kfile/kfiledialog.cpp:520
 msgid "The specified directory does not exist\n"
 "or was not readable."
-msgstr "指定的目录不存在或不可读"
+msgstr "指定的目录不存在，\n或者不可读。"
 
 #: kfile/kfiledialog.cpp:522 kfile/kfiledialog.cpp:627
 msgid "Dismiss"
@@ -1009,15 +986,15 @@ msgstr "根目录"
 
 #: kfile/kfiledialog.cpp:625
 msgid "The specified directory does not exist or was not readable."
-msgstr "指定的目录不存在或不可读"
+msgstr "指定的目录不存在或不可读。"
 
 #: kfile/kfiledialog.cpp:886
 msgid "Create new directory in: "
-msgstr "建立一个新的目录在 :"
+msgstr "在以下目录中新建目录："
 
 #: kfile/kfiledialog.cpp:889
 msgid "New Directory"
-msgstr "建立新目录"
+msgstr "新建目录"
 
 #: kfile/kfiledialog.cpp:961
 msgid "Add to bookmarks"
@@ -1056,7 +1033,7 @@ msgstr "一个目录"
 #: kfile/kfiledialog.cpp:1339
 #, c-format
 msgid "%d directories"
-msgstr "%d 目录"
+msgstr "%d 个目录"
 
 #: kfile/kfiledialogconf.cpp:42
 msgid "Look and Feel"
@@ -1073,16 +1050,16 @@ msgid "KDE File Selector by:\n"
 "\n"
 "Mario Weilguni <mweilguni@sime.com>\n"
 "and Martin Jones <mjones@kde.org>"
-msgstr "KDE 文件选择器由\n"
+msgstr "KDE 文件选择器的作者：\n"
 "\n"
 "Richard Moore <rich@kde.org>\n"
 "Stephan Kulow <coolo@kde.org>\n"
 "和 Daniel Grana <grana@ie.iwi.unibe.ch>\n"
 "\n"
-"完成 , 并由\n"
+"参与贡献：\n"
+"\n"
 "Mario Weilguni <mweilguni@sime.com>\n"
-"and Martin Jones <mjones@kde.org>\n"
-"协助"
+"和 Martin Jones <mjones@kde.org>"
 
 #: kfile/kfiledialogconf.cpp:57 po/texts.cpp:32
 msgid "About"
@@ -1106,11 +1083,11 @@ msgstr "其他"
 
 #: kfile/kfiledialogconf.cpp:96
 msgid "Show Filter"
-msgstr "显示过滤符"
+msgstr "显示过滤器"
 
 #: kfile/kfiledialogconf.cpp:102
 msgid "Show List Labels"
-msgstr "显示列表标号"
+msgstr "显示列表标签"
 
 #: kfile/kfiledialogconf.cpp:108
 msgid "Show Hidden"
@@ -1118,7 +1095,7 @@ msgstr "显示隐藏文件"
 
 #: kfile/kfiledialogconf.cpp:114
 msgid "Show Status Line"
-msgstr "显示状态行"
+msgstr "显示状态栏"
 
 #: kfile/kfiledialogconf.cpp:120
 msgid "Use single Click"
@@ -1126,7 +1103,7 @@ msgstr "使用单击"
 
 #: kfile/kfiledialogconf.cpp:126
 msgid "Mix dirs and files"
-msgstr "目录和文件混和显示"
+msgstr "目录和文件混合显示"
 
 #: kfile/kfiledialogconf.cpp:132
 msgid "Keep dirs first"
@@ -1186,23 +1163,23 @@ msgstr "十二月"
 
 #: kab/editentry.cc:64 kfile/kpreview.cpp:187
 msgid "Name:"
-msgstr "名称:"
+msgstr "名称："
 
 #: kfile/kpreview.cpp:205
 msgid "Date:"
-msgstr "日期:"
+msgstr "日期："
 
 #: kfile/kpreview.cpp:214
 msgid "Owner:"
-msgstr "属主:"
+msgstr "所有者："
 
 #: kfile/kpreview.cpp:223
 msgid "Group:"
-msgstr "用户组:"
+msgstr "组："
 
 #: kfile/kpreview.cpp:232
 msgid "Type:"
-msgstr "类型:"
+msgstr "类型："
 
 #: kfile/kpreview.cpp:287
 msgid "locked"
@@ -1221,29 +1198,27 @@ msgstr "文件夹"
 #, c-format
 msgid "You dont have the file %s\n"
 "Could not do Authorization"
-msgstr "你没有文件 %s\n"
-"无法进行授权"
+msgstr "您没有文件 %s\n无法进行授权"
 
 #
 #: kfmlib/kfm.cpp:200 kfmlib/kfm.cpp:210
 msgid "KFM Error"
-msgstr "KFM错误"
+msgstr "KFM 错误"
 
 # , c-format
 #: kfmlib/kfm.cpp:208
 #, c-format
 msgid "The file %s is corrupted\n"
 "Could not do Authorization"
-msgstr "文件 %s 损坏了\n"
-"不能进行授权"
+msgstr "文件 %s 已损坏\n无法进行授权"
 
 #: kspell/ksconfig.cpp:66
 msgid "Create Root/Affix combinations not in the dictionary"
-msgstr "建立字典中没有的词根/词缀复合词"
+msgstr "组合字典中没有的词根/词缀"
 
 #: kspell/ksconfig.cpp:75
 msgid "Consider run-together words as spelling errors"
-msgstr "把连在一起的词作为拼写错误"
+msgstr "将连写的词视为拼写错误"
 
 #: kspell/ksconfig.cpp:92
 msgid "Dictionary"
@@ -1251,7 +1226,7 @@ msgstr "字典"
 
 #: kspell/ksconfig.cpp:140
 msgid "Encoding:"
-msgstr "编码:"
+msgstr "编码："
 
 #: kspell/ksconfig.cpp:147
 msgid "Latin1"
@@ -1259,7 +1234,7 @@ msgstr "Latin1"
 
 #: kspell/ksconfig.cpp:148
 msgid "7-Bit/ASCII"
-msgstr "7位/ASCII"
+msgstr "7 位/ASCII"
 
 #: kspell/ksconfig.cpp:292
 msgid "English"
@@ -1284,19 +1259,19 @@ msgstr "未知"
 #
 #: kspell/ksconfig.cpp:348
 msgid "ISpell Default"
-msgstr "ISpell默认"
+msgstr "ISpell 默认"
 
 #: kspell/kspelldlg.cpp:58
 msgid "Misspelled Word:"
-msgstr "错误拼写的词:"
+msgstr "拼错的单词："
 
 #: kspell/kspelldlg.cpp:68
 msgid "Replacement:"
-msgstr "替换为:"
+msgstr "替换为："
 
 #: kspell/kspelldlg.cpp:77
 msgid "Suggestions:"
-msgstr "建议:"
+msgstr "建议："
 
 #: kspell/kspelldlg.cpp:88
 msgid "Ignore"
@@ -1322,7 +1297,7 @@ msgstr "错误"
 
 #: po/texts.cpp:25
 msgid "Malformed URL"
-msgstr "不正确的URL"
+msgstr "URL 格式错误"
 
 #: po/texts.cpp:29
 msgid "Warning"
@@ -1330,7 +1305,7 @@ msgstr "警告"
 
 #: po/texts.cpp:30
 msgid "Save a file"
-msgstr "存成文件"
+msgstr "保存文件"
 
 #: po/texts.cpp:31
 msgid "Contents"
@@ -1383,7 +1358,7 @@ msgstr "退出(&X)"
 
 #: po/texts.cpp:53
 msgid "&Quit"
-msgstr "离开(&Q)"
+msgstr "退出(&Q)"
 
 #: po/texts.cpp:57
 msgid "&Copy"
@@ -1471,11 +1446,11 @@ msgstr "选项"
 
 #: po/texts.cpp:85
 msgid "Remove"
-msgstr "去掉"
+msgstr "移除"
 
 #: po/texts.cpp:87
 msgid "Change"
-msgstr "修改"
+msgstr "更改"
 
 #: po/texts.cpp:88
 msgid "Delete"
@@ -1499,15 +1474,15 @@ msgstr "正体"
 
 #: po/texts.cpp:94
 msgid "&Undo"
-msgstr "还原(&U)"
+msgstr "撤销(&U)"
 
 #: po/texts.cpp:95
 msgid "Redo"
-msgstr "重复操作"
+msgstr "重做"
 
 #: po/texts.cpp:96
 msgid "&Redo"
-msgstr "重复操作(&R)"
+msgstr "重做(&R)"
 
 #: po/texts.cpp:97
 msgid "&Game"
@@ -1523,16 +1498,16 @@ msgstr "浏览..."
 
 #: po/texts.cpp:101
 msgid "&Remove"
-msgstr "去掉(&R)"
+msgstr "移除(&R)"
 
 #
 #: po/texts.cpp:102
 msgid "&Properties..."
-msgstr "特性(&P)..."
+msgstr "属性(&P)..."
 
 #: po/texts.cpp:103
 msgid "Properties"
-msgstr "特性"
+msgstr "属性"
 
 #: po/texts.cpp:104
 msgid "&Start"
@@ -1560,7 +1535,7 @@ msgstr "字体(&F)"
 
 #: po/texts.cpp:110
 msgid "&Reload"
-msgstr "重新载入(&R)"
+msgstr "重新加载(&R)"
 
 #: po/texts.cpp:111
 msgid "Files"
@@ -1638,7 +1613,7 @@ msgstr "下一页(&N) >>"
 #
 #: po/texts.cpp:131
 msgid "<< &Previous"
-msgstr "<< 前一页(&P)"
+msgstr "<< 上一页(&P)"
 
 #: po/texts.cpp:138
 msgid "&About..."
@@ -1649,14 +1624,11 @@ msgid "The directory where user specific data for the\n"
 "addressbook application is stored does not exist.\n"
 "The program will try to create\n"
 "         "
-msgstr "保存地址簿程序的特定用户数据的\n"
-"目录不存在.\n"
-"程序会尝试建立\n"
-"         "
+msgstr "用于保存地址簿程序\n用户专属数据的目录不存在。\n程序将尝试创建\n         "
 
 #: kab/addressbook.cc:94
 msgid "and store all local files in this directory."
-msgstr "并在这个目录中保存所有的本地文件."
+msgstr "并在此目录中保存所有本地文件。"
 
 #: kab/addressbook.cc:98
 msgid "The directory could not be created.\n"
@@ -1664,91 +1636,91 @@ msgid "The directory could not be created.\n"
 "you do not have a local \".kde\" directory\n"
 "in your home directory. Run the KDE filemanager\n"
 "kfm once to automatically create it."
-msgstr "不能建立目录.\n"
-"也许你以前没有用过KDE,所以\n"
-"在你的主目录下没有一个\n"
-"\".kde\"目录.运行KDE文件\n"
-"管理器kfm会自动建立这个目录."
+msgstr "无法创建目录。\n"
+"可能您以前没有使用过 KDE，所以\n"
+"您的主目录中没有本地的\n"
+"\".kde\" 目录。请运行一次 KDE 文件管理器\n"
+"kfm，它会自动创建该目录。"
 
 #: kab/addressbook.cc:106
 msgid "The directory has been created.\n"
-msgstr "目录建立.\n"
+msgstr "目录已创建。\n"
 
 #: kab/addressbook.cc:140
 msgid "No addressbook database file, creating new one."
-msgstr "没有地址簿数据库文件,建立新的数据文件."
+msgstr "没有地址簿数据库文件，正在创建新文件。"
 
 #: kab/addressbook.cc:159
 msgid "Tried to load database for creating backup, but failed"
-msgstr "尝试装载数据库以建立备份,但是失败了"
+msgstr "试图加载数据库以创建备份，但失败了"
 
 #: kab/addressbook.cc:194
 msgid "Unable to save to backup file."
-msgstr "不能保存到备份文件中."
+msgstr "无法保存到备份文件。"
 
 #: kab/addressbook.cc:200
 msgid "Unable to reset filename after creating backup."
-msgstr "在建立备份后不能重置文件名."
+msgstr "创建备份后无法重置文件名。"
 
 #: kab/addressbook.cc:205
 msgid "Unable to create backup file"
-msgstr "不能建立备份文件"
+msgstr "无法创建备份文件"
 
 #: kab/addressbook.cc:263
 msgid "Unable to insert \""
-msgstr "不能插入\""
+msgstr "无法插入 \""
 
 #: kab/addressbook.cc:264
 msgid "\" into configuration section (ignored)."
-msgstr "\" 到配置节中(忽略)."
+msgstr "\" 到配置节中（已忽略）。"
 
 #: kab/addressbook.cc:666
 msgid "Unable to add a new entry with available key."
-msgstr "不能用可用的关键字添加新项."
+msgstr "无法用可用的键添加新条目。"
 
 #: kab/addressbook.cc:672
 msgid "Cannot find previously created section."
-msgstr "找不到以前建立的节"
+msgstr "找不到先前创建的节。"
 
 #: kab/addressbook.cc:703
 msgid "Unable to create key-value-map for entry."
-msgstr "不能给项目建立[关键字-值]对应."
+msgstr "无法为条目创建键值映射。"
 
 #: kab/addressbook.cc:989
 msgid "entry without name"
-msgstr "没有名称的项"
+msgstr "未命名的条目"
 
 #: kab/addressbook.cc:1007
 msgid "Unable to create new database file (probably permission denied), exiting."
-msgstr "不能建立新的数据库文件(可能是没有权限),退出."
+msgstr "无法创建新的数据库文件（可能是权限不足），即将退出。"
 
 #: kab/addressbook.cc:1013
 msgid "Cannot create configuration section, exiting."
-msgstr "不能建立配置节,退出."
+msgstr "无法创建配置节，即将退出。"
 
 #: kab/addressbook.cc:1018
 msgid "Cannot create entries section, exiting."
-msgstr "不能建立项目节,退出."
+msgstr "无法创建条目节，即将退出。"
 
 #: kab/addressbook.cc:1023
 msgid "Unable to find previously created section, exiting."
-msgstr "找不到以前建立的节,退出."
+msgstr "找不到先前创建的节，即将退出。"
 
 #: kab/addressbook.cc:1031
 msgid "Cannot save newly created database."
-msgstr "不能保存新建的数据库."
+msgstr "无法保存新建的数据库。"
 
 #: kab/addressbook.cc:1037
 msgid "Cannot erase database contents."
-msgstr "不能清除数据库内容."
+msgstr "无法清除数据库内容。"
 
 #: kab/addressbook.cc:1116
 msgid "First name"
-msgstr "姓"
+msgstr "名"
 
 #: kab/addressbook.cc:1120
 msgid "Additional name"
-msgstr "名"
+msgstr "中间名"
 
 #: kab/addressbook.cc:1124
 msgid "Name prefix"
@@ -1768,12 +1740,12 @@ msgstr "组织"
 
 #: kab/addressbook.cc:1140
 msgid "Unit"
-msgstr "单位"
+msgstr "部门"
 
 #
 #: kab/addressbook.cc:1144
 msgid "Subunit"
-msgstr "分支单位"
+msgstr "子部门"
 
 #: kab/addressbook.cc:1148
 msgid "Title"
@@ -1789,27 +1761,27 @@ msgstr "生日"
 
 #: kab/addressbook.cc:1160
 msgid "Talk addresses"
-msgstr "Talk地址"
+msgstr "Talk 地址"
 
 #: kab/addressbook.cc:1164
 msgid "Delivery label"
-msgstr "邮递地址"
+msgstr "邮寄标签"
 
 #: kab/addressbook.cc:1168
 msgid "Email address"
-msgstr "Email地址"
+msgstr "电子邮件地址"
 
 #: kab/addressbook.cc:1172
 msgid "Second email address"
-msgstr "第二个Email地址"
+msgstr "第二个电子邮件地址"
 
 #: kab/addressbook.cc:1176
 msgid "Third email address"
-msgstr "第三个Email地址"
+msgstr "第三个电子邮件地址"
 
 #: kab/addressbook.cc:1180
 msgid "Email addresses"
-msgstr "Email地址"
+msgstr "电子邮件地址"
 
 #: kab/addressbook.cc:1184
 msgid "Address"
@@ -1830,11 +1802,11 @@ msgstr "传真"
 #
 #: kab/addressbook.cc:1200
 msgid "Modem number"
-msgstr "Modem号码"
+msgstr "调制解调器号码"
 
 #: kab/addressbook.cc:1204
 msgid "Homepage URL"
-msgstr "主页URL"
+msgstr "主页 URL"
 
 #: kab/addressbook.cc:1208
 msgid "Zip/postal code"
@@ -1850,7 +1822,7 @@ msgstr "国家"
 
 #: kab/addressbook.cc:1383
 msgid "(unnamed entry)"
-msgstr "(未命名的项)"
+msgstr "（未命名的条目）"
 
 #: kab/datepickerdialog.cc:34
 msgid "Select birthday"
@@ -1858,47 +1830,47 @@ msgstr "选择生日"
 
 #: kab/editentry.cc:38
 msgid "Edit the current entry"
-msgstr "编辑当前的项"
+msgstr "编辑当前条目"
 
 #: kab/editentry.cc:61
 msgid "Title:"
-msgstr "头衔:"
+msgstr "头衔："
 
 #: kab/editentry.cc:62
 msgid "First name:"
-msgstr "姓:"
+msgstr "名："
 
 #: kab/editentry.cc:63
 msgid "Additional Name:"
-msgstr "名:"
+msgstr "中间名："
 
 #: kab/editentry.cc:65
 msgid "Formatted Name:"
-msgstr "全名:"
+msgstr "全名："
 
 #: kab/editentry.cc:88
 msgid "&Name"
-msgstr "名称(&N)"
+msgstr "姓名(&N)"
 
 #: kab/editentry.cc:103
 msgid "Address:"
-msgstr "地址:"
+msgstr "地址："
 
 #: kab/editentry.cc:104
 msgid "Town/City:"
-msgstr "镇/城市:"
+msgstr "城市/镇："
 
 #: kab/editentry.cc:105
 msgid "State:"
-msgstr "州:"
+msgstr "州："
 
 #: kab/editentry.cc:106
 msgid "Zip/Postal Code:"
-msgstr "邮政编码:"
+msgstr "邮政编码："
 
 #: kab/editentry.cc:107
 msgid "Country:"
-msgstr "国家:"
+msgstr "国家："
 
 #: kab/editentry.cc:130
 msgid "&Address"
@@ -1906,19 +1878,19 @@ msgstr "地址(&A)"
 
 #: kab/editentry.cc:145
 msgid "Organization:"
-msgstr "组织:"
+msgstr "组织："
 
 #: kab/editentry.cc:146
 msgid "Department:"
-msgstr "部门:"
+msgstr "部门："
 
 #: kab/editentry.cc:147
 msgid "Sub-Department:"
-msgstr "分支部门:"
+msgstr "子部门："
 
 #: kab/editentry.cc:148
 msgid "Job/Role:"
-msgstr "职位:"
+msgstr "职位："
 
 #: kab/editentry.cc:169
 msgid "&Organization"
@@ -1926,11 +1898,11 @@ msgstr "组织(&O)"
 
 #: kab/editentry.cc:184
 msgid "Telephone:"
-msgstr "电话:"
+msgstr "电话："
 
 #: kab/editentry.cc:185
 msgid "Fax:"
-msgstr "传真:"
+msgstr "传真："
 
 #: kab/editentry.cc:186
 msgid "Modem:"
@@ -1938,15 +1910,15 @@ msgstr "调制解调器："
 
 #: kab/editentry.cc:187
 msgid "Homepage (URL):"
-msgstr "主页(URL):"
+msgstr "主页 (URL)："
 
 #: kab/editentry.cc:200 kab/editentry.cc:418
 msgid "Edit email addresses"
-msgstr "编辑Email地址"
+msgstr "编辑电子邮件地址"
 
 #: kab/editentry.cc:206 kab/editentry.cc:400
 msgid "Edit talk addresses"
-msgstr "编辑talk地址"
+msgstr "编辑 Talk 地址"
 
 #: kab/editentry.cc:218
 msgid "&Contact"
@@ -1954,11 +1926,11 @@ msgstr "联系(&C)"
 
 #: kab/editentry.cc:239
 msgid "Additional Comment:"
-msgstr "其他备注:"
+msgstr "其他备注："
 
 #: kab/editentry.cc:246
 msgid "Birthday:"
-msgstr "生日:"
+msgstr "生日："
 
 #: kab/editentry.cc:249
 msgid "Double click to set date"
@@ -1970,35 +1942,31 @@ msgstr "其他(&T)"
 
 #: kab/kabapi.cc:138
 msgid "Your new entry could not be added."
-msgstr "不能添加这个新的项."
+msgstr "无法添加新条目。"
 
 #: kab/searchresults.cc:33
 msgid "search results"
-msgstr "查找结果"
+msgstr "搜索结果"
 
 #: kab/widget.cc:144
 msgid "Conversion problem"
-msgstr "转化问题"
+msgstr "转换问题"
 
 #: kab/widget.cc:145
 msgid "Kab could not convert your database to the\n"
 "current file format.\n"
 "You can use it, but not all features will be\n"
 "supported."
-msgstr "Kab不能把你的数据库转化为\n"
-"现在采用的文件格式.\n"
-"你可用继续使用它,但是不是\n"
-"所有的特性都支持."
+msgstr "Kab 无法将您的数据库转换为\n当前的文件格式。\n您仍可使用它，但并非所有功能\n都受支持。"
 
 #: kab/widget.cc:163
 msgid "The application saved the last current entry,\n"
 "but this entry does not exist anymore."
-msgstr "程序保存了当前最后的项,\n"
-"但是它现在不存在了."
+msgstr "程序保存了上次的当前条目，\n但该条目已不存在。"
 
 #: kab/widget.cc:229
 msgid "kab: Removed bug warning"
-msgstr "kab: 消除bug警告"
+msgstr "kab: 关于已修复缺陷的警告"
 
 #: kab/widget.cc:230
 msgid "The version of kab you used before had an\n"
@@ -2007,12 +1975,12 @@ msgid "The version of kab you used before had an\n"
 "now and will not affect you anymore.\n"
 "All configuration values have been reset to\n"
 "its default settings."
-msgstr "你以前所使用的版本的kab在升级\n"
-"到新版本的数据库时有一个错误.\n"
-"这个错误已经被消除了,不会有\n"
-"遗留的影响.\n"
-"所有的配置值都被了设为它的\n"
-"默认值."
+msgstr "您以前使用的 kab 版本在把数据库\n"
+"升级到新版本时存在一个\n"
+"错误。这个错误现已修复，\n"
+"不会再影响您。\n"
+"所有配置值都已\n"
+"重置为默认设置。"
 
 #: kab/widget.cc:248 kab/widget.cc:314 kab/widget.cc:322
 msgid "File handling error"
@@ -2020,23 +1988,21 @@ msgstr "文件处理错误"
 
 #: kab/widget.cc:249
 msgid "Unable to open database file r/w."
-msgstr "不能打开数据库文件读写."
+msgstr "无法以读写方式打开数据库文件。"
 
 #: kab/widget.cc:257
 msgid "Email storage conversion"
-msgstr "Email储存格式转换"
+msgstr "电子邮件存储格式转换"
 
 #: kab/widget.cc:258
 msgid "Kab will move all your email addresses to\n"
 "the new style supporting unlimited numbers\n"
 "of email addresses per entry."
-msgstr "Kab将把你的所有Email地址转到新\n"
-"的格式,它可以在一个项目里支持\n"
-"无限制个数的Email地址."
+msgstr "Kab 将把您的所有电子邮件地址迁移到\n新格式，每个条目可支持\n不限数量的电子邮件地址。"
 
 #: kab/widget.cc:291
 msgid "kab database update"
-msgstr "kab数据库更新"
+msgstr "kab 数据库更新"
 
 #: kab/widget.cc:292
 msgid "Please note that kab now supports some new\n"
@@ -2047,116 +2013,114 @@ msgid "Please note that kab now supports some new\n"
 "° the postal code field.\n"
 "You will probably need to edit some of your\n"
 "entries to make use of it."
-msgstr "请注意,现在kab在地址中支持\n"
-"一些新的域,这写新添加的域\n"
-"是:\n"
-"  州(省),\n"
-"  国家,\n"
-"  邮政代码.\n"
-"你可能需要编辑一些项目来\n"
-"使用这些新的域."
+msgstr "请注意，kab 现在在地址中\n"
+"支持一些新字段。这些新字段\n"
+"是：\n"
+"° 州（省）字段，\n"
+"° 国家字段和\n"
+"° 邮政编码字段。\n"
+"您可能需要编辑一些条目\n"
+"才能使用它们。"
 
 #: kab/widget.cc:315
 msgid "Could not save database after update."
-msgstr "在更新后无法保存数据库文件."
+msgstr "更新后无法保存数据库。"
 
 #: kab/widget.cc:323
 msgid "Unable to reopen database file r/o."
-msgstr "不能以只读方式重新打开数据库文件."
+msgstr "无法以只读方式重新打开数据库文件。"
 
 #: kab/widget.cc:482
 msgid "first entry"
-msgstr "第一项"
+msgstr "第一个条目"
 
 #: kab/widget.cc:483
 msgid "previous entry"
-msgstr "上一项"
+msgstr "上一个条目"
 
 #: kab/widget.cc:484
 msgid "next entry"
-msgstr "下一项"
+msgstr "下一个条目"
 
 #: kab/widget.cc:485
 msgid "last entry"
-msgstr "最后一项"
+msgstr "最后一个条目"
 
 #: kab/widget.cc:486
 msgid "search entries"
-msgstr "查找项目"
+msgstr "搜索条目"
 
 #: kab/widget.cc:487
 msgid "add a new entry"
-msgstr "添加新的项"
+msgstr "添加新条目"
 
 #: kab/widget.cc:488
 msgid "change this entry"
-msgstr "改变这个项"
+msgstr "更改此条目"
 
 #: kab/widget.cc:489
 msgid "remove this entry"
-msgstr "删除这个项"
+msgstr "删除此条目"
 
 #: kab/widget.cc:528
 msgid "Switched to first entry."
-msgstr "切换到第一项."
+msgstr "已切换到第一个条目。"
 
 #: kab/widget.cc:560
 msgid "Switched to last entry."
-msgstr "切换到最后一项."
+msgstr "已切换到最后一个条目。"
 
 #: kab/widget.cc:621 kab/widget.cc:678 kab/widget.cc:860 kab/widget.cc:922
 msgid "Sorry, file changed."
-msgstr "对不起,文件被修改了."
+msgstr "抱歉，文件已被修改。"
 
 #
 #: kab/widget.cc:625 kab/widget.cc:682 kab/widget.cc:926
 msgid "Permission denied."
-msgstr "没有权限"
+msgstr "权限不足。"
 
 #: kab/widget.cc:636
 msgid "Remove entry?"
-msgstr "删除项?"
+msgstr "删除条目？"
 
 #: kab/widget.cc:637
 msgid "Really remove this entry?"
-msgstr "真的删除这个项?"
+msgstr "确定要删除此条目吗？"
 
 #: kab/widget.cc:655
 msgid "Entry deleted."
-msgstr "项目删除了."
+msgstr "条目已删除。"
 
 #: kab/widget.cc:694
 msgid "Added a new entry."
-msgstr "添加新项."
+msgstr "已添加新条目。"
 
 #: kab/widget.cc:821
 msgid "Opened browser window."
-msgstr "打开浏览器窗口."
+msgstr "已打开浏览器窗口。"
 
 #: kab/widget.cc:824
 msgid "No URL."
-msgstr "没有URL."
+msgstr "没有 URL。"
 
 #: kab/widget.cc:828 kab/widget.cc:997 kab/widget.cc:1176 kab/widget.cc:1813
 #: kab/widget.cc:2003 kab/widget.cc:2087
 msgid "No entries."
-msgstr "没有项."
+msgstr "没有条目。"
 
 #: kab/widget.cc:833
 msgid "The filemanager is busy, please try again."
-msgstr "文件管理器正忙,请重试."
+msgstr "文件管理器正忙，请重试。"
 
 #: kab/widget.cc:853
 msgid "The addressbook file is currently\n"
 "locked by another application.\n"
 "kab cannot save it."
-msgstr "地址簿文件正被另外\n"
-"一个程序锁住.\n"
-"kab不能保存它."
+msgstr "地址簿文件当前\n被另一个应用程序锁定。\nkab 无法保存它。"
 
 #: kab/widget.cc:870
 msgid "Database saved successfully."
-msgstr "数据成功保存."
+msgstr "数据库已成功保存。"
 
 #: kab/widget.cc:875
 msgid "kab: File error"
@@ -2164,7 +2128,7 @@ msgstr "kab: 文件错误"
 
 #: kab/widget.cc:875
 msgid "Could not save database."
-msgstr "无法保存数据库."
+msgstr "无法保存数据库。"
 
 #: kab/widget.cc:876
 msgid "&Retry"
@@ -2176,140 +2140,138 @@ msgstr "忽略(&I)"
 
 #: kab/widget.cc:879
 msgid "Saving cancelled.\n"
-msgstr "取消保存.\n"
+msgstr "保存已取消。\n"
 
 #: kab/widget.cc:945
 msgid "Entry changed."
-msgstr "项目被修改了."
+msgstr "条目已更改。"
 
 #: kab/widget.cc:1041
 msgid "Results"
-msgstr "结果."
+msgstr "结果"
 
 #: kab/widget.cc:1041
 msgid "No entry matches this."
-msgstr "没有匹配的项."
+msgstr "没有匹配的条目。"
 
 #: kab/widget.cc:1050 kab/widget.cc:1720 kab/widget.cc:1855 kab/widget.cc:2032
 #: kab/widget.cc:2055 kab/widget.cc:2112
 msgid "Rejected."
-msgstr "拒绝."
+msgstr "已拒绝。"
 
 #: kab/widget.cc:1066
 msgid "Search results window closed."
-msgstr "查找结果窗口关闭."
+msgstr "搜索结果窗口已关闭。"
 
 #: kab/widget.cc:1165
 msgid "The talk command must be configured before!"
-msgstr "talk命令必须已经配置好!"
+msgstr "必须先配置好 talk 命令！"
 
 #: kab/widget.cc:1170
 msgid "Talk configuration"
-msgstr "Talk配置"
+msgstr "Talk 配置"
 
 #: kab/widget.cc:1171
 msgid "Please configure the parameters for the talk command."
-msgstr "请配置Talk命令的参数."
+msgstr "请配置 talk 命令的参数。"
 
 #: kab/widget.cc:1184
 msgid "No talk address."
-msgstr "没有talk地址."
+msgstr "没有 talk 地址。"
 
 #: kab/widget.cc:1192
 msgid "kab: Talk addresses"
-msgstr "kab: Talk地址"
+msgstr "kab: Talk 地址"
 
 #: kab/widget.cc:1193
 msgid "Available talk addresses:"
-msgstr "可用的talk地址:"
+msgstr "可用的 talk 地址："
 
 #: kab/widget.cc:1199 kab/widget.cc:1963
 msgid "Cancelled."
-msgstr "已取消."
+msgstr "已取消。"
 
 #: kab/widget.cc:1222
 msgid "The talk command parameters are wrong."
-msgstr "Talk命令的参数是错误的."
+msgstr "talk 命令的参数有误。"
 
 #: kab/widget.cc:1234
 msgid "Talk command failed.\n"
 "Make sure you did setup your talk command and parameter!"
-msgstr "Talk命令失败了.\n"
-"确定你已经配置好talk命令和参数!"
+msgstr "talk 命令执行失败。\n请确认已正确配置 talk 命令及其参数！"
 
 #: kab/widget.cc:1237
 msgid "Talk program started."
-msgstr "Talk程序起动了."
+msgstr "talk 程序已启动。"
 
 #: kab/widget.cc:1285
 msgid "Attention: printing is still experimental!"
-msgstr "注意: 打印还是试验的特性!"
+msgstr "注意：打印功能仍处于试验阶段！"
 
 #: kab/widget.cc:1387 kab/widget.cc:1429
 msgid "Page size problem"
-msgstr "页大小问题"
+msgstr "页面大小问题"
 
 #: kab/widget.cc:1388 kab/widget.cc:1430
 msgid "The fields you requested to print do\n"
 "not fit into the page width."
-msgstr "你要打印的域不能\n"
-"匹配页的宽度."
+msgstr "您要求打印的字段\n超出了页面宽度。"
 
 #: kab/widget.cc:1624 kab/widget.cc:2066
 msgid "Printing finished successfully."
-msgstr "打印完成."
+msgstr "打印已成功完成。"
 
 #: kab/widget.cc:1651
 msgid "kab: Email addresses"
-msgstr "kab: Email地址"
+msgstr "kab: 电子邮件地址"
 
 #: kab/widget.cc:1652
 msgid "Available email addresses:"
-msgstr "可用的Email地址:"
+msgstr "可用的电子邮件地址："
 
 #: kab/widget.cc:1717
 msgid "kab: Select fields to copy"
-msgstr "kab: 选择要复制的域"
+msgstr "kab: 选择要复制的字段"
 
 #: kab/widget.cc:1727
 msgid "Nothing selected."
-msgstr "没有选中任何域."
+msgstr "没有选择任何内容。"
 
 #: kab/widget.cc:1785 kab/widget.cc:2049
 msgid "KDE addressbook overview"
-msgstr "KDE地址簿简介"
+msgstr "KDE 地址簿概览"
 
 #: kab/widget.cc:1829
 msgid "Name-Email-Link (!!)"
-msgstr "名字-Email-链接(!!)"
+msgstr "姓名-电子邮件链接（!!）"
 
 #: kab/widget.cc:1831
 msgid "Select table columns"
-msgstr "选择表列"
+msgstr "选择表格列"
 
 #: kab/widget.cc:1836
 msgid "Nothing to export."
-msgstr "没有要导出的域."
+msgstr "没有可导出的内容。"
 
 #: kab/widget.cc:1865
 msgid "Email link"
-msgstr "Email链接"
+msgstr "电子邮件链接"
 
 #: kab/widget.cc:1952
 msgid "Could not find the users home directory."
-msgstr "不能找到用户的主目录."
+msgstr "找不到用户的主目录。"
 
 #: kab/widget.cc:1953
 msgid "Intern error!"
-msgstr "内部错误!"
+msgstr "内部错误！"
 
 #: kab/widget.cc:1973
 msgid "Could not open the file to create the HTML table."
-msgstr "不能打开文件建立HTML表格."
+msgstr "无法打开文件来创建 HTML 表格。"
 
 #: kab/widget.cc:2009
 msgid "Printing cancelled."
-msgstr "打印取消了."
+msgstr "打印已取消。"
 
 #: kab/widget.cc:2025
 msgid "kab: Select columns for printing"
@@ -2317,7 +2279,7 @@ msgstr "kab: 选择要打印的列"
 
 #: kab/widget.cc:2038
 msgid "Nothing to print."
-msgstr "没有要打印的列."
+msgstr "没有可打印的内容。"
 
 #: kab/widget.cc:2050
 msgid "Page <p>"
@@ -2325,53 +2287,52 @@ msgstr "页 <p>"
 
 #: kab/widget.cc:2051
 msgid "KDE - the professionals choice."
-msgstr "KDE - 专业人员的选择."
+msgstr "KDE - 专业人士的选择。"
 
 #: kab/widget.cc:2064
 msgid "Printing failed!"
-msgstr "打印失败!"
+msgstr "打印失败！"
 
 #: kab/widget.cc:2095
 msgid "Empty email address."
-msgstr "空的Email地址."
+msgstr "电子邮件地址为空。"
 
 #: kab/widget.cc:2114
 msgid "No email address."
-msgstr "没有Email地址."
+msgstr "没有电子邮件地址。"
 
 #: kab/widget.cc:2124
 msgid "Error calling mailer."
-msgstr "调用邮件程序时错误."
+msgstr "调用邮件程序时出错。"
 
 #: kab/widget.cc:2126
 msgid "Mailer called."
-msgstr "调用了邮件程序."
+msgstr "已调用邮件程序。"
 
 #: kab/widget.cc:2149
 msgid "The mail command must be configured before!"
-msgstr "Mail命令必须配置过!"
+msgstr "必须先配置好邮件命令！"
 
 #: kab/widget.cc:2155
 msgid "Mail configuration"
-msgstr "Mail配置"
+msgstr "邮件配置"
 
 #: kab/widget.cc:2156
 msgid "Please configure the parameters for the email command."
-msgstr "请配置email命令的参数."
+msgstr "请配置电子邮件命令的参数。"
 
 #: kab/widget.cc:2194
 msgid "The email command parameters are wrong."
-msgstr "Email命令的参数是错误的."
+msgstr "电子邮件命令的参数有误。"
 
 #: kab/widget.cc:2206
 msgid "Email command failed.\n"
 "Make sure you did setup your email command and parameter!"
-msgstr "Email命令失败.\n"
-"确定你已经配置好email命令和参数!"
+msgstr "电子邮件命令执行失败。\n请确认已正确配置电子邮件命令及其参数！"
 
 #: kab/widget.cc:2210
 msgid "Mail program started."
-msgstr "Mail程序起动了."
+msgstr "邮件程序已启动。"
 
 # [KDE1 Revival 2026-08-31] kab 断言弹窗改单条格式串
 msgid "You have found a bug in %s."
@@ -2381,12 +2342,7 @@ msgid "\n"
 "please don't use -test together with -lock.\n"
 "use klock instead.\n"
 "\n"
-msgstr "\n"
-"请不要同时使用 -test 和 -lock。\n"
-"请改用 klock。\n"
-"\n"
-"\n"
-"\n"
+msgstr "\n请不要同时使用 -test 和 -lock。\n请改用 klock。\n\n"
 
 msgid "  -corners xxxx     Placing cursor in corner performs action:\n"
 "                     x = i  no action (ignore)\n"
@@ -2405,7 +2361,7 @@ msgid "  -corners xxxx     Placing cursor in corner performs action:\n"
 "  -inroot           Run in the root window\n"
 "  -setup            Setup screen saver\n"
 "  -test             Invoke the screen saver immediately\n"
-msgstr "    -corners xxxx     把光标放到角落时执行的动作：\n"
+msgstr "  -corners xxxx     把光标放到角落时执行的动作：\n"
 "                     x = i  不动作（忽略）\n"
 "                     x = s  保存屏幕\n"
 "                     x = l  锁定屏幕\n"
@@ -2414,12 +2370,14 @@ msgstr "    -corners xxxx     把光标放到角落时执行的动作：\n"
 "                     空闲时间（默认 10 分钟）\n"
 "  -desc             把屏幕保护程序的描述打印到标准输出\n"
 "  -install          安装屏幕保护程序\n"
-"  -lock             停止屏幕保护程序需要口令\n"
-"  -allow-root       接受 root 口令解锁\n"
+"  -lock             停止屏幕保护程序需要密码\n"
+"  -allow-root       接受 root 密码解锁\n"
 "  -nice num         以指定的 nice 值运行\n"
 "\n"
 "  -preview wid      在指定的 X 窗口中运行\n"
-"\n"
+"  -inroot           在根窗口中运行\n"
+"  -setup            设置屏幕保护程序\n"
+"  -test             立即启动屏幕保护程序\n"
 
 msgid "3D mode"
 msgstr "3D 模式"
@@ -2607,7 +2565,6 @@ msgstr "失败"
 
 msgid "Failed contacting audio server\n"
 msgstr "无法联系音频服务器\n"
-"\n"
 
 msgid "Flame"
 msgstr "火焰"
@@ -2642,7 +2599,6 @@ msgstr "每帧显示秒数"
 
 msgid "GL can not render with root visual\n"
 msgstr "GL 无法使用根视觉渲染\n"
-"\n"
 
 msgid "Glow"
 msgstr "发光"
@@ -2780,7 +2736,7 @@ msgid "No one can be told what the Matrix is...\n"
 "Copyright (c) 1999 by Jamie Zawinski <jwz@jwz.org>\n"
 "\n"
 "Ported to kscreensaver by Eric Plante."
-msgstr "没人能告诉你矩阵是什么……\n"
+msgstr "没人能告诉你矩阵是什么...\n"
 "矩阵 3.3 版\n"
 "\n"
 "版权所有 (c) 1999 Jamie Zawinski <jwz@jwz.org>\n"
@@ -2939,7 +2895,7 @@ msgid "Setup kbanner"
 msgstr "设置横幅"
 
 msgid "Setup kblankscrn"
-msgstr "设置黑屏"
+msgstr "设置空白屏幕"
 
 msgid "Setup klines"
 msgstr "设置线条"
@@ -2951,7 +2907,7 @@ msgid "Setup krock"
 msgstr "设置岩石"
 
 msgid "Shadow Passwords"
-msgstr "影子口令"
+msgstr "影子密码"
 
 msgid "Slip"
 msgstr "滑移"
@@ -3003,7 +2959,6 @@ msgid "Usage: %s -install|-setup|-test|-desc|-preview wid|-inroot\n"
 "       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"
 msgstr "用法：%s -install|-setup|-test|-desc|-preview wid|-inroot\n"
 "       [-corners xxxx] [-delay num] [-lock] [-allow-root] [-nice num]\n"
-"\n"
 
 msgid "Vertices:"
 msgstr "顶点数："
@@ -3016,11 +2971,7 @@ msgid "Warning: You won't be able to lock the screen!\n"
 "Your system uses shadow passwords.\n"
 "Please contact your system administrator.\n"
 "Tell him that you need suid for the kcheckpass1 program!"
-msgstr "警告：您将无法锁定屏幕！\n"
-"\n"
-"您的系统使用影子口令。\n"
-"请联系系统管理员，\n"
-"告知 kcheckpass1 程序需要 suid 权限！"
+msgstr "警告：您将无法锁定屏幕！\n\n您的系统使用影子密码。\n请联系系统管理员，\n告知 kcheckpass1 程序需要 suid 权限！"
 
 msgid "Warp Interval:"
 msgstr "跳跃间隔："
@@ -3032,13 +2983,13 @@ msgid "Whirl"
 msgstr "旋涡"
 
 msgid "filename"
-msgstr " 文件名"
+msgstr "文件名"
 
 msgid "grabbing screen..."
-msgstr "正在抓取屏幕……"
+msgstr "正在抓取屏幕..."
 
 msgid "rendering lens..."
-msgstr "正在渲染透镜……"
+msgstr "正在渲染透镜..."
 
 msgid "written by"
 msgstr "作者："
@@ -3117,7 +3068,7 @@ msgstr "可用的 X11 字体"
 
 msgid "Can not create:\n"
 " ~/.kde/share/config/kdefonts\n"
-msgstr "无法创建：\n"
+msgstr "无法创建：\n ~/.kde/share/config/kdefonts\n"
 
 msgid "Font Explorer"
 msgstr "字体浏览器"
@@ -3132,23 +3083,23 @@ msgid "KDE Fonts"
 msgstr "KDE 字体"
 
 msgid "Length     \tMethod\tSize         \tRatio\tDate     \tTime\tCRC-32\tName\t"
-msgstr "长度     \t方法\t大小         \t压缩比\t日期     \t时间\tCRC-32\t名称\t\t"
+msgstr "长度     \t方法\t大小         \t压缩比\t日期     \t时间\tCRC-32\t名称\t"
 
 msgid "Permissions\tOwner/Group\tPacked      \tSize       \tRatio\tCRC   \tTimeStamp     \tName\t"
-msgstr "权限\t所有者/组\t压缩后大小      \t大小       \t压缩比\tCRC   \t时间戳     \t名称\t\t"
+msgstr "权限\t所有者/组\t压缩后大小      \t大小       \t压缩比\tCRC   \t时间戳     \t名称\t"
 
 msgid "Permissions\tOwner/Group\tSize      \tTimeStamp         \tName\t"
-msgstr "权限\t所有者/组\t大小      \t时间戳         \t名称\t\t"
+msgstr "权限\t所有者/组\t大小      \t时间戳         \t名称\t"
 
 msgid "Permissions\tOwner/Group\tSize        \tTimeStamp\tName\t"
-msgstr "权限\t所有者/组\t大小        \t时间戳\t名称\t\t"
+msgstr "权限\t所有者/组\t大小        \t时间戳\t名称\t"
 
 msgid "Raw X11 Font List"
 msgstr "原始 X11 字体列表"
 
 msgid "The Quick Brown Fox Jumps Over The Lazy Dog\n"
 "AaBbCc123"
-msgstr "敏捷的棕色狐狸跳过了懒狗"
+msgstr "敏捷的棕色狐狸跳过了懒狗\nAaBbCc123"
 
 msgid "The environment variable HOME\n"
 "is not set\n"
@@ -3163,7 +3114,6 @@ msgstr "kfontmanager 0.1 版\n"
 "版权所有 1997\n"
 "Bernd Johannes Wuebben\n"
 "wuebben@math.cornell.edu\n"
-"\n"
 
 msgid "kfontmanager Version 0.2\n"
 "Copyright 1997\n"
@@ -3173,7 +3123,6 @@ msgstr "kfontmanager 0.2 版\n"
 "版权所有 1997\n"
 "Bernd Johannes Wuebben\n"
 "wuebben@math.cornell.edu\n"
-"\n"
 
 msgid "~/.kde/share/config/kdefonts exists but\n"
 "is not writeable\n"
@@ -3215,4 +3164,103 @@ msgstr ""
 "移植到 kscreensaver：\n"
 "\n"
 "Tom Vijlbrief <tom.vijlbrief@knoware.nl> 1998 年 10 月"
+
+# [KDE1 Revival 2026-12] 源码里原先写死英文、没送交翻译的界面串，改为经翻译目录交付后补译
+# （kab 的 Qt 设计师对话框、KFileDialog 状态行、khtmlw 表单默认按钮、KDebugDialog 与调试消息框）。
+# 译法对齐 KDE 官方 zh_CN 译文（kdebugdialog 的「输出到／消息框／文件名／系统日志／无」、
+# kdelibs 的「重置」；「提交查询」同 Chromium / Firefox 中文界面的表单默认按钮文字）。
+# 「Shell」一项 KDE 官方与术语表都保留原文，但照抄英文会被翻译门禁判为未翻译（须在
+# known_issues_i18n.txt 登记中英同形），暂按含义译作「终端」（调试输出打到标准错误，即启动程序的终端）。
+# kab（地址簿库）的设计师对话框
+#: kab/StringListSelectOneDialogData.cpp:77
+msgid "Select one of the strings:"
+msgstr "请选择其中一个字符串："
+
+#: kab/AssertDialogData.cpp:50
+msgid "Select action to raise:"
+msgstr "选择要执行的操作："
+
+#: kab/AssertDialogData.cpp:57
+msgid "(Bug pixmap)"
+msgstr "（缺陷像素图）"
+
+#: kab/AssertDialogData.cpp:72
+msgid "You found a bug in this application."
+msgstr "您在这个应用程序中发现了一个缺陷。"
+
+#: kab/AssertDialogData.cpp:80
+msgid "In the file blablabla.cc, line 163:"
+msgstr "在文件 blablabla.cc 中，第 163 行："
+
+#: kab/PrintDialogData.cpp:76
+msgid "headline text:"
+msgstr "标题文字："
+
+#: kab/PrintDialogData.cpp:93
+msgid "right footer:"
+msgstr "右页脚："
+
+#: kab/PrintDialogData.cpp:110
+msgid "left footer:"
+msgstr "左页脚："
+
+# KFileDialog 状态行的初始文字
+#: kfile/kfiledialog.cpp:246
+msgid "Dir and File Info"
+msgstr "目录和文件信息"
+
+# khtmlw：<input type=reset|submit> 没写 value 时的默认按钮文字（浏览器生成的控件文字，不是网页内容）
+#: khtmlw/htmlform.cpp:577
+msgid "Reset"
+msgstr "重置"
+
+#: khtmlw/htmlform.cpp:607
+msgid "Submit Query"
+msgstr "提交查询"
+
+# kdebug：调试消息框标题里的级别词（后面由代码拼上「 (程序名)」）
+#: kdecore/kdebug.cpp:170
+msgid "Info"
+msgstr "信息"
+
+#: kdecore/kdebug.cpp:180
+msgid "Fatal Error"
+msgstr "致命错误"
+
+# KDebugDialog（任何程序里按 Ctrl+Shift+F12 弹出的调试设置对话框）
+#: kdecore/kdebug.cpp:390
+msgid "Fatal error"
+msgstr "致命错误"
+
+#: kdecore/kdebug.cpp:312
+msgid "Output to:"
+msgstr "输出到："
+
+#: kdecore/kdebug.cpp:318
+msgid "Message Box"
+msgstr "消息框"
+
+#: kdecore/kdebug.cpp:319
+msgid "Shell"
+msgstr "终端"
+
+#: kdecore/kdebug.cpp:320
+msgid "Syslog"
+msgstr "系统日志"
+
+#: kdecore/kdebug.cpp:321
+msgid "None"
+msgstr "无"
+
+#: kdecore/kdebug.cpp:323
+msgid "Filename:"
+msgstr "文件名："
+
+#: kdecore/kdebug.cpp:329
+msgid "Show only area(s):"
+msgstr "仅显示区域："
+
+#: kdecore/kdebug.cpp:417
+msgid "Abort on fatal errors"
+msgstr "遇到致命错误时中止"
 

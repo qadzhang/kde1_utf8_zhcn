@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KDE 显示管理器（KDM）：安装 kdm</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KDM installation introduction">
+<META NAME="description" CONTENT="KDM">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kdm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A> <A HREF="index-1.html">上一页</A> <A HREF="index.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 安装 kdm</A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 设置 kdm</A>
+</H3>
+
+<P>请看 README 文件！它会告诉您如何编译 kdm。不过通常您不需要自己编译 kdm，因为它是 kdebase 软件包的一部分，会和其他东西一起编译。然后它会被安装到您的 $KDEDIR/bin 目录中。
+<P><B>注意：</B><CODE>make install</CODE> 会覆盖您原有的 <CODE>kdmrc</CODE>。
+<P>安装过程中会安装一个新版本的 <CODE>Xsetup_0</CODE> 文件。它尤其包含了这样一行：
+<BLOCKQUOTE><CODE>
+<PRE>
+kdmdesktop
+</PRE>
+</CODE></BLOCKQUOTE>
+
+用来显示漂亮的背景（图片和背景颜色）。通常，这个文件位于 xdm 的配置目录中：Redhat 是 <CODE>/etc/X11/xdm/XSetup_0</CODE>，S.u.S.E. 是 <CODE>/usr/X11R6/lib/X11/xdm/XSetup_0</CODE>。如果您的 KDEDIR 不是 /opt/kde，可能需要修改 kdmdesktop 的路径。
+<P>如果您选择了 PAM 选项（Red Hat 5 和 5.1 通常如此），那么应当检查 /etc/pam.conf 中是否有下面这几行：
+<BLOCKQUOTE><CODE>
+<PRE>
+# xdm authorization
+xdm    auth       required     pam_unix_auth.so
+xdm    auth       required     pam_unix_acct.so
+</PRE>
+</CODE></BLOCKQUOTE>
+
+如果没有，就把它们插入进去。
+<P>现在该测试 kdm 了。您应当把系统切换到不运行 xdm 的运行级别。为此，请编辑文件 <CODE>/etc/inittab</CODE>，找到这样几行：
+<BLOCKQUOTE><CODE>
+<PRE>
+# default runlevel
+id:3:initdefault:
+</PRE>
+</CODE></BLOCKQUOTE>
+
+id: 后面的值是默认运行级别的代码，它因发行版而异，不过总是有清楚的说明。在最常见的发行版中，带图形登录（xdm）的运行级别是：
+<UL>
+<LI>Red Hat 3.x、4.x 和 5.x、LST 为 5</LI>
+<LI>Slackware 为 4</LI>
+<LI>S.u.S.E. 4.x 和 5.x 为 3</LI>
+</UL>
+<P>之后，您可以在您喜欢的 shell 中输入以下命令，试着启动 kdm：
+<BLOCKQUOTE><CODE>
+<PRE>
+> kdm -nodaemon
+</PRE>
+</CODE></BLOCKQUOTE>
+
+如果您看到了 kdm 登录框并且能够登录，那就万事大吉了。这里可能出的主要问题是运行时链接器可能找不到共享的 Qt 库或 KDE 库。一切正常之后，您就可以着手用 kdm 替换 xdm 了。这同样取决于发行版。
+<UL>
+<LI>对于 Redhat，请编辑 <CODE>/etc/inittab</CODE>，找到字符串 xdm 并把它替换为 kdm（包括所有路径）。 </LI>
+<LI>对于 S.u.S.E.，您必须编辑文件 <CODE>/sbin/init.d/xdm</CODE>，并在开头添加以下几行：
+<BLOCKQUOTE><CODE>
+<PRE>
+. /etc/rc.config
+DISPLAYMANAGER=kdm
+export DISPLAYMANAGER
+</PRE>
+</CODE></BLOCKQUOTE>
+</LI>
+<LI>对于其他发行版，做法更接近 Redhat 的方式，不过我不太确定。</LI>
+</UL>
+
+就我所知，每一种发行版都必须修改 /etc/inittab 文件中的运行级别（Redhat 改为 5，S.u.S.E. 改为 3，如上文所述，或者按 inittab 文件本身的说明）。如果您用的是 KDE 库的二进制发行版，请确保把 kdm 安装在这些库所认为的 KDE 安装位置。这通常同样是 /opt/kde/bin。如果您不喜欢修改 inittab，也可以把 xdm 重命名为 xdm.bak，再把 xdm 做成指向 kdm 的符号链接。Kdm 会从 xdm 的配置文件读取通用的显示管理器设置，而 kdm 特有的设置则从文件 $KDEDIR/share/config/kdmrc 读取。Kdmdesktop 也会读取 kdmrc。
+<P>
+<H3><A NAME="ss2.2">2.2 在 kdm 中使用不同的窗口管理器（选择器）</A>
+</H3>
+
+<P>如果您必须使用不同的窗口管理器，或者只是想时不时试试别的，就可以利用 kdm 内置的选择器。选择器让您从预定义的列表中选择窗口管理器。这同样需要对配置文件做一些修改。首先，您必须修改您的 <CODE>Xsession</CODE> 文件（路径对 Redhat 是 <CODE>/etc/X11/xdm/</CODE>，对 S.u.S.E. 是 <CODE>/usr/X11R6/lib/X11/xdm/</CODE>），以便传递参数。为此，请找到 <CODE>'exec $startup'</CODE> 这样的行，把它改成 <CODE>'exec $startup " $@"'</CODE>（不带单引号）之后，您必须创建/编辑您的 /etc/xinitrc 或 &nbsp;/.xinitrc 文件，让它对不同的窗口管理器作出反应。下面的脚本可以启动三种不同的窗口管理器。您愿意的话可以添加更多东西。别忘了把您的 <CODE>.xinitrc</CODE> 文件复制一份保存到 <CODE>/etc/skel</CODE>，这样从现在起您创建的每个用户都会自动得到这个文件。
+<BLOCKQUOTE><CODE>
+<PRE>
+#!/bin/bash
+#
+# .xsession/.xinitrc
+#
+# choose a window manager
+#
+
+defaultwm=kde
+#set the window manager to $1 if it was supplied
+windowmgr=${1:-$defaultwm}
+
+#start the respective window managers
+case ${windowmgr} in
+  kde|kwm|kdestart)
+        WINDOWMANAGER=startkde
+        ;;
+  fvwm|fvwm2)
+        WINDOWMANAGER=fvwm2
+        ;;
+
+  fvwm95)
+        WINDOWMANAGER=fvwm95
+        ;;
+
+  *)    WINDOWMANAGER=windowmgr   # default for unknown wm's
+
+esac
+
+#
+# load resources
+#
+
+if [ -f /usr/X11R6/lib/X11/Xmodmap ]; then
+    xmodmap /usr/X11R6/lib/X11/Xmodmap
+fi
+
+if [ -f ~/.Xmodmap ]; then
+    xmodmap ~/.Xmodmap
+fi
+
+if [ -f ~/.Xdefaults ]; then
+    xrdb -merge ~/.Xdefaults
+fi
+
+if [ -f ~/.Xresources ]; then
+    xrdb -merge ~/.Xresources
+fi
+# 
+# finally start the window manager
+#
+exec $WINDOWMANAGER
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-3.html">下一页</A> <A HREF="index-1.html">上一页</A> <A HREF="index.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

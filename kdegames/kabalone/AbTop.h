@@ -90,6 +90,8 @@ private:
   void writeOptions(KConfig *);
   /* 电脑搜索着法期间把会改变局面的界面动作登记下来，搜索返回后由 playGame 代为执行 */
   bool deferDuringSearch(int action);
+  /* 执行搜索期间登记下来的动作（见 AbTop.cpp 的说明） */
+  void runPendingAction();
 
   /* 搜索期间被推迟的动作编号（0 = 无） */
   enum { noAction = 0, pendingTakeBack, pendingNewGame, pendingRestore };
@@ -105,7 +107,8 @@ private:
   int depth, moveNo;
   bool showMoveLong, stop, showSpy;
 
-  /* 电脑是否正在搜索着法（Board::bestMove 运行中；其间会经 processEvents 让出事件循环） */
+  /* 电脑是否正在取着（随机取着 / Board::bestMove 搜索；其间会经 processEvents 让出事件循环；
+     标志在取着之前那次让出事件循环之前就置上，见 playGame） */
   bool searching;
   int pendingAction;
 

@@ -11,6 +11,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "setupdlg.h"
 
 #include "Trace.h"
@@ -89,9 +92,12 @@ TRACEINIT("KBiffSetup::KBiffSetup()");
 	// mailbox groupbox
 	QGroupBox* profile_groupbox = new QGroupBox(i18n("Profile:"), this);
 
-	QBoxLayout *profile_layout = new QBoxLayout(profile_groupbox,
-	                                            QBoxLayout::Down, 12, 5);
-	profile_layout->addSpacing(8);
+	/* [KDE1 Revival 2026-12] 分组框用自带的「标题下方留出空档」的纵向布局，内容布局挂在它下面。
+	   原来把布局直接建在分组框上、靠写死的 8 像素间距躲开标题——那是按 1999 年 12 点位图字体留的；
+	   现在的界面字体标题一行 24 像素，下拉框压在标题「配置文件:」上（上机巡检的截图实锤） */
+	profile_groupbox->setColumnLayout(0, Qt::Vertical);
+	QBoxLayout *profile_layout = new QBoxLayout(profile_groupbox->layout(),
+	                                            QBoxLayout::Down, 5);
 
 	// combo box to hold the profile names
 	comboProfile = new QComboBox(false, profile_groupbox);
@@ -126,6 +132,10 @@ TRACEINIT("KBiffSetup::KBiffSetup()");
 
 	//  add the profile name stuff into the main layout
 	QBoxLayout *main_layout = new QBoxLayout(this, QBoxLayout::Down);
+	main_layout->setMargin(10);   // [KDE1 Revival 2026-12] 原来没有边距，分组框的边框贴着对话框边缘
+	main_layout->setMargin(10);   // [KDE1 Revival 2026-12] 原来没有边距，分组框的边框贴着对话框边缘
+	main_layout->setMargin(10);   // [KDE1 Revival 2026-12] 原来没有边距，分组框的边框贴着对话框边缘
+	main_layout->setMargin(10);   // [KDE1 Revival 2026-12] 原来没有边距，分组框的边框贴着对话框边缘
 	main_layout->addWidget(profile_groupbox, 1);
 	main_layout->addSpacing(5);
 
@@ -554,8 +564,9 @@ TRACEF("profile = %s", profile);
 	top_layout->addWidget(icons_groupbox);
 
 	// layout to hold the icons inside the groupbox
-	QVBoxLayout *icon_layout = new QVBoxLayout(icons_groupbox, 8);
-	icon_layout->addSpacing(8);
+	// [KDE1 Revival 2026-12] 同设置对话框第一页的理由：改用分组框自带的纵向布局避开标题
+	icons_groupbox->setColumnLayout(0, Qt::Vertical);
+	QVBoxLayout *icon_layout = new QVBoxLayout(icons_groupbox->layout(), 5);
 
 	QGridLayout *icon_grid = new QGridLayout(2, 4);
 	icon_layout->addLayout(icon_grid);

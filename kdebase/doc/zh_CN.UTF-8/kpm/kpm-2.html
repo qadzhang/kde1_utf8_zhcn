@@ -1,0 +1,116 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kpm 手册：菜单</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="">
+<META NAME="description" CONTENT="kpm process management">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kpm/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kpm-3.html">下一页</A>
+<A HREF="kpm-1.html">上一页</A>
+<A HREF="kpm.html#toc2">目录</A>
+</P>
+<H3><A NAME="s2">2. 菜单</A></H3>
+
+<P>
+<H3><A NAME="ss2.1">2.1 窗口菜单</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>图标化</B><DD><P>将主窗口图标化（最小化成图标）。图标化后，kpm 占用的 CPU 时间会少得多，因为
+无需再更新进程列表。如果您使用 KWM 作为窗口管理器，
+并且选中了“嵌入 kpanel 面板”选项，就会在
+kpanel 中看到一个小图标，显示平均系统负载。在 fvwm 之类的其他
+窗口管理器下，kpm 的图标本身会显示负载（但这取决于窗口
+管理器的配置方式）。
+<P>
+<DT><B>退出</B><DD><P>退出 kpm（关闭主窗口的效果相同）。
+</DL>
+<P>
+<H3><A NAME="ss2.2">2.2 进程菜单</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>调整优先级</B><DD><P>允许您修改选中的进程
+（或所有选中的进程）的优先级。在 Linux 下，进程有一个优先级（nice
+值），范围从 -20（最好）到 +20（最差），因此
+<I>增大</I> nice 值会让进程分到<I>更少</I>的 CPU
+时间。除非您是超级用户，否则不允许降低 nice 值（提高其
+优先级）。这意味着，作为普通
+用户，您不能降低进程的 nice 值，即使这个值是您之前调高的。
+<P>当然，您只能更改自己的
+进程的优先级。超级用户可以修改任何
+进程的优先级，并且可以降低优先级数值。
+<P>
+<DT><B>更改调度</B><DD><P>此选项只有 root 才能使用。
+“更改调度...”对话框允许超级用户
+更改所选进程的调度策略
+（使用 Linux 2.0.x 内核中提供的 Posix.1b 实时扩展）。
+普通进程被设置为
+SCHED_OTHER，静态优先级为 0；（软）实时
+进程的策略为 SCHED_FIFO 或 SCHED_RR，静态
+优先级在 1 到 99 的范围内。
+<P>
+<DT><B>套接字信息</B><DD><P>显示所选进程使用的 TCP 和 UDP 套接字的列表。
+</DL>
+<P>
+<H3><A NAME="ss2.3">2.3 信号菜单</A>
+</H3>
+
+<P>信号菜单允许您向所有选中的进程发送各种信号。执行
+此操作时要小心，尤其是选中了多个进程时。标准的
+Linux 信号在<A HREF="kpm-4.html#UNIX Signals">这里</A>解释。
+<P>
+<H3><A NAME="ss2.4">2.4 查看菜单</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>刷新进程列表</B><DD><P>立即更新进程列表。如果您使用的
+更新周期相当长，这将非常有用。您也可以通过单击
+工具栏上的更新按钮或按空格键来完成。 
+<P>
+<DT><B>全部进程</B><DD><P>显示所有进程。
+<P>
+<DT><B>您的进程</B><DD><P>显示您的进程，包括以其他
+用户身份运行的进程（即您启动的 SETUID root 程序）
+<P>
+<DT><B>非 root 进程</B><DD><P>显示除 root 启动的进程之外的所有进程。
+<P>
+<DT><B>运行中的进程</B><DD><P>只显示正在运行的进程（正在运行或处于运行队列中）
+<P>
+<DT><B>用户字段</B><DD><P>进程列表将显示最值得关注的进程字段，也就是
+“top”通常会显示的那些字段。
+<P>
+<DT><B>作业字段</B><DD><P>显示与作业控制最相关的字段。
+<P>
+<DT><B>内存字段</B><DD><P>显示内存使用情况、缺页等信息……
+<P>
+</DL>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kpm-3.html">下一页</A>
+<A HREF="kpm-1.html">上一页</A>
+<A HREF="kpm.html#toc2">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

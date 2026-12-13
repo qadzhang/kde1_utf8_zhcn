@@ -21,7 +21,8 @@
 # │         4. 快照真机 ~/.kde ~/.qt ~/桌面 到 $K1T_ROOT/home（之后随便改，不回写真机）；
 # │            并抹掉副本里指向真机路径的入口（书签、帮助历史、「最近文档」、autostart 条目、
 # │            邮件/拨号账户配置、Exec 为绝对路径的桌面启动器）；
-# │            会话任务清单固定成一条 kvt 恢复任务（会话恢复测试的确定性前提，见 seed_session_tasks）
+# │            会话任务清单固定成一条 kvt 恢复任务（会话恢复测试的确定性前提，见 seed_session_tasks）；
+# │            面板的「在面板中显示任务」关掉（画面比较类断言的确定性前提，见 seed_panel_tasks）
 # │         5. 与真机其它资源的隔离：打印命令换成只落盘的桩（$K1T_ROOT/bin/lpr、lp…）；
 # │            在用户的音频服务器上挂一个空输出设备并把会话的音频流引过去（提示音不出音箱；本机有
 # │            音频服务器却挂不上 → 失败中止，K1T_AUDIO=1 可放行）；系统总线地址指向不存在的套接字
@@ -133,11 +134,37 @@ seed_session_tasks() {
   rm -f "$H/.kde/share/config/kvtrc."[0-9]*
 }
 
+# 画面比较类断言的确定性前提。
+# ┌─ What : 把副本 kpanelrc 的 [kpanel] ShowTasksInPanel 固定成 off
+# │ Why  : 真机上这个选项可能开着（用户在面板菜单里点过）。开着时主面板里每开一个窗口就多一个任务按钮，
+# │        回归电池与差分测试里「操作前后画面一致」的断言全部误报——窗口拖回原位后，画面与拖动前
+# │        的差别正是面板上多出来的那个按钮（2026-12-13 全量跑时 t_residue 与差分各挂在这一条上）。
+# │        沙箱的基线必须与真机当时碰巧的设置无关；要测这个选项本身的用例（t_panel_tasks）自己改副本
+# │  Who  : snapshot() 调用；读到它的是 kpanel 与回归电池里比较画面的各用例
+# │  When : 每次沙箱启动、rsync 完真机 .kde 之后（先照搬再改写，所以每次启动的结果一致）
+# │  Where: 只改沙箱 HOME 副本（$K1T_ROOT/home）里的 kpanelrc；真机的 kpanelrc 只读不动
+# │  How  : 伪代码：文件不存在 → 新建一份只含 [kpanel] ShowTasksInPanel=off 的；有 [kpanel] 段 →
+# │          原位替换段内的 ShowTasksInPanel= 行（没有这一行就插在段首）；没有该段 → 文件末尾追加一段
+# └────────────────────────────────────────────────────────────────────────────
+seed_panel_tasks() {
+  local rc="$H/.kde/share/config/kpanelrc" line='ShowTasksInPanel=off'
+  if [ ! -f "$rc" ]; then
+    printf '[kpanel]\n%s\n' "$line" > "$rc"
+  elif grep -q '^\[kpanel\]' "$rc"; then
+    awk -v l="$line" 'BEGIN{s=0;done=0} /^\[/{ if (s && !done) { print l; done=1 } s=($0=="[kpanel]") }
+      { if (s && $0 ~ /^ShowTasksInPanel=/) { if (!done) print l; done=1 } else print }
+      END { if (s && !done) print l }' "$rc" > "$rc.k1sim" && mv -f "$rc.k1sim" "$rc"
+  else
+    printf '\n[kpanel]\n%s\n' "$line" >> "$rc"
+  fi
+}
+
 snapshot() {
   mkdir -p "$H"
   rsync -a --delete "$REAL/.kde/" "$H/.kde/"
   rsync -a --delete "$REAL/.qt/"  "$H/.qt/"
   seed_session_tasks
+  seed_panel_tasks
   mkdir -p "$H/.config"
   cp -f "$REAL/.config/user-dirs.dirs" "$H/.config/" 2>/dev/null
   cp -f "$REAL/.config/user-dirs.locale" "$H/.config/" 2>/dev/null
@@ -322,7 +349,9 @@ RES
     [ -f "$ROOT/pulse_sink" ] && export PULSE_SINK=$(cat "$ROOT/pulse_sink")
     # 会话语言可由 K1T_LANG 指定（缺省简体中文）：用于验证「语言是可选项——跟随登录语言」
     export LANG="${K1T_LANG:-zh_CN.UTF-8}"
-    export LANGUAGE="$(echo "${LANG%%.*}" | tr '_' ':')"
+    # [KDE1 Revival 2026-12] 原写法 tr '_' ':' 把 zh_CN 变成了 zh:CN。LANGUAGE 是冒号分隔的语言列表：
+# 先写完整的 zh_CN，再写只带语言的 zh（现代 gettext 工具用它做回退；KDE1 自己读的是 LANG / KDE_LANG）
+_k1l="${LANG%%.*}"; export LANGUAGE="${_k1l}:${_k1l%%_*}"; unset _k1l
     export DISPLAY=$DISP XDG_SESSION_TYPE=x11 XDG_SESSION_CLASS=user
     export XDG_RUNTIME_DIR=/run/user/$(id -u)
     export XDG_CURRENT_DESKTOP=KDE1 XDG_SESSION_DESKTOP=KDE1 DESKTOP_SESSION=kde1

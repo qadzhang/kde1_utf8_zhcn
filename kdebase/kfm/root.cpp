@@ -1502,7 +1502,8 @@ QRect KRootWidget::getWindowRegion()
      * ┌─ What : 区域宽/高不足四个网格格（或为负）时弃用，回退全屏几何。
      * │ Why  : 工作区属性由 kpanel 经 1999 年 doGeometry 公式写入，其中
      * │        混用 desktop() 过期缓存与面板参考几何——真机热改分辨率
-     * │        （VirtualBox 自适应客户机尺寸）后可写出极小/负值区域。
+     * │        （VirtualBox 自适应客户机尺寸）后可写出极小/负值区域
+     * │        （底座启用 XRandr 后缓存会更新，但工作区要等面板重启才重算，防御照留）。
      * │        update()/findFreePlace() 按坏区域排图标：全部图标被判
      * │        "越界"而挤进一列甚至叠于 (0,0)，且 saveLayout 立即把坏
      * │        布局写盘固化（用户真机"刷新桌面后图标挤在一起"实测）。
@@ -1510,8 +1511,8 @@ QRect KRootWidget::getWindowRegion()
      * │ When : 每次取工作区域时；只挡坏值，正常区域零影响。
      * │ Where: KRootWidget::getWindowRegion()，kdebase/kfm/root.cpp。
      * │ How  : 宽或高 < 4*gridwidth 即视为损坏（正常工作区至少容纳
-     * │        多列图标）；回退值用 QApplication::desktop() 的会话级
-     * │        缓存几何——它虽在热改分辨率后过期，但至少是启动时的
+     * │        多列图标）；回退值用 QApplication::desktop() 的几何——
+     * │        底座启用 XRandr 后它随分辨率更新，即便没更新也是启动时的
      * │        合法整屏尺寸，绝不至于把图标压进一格。
      * └─────────────────────────────────────────────────────────────── */
     if ( area.width() < 4 * gridwidth || area.height() < 4 * gridheight ) {

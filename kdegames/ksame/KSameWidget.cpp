@@ -204,10 +204,10 @@ void KSameWidget::m_quit() {
 void KSameWidget::m_colors( int id) {
      tqDebug("%s", i18n("menu colors not supported"));
      int colors=id;
-     char p[30];
      colors=stone->colors();
-     sprintf(p,i18n("Colors: %01i"),colors);
-     status->changeItem(p,1);
+     /* [KDE1 Revival 2026-12] 状态栏的颜色数改经 kde_sprintf：原来把译文当 printf 格式串 sprintf 进 30 字节的栈缓冲，
+        译文比 30 字节长就冲栈；译文的格式串是 UTF-8，交给 sprintf 也不保证按字节取宽度 */
+     status->changeItem(kde_sprintf(i18n("Colors: %01i"), colors), 1);
 }
 
 void KSameWidget::m_tglboard() {
@@ -216,7 +216,6 @@ void KSameWidget::m_tglboard() {
      optionsmenu->setItemChecked(random_item, israndom);
 }
 void KSameWidget::set_board(int no) {
-     char p[30];
      /* [KDE1 Revival 2026-12] 原写作 if (no<0) no*=-1 再取模：no 为 INT_MIN 时取反溢出
        （未定义行为），棋局号显示成负数。改用无符号数取负再取模：仍按绝对值取模，
        对 INT_MIN 也成立（棋局号输入框可以键入负数） */
@@ -224,22 +223,23 @@ void KSameWidget::set_board(int no) {
 	  unsigned mag = (no < 0) ? -(unsigned)no : (unsigned)no;
 	  board = (int)(mag % 1000000u);
      }
-     sprintf(p,i18n("Board: %06i"),board);
-     status->changeItem(p,2);        
+     /* [KDE1 Revival 2026-12] 状态栏的棋局号改经 kde_sprintf：原来把译文当 printf 格式串 sprintf 进 30 字节的栈缓冲，
+        译文比 30 字节长就冲栈；译文的格式串是 UTF-8，交给 sprintf 也不保证按字节取宽度 */
+     status->changeItem(kde_sprintf(i18n("Board: %06i"), board), 2);        
 }
 void KSameWidget::gameover() {
      tqDebug("%s", i18n("GameOver"));
      highscore->add(stone->board(),stone->score(),stone->colors());
 }
 void KSameWidget::set_marked(int m) {
-    char p[30];
-    sprintf(p,i18n("Marked: %06i"),m);
-    status->changeItem(p,3);   
+     /* [KDE1 Revival 2026-12] 状态栏的标记数改经 kde_sprintf：原来把译文当 printf 格式串 sprintf 进 30 字节的栈缓冲，
+        译文比 30 字节长就冲栈；译文的格式串是 UTF-8，交给 sprintf 也不保证按字节取宽度 */
+     status->changeItem(kde_sprintf(i18n("Marked: %06i"), m), 3);   
 }
 void KSameWidget::set_score(int score) {
-    char p[30];
-    sprintf(p,i18n("Score: %06i"),score);
-    status->changeItem(p,4);   
+     /* [KDE1 Revival 2026-12] 状态栏的分数改经 kde_sprintf：原来把译文当 printf 格式串 sprintf 进 30 字节的栈缓冲，
+        译文比 30 字节长就冲栈；译文的格式串是 UTF-8，交给 sprintf 也不保证按字节取宽度 */
+     status->changeItem(kde_sprintf(i18n("Score: %06i"), score), 4);   
 }
 void KSameWidget::history_add(int x,int y) {
      history.append(new QPoint(x,y));

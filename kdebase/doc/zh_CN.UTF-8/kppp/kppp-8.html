@@ -1,0 +1,82 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：kppp 与安全问题</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-9.html">下一页</A> <A HREF="kppp-7.html">上一页</A> <A HREF="kppp.html#toc8">目录</A>
+</P>
+<H3><A NAME="security"></A> <A NAME="s8">8. <EM>kppp</EM> 与安全问题</A></H3>
+
+<P>本节主要面向超级用户（root）、对安全性要求较高的人，或者单纯对技术感兴趣的人。如果您只是自己在家使用 Linux，就不必读本节（不过读了也许能学到点新东西）
+<P>
+<H3><A NAME="ss8.1">8.1 限制对 kppp 的访问</A>
+</H3>
+
+<P>系统管理员可能想限制谁可以使用 <EM>kppp</EM>。有两种办法可以实现：
+<P>
+<H4>利用组权限</H4>
+
+<P>创建一个新组（您可以把它命名为“dialout”或类似的名字），把每个应当允许使用 <EM>kppp</EM> 的用户放进这个组，然后键入：
+<BLOCKQUOTE><CODE>
+<PRE>
+chown root.dialout /usr/local/kde/bin/kppp
+chmod 4750 /usr/local/kde/bin/kppp
+</PRE>
+</CODE></BLOCKQUOTE>
+
+这里假定 KDE 安装在 <CODE>/usr/local/kde</CODE>，并且您的新组名为“dialout”。
+<P>
+<H4><EM>kppp</EM> 自己的办法</H4>
+
+<P><EM>kppp</EM> 在做任何事之前，会先检查是否有一个名为 <CODE>/etc/kppp.allow</CODE> 的文件。如果这个文件存在，就只有文件中列出的用户才能拨号。这个文件必须让每个用户都可读（当然不能可写）。其中只识别登录名，因此您不能在这个文件里使用 UID。下面是一个简短的例子：
+<BLOCKQUOTE><CODE>
+<PRE>
+# /etc/kppp.allow
+# comment lines like this are ignored, 
+# as well as empty lines
+fred
+karl
+
+# I put myself in here :-)
+mweilguni
+</PRE>
+</CODE></BLOCKQUOTE>
+
+在上面的例子中，只有用户 <I>fred</I>、<I>karl</I> 和 <I>mweilguni</I> 以及每个 UID 为 0 的用户可以用 <EM>kppp</EM> 拨号。所以您不需要把 <I>root</I> 放进这个文件。
+<P>
+<H3><A NAME="ss8.2">8.2 <EM>kppp</EM> 带有 SUID 位，安全性如何？</A>
+</H3>
+
+<P>要编写一个不带 SUID 位、既安全又方便没有经验的用户使用的拨号程序，几乎是不可能的。<EM>kppp</EM> 用下面的策略来应对安全问题：
+<P>
+<UL>
+<LI>程序一启动，<EM>kppp</EM> 立即 fork 出子进程。</LI>
+<LI>主进程（负责所有 GUI 事务、用户交互之类的工作）随后放弃 SUID 状态，以普通用户权限运行。</LI>
+<LI>从进程保留自己的特权，负责所有需要 root 权限的操作。为了保持这一部分的安全，这里不调用任何 KDE/Qt 库，只调用简单的 C 库函数。这个进程的源代码很短（大约 500 行）而且文档齐全，因此很容易检查它有没有安全漏洞。</LI>
+<LI>主进程和从进程通过标准的 UNIX IPC（进程间通信）通信。</LI>
+</UL>
+<P>非常感谢 Harri Porten 编写了这段出色的代码。我原以为这是不可能的——他一个星期就做出来了。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-9.html">下一页</A> <A HREF="kppp-7.html">上一页</A> <A HREF="kppp.html#toc8">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

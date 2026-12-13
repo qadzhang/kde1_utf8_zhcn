@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>Kodometer 用户指南</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="odometer kde kodometer">
+<META NAME="description" CONTENT="Documentation for kedit">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kodo/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+
+<SMALL><I>Armen Nakashian, <CODE><a href="mailto:armen@tourismo.com">armen@tourismo.com</a></CODE></I></SMALL>
+
+<h1>Kodometer 是什么</h1>
+Kodometer <b>测量您桌面的里程</b>。它跟踪鼠标指针在桌面上的移动，并以英寸/英尺/英里显示！也可以用厘米/米/公里。它最激动人心的功能就是行程表，以及它彻头彻尾的没用。
+<p>
+
+<b>注意：下一个版本将会是有用的！</b>
+<p>
+
+
+<i>一张截图。请注意它时尚地没有标题栏。</i><br>
+<img src="../../en/kodo/guide.gif" alt="">
+<p>
+
+<b>里程表</b>是自上次重置里程表以来鼠标移动的总距离。<b>行程表</b>是鼠标自以下时刻起移动的距离：
+<ul>
+<li> 行程表被重置。
+<li> Kodometer 在“自动重置行程”标志开启的情况下重新启动。
+</ul>
+<p>
+
+<h1>菜单选项</h1>
+
+既然您已经读到了这里，想必您已经知道 Kodometer 上有一个鼠标键上下文菜单，里面有若干选项。
+
+<dl>
+
+<dt><b>启用（Enable）</b>
+    <dd>切换里程统计。如果您想在里程上作假，这个选项很有用。<i>注意：这在大多数国家是违法的</i>
+    </dd>
+</dt>
+
+<dt><b>公制显示（Metric Display）</b>
+    <dd> 由于 Kodometer 是一位美国人写的，它讨人嫌地假定您想用英寸/英尺/英里来度量。如果您是那种想用公制度量的欧洲佬，请打开这个选项。
+    </dd>
+</dt>
+
+<dt><b>自动重置行程（Auto Reset Trip）</b>
+    <dd> 这个选项会让 Kodometer 在每次启动时把行程表归零。 
+    </dd>
+</dt>
+
+<dt><b>重置行程（Reset Trip）</b>
+    <dd> 把行程表归零。
+    </dd>
+</dt>
+
+
+<dt><b>重置里程表（Reset Odometer）</b>
+    <dd> 把里程表归零。<i>您可能会因此惹上麻烦！</i>
+    </dd>
+</dt>
+
+</dl>
+
+
+<h1>工作原理</h1>
+
+XWindows 显示通常配置有一个屏幕尺寸变量，也就是您的屏幕在现实世界中的实际大小，而不是像素数。Kodometer 取得这个值，用它算出您显示器的 DPI（每英寸点数）值，从而能够把您走过的像素数换算成指针在屏幕上看上去移动了的英寸数。
+<p>
+
+不过现实一点吧！它<b>极不准确！</b>Kodometer 毫不装作哪怕稍微准确一点。实际上，有人用尺子量过他们的鼠标在屏幕上移动的距离，发现这个距离算法差不多有 25% 的误差！原作者对这一抱怨的回应是“谁在乎呢？”。
+<p>    
+
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+</BODY>
+</HTML>

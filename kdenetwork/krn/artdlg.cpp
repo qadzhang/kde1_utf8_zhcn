@@ -394,7 +394,9 @@ void Artdlg::init (NewsGroup *_group, NNTP* _server)
     
     setCaption (group->name);
     groupname=group->name;
-    statusBar()->changeItem("Reading Article List",2);
+    /* [KDE1 Revival 2026-12] What：状态栏文字「正在读取文章列表」改为经翻译目录交付（原来写死英文）。
+     * Why：它是状态栏上的界面文字，中文界面里显示英文。When：每次打开一个讨论组、读取文章列表前 */
+    statusBar()->changeItem(klocale->translate("Reading Article List"),2);
     qApp->processEvents ();
     group->getList(this);
     
@@ -453,7 +455,7 @@ void Artdlg::fillTree ()
         currArt=IDList.at(curr);
     
     qApp->setOverrideCursor(waitCursor);
-    statusBar()->changeItem("Reading Article List",2);
+    statusBar()->changeItem(klocale->translate("Reading Article List"),2);  /* [KDE1 Revival 2026-12] 状态栏文字经翻译目录交付，见上 */
     qApp->processEvents ();
     
     list->setAutoUpdate(false);
@@ -709,7 +711,11 @@ void Artdlg::updateScores()
         art.reScore(ruleList);
         if (!(i%10))
         {
-            s.sprintf ("Calculating score for article %d",i);
+            /* [KDE1 Revival 2026-12] What：状态栏文字「正在计算文章分数」的格式串改为经翻译目录交付。
+             * Why：它是状态栏上的界面文字，中文界面里显示英文。When：重新计分时每 10 篇刷新一次。
+             * [KDE1 Revival 2026-12] 格式化改经 kde_sprintf：原写作 TQString::sprintf，它把译文当成
+             * 逐字节的 Latin-1 格式串，译文里的中文会乱码 */
+            s = kde_sprintf (klocale->translate("Calculating score for article %d"),i);
             statusBar()->changeItem(s.data(),2);
             qApp->processEvents();
         }
@@ -846,7 +852,11 @@ bool Artdlg::actions (int action,int index)
                 cmd+="\"";
                 tqDebug("print command: %s",cmd.data());
                 QString s;
-                s.sprintf("Printing %s",IDList.at(index));
+                /* [KDE1 Revival 2026-12] What：状态栏文字「正在打印 %s」的格式串改为经翻译目录交付。
+                 * Why/When：打印一篇文章时显示在状态栏；原来写死英文，中文界面里显示英文。
+                 * 注意：同上，该串交给 TQString::sprintf 作格式串，调用方式本次未改，待统一改为 kde_sprintf */
+                /* [KDE1 Revival 2026-12] 同上：TQString::sprintf 会把译文里的中文弄乱，改经 kde_sprintf */
+                s = kde_sprintf(klocale->translate("Printing %s"),IDList.at(index));
                 qApp->processEvents ();
                 statusBar()->changeItem(s.data(),2);
                 system(cmd.data());
@@ -1243,7 +1253,12 @@ bool Artdlg::loadArt (QString id)
         //    KURL::encodeURL(id);
         urldata+=id;
         KURL url(urldata.data());
-        buffer.sprintf("From: KRN\n"
+        /* [KDE1 Revival 2026-12] What：文章取不到时显示给用户的这篇「替身文章」改为经翻译目录交付。
+         * Why：它的正文是给用户看的提示（文章已过期、可去 Altavista 按链接找），原来写死英文。
+         * When：服务器与本地缓存里都找不到该文章时。信头行（From/To/Date/Subject/ID）是邮件头
+         * 字段名与字段值，由 mimelib 解析，译文里保持原样，只译正文。
+         * [KDE1 Revival 2026-12] 格式化改经 kde_sprintf（TQString::sprintf 会把译文里的中文弄乱） */
+        buffer = kde_sprintf(klocale->translate("From: KRN\n"
                        "To: You\n"
                        "Date: now\n"
                        "Subject: Problem getting article\n"
@@ -1254,7 +1269,7 @@ bool Artdlg::loadArt (QString id)
                        "Or for some reason I just can't get it now.\n"
                        "However, if you have a functional Internet connection, you may"
                        "be able to find it at Altavista following this link:\n"
-                       "%s\n\n\n",url.url().data());
+                       "%s\n\n\n"),url.url().data());
         
         //Now, lets create a phony article with this data.
         KMMessage *m=new KMMessage();

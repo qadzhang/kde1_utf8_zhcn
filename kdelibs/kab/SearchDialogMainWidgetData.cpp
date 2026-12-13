@@ -13,11 +13,21 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "SearchDialogMainWidgetData.h"
 
 #define Inherited QWidget
 
 #include <qlayout.h>
+// [KDE1 Revival 2026-12] 引入 i18n 宏（定义在 kapp.h）。
+// What : Qt 设计师生成的对话框代码把标签文字写成了英文字面量、没送交翻译，中文界面显示英文——
+//        改为经翻译目录交付。
+// Why  : 界面文字一律走翻译目录（译文在 kdelibs/po/zh_CN.UTF-8.po，即所有程序都会回退加载的 kde 目录）。
+// When : 部件构造时取一次译文；派生类 SearchDialogMainWidget 随后还会用同一条译文重设这个标签，
+//        显示结果不变，只是构造路径上不再出现未翻译的英文。
+#include <kapp.h>
 
 SearchDialogMainWidgetData::SearchDialogMainWidgetData
 (
@@ -38,7 +48,7 @@ SearchDialogMainWidgetData::SearchDialogMainWidgetData
 	labelMatches->setGeometry( 0, 33, 250, 23 );
 	labelMatches->setMinimumSize( 10, 10 );
 	labelMatches->setMaximumSize( 32767, 32767 );
-	labelMatches->setText( "matches" );
+	labelMatches->setText( i18n("matches") );
 	labelMatches->setAlignment( 292 );
 	labelMatches->setMargin( -1 );
 

@@ -40,6 +40,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "FingerDlg.h"
 #include "FingerDlg.moc"
 
@@ -88,7 +91,7 @@ FingerDlg::FingerDlg(QString commandName,
   fingerCb2 = new QComboBox(TRUE, frame1, "cb_1");
   fingerCb2->setMinimumSize(3*fontMetrics().width("----------"), 
 			    2*fontMetrics().height());
-  fingerCb2->setMaximumSize(0x7fffffff  /* TQt3 迁移 */, 2*fontMetrics().height());
+  fingerCb2->setMaximumSize(TQWIDGETSIZE_MAX  /* TQt3 的部件尺寸上限；迁移时写的 0x7fffffff 每次调用都报「超出允许的最大尺寸」 */, 2*fontMetrics().height());
 
   fingerCb2->insertItem("localhost");
 

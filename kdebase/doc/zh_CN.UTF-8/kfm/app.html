@@ -1,0 +1,98 @@
+<HTML><HEAD><TITLE>KFM 手册 - 应用程序</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8"></HEAD>
+<BODY bgcolor=#FFFFFF>
+<a href="manual.html"><img border=0 src="../../en/kfm/manual.jpeg"></a><a href="mime2.html"><img border=0 src="../../en/kfm/previous.jpeg"></a><a href="app2.html"><img border=0 src="../../en/kfm/next.jpeg"></a><br>
+<h2>如何安装新的应用程序</h2>
+<p>每个 KDE 应用程序都应该带有自己的配置
+文件，因此用户不需要编辑它们。但是，并非每个发行版都为 KDE 做好了准备，所以您可能需要配置
+现有的应用程序，让它们能在 KDE 下工作。在本课中，我们
+尝试在 KDE（K 桌面环境）中安装 XV。</p>
+<h2>为什么以及在哪里</h2>
+<p>每个应用程序都必须把一个配置文件放进目录树
+<tt>$KDEDIR/share/applnk</tt> 中。此外，您还有一个本地
+目录结构，位于 <77>~/.kde/share/applnk</tt>，您可以在那里
+安装额外的应用程序。这些文件只对您
+可见，对其他用户不可见。KFM 和 KPanel 在启动时
+扫描这些目录。KPanel 的系统菜单就对应这个
+目录结构。这个目录里的图标的行为就像
+真正的应用程序。您可以单击它们来启动
+应用程序，也可以把文件拖放到它们上面。有时候，把这样的配置文件放在 <tt>applnk</tt>
+树之外是个好主意。它们在任何目录里都能用，但只有
+<tt>applnk</tt> 目录里的那些会在启动时
+被扫描。因此，如果您
+想把比如 XV 安装为图像的默认应用程序，就
+必须把配置文件移到这个特殊的树里。不过，也许
+有些应用程序您不想让它们出现在 KFM 或 KPanel 里，
+而想放在桌面上，那么您当然可以在桌面
+或其他地方创建这样的配置文件。其步骤与
+我们这里讲的几乎相同。</p>
+<p>KFM 找到一个文件后，首先会设法弄清它的数据
+类型（更多信息请参阅 <a href="mime.html">MIME 类型</a>）。
+然后它会搜索所有为这种
+数据类型注册的应用程序。如果一个也没找到，就会提示用户。如果只找到一个，
+或者指定了默认应用程序（更多信息请参阅 <a href="mime.html">MIME 类型</a>），
+KFM 就会使用它，否则 KFM 会
+猜测。使用鼠标右键弹出菜单，可以看到为此数据类型注册的
+所有应用程序的选择列表。</p>
+<h2>逐步操作</h2>
+<p>您现在可以继续看<a href="app2.html">下一章</a>，而
+黑客和开发者们可能想进一步了解内部机制。</p>
+<h2>黑客</h2>
+<p>我们要创建的配置文件如下：</p>
+<pre>
+# KDE Config File
+[KDE Desktop Entry]
+BinaryPattern=xv;
+MimeType=image/gif;image/jpeg;image/tiff;image/x-xbm;image/x-xpm;
+Comment=XV Image App
+Comment[de]=XV Graphik Programm
+Exec=xv %f
+TerminalOptions=
+Icon=image.xpm
+Path=
+Type=Application
+Terminal=0
+Name=XV
+Name[de]=XV
+</pre>
+<p>第一行包含一些魔数字节，
+第二行是一个用 <tt>;</tt> 分隔的名称列表，列出此应用程序的二进制文件
+可能使用的名字。这样二进制文件也能得到一个漂亮的
+图标。接下来的一行是此应用程序能处理的所有 MIME 类型的
+列表，后面是通常那种用不同语言写的注释。
+<tt>Exec</tt> 标签包含经过 shell 引用的命令，启动
+此应用程序时执行的就是它。<tt>%f</tt> 将被替换为
+文档的文件名，详情请看下一章。
+与所有 KFM 配置文件一样，<tt>Type</tt> 标签是必需的。把 <tt>Terminal</tt> 设为
+1，并在需要时设置一些终端选项，就可以让 KFM 在终端中
+启动此应用程序。此外，
+<tt>Path</tt> 标签让您指定工作目录。最后两行
+决定应用程序的名称。例如，这个名称用在 KFM 的
+上下文相关弹出菜单里。与注释一样，您必须
+提供英文版本，也可以提供不同的翻译。</p>
+<h2>秘诀</h2>
+<p>多数老式的应用程序可能需要 <tt>%f</tt> 参数。这意味着
+它们只能接受本地硬盘上的文件。即便如此您还是用了 URL，KFM 也会先下载文件，然后再启动
+应用程序。如果应用程序修改了这些文件，会提示用户
+是否要把它们上传。</p>
+<p>您可以用 <tt>%u</tt> 代替 <tt>%f</tt>。这会让 KFM
+把 URL 传给应用程序。外部文件不会预先下载。有些 KDE
+应用程序支持这个很酷的特性。</p>
+<p>还有其他一些标签可以使用。下面是一个简短的列表
+<ul>
+<li><b><tt>%k</tt></b> 配置文件本身的路径和名称。
+如果您要启动的应用程序需要读取/修改
+启动它的那个配置文件，这就很有用。例如，可以用它实现
+简单的打印机表示。桌面上表示
+打印机的那个文件同时存放着您首选的打印机设置。用 <tt>%k</tt>
+把配置文件传给打印机的图形界面。
+<li><b><tt>%n</tt></b> 文档的文件名，不含路径。
+<li><b><tt>%d</tt></b> 文档的路径，不含文件名。
+<tt>%d</tt> 和 <tt>%n</tt> 标签合起来等同于
+<tt>%f</tt>。
+<li><b><tt>%c</tt></b> 应用程序的名称。也就是
+配置文件本身去掉路径和扩展名的名字。这样您就可以设置
+应用程序的标题。
+<ul>
+</BODY>
+</HTML>

@@ -62,7 +62,7 @@ bool KRNSender::doSendNNTP (KMMessage *msg)
     msgStr = msg->asString();
     if (server->isReadOnly())
     {
-        KMsgBox::message(0,"KRN - Error",
+        KMsgBox::message(0,klocale->translate("KRN - Error"), /* [KDE1 Revival 2026-12] 标题原来写死英文 */
                          klocale->translate("This server is read only"
                                             "you can't post here!"));
         return false;

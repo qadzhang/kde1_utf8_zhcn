@@ -1,6 +1,9 @@
 #   Modified for the KDE1 Revival Project, 2026
 #   Maintainer: <维护者姓名> <邮箱>
 #   Modifications written with GLM-5.3 (Z.ai)
+#   Modified for the KDE1 Revival Project, 2026
+#   Maintainer: <维护者姓名> <邮箱>
+#   Modifications written with GLM-5.4 (Z.ai)
 cmake_minimum_required (VERSION 3.0)
 
 project (kdelibs)
@@ -22,7 +25,9 @@ if (NOT CMAKE_BUILD_TYPE)
 endif()
 
 # additional cmake files
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+# [KDE1 Revival 2026-12] 源码里的 cmake/ 排在暂存区安装副本之前：kdelibs 自己的构建必须用自己源码里的宏与查找模块
+# （暂存区里那份是上一次 make install 装进去的旧副本——排在前面的话，改了源码里的宏，kdelibs 自己先编不过）
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 find_package(PNG REQUIRED)
 find_package(JPEG REQUIRED)

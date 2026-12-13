@@ -84,6 +84,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qapplication.h>
 #include <qdir.h>
 #include <qpainter.h>
@@ -131,6 +134,36 @@ void KIconLoader::initPath()
   addPath( KApplication::localkdedir() + "/share/apps/" + kapp->appName() + "/pics" ); 
   if (setting == "Large")
     addPath( KApplication::localkdedir() + "/share/apps/" + kapp->appName() + "/pics/large" ); 
+
+  /* ┌─ [KDE1 Revival 2026-12] 程序文件名带「1」后缀的，数据目录按去掉后缀的名字再找一遍
+  // │  What : 应用名以数字 1 结尾时，把 apps/<去掉末尾的 1 的名字>/ 下的 toolbar、pics 也加进搜索路径（目录存在才加）
+  // │  Why  : 为了与同名的现代 KDE 程序共存，一批可执行文件改名成了 kwrite1、kview1、kblackbox1、kab1……，
+  // │        而数据目录沿用上游的名字（apps/kwrite、apps/kview、apps/kblackbox……）。给 KApplication 传了应用名
+  // │        的程序不受影响；没传的那些应用名就是程序文件名，上面几行只按 apps/kblackbox1/ 找，程序自己的位图
+  // │        一张也找不到——黑盒子棋盘格子的八张位图全没加载，格子画不出来（上机巡检的截图与 stderr 实锤）。
+  // │        给这四个程序补传应用名会连带改掉窗口类名与配置文件名（kwrite1rc → kwriterc），影响面大；
+  // │        在图标加载器里补这一条搜索路径，改动最小、四个程序一次修好
+  // │  Who  : KIconLoader::initPath；没给 KApplication 传应用名、程序文件名以 1 结尾的那些程序
+  // │  When : 图标加载器建立时（每个进程一次，KApplication 构造期）
+  // │  Where: kdelibs/kdecore/kiconloader.cpp
+  // │  How  : 伪代码：应用名长度大于 1 且以 '1' 结尾 → 去掉末尾的 1 得上游名字 →
+  // │          对 toolbar、pics（大图标风格再加 pics/large）各拼出系统目录与用户目录 → 目录存在才加入 */
+  QString appName = kapp->appName();
+  if ( appName.length() > 1 && appName.right( 1 ) == "1" ) {
+    QString upstream = appName.left( appName.length() - 1 );
+    QStrList extra;
+    extra.append( KApplication::kde_datadir() + "/" + upstream + "/toolbar" );
+    extra.append( KApplication::localkdedir() + "/share/apps/" + upstream + "/toolbar" );
+    extra.append( KApplication::kde_datadir() + "/" + upstream + "/pics" );
+    extra.append( KApplication::localkdedir() + "/share/apps/" + upstream + "/pics" );
+    if (setting == "Large") {
+      extra.append( KApplication::kde_datadir() + "/" + upstream + "/pics/large" );
+      extra.append( KApplication::localkdedir() + "/share/apps/" + upstream + "/pics/large" );
+    }
+    for ( const char *dir = extra.first(); dir; dir = extra.next() )
+      if ( QDir( dir ).exists() )
+	addPath( dir );
+  }
 }
 
 KIconLoader::KIconLoader( KConfig *conf, 

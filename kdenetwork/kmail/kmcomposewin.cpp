@@ -2056,7 +2056,7 @@ void KMComposeWin::slotSpellcheckConfig()
   QTabDialog qtd (this, "tabdialog", true);        
   KSpellConfig mKSpellConfig (&qtd);
 
-  qtd.addTab (&mKSpellConfig, "Spellchecker");
+  qtd.addTab (&mKSpellConfig, i18n("Spellchecker")); /* [KDE1 Revival 2026-12] 标签原来写死英文 */
   qtd.setCancelButton ();
 
   kwm.setMiniIcon (qtd.winId(), kapp->getMiniIcon());

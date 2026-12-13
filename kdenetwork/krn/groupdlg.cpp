@@ -19,6 +19,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <unistd.h>
 
 #include "groupdlg.h"
@@ -719,7 +722,9 @@ bool Groupdlg::actions (int action,NewsGroup *group)
         {
             if (needsConnect())
             {
-                statusBar ()->changeItem ("Getting active list from server", 2);
+                /* [KDE1 Revival 2026-12] What：状态栏文字「正在从服务器获取活动列表」改为经翻译目录交付。
+                 * Why：它是状态栏上的界面文字，原来写死英文，中文界面里显示英文。When：取活动文件时 */
+                statusBar ()->changeItem (klocale->translate("Getting active list from server"), 2);
                 qApp->processEvents ();
                 
                 server->resetCounters (true,true);
@@ -1015,7 +1020,7 @@ bool Groupdlg::postQueued()
         for (char *fname=files->first();fname!=0;fname=files->next())
         {
             tqDebug("Sending %s",fname);
-            updateCounter(QString("Sending ")+fname);
+            updateCounter(QString(klocale->translate("Sending "))+fname);  /* [KDE1 Revival 2026-12] 状态栏文字「正在发送」经翻译目录交付（原写死英文） */
             if (!msgSender->sendQueued(fname))
             {
                 success=false;
@@ -1068,7 +1073,7 @@ bool Groupdlg::listActions(int action ,QStrList _list)
     {
         actions(action,groupDict.find(it.current()));
     }
-    statusBar ()->changeItem ("Done.", 2);
+    statusBar ()->changeItem (klocale->translate("Done."), 2);  /* [KDE1 Revival 2026-12] 状态栏文字经翻译目录交付（原写死英文） */
     return success;
 }
 
@@ -1149,9 +1154,11 @@ void Groupdlg::lostConnection()
     tqDebug("lost connection!");
     offline();
     qApp->setOverrideCursor (arrowCursor);
-    int i=KMsgBox::yesNo(0,"KRN - Error",
-                         "Lost the connection to the server\n"
-                         "Want to reconnect?\n");
+    /* [KDE1 Revival 2026-12] What：「与服务器的连接已丢失」询问框的标题与正文改为经翻译目录交付。
+     * Why：原来写死英文、没送交翻译，中文界面里弹出英文。When：与新闻服务器的连接意外中断时 */
+    int i=KMsgBox::yesNo(0,klocale->translate("KRN - Error"),
+                         klocale->translate("Lost the connection to the server\n"
+                         "Want to reconnect?\n"));
     if (i==1)
         online();
     qApp->restoreOverrideCursor ();

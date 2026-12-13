@@ -32,7 +32,7 @@ msgstr "大(&L)"
 
 #: main.C:310
 msgid "&Huge"
-msgstr "巨大(&H)"
+msgstr "超大(&H)"
 
 #: main.C:312
 msgid "&Linux"
@@ -40,7 +40,7 @@ msgstr "&Linux"
 
 #: main.C:313
 msgid "Linux (small)"
-msgstr "Linux(小)"
+msgstr "Linux（小）"
 
 #: main.C:316
 msgid "&More ..."
@@ -64,7 +64,7 @@ msgstr "右(&R)"
 
 #: main.C:329
 msgid "40x15 (&small)"
-msgstr "40x15 (小)(&S)"
+msgstr "40x15（小）(&S)"
 
 #: main.C:330
 msgid "80x24 (&vt100)"
@@ -75,16 +75,18 @@ msgid "80x25 (&ibmpc)"
 msgstr "80x25 (&ibmpc)"
 
 #: main.C:332
+# [KDE1 Revival 2026-12] 改正旧译：尺寸写错了（源串是 80x40，旧译成了 80x24，与上一项重名）
 msgid "80x40 (&xterm)"
-msgstr "80x24 (&xterm)"
+msgstr "80x40 (xterm)(&X)"
 
 #: main.C:333
+# [KDE1 Revival 2026-12] 改正旧译：尺寸写错了（源串是 80x52，旧译成了 80x25，与上一项重名）
 msgid "80x52 (ibmv&ga)"
-msgstr "80x25 (ibmv&ga)"
+msgstr "80x52 (ibmvga)(&G)"
 
 #: main.C:342
 msgid "&Menubar"
-msgstr "菜单条(&M)"
+msgstr "菜单栏(&M)"
 
 #: main.C:343
 msgid "&Frame"
@@ -96,7 +98,7 @@ msgstr "滚动条(&B)"
 
 #: main.C:346
 msgid "BS sends &DEL"
-msgstr "BS送出&DEL"
+msgstr "BS 发送 &DEL"
 
 #: main.C:348
 msgid "&Font"
@@ -107,8 +109,9 @@ msgid "&Size"
 msgstr "大小(&S)"
 
 #: main.C:350
+# [KDE1 Revival 2026-12] 改正旧译：Schema 是配色方案（Color Schema）子菜单，旧译「布局」词义译错
 msgid "&Schema"
-msgstr "布局(&S)"
+msgstr "配色方案(&S)"
 
 #: main.C:352
 msgid "&Save options"
@@ -139,9 +142,7 @@ msgstr "会话"
 msgid ""
 "Font `%s' not found.\n"
 "Check README.linux.console for help."
-msgstr ""
-"没有找到字体 `%s'.\n"
-"请查看README.linux.console获得帮助."
+msgstr "找不到字体 `%s'。\n请查阅 README.linux.console 获取帮助。"
 
 #: main.C:647
 #, c-format
@@ -164,14 +165,15 @@ msgstr ""
 "\n"
 "版权所有 (c) 1998 Lars Doelle <lars.doelle@on-line.de>\n"
 "\n"
-"本程序是自由软件，遵循 Artistic License\n"
-"条款发布，不提供任何担保。\n"
+"本程序是遵循 Artistic License\n"
+"条款发布的自由软件，\n"
+"不提供任何担保。\n"
 "详见 `LICENSE.readme´。"
 
 #: main.C:779
 #, c-format
 msgid "`%s' terminated abnormally."
-msgstr "`%s'异常中止"
+msgstr "`%s' 异常终止。"
 
 #: main.C:782
 msgid ""
@@ -183,7 +185,7 @@ msgstr ""
 
 #: main.C:979
 msgid "Welcome to the console"
-msgstr "欢迎使用console"
+msgstr "欢迎使用控制台"
 
 #~ msgid "&VGA"
 #~ msgstr "&VGA"
@@ -242,10 +244,10 @@ msgid "Color Schema Management"
 msgstr "配色方案管理"
 
 msgid "Color Schemas define a palette of colors together with further specifications of the rendering."
-msgstr "配色方案定义一组调色板以及进一步的渲染规格。"
+msgstr "配色方案定义一组调色板颜色，以及对渲染方式的进一步规定。"
 
 msgid "Colourness"
-msgstr "彩色度"
+msgstr "色彩"
 
 msgid "General Konsole settings"
 msgstr "Konsole 常规设置"
@@ -257,10 +259,10 @@ msgid "Session Management"
 msgstr "会话管理"
 
 msgid "Sessions are actually commands that can be executed from within konsole."
-msgstr "会话实际上是可以在 konsole 内执行的命令。"
+msgstr "会话实际上是可以在 konsole 内部执行的命令。"
 
 msgid "This is work in progress."
-msgstr "此功能仍在开发中。"
+msgstr "此功能尚在开发中。"
 
 msgid "color schema selection"
 msgstr "配色方案选择"
@@ -275,17 +277,23 @@ msgid "intensive rgb color palette"
 msgstr "加亮 RGB 调色板"
 
 msgid "regular background color"
-msgstr "普通背景色"
+msgstr "常规背景色"
 
 msgid "regular foreground color"
-msgstr "普通前景色"
+msgstr "常规前景色"
 
 msgid "regular rgb color palette"
-msgstr "普通 RGB 调色板"
+msgstr "常规 RGB 调色板"
 
 msgid "usage:"
 msgstr "用法："
 
 msgid "{summary on konsole's general attributes.}"
 msgstr "{关于 konsole 常规属性的摘要。}"
+
+# [KDE1 Revival 2026-12] 隐藏菜单栏后的提示标题原先在源码里写死英文、没送交翻译，改为经翻译目录交付后补译
+# （句式取自 KDE 3 官方 zh_CN 译文「使用右键重新显示菜单」，用词按术语表写「鼠标右键」）
+#: main.C:703
+msgid "Use the right mouse button to bring back the menu"
+msgstr "使用鼠标右键可重新显示菜单"
 

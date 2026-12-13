@@ -143,3 +143,47 @@ install(TARGETS krn RUNTIME DESTINATION ${KDE1_BINDIR})
 #              install_icon 单参形式：krn.xpm → $KDE1_ICONDIR，mini-krn.xpm → $KDE1_MINIDIR
 install_icon(krn.xpm)
 install(FILES Krn.kdelnk DESTINATION ${KDE1_APPSDIR}/Internet)
+
+# ┌─ [KDE1 Revival 2026-12] 上游 Makefile.am 声明、此前 CMake 漏装的数据文件
+# │  What : kdenetwork/krn/pics → share/apps/krn/toolbar（30 个）
+# │  Why  : CMake 的安装规则是对着 Makefile.am 重写的，漏掉数据文件不会有任何编译期或运行期报错——
+# │         界面上只是少图（空白的工具栏按钮、默认图标、不出现的信箱状态图）。2026-12 上机巡检各程序的
+# │         启动画面时才发现；此后由 tests/static/data_files.py 对照上游清单逐个核对，缺口过不了门禁
+# │  Who  : kdenetwork/krn（安装规则的落点）；核对它的门禁 tests/static/data_files.py
+# │  When : 构建后安装（make install / dpkg-buildpackage）
+# │  Where: kdenetwork/krn/CMakeLists.txt
+# │  How  : install(FILES 源文件… DESTINATION 安装目录)；上游改名安装的（mini-kcalc.xpm → mini/kcalc.xpm）
+# │         加 RENAME
+#
+install(FILES
+    pics/attach.xpm
+    pics/black-bullet.xpm
+    pics/catch.xpm
+    pics/closed.xpm
+    pics/connected.xpm
+    pics/deco.xpm
+    pics/disconnected.xpm
+    pics/feather_white.xpm
+    pics/fileforward.xpm
+    pics/filemail.xpm
+    pics/fileprint.xpm
+    pics/find.xpm
+    pics/followup.xpm
+    pics/green-bullet.xpm
+    pics/krnfolder.xpm
+    pics/left.xpm
+    pics/locked.xpm
+    pics/logo.xpm
+    pics/mailpost.xpm
+    pics/previous.xpm
+    pics/pub_key_red.xpm
+    pics/read.xpm
+    pics/red-bullet.xpm
+    pics/reload.xpm
+    pics/right.xpm
+    pics/save.xpm
+    pics/send.xpm
+    pics/subscr.xpm
+    pics/tagged.xpm
+    pics/thumb_up.xpm
+    DESTINATION ${KDE1_DATADIR}/krn/toolbar)

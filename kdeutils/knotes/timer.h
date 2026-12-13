@@ -24,6 +24,9 @@
 
  */
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifndef __KPOSTIT_TIMER__
 #define __KPOSTIT_TIMER__
 
@@ -34,6 +37,9 @@ class MyTimer : public QObject{
 public:
   MyTimer(){
     startTimer( 1000 );
+    /* [KDE1 Revival 2026-12] 补响用的定时器还没起 */
+    ringId = 0;
+    ringLeft = 0;
   }
 
 protected:
@@ -42,6 +48,12 @@ protected:
 public:
   void start();
   void stop();
+  /* [KDE1 Revival 2026-12] 闹钟到点时响铃三声（第一声立即响，后两声各隔一秒，见 timer.cpp） */
+  void ring();
+
+private:
+  int ringId;
+  int ringLeft;
 };
 
 class SaveTimer : public QObject{

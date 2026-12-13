@@ -19,6 +19,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -152,11 +155,12 @@ int main( int argc, char **argv )
 
     if ((!artdb) || (!refsdb) || (!scoredb)) //the gdbm open failed!
     {
-        int i=KMsgBox::yesNo(0,"KRN - Error",
-                             "I have detected another Krn running\n"
+        /* [KDE1 Revival 2026-12] 标题与正文原来写死英文、没送交翻译：中文界面里这段是英文。改为经翻译目录交付 */
+        int i=KMsgBox::yesNo(0,klocale->translate("KRN - Error"),
+                             klocale->translate("I have detected another Krn running\n"
                              "Do you REALLY want to continue?\n"
                              "If you are sure there isn't one, press \"Yes\"\n"
-                             "But if there *is* another one, it's going to be UGLY\n");
+                             "But if there *is* another one, it's going to be UGLY\n"));
     }
     // Fill the unreadDict
     datum key=gdbm_firstkey ( artdb );

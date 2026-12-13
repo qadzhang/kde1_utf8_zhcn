@@ -1,0 +1,55 @@
+<HTML>
+<TITLE>Kfinger 帮助 - 设置</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<BODY>
+<STRONG>Kfinger 设置窗口</STRONG><BR>
+<IMG SRC="../../en/kfinger/setupw.gif" ALT="KFinger Setup Window"><BR>
+<P>
+在 kfinger 的设置选项卡对话框中，您可以找到：<BR>
+<A HREF="#userserver">用户与服务器</A><BR>
+<A HREF="#time">时间</A><BR>
+<A HREF="#talk">交谈</A><BR>
+<P><BR>
+<A NAME="userserver"></A> <STRONG>用户与服务器列表</STRONG><P>
+要向服务器列表（或用户列表）中添加一项，您只需在文本框中输入要添加的名称，然后按“添加”。如果您想把一项插入到特定位置，必须用鼠标左键在列表中想要的位置上单击，选中该位置。<BR>
+要删除一项，用鼠标左键选中它，然后按“删除”<BR>
+<P>  
+
+<A NAME="time"></A> <STRONG>自动 FINGER 的等待时间</STRONG><P>
+这里有一个复选框，用于启用（禁用）自动 finger（即让 Kfinger 每隔 nnn 秒执行一次 finger）。<BR>
+用“滑块”可以选择两次 finger 会话之间的等待时间。<BR>
+<P>
+<A NAME="talk"></A> <STRONG>TALK 启动器设置</STRONG><P>
+Talk 启动器让您可以查看谁登录在某台服务器上，然后只需单击 Talk 启动器按钮并选中想要的用户，就能与他交谈。<BR>
+Kfinger 执行“Ktalk userVar@ServerVar”<BR>
+Kfinger 用下面 3 种方法来取得这两个变量：<BR>
+<A HREF="#fout">-从 finger 输出中用 scanf 读取（FINGER 输出）</A><BR>
+<A HREF="#fval">-使用工具栏组合框中的同一值（FINGER 服务器或用户）</A><BR>
+<A HREF="#fixed">-使用固定值（固定）</A><BR>
+<IMG SRC="../../en/kfinger/formatw.gif" ALT="KFinger Talk settings"><BR>
+<BR>
+<A NAME="fout"></A> <STRONG>Finger 输出</STRONG><BR>
+要选择 Kfinger 如何从 finger 输出中取得这些值，必须按“格式...”<BR>
+Kfinger 可以用 C 函数 scanf 从 finger 输出中读取 2 个变量；这两个变量分别是一个整数（var2）和一个字符串（var1）。您必须为 scanf 指定一个格式字符串，以及所读取字符串的偏移量（在开始读取之前必须忽略多少个字符）。<BR>
+然后您还要为输出创建一个格式字符串。<BR>
+<P>示例：<BR>
+我用 kfinger 得到下面的输出，我想得到一个 Talk 启动器列表，其中用户名是“root”，服务器是“portNNN-ISDN.InterService.com”：<BR><BR>
+<PRE> Name           tty      idle<BR>  
+Jack01           1        10<BR>
+Mary             3         0<BR> 
+robert           4         0<BR>
+</PRE><P>
+您可以这样设置：<BR>
+要跳过的行：1<BR>
+用户：固定为“root”<BR>
+服务器：Finger 输出，采用以下设置：<BR>
+<IMG SRC="../../en/kfinger/formatex.gif" ALT="Example"><BR>
+
+<BR>
+<HR>
+ <A href="mailto:bilibao@ouverture.it">Andrea Rizzi<BR>Bilibao@ouverture.it</A> 
+
+
+</BODY>
+</HTML>
+

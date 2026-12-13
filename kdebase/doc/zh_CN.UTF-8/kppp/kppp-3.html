@@ -1,0 +1,173 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：设置 kppp</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-4.html">下一页</A>
+<A HREF="kppp-2.html">上一页</A>
+<A HREF="kppp.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 设置 <EM>kppp</EM></A></H3>
+
+<P>要设置 <EM>kppp</EM>，请启动 <EM>kppp</EM>，然后单击 <EM>kppp</EM>
+主窗口上的 <CODE>设置</CODE> 按钮。随后会出现一个新的标签页对话框。 
+<P>
+<H3><A NAME="ss3.1">3.1 账户</A>
+</H3>
+
+<P>此对话框会显示您已创建的账户。您必须至少创建
+一个账户。「重置」按钮会把
+所选账户的累计费用重置为零。通常，在每月
+结算完电话费之后，您会想按一次这个按钮。 
+<P>
+<H3><A NAME="ss3.2">3.2 设备</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>调制解调器设备</B><DD><P>选择与您的硬件相对应的
+设备。下面是一些例子：
+<UL>
+<LI><B>/dev/ttyS0</B> - DOS 或 Windows 用户对它更熟悉的名字是 COM1，COM2 则是
+/dev/ttyS1，依此类推。这些设备主要用于 Linux 系统。</LI>
+<LI><B>/dev/cua0</B> - 第一条串行线路（COM1）。COM2 是 /dev/cua1，
+依此类推。这些设备主要用于 BSD 系统，即 FreeBSD、NetBSD
+和 OpenBSD。</LI>
+<LI><B>/dev/ttyI0</B> - 在 Linux 下，这些设备属于内置 ISDN
+卡。它们仿真普通的 Hayes 兼容调制解调器。/dev/ttyI0 对应
+第一块 ISDN 卡，/dev/ttyI1 对应第二块，依此类推。这些设备仅在
+Linux 版本中提供</LI>
+<LI><B>/dev/modem</B> - 许多 Linux 发行版会创建一个从
+真正的调制解调器设备到 /dev/modem 的符号链接。<B>您应当避免使用
+它</B>。请改用 /dev/ttySx（x 是一个数字）。</LI>
+</UL>
+<P>
+<A NAME="winmodem"></A>
+如果您的调制解调器怎么都无法工作，应当确认它不是
+所谓的 <EM>WinModem</EM>。有些厂商省去了
+一些必不可少的硬件功能，而让 CPU 来完成这些工作。在撰写
+本文时，还没有支持这些（多为内置 PCI）
+调制解调器的 Linux 驱动程序，因为它们的 Windows 驱动程序是封闭源代码的，技术
+规范也未公开。下面的网页提供了
+更多信息，并有一个 Linux 兼容性数据库：
+
+<A HREF="http://www.o2.net/~gromitkc/winmodem.html">http://www.o2.net/~gromitkc/winmodem.html</A>
+<P>
+<DT><B>流控制</B><DD><P>可从硬件（CRTSCTS）、软件（XON/XOFF）和
+无流控制中选择。推荐的设置是硬件流控制。
+<P>
+<DT><B>线路结束</B><DD><P>为您的调制解调器选择正确的“回车”字符序列。
+多数调制解调器使用“CR/LF”。不过有些调制解调器需要
+不同的设置。如果运行脚本时遇到麻烦：试试调整这个参数。
+<P>
+<DT><B>连接速度</B><DD><P>请从您的串口支持的连接速度
+列表中选择。 
+<P>
+<A NAME="lock files"></A>  
+<DT><B>使用锁定文件</B><DD><P>如果您希望 <EM>kppp</EM> 创建锁定文件，请启用此选项。在 Linux
+下，此类文件所在的目录是 <CODE>/var/lock</CODE>。
+mgetty 之类的程序依赖于这类锁定文件的存在，
+如果不设置锁定文件，<EM>kppp</EM> 将无法与 mgetty 一起工作。
+<P>
+<DT><B>调制解调器超时</B><DD><P>这是 <EM>kppp</EM> 在拨通另一台调制解调器（通常是
+您 ISP 的调制解调器池中的一台）后，等待调制解调器
+返回“CONNECT”响应的时间，以秒计。我建议设置为 30 秒左右。
+</DL>
+<P>
+<H3><A NAME="ss3.3">3.3 调制解调器</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>调制解调器命令</B><DD><P>这会打开一个对话框，您需要在其中
+填入适合您所用调制解调器的命令。如果您
+使用的是 Hayes 兼容调制解调器，多半不需要改动任何
+默认值。不过我还是建议您阅读
+本文档附录中关于 Hayes 命令的内容。那里的信息
+在您与 ISP 的调制解调器建立稳定
+连接遇到麻烦时也应该会有所帮助。
+如果您遇到调制解调器卡住的情况，请特别留意
+“初始化前延迟”和“初始化后延迟”这两个设置。它们会让 <EM>kppp</EM>
+在发送初始化字符串之前和之后稍作
+停顿。“初始化前延迟”还会伴随发送一个 CR，除非
+把延迟间隔设为 0。
+<P>
+如果您打算使用 ISDN 伪设备（/dev/ttyIx），应当删除
+音量命令，选择 ATD 作为拨号字符串，并用 AT&amp;Ex 指定您的本地
+电话号码（详情参见“man ttyI”）。
+<P>
+<DT><B>查询调制解调器</B><DD><P>单击“查询调制解调器”按钮会让 <EM>kppp</EM> 请求
+您的调制解调器报告自己的标识信息。成功的话，调制解调器的响应
+会显示在一个对话框中。这些信息是否有用，
+取决于您的调制解调器。
+<P>
+<DT><B>终端</B><DD><P>单击 <CODE>终端</CODE> 按钮会打开一个微型终端。
+您可以用微型终端测试调制解调器，并试验
+与 ISP 建立 ppp 连接的协商协议。您不再
+需要 minicom 或 seyon 之类的终端程序了。
+</DL>
+<P>
+<H3><A NAME="ss3.4">3.4 PPP</A>
+</H3>
+
+<P>
+<DL>
+<DT><B>pppd 超时</B><DD><P><EM>kppp</EM> 在运行脚本并启动 pppd 之后，会等待这么长
+时间让 pppd 建立有效的 ppp 链路，超时便放弃
+并终止 pppd。
+<P>
+<DT><B>断线时自动重拨</B><DD><P>选中此项后，如果您在线时意外
+断线，<EM>kppp</EM> 会尝试重新连接。
+<P>
+<DT><B>在标题栏显示时钟</B><DD><P>这会让 <EM>kppp</EM> 在在线期间显示的 <EM>kppp</EM>
+窗口标题上显示已连接的时间。
+<P>
+<DT><B>X 服务器关闭时断开连接</B><DD><P>选中此选项后，X 服务器关闭时，<EM>kppp</EM>
+会有条不紊地终止 ppp 链路、让调制解调器挂机并结束
+记账。如果您容易忘记在 X 服务器退出时
+关闭 <EM>kppp</EM>，或者干脆不想为断开连接
+操心，这个选项很有用。
+如果您不希望 <EM>kppp</EM> 在 X 服务器退出时让调制解调器挂机，就不要
+勾选此复选框。不过请注意，如果您启用了
+记账，又不希望 <EM>kppp</EM> 在 X 服务器退出时挂机，那么当
+X 服务器退出、<EM>kppp</EM> 终止时，您的记账
+日志里会留下一条未结束的记账条目。
+<P>
+<DT><B>连接时最小化窗口</B><DD><P>连接建立后，<EM>kppp</EM> 的窗口会被最小化。已连接的时间会显示在任务栏中。
+<P>
+<DT><B>连接时停靠到面板</B><DD><P>如果选择了此选项，<EM>kppp</EM> 会停靠到面板中，由一个小小的
+动画图标表示。在这个图标上单击鼠标左键可恢复 <EM>kppp</EM>
+的窗口。单击鼠标右键会弹出一个弹出菜单，
+其中提供恢复窗口、显示更多传输统计信息或关闭
+连接的选项。
+此选项优先于<EM>连接时最小化窗口</EM>。
+</DL>
+<P>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-4.html">下一页</A>
+<A HREF="kppp-2.html">上一页</A>
+<A HREF="kppp.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

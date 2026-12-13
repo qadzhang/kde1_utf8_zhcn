@@ -24,6 +24,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <qdir.h>
 #include "conwindow.h"
 #include "main.h"
@@ -245,8 +248,16 @@ void ConWindow::timeclick() {
   // volume accounting
   if(gpppdata.VolAcctEnabled()) {
     QString s;
+    /* [KDE1 Revival 2026-12] What：流量数值的格式串「%d Byte」改为经翻译目录交付（原来写死英文，
+     * 中文界面里流量单位仍是英文的 Byte）。
+     * Why：它是「流量」标签旁显示给用户的状态文字；KB / MB 两条中西文写法相同，不送交。
+     * When：账户启用了流量统计、每秒计时刷新且累计不足 10 KB 时。
+     * 注意：该串交给 TQString::sprintf 作格式串（逐字节 Latin-1 升位，译文里的中文会乱码），
+     * 调用方式本次未改，待统一改为 kde_sprintf（port/q1compat.h 第 7 节） */
     if(totalbytes < 1024*10)
-      s.sprintf("%d Byte", totalbytes);
+      /* [KDE1 Revival 2026-12] 两条带译文的格式串改经 kde_sprintf：TQString::sprintf 把译文当成逐字节的
+         Latin-1 格式串，译文里的中文会乱码 */
+      s = kde_sprintf(i18n("%d Byte"), totalbytes);
     else if(totalbytes < 1024*1024)
       s.sprintf("%0.1f KB", ((float)totalbytes)/1024);
     else
@@ -275,8 +286,11 @@ void ConWindow::timeclick() {
   time_string = "";
   time_string.sprintf("%02d:%02d",hours,minutes);
   time_string2 = "";
+  /* [KDE1 Revival 2026-12] What：连接时长的格式串「%d d 时:分:秒」改为经翻译目录交付（原来写死英文的
+   * 天数单位 d）。Why：它是「连接时间」标签旁显示给用户的状态文字。When：连接超过 24 小时后每秒刷新。
+   * 注意：同上，该串交给 TQString::sprintf 作格式串，调用方式本次未改，待统一改为 kde_sprintf */
   if (days)
-      time_string2.sprintf("%d d %02d:%02d:%02d",
+      time_string2 = kde_sprintf(i18n("%d d %02d:%02d:%02d"),
 			   days,hours,minutes,seconds);
 
   else

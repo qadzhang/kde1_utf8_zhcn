@@ -9,7 +9,7 @@ msgstr "Project-Id-Version: kvt\n"
 
 #: main.C:426
 msgid "choose type of color-mode"
-msgstr "选择彩色模式"
+msgstr "选择颜色模式"
 
 #: main.C:432
 msgid "Add characters to word class"
@@ -21,11 +21,11 @@ msgstr "Backspace 键将送出 "
 
 #: main.C:444
 msgid "Cursor key set"
-msgstr "光标键定义"
+msgstr "光标键集合"
 
 #: main.C:613
 msgid "&New Terminal"
-msgstr "新终端(&N)"
+msgstr "新建终端(&N)"
 
 #: main.C:620 main.C:1043
 msgid "&Hide"
@@ -77,11 +77,11 @@ msgstr "绿/黑(&G)"
 
 #: main.C:647
 msgid "black/light&yellow"
-msgstr "黑/潜黄(&Y)"
+msgstr "黑/浅黄(&Y)"
 
 #: main.C:648
 msgid "Linu&x Console"
-msgstr "Linu&x主控台"
+msgstr "Linu&x 控制台"
 
 #: main.C:657
 msgid "&Custom Colors"
@@ -89,11 +89,11 @@ msgstr "自定义颜色(&C)"
 
 #: main.C:665 main.C:969
 msgid "Hide &Menubar"
-msgstr "隐藏菜单条(&M)"
+msgstr "隐藏菜单栏(&M)"
 
 #: main.C:667 main.C:888 main.C:960
 msgid "Show &Menubar"
-msgstr "显示菜单条(&M)"
+msgstr "显示菜单栏(&M)"
 
 #: main.C:668 main.C:979
 msgid "Secure &keyboard"
@@ -125,7 +125,7 @@ msgstr "字体..."
 
 #: main.C:676
 msgid "Enable &hotkeys"
-msgstr "使用热键(&H)"
+msgstr "启用快捷键(&H)"
 
 #: main.C:679
 msgid "Save &Options"
@@ -141,15 +141,16 @@ msgid "\n"
 "\n"
 "Terminal emulation for the KDE Desktop Environment\n"
 "based on Robert Nation's rxvt-2.08"
-msgstr "\n"
+msgstr ""
+"\n"
 "\n"
 "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
 "(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
 "(C) 1998 Ivan Schreter (schreter@kdk.sk)\n"
 "(C) 1999 Leon Widdershoven (l.widdershoven@fz-juelich.de)\n"
 "\n"
-"KDE桌面环境的终端模拟器\n"
-"基于Robert Nation编写的rxvt-2.08"
+"KDE 桌面环境的终端模拟器\n"
+"基于 Robert Nation 编写的 rxvt-2.08"
 
 #: main.C:897 main.C:1036
 msgid "&Show"
@@ -157,7 +158,7 @@ msgstr "显示(&S)"
 
 #: main.C:975
 msgid "Unsecure &keyboard"
-msgstr "停止键盘防窃听(&K)"
+msgstr "取消键盘防窃听(&K)"
 
 #: main.C:986
 msgid "Terminal Options"
@@ -170,8 +171,7 @@ msgstr "提示"
 #: main.C:1153
 msgid "New color settings will be displayed\n"
 "when the keyboard is unsecured."
-msgstr "新的颜色设置在停止键盘防窃听后\n"
-"显示."
+msgstr "新的颜色设置将在取消键盘防窃听后\n显示。"
 
 #: main.C:1474
 msgid "Copyright(C) 1996, 1997 Matthias Ettrich\n"
@@ -179,30 +179,32 @@ msgid "Copyright(C) 1996, 1997 Matthias Ettrich\n"
 "Terminal emulation for the KDE Desktop Environment\n"
 "based on Robert Nation's rxvt-2.08\n"
 "\n"
-msgstr "(C) 1996, 1997 Matthias Ettrich (ettrich@kde.org)\n"
-"(C) 1997 M G Berberich (berberic@fmi.uni-passau.de)\n"
+msgstr ""
+"版权所有 (C) 1996、1997 Matthias Ettrich\n"
+"版权所有 (C) 1997 M G Berberich\n"
 "KDE 桌面环境的终端模拟器\n"
-"基于Robert Nation 编写的rxvt-2.08\n"
+"基于 Robert Nation 的 rxvt-2.08\n"
+"\n"
 
 #: main.C:1478
 msgid "Permitted arguments are:\n"
-msgstr "允许的参数是:\n"
+msgstr "允许的参数有：\n"
 
 #: main.C:1479
 msgid "-e <command> <arg> ...    execute command with ars - must be last argument\n"
-msgstr "-e <command> <arg> ...    以arg作为参数执行命令, -e 必须是最后一个参数\n"
+msgstr "-e <command> <arg> ...    以给定参数执行命令，必须放在最后\n"
 
 #: main.C:1480
 msgid "-display <name>           specify the display (server)\n"
-msgstr "-display <name>           指定显示器(服务器)\n"
+msgstr "-display <name>           指定显示器（服务器）\n"
 
 #: main.C:1481
 msgid "-vt_geometry <spec>       the initial vt window geometry\n"
-msgstr "-vt_geometry <spec>       初始的VT窗口的尺寸\n"
+msgstr "-vt_geometry <spec>       vt 窗口的初始几何尺寸\n"
 
 #: main.C:1482
 msgid "-print-pipe <name>        specify pipe for vt100 printer\n"
-msgstr "-print-pipe <name>        指定VT100打印机所使用的管道\n"
+msgstr "-print-pipe <name>        指定 vt100 打印机所使用的管道\n"
 
 #: main.C:1483
 msgid "-vt_bg <colour>           background color\n"
@@ -214,11 +216,11 @@ msgstr "-vt_fg <colour>           前景颜色\n"
 
 #: main.C:1485
 msgid "-vt_font <fontname>       normal font\n"
-msgstr "-vt_font <fontname>       普通字体\n"
+msgstr "-vt_font <fontname>       常规字体\n"
 
 #: main.C:1486
 msgid "-no_font_hack             turn off Qt font bug workaround\n"
-msgstr "-no_font_hack             关闭Qt对字体问题的变通解决方法\n"
+msgstr "-no_font_hack             关闭 Qt 字体缺陷的变通方法\n"
 
 #: main.C:1487
 msgid "-vt_size <size>           tiny, small, normal, large, huge\n"
@@ -226,11 +228,11 @@ msgstr "-vt_size <size>           tiny, small, normal, large, huge\n"
 
 #: main.C:1488
 msgid "-linux                    set up kvt to mimic linux-console\n"
-msgstr "-linux                    模仿Linux的控制台\n"
+msgstr "-linux                    让 kvt 模拟 Linux 控制台\n"
 
 #: main.C:1489
 msgid "-no_menubar               hide the menubar\n"
-msgstr "-no_menubar               隐藏菜单条\n"
+msgstr "-no_menubar               隐藏菜单栏\n"
 
 #: main.C:1490
 msgid "-no_scrollbar             hide the scrollbar\n"
@@ -239,46 +241,52 @@ msgstr "-no_scrollbar             隐藏滚动条\n"
 #: main.C:1491
 msgid "-T <text>                 text in window titlebar \n"
 "                          (Obsolete. Use -caption instead)\n"
-msgstr "-T <text>                 窗口标题行文本\n"
-"                          (过时的,请使用 -caption)\n"
+msgstr ""
+"-T <text>                 窗口标题栏中的文本\n"
+"                          （已过时，请改用 -caption）\n"
 
 #: main.C:1493
 msgid "-tn <TERM>                Terminal type. Default is xterm.\n"
-msgstr "-tn <TERM>                终端类型.默认是xterm.\n"
+msgstr "-tn <TERM>                终端类型。默认为 xterm。\n"
 
 #: main.C:1494
 msgid "-C                        Capture system console message\n"
-msgstr "-C                        显示系统控制台信息\n"
+msgstr "-C                        捕获系统控制台消息\n"
 
 #: main.C:1495
 msgid "-n <text>                 name in icon or icon window\n"
-msgstr "-n <text>                 图标上的名字\n"
+msgstr "-n <text>                 图标或图标窗口中的名称\n"
 
 #: main.C:1496
 msgid "-7                        run in 7 bit mode\n"
 "-8                        run in 8 bit mode\n"
-msgstr "-7                        7bit模式\n"
-"-8                        8bit模式\n"
+msgstr ""
+"-7                        以 7 位模式运行\n"
+"-8                        以 8 位模式运行\n"
 
 #: main.C:1498
 msgid "-ls                       initiate kvt's shell as a login shell\n"
 "-ls-                      initiate kvt's shell as a non-login shell (default)\n"
-msgstr "-ls                       KVT的shell是login shell\n"
-"-ls-                      KVT的shell不是login shell (默认)\n"
+msgstr ""
+"-ls                       以登录 shell 启动 kvt 的 shell\n"
+"-ls-                      以非登录 shell 启动 kvt 的 shell（默认）\n"
 
 #: main.C:1500
 msgid "-meta <arg>               handle Meta with ESCAPE prefix, 8THBIT set, or ignore\n"
-msgstr "-meta <arg>              8bit字符是使用ESCAPE前缀,使用8THBIT,还是忽略\n"
+msgstr ""
+"-meta <arg>               Meta 键的处理方式：ESCAPE 前缀、设置第 8 位或忽略"
+"\n"
 
 #: main.C:1501
 msgid "-sl <number>              save number lines in scroll-back buffer\n"
-msgstr "-sl <number>              在回滚缓冲区里保存 number 行\n"
+msgstr "-sl <number>              在回滚缓冲区中保存的行数\n"
 
 #: main.C:1502
 msgid "-pageup <keysym>          use hot key alt-keysym to scroll up through the buffer\n"
 "-pagedown <keysym>        use hot key alt-keysym to scroll down through buffer\n"
-msgstr "-pageup <keysym>          使用热键alt-keysym来向上查看回滚缓冲区\n"
-"-pagedown <keysym>        使用热键alt-keysym来向下查看回滚缓冲区\n"
+msgstr ""
+"-pageup <keysym>          用快捷键 Alt+keysym 向上滚动缓冲区\n"
+"-pagedown <keysym>        用快捷键 Alt+keysym 向下滚动缓冲区\n"
 
 #: main.C:1506
 msgid "-grk9\t\tgreek kbd = ELOT 928 (default)\n"
@@ -288,13 +296,13 @@ msgstr "-grk9\t\tgreek kbd = ELOT 928 (默认)\n"
 
 # [KDE1 Revival 2026-08-31] 标准词批量补齐（对齐 KDE6 zh_CN 术语）
 msgid "&Background Color"
-msgstr "Cor de &Fundo"
+msgstr "背景颜色(&B)"
 
 msgid "&File"
 msgstr "文件(&F)"
 
 msgid "&Foreground Color"
-msgstr "Cor do &Texto"
+msgstr "前景颜色(&F)"
 
 msgid "&Help"
 msgstr "帮助(&H)"
@@ -338,7 +346,6 @@ msgstr "\n"
 "\n"
 "注意：kvt 已过时，请改用 konsole"
 
-
 #: main.C
 msgid "&Edit"
 msgstr "编辑(&E)"
@@ -350,3 +357,4 @@ msgstr "复制(&C)"
 #: main.C
 msgid "&Paste"
 msgstr "粘贴(&P)"
+

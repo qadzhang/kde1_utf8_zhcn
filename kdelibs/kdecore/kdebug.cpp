@@ -158,28 +158,33 @@ void kdebug( ushort nLevel, ushort nArea,
   if (aAppName.isEmpty() || aAppName.isNull()) {
     aAppName=kapp->appName().copy();
   }
+  /* [KDE1 Revival 2026-12] 调试消息框的标题「级别 (程序名)」原先把级别词写死成英文、没送交翻译。
+   * What：级别词改为经翻译目录交付（译文在 kdelibs/po/zh_CN.UTF-8.po），括号与空格是标点、留在代码里。
+   * Why：标题只在用户把该级别的调试输出配成「消息框」（下面的 case 1）时才显示，但显示出来就是界面文字；
+   *      保持「级别 + 空格 + (程序名)」的拼接结构不变，英文环境下结果与原先逐字节相同。
+   * When：每条 kdebug() 调用组装标题时各取一次译文。 */
   switch( nLevel )
         {
         case KDEBUG_INFO:
           nOutput = kapp->getConfig()->readNumEntry( "InfoOutput", 4 );
-          aCaption = "Info (" + aAppName.copy() + ")";
+          aCaption = QString( i18n("Info") ) + " (" + aAppName.copy() + ")";
           nPriority = LOG_INFO;
           break;
         case KDEBUG_WARN:
           nOutput = kapp->getConfig()->readNumEntry( "WarnOutput", 2 );
-          aCaption = "Warning (" + aAppName.copy() + ")";
+          aCaption = QString( i18n("Warning") ) + " (" + aAppName.copy() + ")";
           nPriority = LOG_WARNING;
           break;
         case KDEBUG_FATAL:
           nOutput = kapp->getConfig()->readNumEntry( "FatalOutput", 2 );
-          aCaption = "Fatal Error (" + aAppName.copy() + ")";
+          aCaption = QString( i18n("Fatal Error") ) + " (" + aAppName.copy() + ")";
           nPriority = LOG_CRIT;
           break;
         case KDEBUG_ERROR:
         default:
           /* Programmer error, use "Error" as default */
           nOutput = kapp->getConfig()->readNumEntry( "ErrorOutput", 2 );
-          aCaption = "Error (" + aAppName.copy() + ")";
+          aCaption = QString( i18n("Error") ) + " (" + aAppName.copy() + ")";
           nPriority = LOG_ERR;
           break;
         };
@@ -245,7 +250,7 @@ void kdebug( ushort nLevel, ushort nArea,
                 buf[nSize] = '\n';
                 buf[nSize+1] = '\0';
                 va_end( arguments );
-                QMessageBox::message( aCaption, buf, "OK" );
+                QMessageBox::message( aCaption, buf, i18n("OK") ); /* [KDE1 Revival 2026-12] 按钮文字送交翻译 */
                 break;
           }
         case 2: // Shell
@@ -292,130 +297,136 @@ void kdebug( ushort nLevel, ushort nArea,
 }
 
 
+/* [KDE1 Revival 2026-12] 调试设置对话框的分组框标题、标签、下拉框条目、复选框与按钮文字原先写死成英文、没有送交翻译。
+ * What：全部改为经翻译目录交付（译文在 kdelibs/po/zh_CN.UTF-8.po）。
+ * Why：任何 KDE 程序里按 Ctrl+Shift+F12 就会弹出本对话框（见 KApplication::eventFilter），它是用户看得到的界面文字。
+ * When：对话框构造时各取一次译文。下拉框的选中项按序号（setCurrentItem / currentItem）
+ *      读写、不按文字比较，条目文字翻译后不影响 KDebug 配置的读写。
+ *      QDialog 的第二个实参是对象名（name）、不显示给用户，不送交。 */
 KDebugDialog::KDebugDialog() :
   QDialog( 0L, "Debug Settings", true )
 {
-  pInfoGroup = new QGroupBox( "Information", this );
+  pInfoGroup = new QGroupBox( i18n("Information"), this );
   pInfoGroup->setGeometry( 5, 10, 140, 185 );
   pInfoGroup->show();
-  pInfoLabel1 = new QLabel( "Output to:", this );
+  pInfoLabel1 = new QLabel( i18n("Output to:"), this );
   pInfoLabel1->setGeometry( 15, 30, 120, 15 );
   pInfoLabel1->show();
   pInfoCombo = new QComboBox( false, this );
   pInfoCombo->setGeometry( 15, 50, 120, 20 );
-  pInfoCombo->insertItem( "File" );
-  pInfoCombo->insertItem( "Message Box" );
-  pInfoCombo->insertItem( "Shell" );
-  pInfoCombo->insertItem( "Syslog" );
-  pInfoCombo->insertItem( "None" );
+  pInfoCombo->insertItem( i18n("File") );
+  pInfoCombo->insertItem( i18n("Message Box") );
+  pInfoCombo->insertItem( i18n("Shell") );
+  pInfoCombo->insertItem( i18n("Syslog") );
+  pInfoCombo->insertItem( i18n("None") );
   pInfoCombo->show();
-  pInfoLabel2 = new QLabel( "Filename:", this );
+  pInfoLabel2 = new QLabel( i18n("Filename:"), this );
   pInfoLabel2->setGeometry( 15, 85, 120, 15 );
   pInfoLabel2->show();
   pInfoFile = new QLineEdit( this );
   pInfoFile->setGeometry( 15, 105, 120, 20 );
   pInfoFile->show();
-  pInfoLabel3 = new QLabel( "Show only area(s):", this );
+  pInfoLabel3 = new QLabel( i18n("Show only area(s):"), this );
   pInfoLabel3->setGeometry( 15, 140, 120, 15 );
   pInfoLabel3->show();
   pInfoShow = new QLineEdit( this );
   pInfoShow->setGeometry( 15, 160, 120, 20 );
   pInfoShow->show();
   
-  pWarnGroup = new QGroupBox( "Warning", this );
+  pWarnGroup = new QGroupBox( i18n("Warning"), this );
   pWarnGroup->setGeometry( 165, 10, 140, 185 );
   pWarnGroup->show();
-  pWarnLabel1 = new QLabel( "Output to:", this );
+  pWarnLabel1 = new QLabel( i18n("Output to:"), this );
   pWarnLabel1->setGeometry( 175, 30, 120, 15 );
   pWarnLabel1->show();
   pWarnCombo = new QComboBox( false, this );
   pWarnCombo->setGeometry( 175, 50, 120, 20 );
-  pWarnCombo->insertItem( "File" );
-  pWarnCombo->insertItem( "Message Box" );
-  pWarnCombo->insertItem( "Shell" );
-  pWarnCombo->insertItem( "Syslog" );
-  pWarnCombo->insertItem( "None" );
+  pWarnCombo->insertItem( i18n("File") );
+  pWarnCombo->insertItem( i18n("Message Box") );
+  pWarnCombo->insertItem( i18n("Shell") );
+  pWarnCombo->insertItem( i18n("Syslog") );
+  pWarnCombo->insertItem( i18n("None") );
   pWarnCombo->show();
-  pWarnLabel2 = new QLabel( "Filename:", this );
+  pWarnLabel2 = new QLabel( i18n("Filename:"), this );
   pWarnLabel2->setGeometry( 175, 85, 120, 15 );
   pWarnLabel2->show();
   pWarnFile = new QLineEdit( this );
   pWarnFile->setGeometry( 175, 105, 120, 20 );
   pWarnFile->show();
-  pWarnLabel3 = new QLabel( "Show only area(s):", this );
+  pWarnLabel3 = new QLabel( i18n("Show only area(s):"), this );
   pWarnLabel3->setGeometry( 175, 140, 120, 15 );
   pWarnLabel3->show();
   pWarnShow = new QLineEdit( this );
   pWarnShow->setGeometry( 175, 160, 120, 20 );
   pWarnShow->show();
 
-  pErrorGroup = new QGroupBox( "Error", this );
+  pErrorGroup = new QGroupBox( i18n("Error"), this );
   pErrorGroup->setGeometry( 5, 215, 140, 185 );
   pErrorGroup->show();
-  pErrorLabel1 = new QLabel( "Output to:", this );
+  pErrorLabel1 = new QLabel( i18n("Output to:"), this );
   pErrorLabel1->setGeometry( 15, 235, 120, 15 );
   pErrorLabel1->show();
   pErrorCombo = new QComboBox( false, this );
   pErrorCombo->setGeometry( 15, 255, 120, 20 );
-  pErrorCombo->insertItem( "File" );
-  pErrorCombo->insertItem( "Message Box" );
-  pErrorCombo->insertItem( "Shell" );
-  pErrorCombo->insertItem( "Syslog" );
-  pErrorCombo->insertItem( "None" );
+  pErrorCombo->insertItem( i18n("File") );
+  pErrorCombo->insertItem( i18n("Message Box") );
+  pErrorCombo->insertItem( i18n("Shell") );
+  pErrorCombo->insertItem( i18n("Syslog") );
+  pErrorCombo->insertItem( i18n("None") );
   pErrorCombo->show();
-  pErrorLabel2 = new QLabel( "Filename:", this );
+  pErrorLabel2 = new QLabel( i18n("Filename:"), this );
   pErrorLabel2->setGeometry( 15, 290, 120, 15 );
   pErrorLabel2->show();
   pErrorFile = new QLineEdit( this );
   pErrorFile->setGeometry( 15, 310, 120, 20 );
   pErrorFile->show();
-  pErrorLabel3 = new QLabel( "Show only area(s):", this );
+  pErrorLabel3 = new QLabel( i18n("Show only area(s):"), this );
   pErrorLabel3->setGeometry( 15, 345, 120, 15 );
   pErrorLabel3->show();
   pErrorShow = new QLineEdit( this );
   pErrorShow->setGeometry( 15, 365, 120, 20 );
   pErrorShow->show();
 
-  pFatalGroup = new QGroupBox( "Fatal error", this );
+  pFatalGroup = new QGroupBox( i18n("Fatal error"), this );
   pFatalGroup->setGeometry( 165, 215, 140, 185 );
   pFatalGroup->show();
-  pFatalLabel1 = new QLabel( "Output to:", this );
+  pFatalLabel1 = new QLabel( i18n("Output to:"), this );
   pFatalLabel1->setGeometry( 175, 235, 120, 15 );
   pFatalLabel1->show();
   pFatalCombo = new QComboBox( false, this );
   pFatalCombo->setGeometry( 175, 255, 120, 20 );
-  pFatalCombo->insertItem( "File" );
-  pFatalCombo->insertItem( "Message Box" );
-  pFatalCombo->insertItem( "Shell" );
-  pFatalCombo->insertItem( "Syslog" );
-  pFatalCombo->insertItem( "None" );
+  pFatalCombo->insertItem( i18n("File") );
+  pFatalCombo->insertItem( i18n("Message Box") );
+  pFatalCombo->insertItem( i18n("Shell") );
+  pFatalCombo->insertItem( i18n("Syslog") );
+  pFatalCombo->insertItem( i18n("None") );
   pFatalCombo->show();
-  pFatalLabel2 = new QLabel( "Filename:", this );
+  pFatalLabel2 = new QLabel( i18n("Filename:"), this );
   pFatalLabel2->setGeometry( 175, 290, 120, 15 );
   pFatalLabel2->show();
   pFatalFile = new QLineEdit( this );
   pFatalFile->setGeometry( 175, 310, 100, 20 );
   pFatalFile->show();
-  pFatalLabel3 = new QLabel( "Show only area(s):", this );
+  pFatalLabel3 = new QLabel( i18n("Show only area(s):"), this );
   pFatalLabel3->setGeometry( 175, 345, 120, 15 );
   pFatalLabel3->show();
   pFatalShow = new QLineEdit( this );
   pFatalShow->setGeometry( 175, 365, 120, 20 );
   pFatalShow->show();
 
-  pAbortFatal = new QCheckBox( "Abort on fatal errors", this );
+  pAbortFatal = new QCheckBox( i18n("Abort on fatal errors"), this );
   pAbortFatal->setGeometry( 15, 420, 200, 15 );
   pAbortFatal->show();
-  pOKButton = new QPushButton( "OK", this );
+  pOKButton = new QPushButton( i18n("OK"), this );
   pOKButton->setGeometry( 15, 460, 80, 20 );
   pOKButton->setDefault( true );
   pOKButton->show();
   connect( pOKButton, SIGNAL( clicked() ), SLOT( accept() ) );
-  pCancelButton = new QPushButton( "Cancel", this );
+  pCancelButton = new QPushButton( i18n("Cancel"), this );
   pCancelButton->setGeometry( 110, 460, 80, 20 );
   pCancelButton->show();
   connect( pCancelButton, SIGNAL( clicked() ), SLOT( reject() ) );
-  pHelpButton = new QPushButton( "Help", this );
+  pHelpButton = new QPushButton( i18n("Help"), this );
   pHelpButton->setGeometry( 205, 460, 80, 20 );
   pHelpButton->show();
   connect( pHelpButton, SIGNAL( clicked() ), SLOT( showHelp() ) );

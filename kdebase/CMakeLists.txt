@@ -43,8 +43,10 @@ if (PAM_FOUND)
     add_definitions(-DHAVE_PAM)
     add_definitions(-DUSE_PAM)
 
-    # Some things default to xdm, which doesn't exist anymore
-    add_definitions(-DKDE_PAM_SERVICE=\"system-auth\")
+    # kcheckpass1 请求的 PAM 服务名。原来写的是 system-auth——那是 Red Hat 系发行版的通用服务文件，Debian 12 没有，
+    # libpam 退回 /etc/pam.d/other：管理员若把 other 配成一律拒绝，屏幕保护程序就解不开。
+    # [KDE1 Revival 2026-12] 改用自带的 kde1 服务：与 kcheckpass/pam.d/kde1 一起安装到 /etc/pam.d/（kde1-core 的 conffile）
+    add_definitions(-DKDE_PAM_SERVICE=\"kde1\")
 else()
     message(STATUS "Assuming you have shadow support")
     add_definitions(-DHAVE_SHADOW)

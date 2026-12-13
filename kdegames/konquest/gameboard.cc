@@ -808,7 +808,8 @@ GameBoard::showScores()
 {
 
     // [KDE1 Revival 2026] 同 shutdownGame：栈对象 + exec()，原来 new + show() 从不 delete，每看一次泄漏一个对话框
-    ScoreDlg scoreDlg( this, "Current Standings", &players );
+    /* [KDE1 Revival 2026-12] 框标题也走翻译（终局那一张已经是 i18n("Final Standings")） */
+    ScoreDlg scoreDlg( this, i18n("Current Standings"), &players );
     scoreDlg.exec();
 
 }

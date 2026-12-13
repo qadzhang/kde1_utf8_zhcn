@@ -1,3 +1,6 @@
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "main.h"
 #include "defines.h"
 #include "version.h"
@@ -148,7 +151,7 @@ bool KMines::eventFilter(QObject *, QEvent *e)
 void KMines::quit()
 {
 	kconf->setGroup("");
-	kconf->writeEntry(OP_MENUBAR_VIS, menu->isVisible());
+	kconf->writeEntry(OP_MENUBAR_VIS, !menu->isHidden());
 	kconf->setGroup(OP_GRP);
 	kconf->writeEntry(OP_UMARK_KEY, options->isItemChecked(um_id));
 	kapp->quit();
@@ -156,7 +159,12 @@ void KMines::quit()
 
 void KMines::toggleMenu()
 {
-	if ( menu->isVisible() ) {
+	/* [KDE1 Revival 2026-12] 菜单栏「开没开」用 !isHidden() 判断，三处（切换、算窗口高度、存配置）一致。
+	   Qt1 的 isVisible() 是「没有被藏起来」，窗口还没显示时照样成立；TQt3 的 isVisible() 要等窗口真正映射
+	   之后才成立——构造期里刚 show() 过的菜单栏仍然报 FALSE，changedSize() 就按「没有菜单栏」把窗口定死，
+	   菜单栏压在状态区顶上，剩余雷数与计时器的数码管只剩半截（沙箱截图实测）。isHidden() 只反映本部件
+	   有没有被显式 hide()，与祖先窗口显没显示无关 */
+	if ( !menu->isHidden() ) {
 		popup->changeItem(i18n("Show menu bar"), tog_id);
 		menu->hide();
 	} else {
@@ -187,7 +195,7 @@ void KMines::changedSize()
 		aff_w = nb_w;
 	
 	int mh = 0;
-    if ( menu->isVisible() ) mh += menu->height();
+    if ( !menu->isHidden() ) mh += menu->height();
 	
 	setFixedSize( aff_w*CASE_W + 2*FRAME_W,
 		      mh + STAT_H + LABEL_H + aff_h*CASE_W + 2*FRAME_W);

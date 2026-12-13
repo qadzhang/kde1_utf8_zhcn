@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <kapp.h>
+#include <ksavefile.h>
 #include <qmsgbox.h>
 
 HexData::HexData() {
@@ -24,20 +25,25 @@ HexData::HexData() {
 }
 
 /* ┌─ [KDE1 Revival 2026-12] 保存核对打开与写入结果
-// │  What : 打开失败或没写满就返回 -1 并告警（原来无条件返回 0）
+// │  What : 打开失败、没写满或改名不到位就返回 -1 并告警（原来无条件返回 0）
 // │  Why  : 目标只读/目录不存在/磁盘满时原来悄无声息，界面照常清掉「已修改」标记，
-// │        用户以为存上了
+// │        用户以为存上了。经 KSaveFile 保存（见 kdelibs/kdecore/ksavefile.h）之后，
+// │        原来一打开就截成 0 字节的文件在保存成功之前原封不动；
+// │        程序读文件用的是 mmap，直接往原文件上写会让已经映射进来的内容跟着变——
+// │        改名换的是新的 inode，映射保持为旧内容，重新打开才是新的
 // │  When : 每次保存
-// │  How  : 伪代码：打开失败 → 告警返回 -1 → 写入字节数 ≠ 数据长度 → 告警返回 -1 → 否则 0 */
+// │  How  : 伪代码：打开失败 → 告警返回 -1 → 写入字节数 ≠ 数据长度 或 finalize 失败
+// │        （关闭后 I/O 状态异常 / 设权限 / 改名失败）→ 删临时文件、告警返回 -1 → 否则 0 */
 int HexData::save(const char *filename) {
-    QFile file(filename);
-    if (!file.open(IO_Truncate | IO_WriteOnly | IO_Raw)) {
+    KSaveFile savefile(filename);
+    QFile *file = savefile.open();
+    if (!file) {
 	tqWarning("HexData::save：无法打开 %s 进行写入：%s", filename, strerror(errno));
 	return -1;
     }
-    int written = file.writeBlock(reinterpret_cast<char*>(hexdata), data_size);
-    file.close();
-    if (written < 0 || (ulong)written != data_size || file.status() != IO_Ok) {
+    int written = file->writeBlock(reinterpret_cast<char*>(hexdata), data_size);
+    if (written < 0 || (ulong)written != data_size || !savefile.finalize()) {
+	savefile.abort();
 	tqWarning("HexData::save：写入 %s 不完整（应写 %lu 字节，实写 %d）：%s",
 		  filename, data_size, written, strerror(errno));
 	return -1;

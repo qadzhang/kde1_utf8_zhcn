@@ -35,6 +35,14 @@ Board::Board( KAccel * parentkaccel, QWidget *p, const char *name )
     multiGame = FALSE;
     net_obj = 0;                 /* [2026-12] 未联机时保持为空，不再是不确定的值 */
     wasWaitingAfterLine = FALSE; /* [2026-12] 见 pause() */
+    /* [KDE1 Revival 2026-12] 已消行数从 0 起算。原来它要到联机对局的第一个定时周期走完才清零，
+       而每个周期一开始就把它的当前值作为「我消了几行」发给服务器——客户端联机后发出的第一帧
+       带的是一个未初始化的栈/堆垃圾值，服务器把它当赠行广播给别的玩家：是个很大的正数时，
+       对手一开局就被塞满整屏。回归用例 t_ksirtet_net_client 抓到过 0xdbc7a6ba。
+       oldFullLines 同理：updateRemoved() 第一次累加时拿它当「上一次的满行数」相减，未初始化时
+       把垃圾值并进已消行数 */
+    removedLines = 0;
+    oldFullLines = 0;
     timer = new QTimer(this);
     paint = new QPainter(this);
     connect( timer, SIGNAL(timeout()), SLOT(timeout()) );

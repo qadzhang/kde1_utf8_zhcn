@@ -1193,7 +1193,8 @@ void KfmView::slotOnURL( const char *_url )
 	    if ( com.isNull() )
 	      tmp = klocale->translate( "Symbolic Link");
 	    else
-	      tmp.sprintf(klocale->translate("%s (Link)"), com.data() );
+	      /* [KDE1 Revival 2026-12] 改经 kde_sprintf：TQString::sprintf 把译文当成逐字节的 Latin-1 格式串，译文里的中文会乱码 */
+ tmp = kde_sprintf(klocale->translate("%s (Link)"), com.data() );
             char buff_two[1024];
             text += "->";
             int n = readlink ( decodedPath, buff_two, 1022);

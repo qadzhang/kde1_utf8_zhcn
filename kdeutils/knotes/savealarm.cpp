@@ -34,6 +34,7 @@
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.4 (Z.ai)
 #include "knotes.h"
+#include <ksavefile.h>
 
 
 bool savealarms(){
@@ -42,17 +43,20 @@ bool savealarms(){
   alarmfile = KApplication::localkdedir();
   alarmfile += "/share/apps/knotes/xyalarms/knotesalarms";
 
-  QFile file(alarmfile.data());
+  /* [KDE1 Revival 2026-12] 改经 KSaveFile 保存：先写同目录的临时文件，写全了再改名覆盖，
+     闹钟表不会因为写到一半失败而残缺（见 kdelibs/kdecore/ksavefile.h） */
+  KSaveFile savefile(alarmfile);
 
 #ifdef MYDEBUG  
   printf("save: %s\n",alarmfile.data());
 #endif
 
-  if( !file.open( IO_WriteOnly | IO_Truncate )) {
+  QFile *filep = savefile.open();
+  if( !filep ) {
     return FALSE;
   }
 
-  QDataStream d(&file);
+  QDataStream d(filep);
   
   d << (short)KPostit::AlarmList.count();
 
@@ -65,12 +69,10 @@ bool savealarms(){
   }
 
   
-  file.close();
-
-  /* [KDE1 Revival 2026-12] 保存结果以 I/O 状态为准：磁盘满/配额超限时文件已被 IO_Truncate
-     截成 0 字节却照常回报成功，闹钟表静默丢失；QFile 把 writeBlock / fclose 的失败记进
-     status()，关闭后查一次即可（同 knotes.cpp 的 savenotes） */
-  return file.status() == IO_Ok;
+  /* [KDE1 Revival 2026-12] 保存结果以 I/O 状态为准：磁盘满/配额超限时文件只写进去一部分，
+     原来却照常回报成功，闹钟表静默丢失；finalize() 关闭文件、核对 I/O 状态、再改名到位，
+     任一步失败都算没存上（同 knotes.cpp 的 savenotes） */
+  return savefile.finalize();
 }
 
 bool readalarms(){

@@ -23,8 +23,10 @@
 #   2. 二进制内容树：
 #        core 树 = tqt3+kdelibs+kdebase 以拷贝/DESTDIR 重新收编
 #        五个应用树 = kdegames/kdegraphics/kdeutils/kdenetwork/kdetoys 以 DESTDIR 重新安装
-#        语言树 = 从 core 树的 share/locale/kde1/ 下把每个语言目录拆出，
-#                  同一语言的各编码目录（ja、ja_JP.UTF-8…）并成一个包
+#        语言树 = 从 core 树与五个应用树的 share/locale/kde1/ 下把每个语言目录拆出，
+#                  同一语言的各编码目录（ja、ja_JP.UTF-8…）并成一个包；帮助目录
+#                  share/doc/kde1/HTML/ 下的各语言子目录（zh_CN.UTF-8、de…）同样拆进语言包，
+#                  英文（en，即 default）留在 core 与各应用包里
 #   3. kde1-core：core 树（不含译文）+ 控制文件（Depends 声明运行库）→ dpkg-deb
 #   4. 五个可选应用包：各自内容树 + Depends kde1-core → dpkg-deb
 #   5. kde1-l10n-<语言>：每种语言一个包（Architecture: all，Depends kde1-core）→ dpkg-deb
@@ -194,6 +196,48 @@ if [ -d "$LOCALE" ]; then
         case " $L10N_PKGS " in *" $pkg "*) ;; *) L10N_PKGS="$L10N_PKGS $pkg" ;; esac
     done
 fi
+# ── 2b. 应用包里的译文、各内容树帮助目录里的语言子目录 → 语言包
+# What : ① 五个应用树里的 share/locale/kde1/<语言>/ 并进同一个语言包；
+#        ② 任一内容树里 share/doc/kde1/HTML/ 下的语言目录（en 与 default 除外）拆进对应的语言包
+# Why  : 「译文独立成语言包、每种语言可单独装卸」——原来只有 core 树的译文被拆出来，应用包里捆绑着
+#        全部语言的 .mo：卸掉语言包后 kde1-utils 这些应用的界面照样出中文，装一种语言却带上 35 种译文。
+#        帮助正文的译文按语言放在 HTML/<语言>/ 下，同样只该属于语言包；default 是指向 en 的符号链接，
+#        与 en 一起留在原包里（英文是源语言）
+# Who  : core / games / graphics / utils / network / toys 六棵内容树
+# When : core 树的译文拆完之后、生成各包的控制文件之前
+# How  : 伪代码：对每棵树——
+#          locale/kde1/ 下每个目录：目录名 → 包名 → 整个目录搬到语言包树的同一位置，登记语言包
+#          HTML/ 下每个不是 en、default 的目录：同样搬走并登记（已有的语言包不重复登记）
+l10n_add() {
+    case " $L10N_PKGS " in *" $1 "*) ;; *) L10N_PKGS="$L10N_PKGS $1" ;; esac
+}
+l10n_absorb() {
+    local tree="$1" d dir pkg dest
+    for d in "$tree"/usr/kde1/share/locale/kde1/*/; do
+        [ -d "$d" ] || continue
+        dir=$(basename "$d"); pkg=$(l10n_pkg_name "$dir")
+        dest="$PKGTMP/l10n/$pkg/usr/kde1/share/locale/kde1"
+        mkdir -p "$dest"
+        mv "$d" "$dest/"
+        l10n_add "$pkg"
+    done
+    rm -f "$tree"/usr/kde1/share/locale/kde1/*.pot
+    rmdir "$tree/usr/kde1/share/locale/kde1" "$tree/usr/kde1/share/locale" 2>/dev/null
+    for d in "$tree"/usr/kde1/share/doc/kde1/HTML/*/; do
+        [ -d "$d" ] || continue
+        dir=$(basename "$d")
+        [ "$dir" = "en" ] && continue
+        [ -L "${d%/}" ] && continue            # default → en
+        pkg=$(l10n_pkg_name "$dir")
+        dest="$PKGTMP/l10n/$pkg/usr/kde1/share/doc/kde1/HTML"
+        mkdir -p "$dest"
+        mv "$d" "$dest/"
+        l10n_add "$pkg"
+    done
+}
+for tree in core games graphics utils network toys; do
+    l10n_absorb "$PKGTMP/$tree"
+done
 echo "=== 语言包（$(echo $L10N_PKGS | wc -w) 种）：$(echo $L10N_PKGS | tr '\n' ' ')"
 # 1999 年个别脚本被 install 成 005（属主无读权，如 kfmsu2），统一修复属主读写位
 chmod -R u+rwX "$PKGTMP/core" "$PKGTMP/games" "$PKGTMP/graphics" "$PKGTMP/utils" "$PKGTMP/network" "$PKGTMP/toys" "$PKGTMP/l10n"
@@ -316,6 +360,12 @@ mkctrl core kde1-core \
     "libx11-6, libxext6, libxss1, libxmu6, libxpm4, libsm6, libice6, libxrender1, libxinerama1, libxcursor1, libxi6, libxau6, libxdmcp6, libxft2, libfontconfig1, libfreetype6, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgl1, libglx0, libopengl0, libglu1-mesa, libjpeg62-turbo, libpng16-16, libgif7, libwebp7, libtiff6, zlib1g, libssl3, libdbus-1-3, libcrypt1, libtinfo6, libgdbm6, libkpathsea6, libpam0g, libsystemd0, libuuid1, libpulse0, libglib2.0-0, libgtk-3-0, libwebkit2gtk-4.1-0, libstdc++6, libgcc-s1" \
     "fonts-noto-cjk" \
     "KDE 1.2.0 RC1 core desktop (TQt3, kdelibs, kdebase) - restored"
+# kcheckpass1 的 PAM 服务配置是系统范围的配置文件：登记为 conffile，升级时 dpkg 保留管理员的修改
+if [ -f "$PKGTMP/core/etc/pam.d/kde1" ]; then
+    printf '/etc/pam.d/kde1\n' > "$PKGTMP/core/DEBIAN/conffiles"
+else
+    echo "错误：core 树里没有 etc/pam.d/kde1（kcheckpass1 的 PAM 服务配置），锁屏后无法核对口令" >&2; exit 1
+fi
 dpkg-deb --root-owner-group -b "$PKGTMP/core" "$OUTDEB/kde1-core_${VERSION}-${REL}_amd64.deb"
 
 # ── 4. 五个可选应用包（按模块各归各包；依赖 core，版本锁定保证同批二进制）
@@ -329,7 +379,7 @@ dpkg-deb --root-owner-group -b "$PKGTMP/games" "$OUTDEB/kde1-games_${VERSION}-${
 # 应用包调用的外部工具与 debian/control 同一份声明（改一处必须同步另一处）：
 #   graphics：kghostview 经 execvp 调 gs        → Recommends ghostscript
 #   utils   ：klpq 用 cups-bsd 的 lpq/lprm/lpc  → Recommends cups-bsd；
-#             ark 的 zip 归档靠 zip / unzip（常见格式）→ Recommends；
+#             ark 的 zip 压缩文件靠 zip / unzip（常见格式）→ Recommends；
 #             ar 格式靠 binutils 的 ar、lzh 靠 lhasa（提供 lha）、.tar.lzo 靠 lzop、
 #             .tar.Z 的压紧靠 ncompress 的 compress（解开用 gzip）→ Suggests
 #   network ：ksirc 的引擎 dsirc 是 perl 脚本    → Depends perl-base；

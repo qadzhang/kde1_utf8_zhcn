@@ -1,0 +1,52 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html>
+  <head>
+    <title>KDebug</title>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+  </head>
+
+  <body bgcolor="ffffff">
+    <h1>什么是 KDebug</h1>
+	KDebug 是一套宏和函数，能让您在代码中更高效地使用诊断消息。您可以给每条消息指定四种严重级别之一和一个区域。在运行时，您可以选择诊断消息输出到哪里，以及其中哪些应该输出。
+
+	<h1>如何在代码中使用 KDebug</h1>
+	<h2>KDEBUG 宏</h2>	
+	使用 KDebug 非常简单。您所要做的，只是在每个想要使用诊断消息的源文件开头 <code>#include &lt;kdebug.h&gt;</code>，然后调用宏 <code>KDEBUG</code> 输出消息。这个宏需要三个参数。第一个参数是严重级别。请使用下列常量之一：
+	<ul>
+	  <li><code>KDEBUG_INFO</code></li>
+	  <li><code>KDEBUG_WARN</code></li>
+	  <li><code>KDEBUG_ERROR</code></li>
+	  <li><code>KDEBUG_FATAL</code></li>
+	</ul>
+	第二个参数是区域。区域是您自己定义的 KDE 的一个组成部分。这样，您在运行时就可以选择输出哪些区域的诊断消息。已分配的区域范围清单请查看文件 kdelibs/kdecore/kdebugareas.txt。请在为您的应用程序分配的范围之内选择一个区域。如果您的应用程序还没有列在这里，而您有 CVS 访问权限，可以在这里为您的应用程序分配一个范围；否则请<a href="mailto:kalle@kde.org">给我发邮件</a>。为您想使用的区域定义符号常量大概是个好主意，不过这完全取决于您。第三个参数，也就是最后一个参数，是您想要输出的文本。如果您输出到文件、stderr 或 syslog，KDebug 会自动在前面加上应用程序的逻辑名称。换行符总是会自动追加，您自己不必（也不应该）再写一个。如果您需要参数，可以使用宏 KDEBUG1、……、KDEBUG9 中的一个。它们允许附加一到九个参数。语法与 printf 完全相同，也就是说，您必须在消息中写入格式说明符，它们会被附加的参数替换。示例：
+
+	<pre><code>KDEBUG3( KDEBUG_INFO, kmail_composer, "Message no. %d to %s has %d bytes", 
+	 message_no, aMessage.to(), aMessage.length() );</code></pre>
+
+	<h2>KASSERT</h2>
+	另有宏 KASSERT、KASSERT1、……、KASSERT9，它们的工作方式与对应的 KDEBUG 宏完全一样，只是第一个参数多了一个 bool 值。只有当这个值为 <code>false</code> 时才会输出消息。注意：在 KApplication 对象构造之前， KDEBUG 和 KASSERT 都不应使用。注意 2：KDebug 不提供任何国际化手段，因为它严格地只面向开发者。如果您想就出错的情形通知用户（例如“此文件不可写”），请使用 KMsgBox。
+
+	<h2>编译器开关</h2>
+	使用 KDebug 不需要任何特殊的编译器开关。但在发布您的产品时（这主要针对制作 .rpm 或 .deb 软件包之类发行版的人），应当使用开关 <code>-DNDEBUG</code> 进行编译。这只会去掉应用程序中的全部调试代码，使它更小、更快（例如少用 256K 不可共享内存）。 
+
+	<h1>如何在运行时管理诊断消息</h1>
+	在任何 KApplication 程序中，您随时都可以按 Ctrl-Shift-F12，这时会出现“调试设置”对话框。在这里，您可以分别为每种严重级别指定该如何处理该级别的诊断消息。可用的设置如下：
+	<ul>
+	  <li>输出：在这个组合框中，您可以选择消息输出到哪里。可选的选项有：“文件”、“消息框”、“Shell”（即 stderr）和“syslog”。请不要把致命消息定向到 syslog，除非您自己就是系统管理员。默认为“消息框”。</li>
+	  <li>文件：只有当您选择了“文件”作为输出时才有意义，它指定该文件的名称（相对于当前目录解释）。默认为 kdebug.dbg。</li>
+	  <li>区域：只输出这些区域的消息。凡是没有在这里列出的消息一律不输出（除非此字段留空——这是默认情况，表示应输出所有消息）。您可以在这里输入多个区域，用逗号分隔；也可以使用 start-end 这种语法的区域范围。因此，像下面这样的一条输入是有效的：117,214-289,356-359,221。请不要使用空白字符。</li>
+	</ul>
+
+	除此之外，您还可以勾选“致命错误时中止”复选框。在这种情况下，如果输出了一条严重级别为“KDEBUG_FATAL”的诊断消息，应用程序会在输出该消息后以 SIGABRT 中止。当您用“确定”关闭对话框时，您输入的内容立即生效，并保存在应用程序的配置文件中。请注意，这些设置只对单个应用程序有效！当您按下“取消”时，您输入的内容会被丢弃，原有设置恢复。
+
+	<h1>可我还需要更多的功能！</h1>
+	嗯，尽管告诉我。只要言之有理，我很可能会去实现它们，因为我希望 KDebug 对 KDE 应用程序和库的开发者尽可能有用。
+
+	<hr>
+    <address><a href="mailto:kalle@kde.org">Kalle Dalheimer</a></address>
+<!-- Created: Thu Jul 24 23:25:53 CEST 1997 -->
+<!-- hhmts start -->
+最后修改：1997 年 9 月 13 日（星期六）11:56:01 CEST
+<!-- hhmts end -->
+  </body>
+</html>

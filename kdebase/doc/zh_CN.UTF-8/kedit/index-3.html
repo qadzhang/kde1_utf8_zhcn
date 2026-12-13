@@ -1,0 +1,109 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>KEdit 手册：屏幕基础</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="kedit editor">
+<META NAME="description" CONTENT="Documentation for kedit">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kedit/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<H3><A NAME="s3">3. 屏幕基础</A></H3>
+
+<P>
+<P>KEdit 用起来非常简单。我相信，只要您用过文本编辑器，使用 KEdit 就不会有任何问题。 
+<P>
+<P>
+<H3><A NAME="ss3.1">3.1 拖放</A>
+</H3>
+
+<P>KEdit 使用 KDE 的拖放协议。这意味着您可以把文件从桌面、kfm，或者从 kfm 某个窗口中打开的远程 ftp 站点拖放到 KEdit 上。 
+<P>
+<H3><A NAME="ss3.2">3.2 编辑互联网上的文件</A>
+</H3>
+
+<P>您可以透明地打开和保存互联网上的文件。在命令行提示符下试试下面的命令，看看这样的一个例子。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+% kedit ftp://ftp.kde.org/pub/kde/Welcome.msg
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>
+<H3><A NAME="ss3.3">3.3 打印</A>
+</H3>
+
+<P>KEdit 支持打印。您可以把正在编辑的文档或所选的内容直接打印到默认打印机，也可以根据需要指定您选定的打印命令。Unix 世界里有一些非常出色的打印工具，再去重复实现它们的成果没有什么意义。这里我要特别向您介绍下面两个打印工具。
+<P>
+<P>
+<DL>
+<DT><B>GNU enscript.</B><DD><P>Markku Rossi 为 Adobe 的 enscript ascii 转 postscript 工具写了一个功能强大的新生版本。我最喜欢的用法是 enscript -2rG text.txt，但 GNU enscript 的能力远不止于此。请从 <A HREF="http://www.hut.fi/~mtr/genscript/">http://www.hut.fi/~mtr/genscript/</A> 或任意 GNU 镜像站点获取最新版本。
+<P>
+<DT><B>a2ps</B><DD><P>Akim Demaille 和 Miguel Santana 编写了一个功能强大的 ascii 转 Postscript 转换工具，它会根据文档类型来格式化输出。无论您要打印 C++ 源代码还是电子邮件，默认的样式都非常漂亮。可以从这里获取它：
+<A HREF="http://www-inf.enst.fr/~demaille/a2ps.html">http://www-inf.enst.fr/~demaille/a2ps.html</A></DL>
+<P>上面这两个工具是绝对必备的。如果您还没有，请获取它们并熟悉它们的用法。有了我们出色的 html/texinfo/man 查看器 <CODE>kdehelp</CODE>，学习如何使用它们已不再是个问题。在 UNIX 世界里打印时，这些工具是您的朋友。它们功能强大、选项众多，一旦您学会了正确使用它们，以后只要用不上它们，您就会想念它们，即使在 Windows95 下也是如此。
+<P>
+<P>请确认您的系统已经配置好可以打印 PostScript 文档。如果您没有原生支持 PostScript 的打印机（谁有呢？），请从 <A HREF="http://www.cs.wisc.edu/%7Eghost/">http://www.cs.wisc.edu/%7Eghost/</A> 获取 ghostscript/ghostview 4.03 或更高版本。请注意，现在有随 ghostview/ghostscript 软件包一起提供的商用级 ps 字体。在非 postscript 打印机上要高质量地打印 Postscript 文档，这些字体是必不可少的。如果您到目前为止对 ghostscript 在您的打印机上给出的结果感到失望，请获取这些新字体，它们会给出尽可能好的结果。 
+<P>
+<P>
+<H3><A NAME="ss3.4">3.4 快捷键</A>
+</H3>
+
+<P>KEdit 支持下列快捷键。
+<P>
+<P>
+<UL>
+<LI><CODE>Insert</CODE> 在插入模式和改写模式之间切换</LI>
+<LI><CODE>Left Arrow</CODE> 光标左移一个字符 </LI>
+<LI><CODE>Right Arrow</CODE> 光标右移一个字符 </LI>
+<LI><CODE>Up Arrow</CODE> 光标上移一行 </LI>
+<LI><CODE>Down Arrow</CODE> 光标下移一行 </LI>
+<LI><CODE>Page Up</CODE> 光标上移一页 </LI>
+<LI><CODE>Page Down</CODE> 光标下移一页 </LI>
+<LI><CODE>Backspace</CODE> 删除光标左侧的字符 </LI>
+<LI><CODE>Home</CODE> 光标移到行首 </LI>
+<LI><CODE>End</CODE> 光标移到行尾 </LI>
+<LI><CODE>Delete</CODE> 删除光标右侧的字符 </LI>
+<LI><CODE>Shift - Left Arrow</CODE> 向左选择一个字符的文本 </LI>
+<LI><CODE>Shift - Right Arrow</CODE> 向右选择一个字符的文本 </LI>
+<LI><CODE>Control-A</CODE> 光标移到行首 </LI>
+<LI><CODE>Control-B</CODE> 光标左移一个字符 </LI>
+<LI><CODE>Control-C</CODE> 把选中的文本复制到剪贴板。 </LI>
+<LI><CODE>Control-D</CODE> 删除光标右侧的字符 </LI>
+<LI><CODE>Control-E</CODE> 光标移到行尾 </LI>
+<LI><CODE>Control-F</CODE> 光标右移一个字符 </LI>
+<LI><CODE>Control-H</CODE> 删除光标左侧的字符 </LI>
+<LI><CODE>Control-J</CODE> 格式化段落</LI>
+<LI><CODE>Control-K</CODE> 删除从光标到行尾的内容，并把删除的内容放入 kill 缓冲区</LI>
+<LI><CODE>Control-N</CODE> 光标下移一行 </LI>
+<LI><CODE>Control-P</CODE> 光标上移一行 </LI>
+<LI><CODE>Control-V</CODE> 把剪贴板中的文本粘贴到行编辑框中。 </LI>
+<LI><CODE>Control-X</CODE> 剪切选中的文本，复制到剪贴板。 </LI>
+<LI><CODE>Control-Y</CODE> 把 kill 缓冲区的内容粘贴到文档中的当前光标位置。</LI>
+</UL>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="index-4.html">下一页</A>
+<A HREF="index-2.html">上一页</A>
+<A HREF="index.html#toc3">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

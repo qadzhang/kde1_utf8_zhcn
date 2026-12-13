@@ -4,6 +4,7 @@
 #include "net.h"
 
 #include <string.h>
+#include <errno.h>
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -65,7 +66,23 @@ static void putName(char *dst, const char *src)
 // │  How  : 伪代码——return send(sock, buf, len, MSG_NOSIGNAL)
 static int sendMessage(int sock, const void *buf, int len)
 {
-	return (int)send(sock, buf, len, MSG_NOSIGNAL);
+	/* [KDE1 Revival 2026-12] send 与 write 一样可能只送出一部分（对方接收慢、本端发送缓冲满的时候），
+	 * 原来发出去多少不管——协议消息缺了后半截，对面只能报「未知数据」。循环到全部送完；
+	 * 返回实际送出的字节数，出错返回 -1 */
+	const char *p = (const char *)buf;
+	int total = 0;
+	while ( len > 0 ) {
+		int n = (int)send(sock, p, len, MSG_NOSIGNAL);
+		if ( n < 0 ) {
+			if ( errno==EINTR )
+				continue;
+			return -1;
+		}
+		p += n;
+		len -= n;
+		total += n;
+	}
+	return total;
 }
 
 
@@ -76,6 +93,7 @@ Player::Player( NetObject *pa )
 	label = 0;
 	height = 0;
 	lines = 0;
+	racc = 0;
 }
 
 Player::~Player()
@@ -254,20 +272,106 @@ bool NetObject::hasReceivedMsg(const char *msg)
 	return ( strncmp(buff, msg, strlen(msg))==0 );
 }
 
-bool NetObject::checkData( const char *serror1, const char *serror2,
-						  QString& serror )
+/* ┌─ [KDE1 Revival 2026-12] 把一条协议消息读全
+// │  What : 把第 i 个玩家这条连接上到达的数据攒进 pl[i]->rbuf，直到攒够 want 字节（或 untilNul 时读到终止符）
+// │  Why  : TCP 是字节流，不保留消息边界：一次 read() 读到多少全看当时到了多少。原实现每条消息只 read 一次——
+// │         一条消息分两次到达（广域网上很常见），后半截还没到就判定「未知数据」散场；后半截下次又被当成
+// │         新的一条消息，整个流从此错位。服务器收名字那一处更隐蔽：名字的前一半被当成整个名字。
+// │         另外两处对套接字调 fsync()：Linux 上返回 EINVAL，什么也不做
+// │  Who  : ClientNetObject / ServerNetObject 的 dialogTimeout、initGame、playTimeout
+// │  When : 每次要读一条固定长度的协议消息时
+// │  Where: 每条连接一个接收缓冲（Player::rbuf），多个客户端互不串扰
+// │  How  : 伪代码：
+// │            循环：
+// │              攒够了（≥ want 字节，或 untilNul 且缓冲里有 '\0'）→ 返回 1
+// │              没地方再放（untilNul 而缓冲已满）→ 返回 1（调用方按「超长」处理）
+// │              非阻塞地收一次（MSG_DONTWAIT）：
+// │                收到 → 计数、继续
+// │                对方关闭 → 返回 -1
+// │                暂时没有数据 → waitMs > 0 且没超过期限：用 select 等这条连接可读（至多剩余的毫秒数）后继续；
+// │                              否则返回 0（「还没收全」，调用方下一拍再来）
+// │                被信号打断 → 继续；其他错误 → 返回 -1
+// │          收全之后：数据在 pl[i]->rbuf，字节数 pl[i]->racc；用完调 consumeMessage() */
+int NetObject::fillMessage(int i, int want, bool untilNul, int waitMs)
 {
-	/* contact died or other error */
-	if ( nb_b<=0 ) {
-		serror = serror1;
-		return FALSE;
+	Player *p = pl[i];
+	if ( want > MAX_BUFF )
+		want = MAX_BUFF;
+	struct timeval start;
+	bool timed = waitMs > 0;
+	if ( timed )
+		gettimeofday(&start, 0);
+
+	for (;;) {
+		if ( p->racc >= want || (untilNul && memchr(p->rbuf, '\0', p->racc)) )
+			return 1;
+		int room = untilNul ? MAX_BUFF : want;
+		if ( p->racc >= room )
+			return 1;
+		int n = (int)recv(p->sock, p->rbuf + p->racc, room - p->racc, MSG_DONTWAIT);
+		if ( n > 0 ) {
+			p->racc += n;
+			continue;
+		}
+		if ( n == 0 )
+			return -1;
+		if ( errno==EINTR )
+			continue;
+		if ( errno!=EAGAIN && errno!=EWOULDBLOCK )
+			return -1;
+
+		if ( !timed )
+			return 0;
+		struct timeval now;
+		gettimeofday(&now, 0);
+		long left = (long)waitMs - ((now.tv_sec - start.tv_sec) * 1000
+									+ (now.tv_usec - start.tv_usec) / 1000);
+		if ( left <= 0 )
+			return 0;
+		fd_set fds;
+		FD_ZERO(&fds);
+		FD_SET(p->sock, &fds);
+		struct timeval tv;
+		tv.tv_sec = left / 1000;
+		tv.tv_usec = (left % 1000) * 1000;
+		if ( select(p->sock + 1, &fds, 0, 0, &tv) < 0 && errno!=EINTR )
+			return -1;
 	}
-	/* test if END_MSG */
-	if ( hasReceivedMsg(END_MSG) ) {
-		serror = serror2;
+}
+
+/* ┌─ [KDE1 Revival 2026-12] fillMessage 报告连接断了：区分「对方取消」与「对方消失」
+// │  What : r ≥ 0 → 没出错，返回 false；r < 0 → 断开之前收到的数据以 END_MSG 开头就是对方取消（serror = cancel），
+// │         否则是对方消失（serror = died），返回 true
+// │  Why  : 取消的消息可能和关闭连接挤在一起到达：原来先 read 后判断，只要这一次 read 返回 0 就报「消失」，
+// │         明明收到了 END_MSG */
+bool NetObject::fillError(int r, int i, const char *died, const char *cancel,
+						 QString& serror )
+{
+	if ( r >= 0 )
 		return FALSE;
+	if ( pl[i]->racc > 0 ) {
+		memcpy(buff, pl[i]->rbuf, pl[i]->racc);
+		buff[pl[i]->racc] = '\0';
+		if ( hasReceivedMsg(END_MSG) ) {
+			serror = cancel;
+			return TRUE;
+		}
 	}
+	serror = died;
 	return TRUE;
+}
+
+/* [KDE1 Revival 2026-12] 一条消息处理完：从接收缓冲里取走 used 字节，剩下的（同一拍里跟着到的下一条消息）前移 */
+void NetObject::consumeMessage(int i, int used)
+{
+	Player *p = pl[i];
+	if ( used < 0 )
+		used = 0;
+	if ( used > p->racc )
+		used = p->racc;
+	if ( used < p->racc )
+		memmove(p->rbuf, p->rbuf + used, p->racc - used);
+	p->racc -= used;
 }
 
 void NetObject::getPlayerInfos(QString &infos, int i)
@@ -341,12 +445,20 @@ bool ClientNetObject::dialogTimeout( QString& serror )
 		serror = "";
 		return FALSE;
 	}
-	nb_b = read(pl[0]->sock, buff, MAX_BUFF);   
-	
-	if ( !checkData(i18n("The server has died"),
-					i18n("Cancel from server"), serror) )
+	/* [KDE1 Revival 2026-12] 开局消息 = PLAY_MSG + 两个名字（定长）：读全了才认，没收全下一拍接着收 */
+	const int need = (int)strlen(PLAY_MSG) + (int)sizeof(names_msg);
+	int r = fillMessage(0, need);
+	if ( r==0 ) {
+		serror = "";
+		return FALSE;
+	}
+	if ( fillError(r, 0, i18n("The server has died"),
+				   i18n("Cancel from server"), serror) )
 		return FALSE;
 
+	memcpy(buff, pl[0]->rbuf, need);
+	buff[need] = '\0';
+	consumeMessage(0, need);
 	if ( hasReceivedMsg(PLAY_MSG) )
 		return TRUE;
 	
@@ -384,6 +496,7 @@ bool ClientNetObject::initGame( QString& serror )
 
 bool ClientNetObject::playTimeout( QString& serror )
 {
+	int r;
 	/* send client message to server */
 	writeSelect();
 	if ( !writeIsset(pl[0]->sock) ) {
@@ -394,7 +507,6 @@ bool ClientNetObject::playTimeout( QString& serror )
 	c_msg.lines = pl[0]->lines;
 	c_msg.end = 0;
 	sendMessage(pl[0]->sock, &c_msg, sizeof(c_msg));
-	fsync(pl[0]->sock);
 
 	/* read server message */
 	readSelect(1);
@@ -402,15 +514,16 @@ bool ClientNetObject::playTimeout( QString& serror )
 		serror = i18n("Client timeout (No message from server)");
 		return FALSE;
 	}
-	nb_b = read(pl[0]->sock, &s_msg, sizeof(s_msg));
-	if ( nb_b<=0 ) {
-		serror = i18n("Server has vanished");
+	/* [KDE1 Revival 2026-12] 定长消息读全：至多再等 500 毫秒；还没到全就不更新对手状态，
+	 * 这一拍当无事发生（下一拍会再发自己的状态、再读），不散场 */
+	r = fillMessage(0, (int)sizeof(s_msg), FALSE, 500);
+	if ( fillError(r, 0, i18n("Server has vanished"),
+				   i18n("Cancel from server"), serror) )
 		return FALSE;
-	}
-	if ( nb_b!=sizeof(s_msg) ) {
-		serror = i18n("Unknown data from server");
-		return FALSE;
-	}
+	if ( r==0 )
+		return TRUE;
+	memcpy(&s_msg, pl[0]->rbuf, sizeof(s_msg));
+	consumeMessage(0, (int)sizeof(s_msg));
 	pl[2]->height = s_msg.height_prev;
 	pl[2]->name = fieldName(s_msg.name_prev);   /* [2026-12] 见 nameFrom */
 	pl[1]->height = s_msg.height_next;
@@ -507,9 +620,12 @@ bool ServerNetObject::dialogTimeout( QString& serror )
 	 * 	 END_MSG means a cancel from player */
 	for (int i=1; i<=nb_pl; i++)
 		if ( readIsset(pl[i]->sock) ) {
-			nb_b = read(pl[i]->sock, buff, MAX_BUFF);
+			/* [KDE1 Revival 2026-12] 名字消息 = 名字 + 终止符（至多 NAME_LENGTH 字节）：读到终止符才算到全 */
+			int r = fillMessage(i, NAME_LENGTH, TRUE);
+			if ( r==0 )
+				return TRUE;
 
-			if ( !checkData( "", "", serror ) ) {
+			if ( r<0 ) {
 				/* delete the corresponding player */
 				nb_pl--;
 				FD_CLR(pl[i]->sock, &read_set);
@@ -528,14 +644,14 @@ bool ServerNetObject::dialogTimeout( QString& serror )
 				delete [] pl;
 				pl = new_pl;
 				} else {
-					/* 客户端发来的是「名字 + 终止符」，正常不超过 NAME_LENGTH 字节 */
-					if ( nb_b>NAME_LENGTH ) {
+					/* NAME_LENGTH 字节里没有终止符：不是协议里的名字消息 */
+					/* [2026-12] 按字段长度/字符边界截断（见 nameFrom）；缓冲里必有终止符 */
+					if ( !memchr(pl[i]->rbuf, '\0', pl[i]->racc) ) {
 						serror = i18n("Unknown message from client");
 						return FALSE;
 					}
-					/* [2026-12] read 不会补终止符：补上，并按字段长度/字符边界截断（见 nameFrom） */
-					buff[nb_b] = '\0';
-					pl[i]->name = clipName(buff);
+					pl[i]->name = clipName(pl[i]->rbuf);
+					consumeMessage(i, (int)strlen(pl[i]->rbuf) + 1);
 				}
 			return TRUE;
 		}
@@ -565,19 +681,21 @@ bool ServerNetObject::initGame( QString& serror)
 
 	/* receive READY_MSG from clients */
 	for (int i=1; i<=nb_pl; i++) {
-		readSelect(1);
-		if ( readIsset(pl[i]->sock) ) {
-			nb_b = read( pl[i]->sock, buff, MAX_BUFF );
-			 if ( !checkData(i18n("Client has died"),
-							 i18n("Cancel from client"), serror) )
-				return FALSE;
-			if ( !hasReceivedMsg(READY_MSG) ) {
-				serror = i18n("Unknown message from client");
-				return FALSE;
-			}
-		} else {
+		/* [KDE1 Revival 2026-12] READY_MSG 是定长文本：读全（每家至多等 1 秒，与原来的 readSelect(1) 同一期限） */
+		int r = fillMessage(i, (int)strlen(READY_MSG), FALSE, 1000);
+		if ( fillError(r, i, i18n("Client has died"),
+					   i18n("Cancel from client"), serror) )
+			return FALSE;
+		if ( r==0 ) {
 			serror = i18n("Timeout");
 			return FALSE;        
+		}
+		memcpy(buff, pl[i]->rbuf, strlen(READY_MSG));
+		buff[strlen(READY_MSG)] = '\0';
+		consumeMessage(i, (int)strlen(READY_MSG));
+		if ( !hasReceivedMsg(READY_MSG) ) {
+			serror = i18n("Unknown message from client");
+			return FALSE;
 		}
 	}
 	
@@ -589,7 +707,7 @@ bool ServerNetObject::initGame( QString& serror)
 
 bool ServerNetObject::playTimeout( QString& serror )
 {
-	int i;
+	int i, r;
 
 	readSelect();
 	
@@ -605,15 +723,17 @@ bool ServerNetObject::playTimeout( QString& serror )
 				serror = i18n("No message from client");
 				return FALSE;
 			}
-			nb_b = read( pl[i]->sock, &c_msg, sizeof(c_msg) );
-			if ( nb_b<=0 ) {
-				serror = i18n("Client has vanished");
+			/* [KDE1 Revival 2026-12] 定长消息读全：至多再等 500 毫秒；还差着就是数据流不对 */
+			r = fillMessage(i, (int)sizeof(c_msg), FALSE, 500);
+			if ( fillError(r, i, i18n("Client has vanished"),
+						   i18n("End message from client"), serror) )
 				return FALSE;
-			}
-			if ( nb_b!=sizeof(c_msg) ) {
+			if ( r==0 ) {
 				serror = i18n("Unknown data from client");
 				return FALSE;
 			}
+			memcpy(&c_msg, pl[i]->rbuf, sizeof(c_msg));
+			consumeMessage(i, (int)sizeof(c_msg));
 			if ( c_msg.end!=0 ) {
 				serror = i18n("End message from client");
 				return FALSE;
@@ -646,7 +766,6 @@ bool ServerNetObject::playTimeout( QString& serror )
 				putName(s_msg.name_next, (const char *)pl[0]->name);
 		}
 		sendMessage(pl[i]->sock, &s_msg, sizeof(s_msg));
-		fsync(pl[i]->sock);
 	}
 	return TRUE;
 }

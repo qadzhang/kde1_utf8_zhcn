@@ -35,7 +35,7 @@ msgstr "结束游戏(&E)"
 
 #: gamewindow.cpp:56
 msgid "&High Scores..."
-msgstr "高分榜(&H)..."
+msgstr "最高分(&H)..."
 
 #: gamewindow.cpp:58
 msgid "&Quit"
@@ -69,12 +69,7 @@ msgid ""
 "by Sandro Sigala <ssigala@globalnet.it>\n"
 "\n"
 "Feedbacks are welcome!\n"
-msgstr ""
-"KSmiletris %s\n"
-"\n"
-"作者 Sandro Sigala <ssigala@globalnet.it>\n"
-"\n"
-"欢迎反馈!\n"
+msgstr "KSmiletris %s\n\n作者 Sandro Sigala <ssigala@globalnet.it>\n\n欢迎反馈！\n"
 
 #: gamewindow.cpp:79
 msgid "&File"
@@ -90,11 +85,11 @@ msgstr "帮助(&H)"
 
 #: gamewindow.cpp:88
 msgid "Level: 99"
-msgstr "等级: 99"
+msgstr "等级：99"
 
 #: gamewindow.cpp:89
 msgid "Score: 999999"
-msgstr "得分: 999999"
+msgstr "得分：999999"
 
 #: newscoredialog.cpp:36
 msgid "New High Score"
@@ -114,7 +109,7 @@ msgstr "输入姓名"
 
 #: scoredialog.cpp:35
 msgid "High Scores"
-msgstr "高分榜"
+msgstr "最高分"
 
 #: scoredialog.cpp:42
 msgid "Level"

@@ -1,0 +1,151 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：配置 kppp 的回拨</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-10.html">下一页</A> <A HREF="kppp-8.html">上一页</A> <A HREF="kppp.html#toc9">目录</A>
+</P>
+<H3><A NAME="cb"></A> <A NAME="s9">9. 配置 <EM>kppp</EM> 的回拨</A></H3>
+
+<P>下面这一节由 <A HREF="mailto:mh@ap-dec717c.physik.uni-karlsruhe.de">Martin Häfner</A> 提供。
+<P>本章介绍如何配置 kppp 以使用回拨。支持下列服务器： 
+<P>
+<H3><A NAME="ss9.1">9.1 Unix（Linux）回拨服务器</A>
+</H3>
+
+<P>本节介绍 Unix（Linux）回拨的流程，以及如何把 kppp 配置成连接 Unix 回拨服务器，特别是连接基于脚本的 Linux <A HREF="#cb_ressources">回拨服务器</A>。
+<P>如果您有任何疑问或问题，请随时与本节的<A HREF="mailto:mh@ap-dec717c.physik.uni-karlsruhe.de">作者</A>联系。
+<P>
+<A NAME="cb_intro"></A> <H4>回拨简介</H4>
+
+<P>
+<P>为了提高本地网络的安全性，或者为了减少在外办公的同事的开支，架设一台回拨服务器也许是您的首选。想想看，要是有人拨通您拨入服务器的号码并破解了密码，会怎么样？既然如此，您又何必为互联网连接维护一道防火墙呢？回拨软件一般会询问您的姓名，再从数据库里查出要回拨的号码。因此，号码应当存放在服务器上。通过身份验证之后，服务器会挂断线路，并立即按选定的号码回拨您。客户端拿起电话线，像什么都没发生过一样继续拨入过程。服务器会要求输入用户名和密码，然后连接就建立起来，pppd 也就可以启动了。那么，我要怎样让客户端拿起电话呢？需要一个像 mgetty 这样的程序吗？答案是“不需要”！您不需要专门的客户端程序。一般来说，所有客户端都可用于回拨连接。您甚至可以用像 minicom 这样普通的终端程序连接到回拨服务器。您唯一要做的，是告诉调制解调器在检测到 <CODE>RING</CODE> 时用 <CODE>AutoAnswer</CODE> 接听电话。这要用到一个特定的调制解调器命令：
+<P>
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+AT&amp;S0=1
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<P>这表示调制解调器会在一声 <CODE>RING</CODE> 之后拿起电话。请记住，这一过程不需要任何客户端软件参与。和许多其他客户端程序一样，<EM>kppp</EM> 会检查连接是否被服务器关闭，一旦检测到 <CODE>NO CARRIER</CODE> 就终止当前会话。这就是下一个问题：当回拨服务器知道了该往哪个号码回拨客户端之后，它就会挂断线路，这时就会检测到 <CODE>NO CARRIER</CODE>。有些服务器为此使用专门的登录程序。这个问题怎么解决呢？告诉您的调制解调器一直显示<EM>载波存在</EM>（如果是<EM>客户端</EM>挂断线路，这不会带来任何问题），所用的调制解调器命令是：
+<BLOCKQUOTE><CODE>
+<PRE>
+AT&amp;C0
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>如果您想测试这一点，可以先使用像 minicom 这样普通的终端程序呼叫您的回拨服务器。
+<P>
+<A NAME="cb_kppp"></A> <H4><EM>kppp</EM> 的设置</H4>
+
+<P>把 <EM>kppp</EM> 设置成连接 Linux 回拨服务器是相当直截了当的。 
+<P>
+<OL>
+<LI>您只需告诉调制解调器接受连接（<A HREF="#cb_intro">见上文</A>），并且在回拨服务器第一次挂断线路、准备回拨时不要停止拨号。这两项都是调制解调器设置，要在配置的“调制解调器”选项卡中配置。请确认您的设置如下所示：
+<BLOCKQUOTE><CODE>
+<PRE>
+Dial String:   AT&amp;C0S0=1DT
+</PRE>
+</CODE></BLOCKQUOTE>
+
+
+其余的配置项保持原样即可。<EM>kppp</EM> 在调制解调器初始化和复位方面有一些问题。如果遇到麻烦，请看<A HREF="#cb_trouble">疑难解答一节</A>。
+<P>
+<P>
+</LI>
+<LI>想一下您的服务器。请记住，Unix 和 Windows 操作系统对文本文件（以及登录过程）中的行结束方式有不同的看法：可以是单独的 CR 或 CR/LF，如果要连接到 Macintosh 服务器则是 LF。请把 <EM>CR</EM> 用作您的线路结束设置。
+<P>
+<P>
+</LI>
+<LI>下面几节介绍在 Linux 回拨软件包（<A HREF="#cb_ressources">见下文</A>）的基础上如何设置 <EM>kppp</EM> 的回拨，该软件包使用普通的用户登录（不用 PAP 之类的）。因此您要在账户配置的“拨号”选项卡中作如下的身份验证设置：
+<BLOCKQUOTE><CODE>
+<PRE>
+Authentication:   Script-based
+</PRE>
+</CODE></BLOCKQUOTE>
+
+
+当然，您可以先选择“基于终端”并测试您的连接。看看服务器要求您回答什么，以便随后编写登录脚本。
+<P>
+<P>
+<A NAME="cb_scripting"></A> </LI>
+<LI>现在您要编写登录脚本。这是 <EM>kppp</EM> 相当酷的一个功能。在账户设置的“登录脚本”选项卡里随便点点看就行了。对于我的服务器，用户“xyz”要在家里接收回拨需要下面的脚本（回拨服务器存有一张姓名与号码的对照表，所以您要用别名来选择自己的电话号码（安全起见！））：
+
+<BLOCKQUOTE><CODE>
+<PRE>
+Expect      ogin:       # remember, we do ordinary terminal login
+ID          ""          # kppp sends the id you have configured in the main dialog
+Expect      for xyz:    # a list of avaiable numbers is shown. The user must select one
+Send        xyz-home    # the user wants to be called back at home
+Expect      ogin:       # the callback process is running, a new connect, a new login
+ID
+Expect      assword:
+Password                # now your password authentication
+Expect      >           # wait for the command prompt (this may vary)
+Send        start_ppp   # start_ppp starts the pppd
+</PRE>
+</CODE></BLOCKQUOTE>
+
+
+以“#”开头的注释不用管。在等到登录请求之后，他发送自己的用户 ID，并等待可供他的用户 ID 使用的连接列表。然后他告诉服务器希望回拨到哪个号码。如果您的住处经常变换（例如您是销售代表，在各个旅馆之间奔波），<EM>kppp</EM> 可以为此弹出一个对话框（很好的功能）。现在服务器要求进行登录和密码验证。与此同时，服务器挂断线路并回拨用户。<EM>kppp</EM> 等待命令行提示符，然后启动一个小脚本，由它在服务器上拉起 pppd。这个脚本大致如下：
+
+<BLOCKQUOTE><CODE>
+<PRE>
+  #!/bin/sh
+
+  stty -echo
+
+  exec /usr/sbin/pppd -detach silent modem
+</PRE>
+</CODE></BLOCKQUOTE>
+
+
+当然，PPP 服务器的架设不在本文档的讨论范围之内。详细信息请参阅 pppd 的手册页（man 页）。有一个回拨服务器的示例在<A HREF="http://ap-dec717c.physik.uni-karlsruhe.de/~mh/callback">这里</A>介绍。</LI>
+</OL>
+<P>其余的配置项（例如 pppd 配置或 IP 设置）照常工作。请记住，接听线路不需要任何专门的软件。
+<P><EM>注意：</EM><EM>kppp</EM> 回拨和其他程序（比如 mgetty 或任何别的 faxgetty）可以在同一个串口上运行。拨入不会有任何问题，因为 <EM>kppp</EM> 会创建一个锁定文件，告诉 getty 程序此刻有另一个程序（<EM>kppp</EM>）正在使用线路。关于 mgetty 的问题，请看下面一般性的<A HREF="#cb_trouble">疑难解答</A>。<A NAME="cb_trouble"></A> <H4>疑难解答</H4>
+
+<P>
+<P><EM>kppp</EM> 在回拨模式下有一些已知的问题：
+<P>
+<UL>
+<LI>由于您用 AutoAnswer 初始化了调制解调器，在连接关闭之后需要重置调制解调器。否则您的调制解调器会继续替您接听线路。</LI>
+<LI>正如<A HREF="#cb_kppp">设置一节</A>里已经说明的，您必须用拨号字符串来初始化调制解调器。<EM>kppp</EM> 通常的“初始化字符串”不接受回拨设置所需的更复杂的初始化字符串。</LI>
+<LI>下一个话题更一般，与回拨无关：<EM>kppp</EM> 与别的程序（比如 mgetty）共用调制解调器线路时有一些小问题。如果 mgetty 正运行在同一条调制解调器线路上，<EM>kppp</EM> 就无法正确初始化调制解调器。这只在第二次尝试时发生。</LI>
+<LI>在基于脚本的连接过程中，<EM>kppp</EM> 能够针对某些用户输入弹出提示。不幸的是，当服务器第二次要求输入用户 ID 时，<EM>kppp</EM> 也会向我询问用户 ID（见<A HREF="#cb_scripting">上文</A>的登录脚本一节）。如果您想去掉这一步，就得把用户 ID 硬编码进您的登录脚本（不太优雅，但管用）。</LI>
+</UL>
+<P>
+<A NAME="cb_ressources"></A> <H4>服务器软件的互联网资源</H4>
+
+<P>
+<P>互联网上到处都能找到 Linux 回拨服务器软件包。当然，众所周知的 mgetty 是一个非常强大的程序，它也能处理回拨连接。关于如何为此目的设置 mgetty 的说明在<A HREF="http://www.dyer.demon.co.uk/slug/tipscrip.htm">这里</A>。该网站由 <A HREF="mailto:colin@wew.co.uk">Colin Mc Kinnon</A> 维护，所以如果有任何问题，请不要来问我。不过，还有一个现成的 Linux 回拨服务器软件包，可在<A HREF="http://www.icce.rug.nl/docs/programs/callback/callback.html">这里</A>找到。该软件包由 <A HREF="mailto:frank@icce.rug.nl">Frank B. Brokken</A> 维护。由于这个软件包不太容易设置（尽管设置过程很直截了当），我为它写了一篇<A HREF="http://ap-dec717c.physik.uni-karlsruhe.de/~mh/callback/">简短介绍</A>。如果您需要更多关于回拨的一般性介绍，也可以看一看。
+<H3><A NAME="ss9.2">9.2 Windows NT RAS 回拨</A>
+</H3>
+
+<P>
+<P>Windows NT 采用的方法与这里介绍的完全不同（一如既往）。NT 要求对 PPP 协议本身进行扩展，称为 CBCP（回拨控制协议）。<CODE>pppd</CODE> 支持这个协议，但您必须重新编译 <CODE>pppd</CODE>。
+<P>如果有人有在 <EM>kppp</EM> 里这样做的经验，请给<A HREF="mailto:mweilguni@kde.org">我</A>来封信。
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-10.html">下一页</A> <A HREF="kppp-8.html">上一页</A> <A HREF="kppp.html#toc9">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

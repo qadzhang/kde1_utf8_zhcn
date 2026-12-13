@@ -14,12 +14,19 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #pragma implementation
 
 #include "configDB.h"
 #include "debug.h"
+#include <vector>   /* [KDE1 Revival 2026-12] ConfigDB::save 的临时文件名缓冲 */
 extern "C" {
 #include <sys/types.h>
+#include <sys/stat.h>
+#include <stdlib.h>
+#include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
 	   }
@@ -167,25 +174,80 @@ ConfigDB::save(const char* header)
     }
   if(!readonly)
     {
-      ofstream file(filename.c_str());
+      /* ┌─ [KDE1 Revival 2026-12] 原子保存：先写同目录的临时文件，写全了再改名覆盖
+       * │  What : 数据库写进一个随机名的临时文件；全部写完并关闭成功后继承原文件的权限位、改名成数据库文件；
+       *          写不全就删掉临时文件、返回 false
+       * │  Why  : 原来直接 ofstream 打开数据库文件——一打开就截成 0 字节，再往里写；top.save() 失败只记一行日志，
+       *          照样返回 true。磁盘满、配额超限时整个通讯录被写坏，调用方（kab、kabapi 的使用者）却以为存上了。
+       *          改名到位之前任何一步失败，原数据库都原封不动
+       * │  Who  : ConfigDB::save → AddressBook::save（kab 地址簿与所有用 kabapi 的程序）
+       * │  When : 每次保存数据库
+       * │  Where: 临时文件与数据库同目录（改名不能跨文件系统），名字 = 数据库文件名 + ".XXXXXX"（mkstemp 原子创建）
+       * │  How  : 伪代码：
+       *            mkstemp 建临时文件 → 成功：关掉描述符，输出流打开临时文件；失败（目录不可写等）：退回直接写数据库文件
+       *            打开失败 → 删临时文件、记日志、false
+       *            写文件头 → top.save() 遍历写出 → close()（关闭时刷新缓冲，失败置 failbit）
+       *            没写全 或 流状态不对 → 删临时文件、记日志、false
+       *            原文件存在 → 临时文件继承它的权限位；不存在 → 0666 去掉 umask
+       *            rename 到数据库文件名 → 失败：删临时文件、记日志、false
+       *            记下文件时间 → true */
+      string tmpname;
+      vector<char> tmpl;
+      {
+	const char* p = filename.c_str();
+	while(*p != 0) tmpl.push_back(*p++);
+	const char suffix[] = ".XXXXXX";
+	for(unsigned i = 0; i < sizeof(suffix); i++) tmpl.push_back(suffix[i]);
+      }
+      int tmpfd = mkstemp(&tmpl[0]);
+      if(tmpfd >= 0)
+	{
+	  ::close(tmpfd);
+	  tmpname = &tmpl[0];
+	}
+      ofstream file(tmpname.empty() ? filename.c_str() : tmpname.c_str());
       if(!file.good())
 	{
+	  if(!tmpname.empty()) remove(tmpname.c_str());
 	  L("ConfigDB::save: "
 	    "error opening file \"%s\" for writing.\n",
-	    filename.c_str());
+	    tmpname.empty() ? filename.c_str() : tmpname.c_str());
 	  return false;
 	} else {
 	  if(header!=0)
 	    {
 	      file << "# " << header << endl;
 	    }
-	  file << '#' << " [File created by ConfigDB object " 
-	       << version() 
+	  file << '#' << " [File created by ConfigDB object "
+	       << version()
 	       << "]" << endl;
-	  if(!top.save(file)) // traverse tree
+	  bool saved = top.save(file); // traverse tree
+	  file.close(); // 关闭时刷新缓冲：磁盘满在这时才暴露，失败会把流置为 fail
+	  if(!saved || !file.good())
 	    {
-	      LG(GUARD, "ConfigDB::save: "
-		 "error saving subsections.\n");
+	      if(!tmpname.empty()) remove(tmpname.c_str());
+	      L("ConfigDB::save: error saving subsections%s.\n",
+		tmpname.empty() ? "" : " (the database file is untouched)");
+	      return false;
+	    }
+	  if(!tmpname.empty())
+	    {
+	      struct stat st;
+	      if(stat(filename.c_str(), &st) == 0)
+		{
+		  chmod(tmpname.c_str(), st.st_mode & 07777);
+		} else {
+		  mode_t current = umask(0);
+		  umask(current);
+		  chmod(tmpname.c_str(), 0666 & ~current);
+		}
+	      if(rename(tmpname.c_str(), filename.c_str()) != 0)
+		{
+		  remove(tmpname.c_str());
+		  L("ConfigDB::save: error renaming \"%s\" to \"%s\".\n",
+		    tmpname.c_str(), filename.c_str());
+		  return false;
+		}
 	    }
 	  storeFileAge(); CHECK(storeFileAge());
 	  return true;

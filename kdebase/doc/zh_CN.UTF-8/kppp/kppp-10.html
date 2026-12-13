@@ -1,0 +1,84 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<HTML>
+<HEAD>
+<TITLE>kppp 手册：附录</TITLE>
+<META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+<META NAME="keywords" CONTENT="KPPP Dialer Internet PPP IP PAP CHAP">
+<META NAME="description" CONTENT="KPPP Internet Dialer">
+</HEAD>
+<BODY BGCOLOR="#ffffff" LINK="#aa0000" TEXT="#000000" > 
+<FONT FACE="Helvetica">
+<A HREF="http://www.kde.org/"><IMG SRC="../../en/kppp/logotp3.gif" BORDER="0" ALT="The K Desktop Environment"></A>
+<HR WIDTH="100%" SIZE=2 ALIGN="CENTER" NOSHADE>
+
+ 
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-11.html">下一页</A>
+<A HREF="kppp-9.html">上一页</A>
+<A HREF="kppp.html#toc10">目录</A>
+</P>
+<H3><A NAME="s10">10. 附录</A></H3>
+
+<P>
+<H3><A NAME="ss10.1">10.1 Hayes 调制解调器命令集</A>
+</H3>
+
+<P>
+如果需要微调调制解调器命令，<A HREF="hayes.html">Hayes 命令集</A> 可能会派上用场。
+<P>
+<P>
+<H3><A NAME="ss10.2">10.2 与 <EM>kppp</EM> 相关的文件</A>
+</H3>
+
+<P>默认情况下，<EM>kppp</EM> 会使用下列文件和目录。其中一部分的位置可以在编译时更改。
+<P>
+<BLOCKQUOTE><CODE>
+<PRE>
+${KDEDIR}/bin/kppp
+${KDEDIR}/share/doc/HTML/.../kppp/*
+${KDEDIR}/share/apps/kppp
+${KDEDIR}/share/apps/kppp/Rules/*/*.rst
+${KDEDIR}/share/apps/kppp/pics/*
+${HOMEDIR}/.kde/share/apps/kppp
+${HOMEDIR}/.kde/share/apps/kppp/kppp.pid
+${HOMEDIR}/.kde/share/apps/kppp/Log/*
+${HOMEDIR}/.kde/share/config/kppprc
+</PRE>
+</CODE></BLOCKQUOTE>
+<P>
+<H3><A NAME="ss10.3">10.3 报告 <EM>kppp</EM> 的问题</A>
+</H3>
+
+<P>在向 <EM>kppp</EM> 的
+<A HREF="kppp-1.html#maintainers">维护者</A>
+报告问题或潜在的缺陷之前，
+请确认您已经仔细阅读过
+<A HREF="kppp-7.html#&lt;em/kppp/ FAQ">常见问题</A>一节。
+<P>如果仍有问题，请在报告中附上以下信息：
+<UL>
+<LI>您所使用的 <EM>kppp</EM> 版本。<I>kppp -v</I> 会显示版本号。</LI>
+<LI>您所使用的 pppd 版本。<I>/usr/sbin/pppd -h</I> 会显示版本号。</LI>
+<LI>您所使用的操作系统及其版本。在大多数 UNIX 系统上，<I>uname -a</I> 会给出这一信息。</LI>
+<LI>如果 <EM>kppp</EM> 报告“pppd 意外终止”，请在
+<A HREF="kppp-4.html#pppd arguments">pppd 参数</A>中加上 <I>debug</I> 选项。重新拨号以重现该错误。<P>现在，文件 <CODE>/var/log/messages</CODE>（具体取决于您的系统和配置，但典型安装的 Linux 系统都有这个文件。当然，您必须有 root 权限才能读取它）的末尾会有大量调试输出。<B>不要把整个文件发给我们</B>。它通常有几千行，我们既没有时间、也不愿意处理这样的文件。只需把最后几行包含 <I>pppd</I> 的内容发给我们即可。请确认该文件中<B>不</B>包含密码、用户名之类危及安全的信息。请把这类内容替换成“myusername”、“mypassword”之类的字样
+</LI>
+</UL>
+<P>
+<P>
+<P>
+<P>
+<P ALIGN="RIGHT">
+
+<A HREF="kppp-11.html">下一页</A>
+<A HREF="kppp-9.html">上一页</A>
+<A HREF="kppp.html#toc10">目录</A>
+</P>
+<CENTER>
+<HR WIDTH="100%" SIZE=3 ALIGN=CENTER NOSHADE>
+</CENTER>    
+</FONT>
+
+ 
+</BODY>
+</HTML>

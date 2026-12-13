@@ -609,9 +609,12 @@ void KMComposeWin::setupToolBar(void)
 			 SIGNAL(clicked()),this,
 			 SLOT(slotAddrBook()),TRUE,
 			 i18n("Open addressbook..."));
+  /* [KDE1 Revival 2026-12] What：工具栏「拼写检查」按钮的工具提示改为经翻译目录交付。
+   * Why：同一工具栏上其余按钮的提示都走 i18n()，只有这一条写死英文，中文界面里它是英文。
+   * When：构造撰写窗口时 */
   mToolBar->insertButton(loader->loadIcon("spellcheck.xpm"),7,
 			SIGNAL(clicked()),this,
-			SLOT(slotSpellcheck()),TRUE,"Spellcheck message");
+			SLOT(slotSpellcheck()),TRUE,i18n("Spellcheck message"));
   mToolBar->insertSeparator();
   mBtnIdSign = 9;
   mToolBar->insertButton(loader->loadIcon("feather_white.xpm"), mBtnIdSign,
@@ -1624,7 +1627,7 @@ void KMComposeWin::slotSpellcheck()
 void KMComposeWin::slotSpellcheckDone()
 {
   mSpellCheckInProgress=FALSE;
-  mStatusBar->changeItem("Spellcheck complete.",0);
+  mStatusBar->changeItem(i18n("Spellcheck complete."),0);  /* [KDE1 Revival 2026-12] 状态栏文字经翻译目录交付（原写死英文） */
 
 }
 
@@ -1972,7 +1975,7 @@ void KMComposeWin::slotSpellcheckConfig()
   QTabDialog qtd (this, "tabdialog", true);        
   KSpellConfig mKSpellConfig (&qtd);
 
-  qtd.addTab (&mKSpellConfig, "Spellchecker");
+  qtd.addTab (&mKSpellConfig, i18n("Spellchecker"));  /* [KDE1 Revival 2026-12] 选项卡标题经翻译目录交付（原写死英文） */
   qtd.setCancelButton ();
 
   kwm.setMiniIcon (qtd.winId(), kapp->getMiniIcon());

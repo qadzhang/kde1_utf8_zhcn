@@ -35,7 +35,7 @@ msgid "Only capture the current pop up menu"
 msgstr "仅截取当前弹出菜单"
 
 msgid "Capture on click"
-msgstr "点击时截图"
+msgstr "单击时截图"
 
 msgid "Delay:"
 msgstr "延迟："
@@ -44,7 +44,7 @@ msgid "sec"
 msgstr "秒"
 
 msgid "New Screenshot"
-msgstr "新建截图..."
+msgstr "新建截图"
 
 msgid "Save"
 msgstr "保存"
@@ -113,7 +113,7 @@ msgid "Screenshots"
 msgstr "屏幕截图"
 
 msgid "Cannot save an empty screenshot image."
-msgstr "无法保存空白截屏图像。"
+msgstr "无法保存空白的屏幕截图。"
 
 msgid "Cannot save screenshot. The save filename is invalid."
 msgstr "无法保存屏幕截图。该文件名无效。"
@@ -164,10 +164,10 @@ msgid "Capture the active window"
 msgstr "截取活动窗口"
 
 msgid "Capture the window currently under the cursor, including parents of pop-up menus"
-msgstr "截取鼠标光标所在的窗口，包括弹出菜单的父窗口元素"
+msgstr "截取当前鼠标光标所在的窗口，包括弹出菜单的父窗口"
 
 msgid "Capture the window currently under the cursor, excluding parents of pop-up menus"
-msgstr "截取鼠标光标所在的窗口，不包括父窗口的弹出菜单"
+msgstr "截取当前鼠标光标所在的窗口，不包括弹出菜单的父窗口"
 
 msgid "Capture a rectangular region of the screen"
 msgstr "截取屏幕中的一个矩形区域"
@@ -215,7 +215,7 @@ msgid "Open and edit existing screenshot file"
 msgstr "打开并编辑已有截图文件"
 
 msgid "Accept region selection on click-and-release"
-msgstr "点击后松开时接受选区"
+msgstr "单击并松开时接受选区"
 
 msgid "When used with -f/--fullscreen, capture all screens scaled to the same size"
 msgstr "当与 -f/--fullscreen 参数一起使用时，对所有屏幕截图并缩放到相同大小"
@@ -242,7 +242,7 @@ msgid "Cannot open the screenshot file."
 msgstr "无法打开截图文件。"
 
 msgid "Click and drag to make a selection.\nDouble click the selection to accept and crop.\nRight click to clear the selection."
-msgstr "单击并拖动以建立选区。\n双击接受选区并进行剪切。\n右键单击以清除选区。"
+msgstr "单击并拖动以创建选区。\n双击选区以确认并裁剪。\n右键单击以清除选区。"
 
 msgid "Full Screen"
 msgstr "全屏"
@@ -257,7 +257,7 @@ msgid "Window Under Cursor"
 msgstr "光标所在窗口"
 
 msgid "Rectangular Region"
-msgstr "绘制矩形区域"
+msgstr "矩形区域"
 
 msgid "A file with this name already exists\nDo you want to overwrite it?"
 msgstr "已存在同名文件\n您想要覆盖它吗？"

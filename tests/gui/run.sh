@@ -27,7 +27,9 @@ _kp=""; for _p in $(pgrep -u "$(id -un)" -x kpanel); do
   if tr '\0' '\n' < /proc/$_p/environ 2>/dev/null | grep -q '^DISPLAY=:95$'; then _kp=$_p; break; fi; done
 if [ -n "$_kp" ]; then export LANG="$(tr '\0' '\n' < /proc/$_kp/environ | grep '^LANG=' | cut -d= -f2-)"; fi
 export LANG="${K1T_LANG:-${LANG:-zh_CN.UTF-8}}"
-export LANGUAGE="$(echo "${LANG%%.*}" | tr '_' ':')"
+# [KDE1 Revival 2026-12] 原写法 tr '_' ':' 把 zh_CN 变成了 zh:CN。LANGUAGE 是冒号分隔的语言列表：
+# 先写完整的 zh_CN，再写只带语言的 zh（现代 gettext 工具用它做回退；KDE1 自己读的是 LANG / KDE_LANG）
+_k1l="${LANG%%.*}"; export LANGUAGE="${_k1l}:${_k1l%%_*}"; unset _k1l
 export KDEDIR="$PREFIX" TQTDIR="$PREFIX/tqt3"
 export PATH="$PREFIX/bin:/usr/local/bin:/usr/bin:/bin"
 [ -z "${K1T_REAL_PRINT:-}" ] && [ -d "$ROOT/bin" ] && export PATH="$ROOT/bin:$PATH"

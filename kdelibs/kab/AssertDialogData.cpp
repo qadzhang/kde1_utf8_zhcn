@@ -13,9 +13,21 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include "AssertDialogData.h"
 
 #define Inherited QDialog
+
+// [KDE1 Revival 2026-12] 引入 i18n 宏（定义在 kapp.h）。
+// What : Qt 设计师生成的对话框代码把分组框标题、标签与按钮文字写成了英文字面量、没送交翻译，
+//        中文界面显示英文——改为经翻译目录交付。
+// Why  : 界面文字一律走翻译目录（译文在 kdelibs/po/zh_CN.UTF-8.po，即所有程序都会回退加载的 kde 目录）；
+//        其中「Select action to raise:」是分组框标题，派生类 AssertDialog 不重设，此前在中文界面里
+//        一直是英文；其余几条是设计器占位文字，派生类构造时会用真实内容覆盖。
+// When : 部件构造时各取一次译文。
+#include <kapp.h>
 
 
 AssertDialogData::AssertDialogData
@@ -38,14 +50,14 @@ AssertDialogData::AssertDialogData
 	bgActions->setMaximumSize( 32767, 32767 );
 	connect( bgActions, SIGNAL(clicked(int)), SLOT(setAction(int)) );
 	bgActions->setFrameStyle( 50 );
-	bgActions->setTitle( "Select action to raise:" );
+	bgActions->setTitle( i18n("Select action to raise:") );
 	bgActions->setAlignment( 1 );
 
 	labelImage = new QLabel( this, "LabelImage" );
 	labelImage->setGeometry( 310, 20, 74, 15 );
 	labelImage->setMinimumSize( 10, 10 );
 	labelImage->setMaximumSize( 32767, 32767 );
-	labelImage->setText( "(Bug pixmap)" );
+	labelImage->setText( i18n("(Bug pixmap)") );
 	labelImage->setAlignment( 1316 );
 	labelImage->setMargin( -1 );
 
@@ -60,7 +72,7 @@ AssertDialogData::AssertDialogData
 		font.setCharSet( (QFont::CharSet)0 );
 		labelHeadline->setFont( font );
 	}
-	labelHeadline->setText( "You found a bug in this application." );
+	labelHeadline->setText( i18n("You found a bug in this application.") );
 	labelHeadline->setAlignment( 289 );
 	labelHeadline->setMargin( -1 );
 
@@ -68,7 +80,7 @@ AssertDialogData::AssertDialogData
 	labelError->setGeometry( 20, 50, 180, 15 );
 	labelError->setMinimumSize( 10, 10 );
 	labelError->setMaximumSize( 32767, 32767 );
-	labelError->setText( "In the file blablabla.cc, line 163:" );
+	labelError->setText( i18n("In the file blablabla.cc, line 163:") );
 	labelError->setAlignment( 1289 );
 	labelError->setMargin( -1 );
 
@@ -77,7 +89,7 @@ AssertDialogData::AssertDialogData
 	buttonOK->setMinimumSize( 10, 10 );
 	buttonOK->setMaximumSize( 32767, 32767 );
 	connect( buttonOK, SIGNAL(clicked()), SLOT(accept()) );
-	buttonOK->setText( "OK" );
+	buttonOK->setText( i18n("OK") );
 	buttonOK->setAutoRepeat( FALSE );
 	buttonOK->setAutoResize( TRUE );
 	buttonOK->setAutoDefault( TRUE );

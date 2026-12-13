@@ -35,6 +35,7 @@
 #include "cgi.h"
 #include "kbutton.h"
 #include "helpwin.h"
+#include "langpath.h"
 #include <kcursor.h>
 
 #include "dbnew.h"
@@ -133,7 +134,7 @@ KHelpWindow::KHelpWindow( QWidget *parent, const char *name )
 	rmbPopup = 0;
 	findDialog = 0;
 
-	DOCS_PATH = kapp->kde_htmldir() + "/default/kdehelp/";
+	DOCS_PATH = kdehelpLangDir() + "kdehelp/";   /* [KDE1 Revival 2026-12] 按当前界面语言选目录，见 langpath.h */
 
 	readOptions();
 	man = new cMan;
@@ -1217,7 +1218,9 @@ void KHelpWindow::slotForward()
 void KHelpWindow::slotDir()
 {
     QString initDoc = "file:";
-    initDoc += kapp->findFile( "/share/doc/HTML/default/kdehelp/main.html" );
+    /* [KDE1 Revival 2026-12] 原先按 "share/doc/HTML/…" 在搜索路径里找——实际目录是 share/doc/kde1/HTML/…，
+       找不到时得到一个只有 "file:" 的空地址，「使用帮助」什么都打不开 */
+    initDoc += kdehelpLangDir() + "kdehelp/main.html";
 
     openURL( initDoc );
 }

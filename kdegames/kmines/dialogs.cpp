@@ -37,13 +37,15 @@ DigitalClock::DigitalClock(QWidget *parent)
 void DigitalClock::timerEvent( QTimerEvent *)
 {
 	if (!stop) {
+		/* [KDE1 Revival 2026-12] 显示只有两位分针：走到 99:59 就停住，不再往上数
+		   （原来满一小时把分针钉在 60、秒接着转，一直是 60:xx；满 100 分钟更糟：
+		   十位上加 10，"0" 变成 ":"，数码管错乱。计时上限不影响成绩——排行榜只收更快的成绩） */
+		if ( time_min==99 && time_sec==59 )
+			return;
 		time_sec++;
 		if (time_sec==60) {
 			time_min++; time_sec = 0;
 		}
-		/* so waiting one hour don't do a restart timer at 00:00 */
-		if (time_min==60)
-		    time_min = 60;
 		showTime();
 	}
 }

@@ -1,6 +1,9 @@
 //   Modified for the KDE1 Revival Project, 2026
 //   Maintainer: <维护者姓名> <邮箱>
 //   Modifications written with GLM-5.3 (Z.ai)
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -240,7 +243,10 @@ void KFileBaseDialog::init()
     // Add the status line
     if ( showStatusLine ) {
 	myStatusLine = new QLabel( this, "StatusBar" );
-	myStatusLine->setText("Dir and File Info");
+	// [KDE1 Revival 2026-12] 状态栏初始文字原先写死英文、没送交翻译，中文界面显示英文：
+	// 改为经翻译目录交付（译文在 kdelibs/po/zh_CN.UTF-8.po）。What：状态栏占位文字送交翻译；
+	// Why：界面文字不得绕过翻译目录；When：对话框构造、且用户打开了状态栏（ShowStatusLine）时取一次译文。
+	myStatusLine->setText(i18n("Dir and File Info"));
         myStatusLine->adjustSize();
 	myStatusLine->setFrameStyle( QFrame::Panel | QFrame::Sunken );
 	myStatusLine->setAlignment( AlignHCenter | AlignVCenter );

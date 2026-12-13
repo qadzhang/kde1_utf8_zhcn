@@ -123,7 +123,7 @@ msgstr "结束"
 
 #: qps.C:121
 msgid "Other"
-msgstr "其它"
+msgstr "其他"
 
 #: qps.C:128
 msgid "Scheduling..."
@@ -131,7 +131,7 @@ msgstr "调度..."
 
 #: qps.C:138
 msgid "Other signals"
-msgstr "其它信号"
+msgstr "其他信号"
 
 #: qps.C:146
 msgid "Remove field"
@@ -221,19 +221,20 @@ msgid ""
 "This program is published under the GNU General\n"
 "Public License (GNU GPL). See the file COPYING\n"
 "for details about this."
-msgstr ""
-" - 可视化进程管理器（KDE 版本）\n"
+msgstr " - 可视化进程管理器（KDE 版本）\n"
 "\n"
 "© 1997 Mattias Engdegård (f91-men@nada.kth.se)\n"
 "© 1998 Mario Weilguni (mweilguni@kde.org)\n"
 "\n"
-"kpm 是 qps 的 KDE 版本，由 Matthias Engdegård 编写，\n"
-"移植到 KDE 的工作由 Mario Weilguni 完成。\n"
-"如果您对原版 qps 感兴趣，可以在下面的位置找到它：\n"
+"kpm 是 qps 的 KDE 版本，qps 由 Matthias\n"
+"Engdegård 编写。移植到 KDE 的工作\n"
+"由 Mario Weilguni 完成。如果您对\n"
+"原版 qps 感兴趣，可以在下面的位置找到它：\n"
 "    ftp://sunsite.unc.edu/pub/linux/system/status\n"
 "\n"
-"本程序以 GNU 通用公共许可证（GNU GPL）发布。\n"
-"详见 COPYING 文件。"
+"本程序按 GNU 通用公共许可证（GNU GPL）\n"
+"发布。有关详情，\n"
+"请参阅 COPYING 文件。"
 
 #: qps.C:211
 msgid "&Window"
@@ -261,63 +262,63 @@ msgstr "帮助(&H)"
 
 #: qps.C:309
 msgid "SIGQUIT (quit)"
-msgstr "SIGQUIT(退出)"
+msgstr "SIGQUIT（退出）"
 
 #: qps.C:310
 msgid "SIGILL (illegal instruction)"
-msgstr "SIGILL(非法指令)"
+msgstr "SIGILL（非法指令）"
 
 #: qps.C:311
 msgid "SIGABRT (abort)"
-msgstr "SIGABRT(异常终止)"
+msgstr "SIGABRT（异常终止）"
 
 #: qps.C:312
 msgid "SIGFPE (floating point exception)"
-msgstr "SIGFPE(浮点异常)"
+msgstr "SIGFPE（浮点异常）"
 
 #: qps.C:313
 msgid "SIGSEGV (segmentation violation)"
-msgstr "SIGSEGV(段违例)"
+msgstr "SIGSEGV（段违例）"
 
 #: qps.C:314
 msgid "SIGPIPE (broken pipe)"
-msgstr "SIGPIPE(管道破裂)"
+msgstr "SIGPIPE（管道破裂）"
 
 #: qps.C:315
 msgid "SIGALRM (timer signal)"
-msgstr "SIGALRM(定时器信号)"
+msgstr "SIGALRM（定时器信号）"
 
 #: qps.C:316
 msgid "SIGUSR1 (user-defined 1)"
-msgstr "SIGUSR1(用户自定义 1)"
+msgstr "SIGUSR1（用户自定义 1）"
 
 #: qps.C:317
 msgid "SIGUSR2 (user-defined 2)"
-msgstr "SIGUSR2(用户自定义 2)"
+msgstr "SIGUSR2（用户自定义 2）"
 
 #: qps.C:318
 msgid "SIGCHLD (child death)"
-msgstr "SIGCHLD(子进程结束)"
+msgstr "SIGCHLD（子进程结束）"
 
 #: qps.C:319
 msgid "SIGCONT (continue)"
-msgstr "SIGCONT(继续)"
+msgstr "SIGCONT（继续）"
 
 #: qps.C:320
 msgid "SIGSTOP (stop)"
-msgstr "SIGSTOP(停止)"
+msgstr "SIGSTOP（停止）"
 
 #: qps.C:321
 msgid "SIGTSTP (stop from tty)"
-msgstr "SIGTSTP(来自终端的停止)"
+msgstr "SIGTSTP（来自终端的停止）"
 
 #: qps.C:322
 msgid "SIGTTIN (tty input)"
-msgstr "SIGTTIN(终端输入)"
+msgstr "SIGTTIN（终端输入）"
 
 #: qps.C:323
 msgid "SIGTTOU (tty output)"
-msgstr "SIGTTOU(终端输出)"
+msgstr "SIGTTOU（终端输出）"
 
 #: qps.C:623
 #, c-format
@@ -342,7 +343,7 @@ msgstr "qps: 更改更新周期"
 
 #: qps.C:702
 msgid "New update period:"
-msgstr "新的更新周期:"
+msgstr "新的更新周期："
 
 #: qps.C:717 qps.C:856 scheddlg.C:113
 msgid "Invalid input"
@@ -352,9 +353,7 @@ msgstr "无效输入"
 msgid ""
 "The time between updates should be a number, optionally followed\n"
 "by a unit (ms, s or min). If no unit is given, seconds is assumed."
-msgstr ""
-"更新间隔应为数字,后面可跟\n"
-"单位(ms、s 或 min)。未给出单位时按秒计。"
+msgstr "更新间隔应为数字，后面可跟\n单位（ms、s 或 min）。未给出单位时按秒计。"
 
 #: qps.C:832
 #, c-format
@@ -363,11 +362,7 @@ msgid ""
 "selected process%s.\n"
 "Only the process owner and the super-user\n"
 "are allowed to do that."
-msgstr ""
-"您无权调整所选\n"
-"进程%s 的优先级。\n"
-"只有进程所有者和超级用户\n"
-"可以这样做。"
+msgstr "您无权调整所选\n进程 %s 的优先级。\n只有进程所有者和超级用户\n可以这样做。"
 
 #: qps.C:846
 msgid "qps: renice process"
@@ -375,7 +370,7 @@ msgstr "qps: 调整进程优先级"
 
 #: qps.C:847
 msgid "New nice value:"
-msgstr "新的 nice 值:"
+msgstr "新的 nice 值："
 
 #: qps.C:857
 msgid ""
@@ -436,21 +431,30 @@ msgstr "调度策略"
 
 #: scheddlg.C:30
 msgid "SCHED_OTHER (time-sharing)"
-msgstr "SCHED_OTHER(分时)"
+msgstr "SCHED_OTHER（分时）"
 
 #: scheddlg.C:37
 msgid "SCHED_FIFO (real-time)"
-msgstr "SCHED_FIFO(实时)"
+msgstr "SCHED_FIFO（实时）"
 
 #: scheddlg.C:43
 msgid "SCHED_RR (real-time)"
-msgstr "SCHED_RR(实时)"
+msgstr "SCHED_RR（实时）"
 
 #: scheddlg.C:68
 msgid "Priority (1-99):"
-msgstr "优先级(1-99):"
+msgstr "优先级（1-99）："
 
 #: scheddlg.C:114
 msgid "The priority must be in the range 1..99"
 msgstr "优先级必须在 1..99 范围内"
 
+
+# [KDE1 Revival 2026-12] 原先写死英文、没送交翻译的界面串：改为经翻译目录交付后补的译文
+#: fieldsel.C:29
+msgid "qps: select fields"
+msgstr "qps：选择字段"
+
+#: prefs.C:87
+msgid "Preferences"
+msgstr "首选项"

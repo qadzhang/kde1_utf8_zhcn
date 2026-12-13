@@ -7,6 +7,9 @@
 //
 // ----------------------------------------------------------------------------
 
+//   Modified for the KDE1 Revival Project, 2026
+//   Maintainer: <维护者姓名> <邮箱>
+//   Modifications written with GLM-5.4 (Z.ai)
 #ifdef __FreeBSD__
 # define DEFAULT_INFOPATH "/usr/local/info:/usr/info:/usr/local/lib/info:/usr/lib/info:/usr/local/gnu/info:/usr/local/gnu/lib/info:/usr/gnu/info:/usr/gnu/lib/info:/opt/gnu/info:/usr/share/info:/usr/share/lib/info:/usr/local/share/info:/usr/local/share/lib/info:/usr/gnu/lib/emacs/info:/usr/local/gnu/lib/emacs/info:/usr/local/lib/emacs/info:/usr/local/emacs/info:."
 #endif
@@ -1291,7 +1294,8 @@ int cInfo::ReadLocation(const char *theNodeName)
 	if (offset < 0)
 	{
 		char msg[128];
-		sprintf(msg, i18n("Node not found: %s"), nodeName);
+		/* [KDE1 Revival 2026-12] 带译文的格式串改用 snprintf 并写明缓冲大小：译文的长度不受原文约束，定长缓冲会被超长译文冲出 */
+		snprintf(msg, sizeof(msg), i18n("Node not found: %s"), nodeName);
 		Error.Set(ERR_WARNING, msg);
 		delete [] nodeName;
 		return 1;
@@ -1463,7 +1467,7 @@ int cInfo::FindFile(const char *theFilename)
 	}
 
 	char msg[256];
-	sprintf(msg, klocale->translate("Cannot open info file: %s"), theFilename);
+	snprintf(msg, sizeof(msg), klocale->translate("Cannot open info file: %s"), theFilename);
 	Error.Set(ERR_WARNING, msg);
 	return 1;
 
