@@ -1702,10 +1702,10 @@ int main(int argc, char *argv[])
             p.releaseToCapture = cli.releaseCapture;
         }
         /* ┌─ What : 启动即截图时不预先 show 主窗口，截完或取消后再显示主窗口
-         * │  Why  : 先 win->show() 再立刻进 captureInteractive() 调 hide()，会造成
-         * │         ① 闪现空窗并白等 300ms；② 在 X11 异步窗口管理下，MapRequest 与紧随的
-         * │         XWithdrawWindow 竞态，主窗口可能被窗口管理器映射回屏幕、被截进选区底图，
-         * │         且 TQt 状态与 X11 映射态脱节导致接受选区后画幅与按钮均不重绘
+         * │  Why  : 先 win->show() 再立刻进 captureInteractive() 调 hide()，映射请求与撤回请求
+         * │         先后脚到达：① 闪现空窗并白等 300ms；② 撤回可能被 kwm 丢掉（ICCCM 发往根窗的
+         * │         合成撤回通知，kwm 一侧已另行修复），主窗口留在屏幕上——实测矩形选区的底图里
+         * │         截进了主窗口自己的画面（回归用例「主窗口画幅里显示了截图」因此失败）
          * │  Who  : kspectacle 默认 GUI 启动路径（非 -l / -E / -b / -s）
          * │  When : 应用启动完成初始化、尚未进入主事件循环前
          * │  Where: kdebase/kspectacle/kspectacle.cpp main()

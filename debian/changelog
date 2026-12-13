@@ -27,7 +27,7 @@ kde1 (1.2.0~rc1-13) unstable; urgency=medium
   * 测试：新增帮助覆盖率门禁（tests/static/help_coverage.py）、数据文件齐全性门禁
     （tests/static/data_files.py）、语义扫描第 12 条规则（译文当 printf 格式串，含跨行调用），
     以及安全保存、KNotes 发送与闹钟、ksirtet 联机、TQt 译文、字体度量、kcheckpass 的 PAM 服务、
-    屏幕分辨率变化、启动画面巡检等回归用例。
+    屏幕分辨率变化、启动画面巡检、kwm 对 ICCCM 合成撤回通知的处理等回归用例。
 
  -- KDE1 Revival Project <maintainer@kde1-revival.local>  Sun, 13 Dec 2026 14:00:00 +0800
 

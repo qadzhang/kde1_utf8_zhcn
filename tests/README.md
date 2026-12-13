@@ -21,6 +21,7 @@
 | `gui/latency.py` | 延迟门禁：K 菜单、桌面右键菜单、程序窗口「从点击到画面出现」的端到端计时 | 改动合成器、kpanel、kwm、TQt 事件/绘制路径之后 |
 | `gui/xprobe.c` | 延迟门禁的像素探针（Xlib 取根窗 1×1，不抓服务器）；`latency.py` 现场编译 | 随 `latency.py` |
 | `gui/xgrab.c` | 键盘抓取辅助程序的源码：`xgrab <秒数>` 对根窗 XGrabKeyboard 并持有指定秒数，用来模拟「别的客户抢到键盘期间」（回归电池 `t_kwm_grab_retry` 用；`regression.py` 的 `ensure_xgrab` 现场编译到 `$ROOT/tools/`） | 随 `regression.py` |
+| `gui/xwithdraw.c` | ICCCM 合成撤回探针：`xwithdraw early\|iconic\|late` 分别在刚映射未完成、最小化态、正常映射后调用 `XWithdrawWindow`，核对 500ms 后窗口未映射、父窗退回根窗且屏幕无残留（回归电池 `t_kwm_withdraw_synthetic` 用；`ensure_xwithdraw` 现场编译到 `$ROOT/tools/`） | 随 `regression.py` |
 | `gui/kvt_fuzz.py` | 终端模糊：向 kvt 灌随机转义序列与畸形 UTF-8，之后 reset、清屏打印的同一行文字画面，以及键入一行后的标记行画面，都必须与干净启动时一致（`K1T_FUZZ_N` 语料份数，缺省 24；`K1T_FUZZ_SEED` 随机种子） | 改动 kvt 的 screen.c / xsetup.c / command.c 之后 |
 | `gui/i18nprobe.cpp` | 译文查找探针：用固定 msgid 直接探「选某种语言时出什么译文」 | 随 `regression.py` |
 | `gui/ksavefileprobe.cpp` | 安全保存（KSaveFile）的无头探针：新文件 / 覆盖更短的内容 / 写到一半放弃 / 写入失败（RLIMIT_FSIZE 模拟磁盘满）/ 符号链接 / 硬链接 / 目录不可写，各做一遍并核对内容、权限与残留的临时文件 | 随 `regression.py` 的 `t_ksavefile` |
@@ -100,6 +101,7 @@ tests/gui/verify_installed.sh
 - **闹钟预填的「现在」设得上**（`regression.py` 的 `t_knotes_alarm`）：便签菜单「设置闹钟」打开的对话框里Shift+Tab、Shift+Tab 绕到「设置」、回车——到点后提醒框出现；响铃期间主线程没有睡进 nanosleep（/proc/<pid>/wchan 采样）；提醒框关得掉。对话框的尺寸由布局定，用例按「新出现的窗口」找它。
 - **启动画面没有缺图、视图在该在的地方**（`regression.py` 的 `t_startup_view`）：逐个启动巡检过的程序，stderr 里没有「找不到位图」「工具栏按钮像素图为空」「超出允许的最大尺寸」「Row out of range」；画图程序打开图片后主窗口里有画布视图；karchie 启动后只有一个窗口（视图嵌在主窗口里）；ksirc 欢迎窗口上划过鼠标，文字没有被整页选中。
 - **上游声明要装的数据文件都在**（`regression.py` 的 `t_data_files`，门禁 `static/data_files.py`）：对照上游 Makefile.am 的安装声明核对被测安装树，缺 0 个，且没有认不出的自定义安装命令。对正式安装树的那一遍在 `verify_installed.sh` 里（它不设 K1T_PREFIX）。
+- **kwm 接纳 ICCCM 发往根窗的合成撤回通知**（`regression.py` 的 `t_kwm_withdraw_synthetic`，探针 `gui/xwithdraw.c`）：刚 `XMapWindow` 立即 `XWithdrawWindow`（`early`）、最小化态 `XWithdrawWindow`（`iconic`）与正常映射后 `XWithdrawWindow`（`late`），500ms 后窗口均为 `IsUnmapped`、父窗退回根窗且屏幕不残留窗口画面。
 
 - **一格一字**（`regression.py` 的 `t_kvt_grid_render`）：制表符、中文标点、替换符、希腊字母、DEC 图形字符、汉字之后的绿标记与纯 ASCII 行在同一列，且每一格都有墨迹；Unicode 制表符与 DEC 图形字符集画的方框横竖线都连贯；反显之下留一个孤立的 ESC 再发 reset，反显被关掉；一屏乱码之后 reset + 清屏，文字区与「只印这一行」的参考画面逐像素相同。绿标记用「█0123456789█」——█ 由终端自己画、占满整格，格子的左右上下缘、列宽、行高都由它精确量出，不在截图里搜索暗像素（窗口边框与光标会干扰）。
 - **常见操作不致崩溃**（`regression.py` 的 `t_app_crash_guards`）：十六进制编辑器在空文档里敲键、连按翻页与下移；计算器带参数启动；kghostview 没打开文档时按 Ctrl+P 并关掉提示框；kiconedit 在剪贴板是纯文本时按 Ctrl+V——程序都必须还活着、窗口还在。

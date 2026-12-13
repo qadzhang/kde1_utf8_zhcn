@@ -5783,6 +5783,44 @@ def t_games_scenario_konquest(R):
 
 
 
+def ensure_xwithdraw():
+    """现场编译 ICCCM 合成撤回探针（源码 tests/gui/xwithdraw.c）到 $ROOT/tools/xwithdraw；已编译且不旧于源码则直接用"""
+    src = os.path.join(HERE, 'xwithdraw.c')
+    exe = os.path.join(ROOT, 'tools', 'xwithdraw')
+    if os.path.exists(exe) and os.path.getmtime(exe) >= os.path.getmtime(src):
+        return exe
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    r = subprocess.run(['gcc', '-O2', '-Wall', '-o', exe, src, '-lX11'], capture_output=True, text=True)
+    return exe if r.returncode == 0 else None
+
+
+def t_kwm_withdraw_synthetic(R):
+    """kwm 接纳 ICCCM §4.1.4 发往根窗的合成 UnmapNotify：刚映射即撤回、最小化态撤回与正常撤回均能撤出框架。
+    ┌─ What : 现场编译 tests/gui/xwithdraw.c，在沙箱上依次运行 early / iconic / late 三种模式：
+    │        每种模式撤回 500ms 后窗口须为 IsUnmapped、父窗退回根窗（不再留在 kwm 框架内），
+    │        且根窗对应坐标不再残留窗口洋红色（0xFF00FF）
+    │  Why  : kwm 原 Manager::unmapNotify 只放行 c->winId() == e->event，丢弃了 XWithdrawWindow
+    │        发往根窗的合成 UnmapNotify（e->send_event && e->event == root），导致 early 竞态下
+    │        已撤回窗口反被映射留在屏幕上、iconic 态撤回永远退不出框架
+    │  Who  : kdebase/kwm/manager.C Manager::unmapNotify
+    │  When : 每次回归
+    │  Where: tests/gui/regression.py；配套探针 tests/gui/xwithdraw.c
+    │  How  : 伪代码：编译 xwithdraw → 依次以 early / iconic / late 经 run.sh 运行 →
+    │        核对退出码为 0 且输出行含 mapped=0 parent_root=1 residue=0
+    └────────────────────────────────────────────────────────────────"""
+    exe = ensure_xwithdraw()
+    R.check('现场编译 ICCCM 撤回探针（需要 gcc 与 libx11-dev）', exe is not None)
+    if not exe:
+        return
+    for mode, label in (('early', '刚映射即撤回（early）'),
+                        ('iconic', '最小化态撤回（iconic）'),
+                        ('late', '正常映射后撤回（late）')):
+        r = B.sh(os.path.join(HERE, 'run.sh'), exe, mode)
+        out = (r.stdout + r.stderr).strip()
+        ok = (r.returncode == 0 and 'mapped=0' in out and 'parent_root=1' in out and 'residue=0' in out)
+        R.check(f'kwm {label}：窗口未映射、退回根窗且屏幕无残留', ok, out[-120:])
+
+
 def t_all(R, names):
     tests = [t_login, t_residue, t_kfm_heal, t_kcm_survive, t_apps_survive,
              t_kvt_settings, t_minicli, t_compositor, t_no_zombie_after_launch, t_desktop_switch,
@@ -5802,7 +5840,7 @@ def t_all(R, names):
              t_kwrite_replace_utf8, t_klipper_history, t_apps_open_file, t_kedit_goto_print,
              t_games_quit,
              # 第三十二批：帮助正文中文化、安全保存、ksirtet 联机协议
-             t_help_zh, t_ksavefile, t_ksirtet_net_client, t_ksirtet_net_server, t_knotes_mail, t_tqt_catalog, t_font_max_width, t_kcheckpass_pam, t_screen_resize, t_knotes_alarm, t_data_files, t_startup_view,
+             t_help_zh, t_ksavefile, t_ksirtet_net_client, t_ksirtet_net_server, t_knotes_mail, t_tqt_catalog, t_font_max_width, t_kcheckpass_pam, t_screen_resize, t_knotes_alarm, t_data_files, t_startup_view, t_kwm_withdraw_synthetic,
              # 第三十二批：对局场景实测
              t_games_scenario_kasteroids, t_games_scenario_kabalone, t_games_scenario_kabalone_drag, t_games_scenario_kreversi, t_games_scenario_kpoker, t_games_scenario_konquest]
     for t in tests:
