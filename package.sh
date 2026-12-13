@@ -163,16 +163,23 @@ k1_install_tree kdeutils    "$PKGTMP/utils"
 k1_install_tree kdenetwork  "$PKGTMP/network"
 k1_install_tree kdetoys     "$PKGTMP/toys"
 
-# ── 2b. 语言包：把译文从 core 树里拆出来，每种语言一个独立包
-# What : share/locale/kde1/<语言目录>/ 整体搬到 $PKGTMP/l10n/kde1-l10n-<语言>/ 下
-# Why  : 界面语言是可选资源——核心包不该绑定某一种语言；用户装哪种译文、事后在
-#        控制中心「区域设置」里选哪种语言，都与核心包无关
+# ── 2b. 语言包：把译文（locale/kde1）与帮助语言子目录（doc/kde1/HTML）从六棵内容树拆进独立语言包
+# What : ① 六棵内容树里的 share/locale/kde1/<语言>/ 合并进对应的 $PKGTMP/l10n/kde1-l10n-<语言>/；
+#        ② 任一内容树里 share/doc/kde1/HTML/ 下的语言目录（en 与 default 除外）同样合并进对应语言包；
+#        ③ *.pot 是源码期模板，不进任何二进制包
+# Why  : 界面语言与帮助译文是可选资源——核心包与五个应用包都不应捆绑任何语言的 .mo 或非英文帮助；
+#        同一语言在 core 与五个应用包里都有同名目录（如 br/、zh_CN.UTF-8/），若直接 mv 目录，第二个
+#        模块搬入时会因目标非空目录已存在而失败，必须把目录内容合并过去再删源目录
+# Who  : core / games / graphics / utils / network / toys 六棵内容树
+# When : 六棵树组装完成之后、生成各包控制文件之前
+# Where: package.sh（直接打包与 --stage-only 两条路径共用）
 # How  : 伪代码：
-#          *.pot 是源码期的翻译模板，不是运行时数据 → 不进任何二进制包
-#          对每个语言目录：目录名 → 包名（去字符集后缀；zh_CN→zh-cn、en_UK→en-gb、
-#            pt_BR→pt-br；ja 与 ja_JP.* 并为 ja；其余小写）→ 记入语言包清单（去重、保序）
-LOCALE="$PKGTMP/core/usr/kde1/share/locale/kde1"
-rm -f "$LOCALE"/*.pot
+#          l10n_pkg_name(目录名)：去字符集后缀 → 特例映射（zh_CN/zh_TW/en_UK/pt_BR/ja_JP）→ 其余小写
+#          l10n_merge_dir(源目录, 目标父目录, 子目录名)：
+#            mkdir -p 目标父目录/子目录名 → cp -a 源目录/. 目标父目录/子目录名/ → rm -rf 源目录
+#          对六棵树逐一执行 l10n_absorb：
+#            1. locale/kde1/*/ → l10n_merge_dir 到语言包树，登记包名；删 *.pot，尝试 rmdir 空目录（|| true）
+#            2. doc/kde1/HTML/*/（跳过 en 与符号链接 default）→ l10n_merge_dir 到语言包树，登记包名
 L10N_PKGS=""
 l10n_pkg_name() {
     base="${1%%.*}"
@@ -185,31 +192,14 @@ l10n_pkg_name() {
         *)     echo "kde1-l10n-$(echo "$base" | tr 'A-Z' 'a-z')" ;;
     esac
 }
-if [ -d "$LOCALE" ]; then
-    for d in "$LOCALE"/*/; do
-        [ -d "$d" ] || continue
-        dir=$(basename "$d")
-        pkg=$(l10n_pkg_name "$dir")
-        dest="$PKGTMP/l10n/$pkg/usr/kde1/share/locale/kde1"
-        mkdir -p "$dest"
-        mv "$d" "$dest/"
-        case " $L10N_PKGS " in *" $pkg "*) ;; *) L10N_PKGS="$L10N_PKGS $pkg" ;; esac
-    done
-fi
-# ── 2b. 应用包里的译文、各内容树帮助目录里的语言子目录 → 语言包
-# What : ① 五个应用树里的 share/locale/kde1/<语言>/ 并进同一个语言包；
-#        ② 任一内容树里 share/doc/kde1/HTML/ 下的语言目录（en 与 default 除外）拆进对应的语言包
-# Why  : 「译文独立成语言包、每种语言可单独装卸」——原来只有 core 树的译文被拆出来，应用包里捆绑着
-#        全部语言的 .mo：卸掉语言包后 kde1-utils 这些应用的界面照样出中文，装一种语言却带上 35 种译文。
-#        帮助正文的译文按语言放在 HTML/<语言>/ 下，同样只该属于语言包；default 是指向 en 的符号链接，
-#        与 en 一起留在原包里（英文是源语言）
-# Who  : core / games / graphics / utils / network / toys 六棵内容树
-# When : core 树的译文拆完之后、生成各包的控制文件之前
-# How  : 伪代码：对每棵树——
-#          locale/kde1/ 下每个目录：目录名 → 包名 → 整个目录搬到语言包树的同一位置，登记语言包
-#          HTML/ 下每个不是 en、default 的目录：同样搬走并登记（已有的语言包不重复登记）
 l10n_add() {
     case " $L10N_PKGS " in *" $1 "*) ;; *) L10N_PKGS="$L10N_PKGS $1" ;; esac
+}
+l10n_merge_dir() {
+    local src="${1%/}" dst="$2/$3"
+    mkdir -p "$dst"
+    cp -a "$src/." "$dst/"
+    rm -rf "$src"
 }
 l10n_absorb() {
     local tree="$1" d dir pkg dest
@@ -217,12 +207,11 @@ l10n_absorb() {
         [ -d "$d" ] || continue
         dir=$(basename "$d"); pkg=$(l10n_pkg_name "$dir")
         dest="$PKGTMP/l10n/$pkg/usr/kde1/share/locale/kde1"
-        mkdir -p "$dest"
-        mv "$d" "$dest/"
+        l10n_merge_dir "$d" "$dest" "$dir"
         l10n_add "$pkg"
     done
     rm -f "$tree"/usr/kde1/share/locale/kde1/*.pot
-    rmdir "$tree/usr/kde1/share/locale/kde1" "$tree/usr/kde1/share/locale" 2>/dev/null
+    rmdir "$tree/usr/kde1/share/locale/kde1" "$tree/usr/kde1/share/locale" 2>/dev/null || true
     for d in "$tree"/usr/kde1/share/doc/kde1/HTML/*/; do
         [ -d "$d" ] || continue
         dir=$(basename "$d")
@@ -230,8 +219,7 @@ l10n_absorb() {
         [ -L "${d%/}" ] && continue            # default → en
         pkg=$(l10n_pkg_name "$dir")
         dest="$PKGTMP/l10n/$pkg/usr/kde1/share/doc/kde1/HTML"
-        mkdir -p "$dest"
-        mv "$d" "$dest/"
+        l10n_merge_dir "$d" "$dest" "$dir"
         l10n_add "$pkg"
     done
 }
