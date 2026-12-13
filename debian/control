@@ -5,6 +5,10 @@ Source: kde1
 Section: x11
 Priority: optional
 Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
+# 语言包 Breaks / Replaces 核心包与五个应用包 1.2.0~rc1-13 之前的版本：此前应用包各自捆绑全部语言的 .mo，
+# 核心包与部分应用包还含非英文帮助目录；1.2.0~rc1-13 起一律归语言包——文件在包之间挪动，按 Debian Policy
+# §7.6.1 须同时声明 Breaks 与 Replaces（版本上限固定为迁出译文的首个版本，后续版本无需再改），否则从
+# 旧版升级时 dpkg 会在解包阶段报「正试图覆盖 xxx.mo」并中断
 # Build-Depends 按各模块 CMake 的实际探测补全（缺一项即与 dist/deb 分叉）：
 #  libkpathsea-dev（kdegraphics/kdvi find_package(KPathsea REQUIRED)）、
 #  libgif-dev（kdegraphics/kpaint 链接 gif）、libncurses-dev（kdebase 的 pkg-config ncurses，
@@ -86,6 +90,8 @@ Description: KDE 1.2.0 RC1 toys (kdetoys) - restored
 Package: kde1-l10n-zh-cn
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Simplified Chinese translations
  Simplified Chinese interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -95,6 +101,8 @@ Description: KDE 1.2.0 RC1 Simplified Chinese translations
 Package: kde1-l10n-zh-tw
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Traditional Chinese translations
  Traditional Chinese interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -104,6 +112,8 @@ Description: KDE 1.2.0 RC1 Traditional Chinese translations
 Package: kde1-l10n-br
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Breton translations
  Breton interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -113,6 +123,8 @@ Description: KDE 1.2.0 RC1 Breton translations
 Package: kde1-l10n-ca
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Catalan translations
  Catalan interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -122,6 +134,8 @@ Description: KDE 1.2.0 RC1 Catalan translations
 Package: kde1-l10n-cs
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Czech translations
  Czech interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -131,6 +145,8 @@ Description: KDE 1.2.0 RC1 Czech translations
 Package: kde1-l10n-da
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Danish translations
  Danish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -140,6 +156,8 @@ Description: KDE 1.2.0 RC1 Danish translations
 Package: kde1-l10n-de
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 German translations
  German interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -149,6 +167,8 @@ Description: KDE 1.2.0 RC1 German translations
 Package: kde1-l10n-el
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Greek translations
  Greek interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -158,6 +178,8 @@ Description: KDE 1.2.0 RC1 Greek translations
 Package: kde1-l10n-en-gb
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 English (United Kingdom) translations
  English (United Kingdom) interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -167,6 +189,8 @@ Description: KDE 1.2.0 RC1 English (United Kingdom) translations
 Package: kde1-l10n-eo
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Esperanto translations
  Esperanto interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -176,6 +200,8 @@ Description: KDE 1.2.0 RC1 Esperanto translations
 Package: kde1-l10n-es
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Spanish translations
  Spanish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -185,6 +211,8 @@ Description: KDE 1.2.0 RC1 Spanish translations
 Package: kde1-l10n-et
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Estonian translations
  Estonian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -194,6 +222,8 @@ Description: KDE 1.2.0 RC1 Estonian translations
 Package: kde1-l10n-fi
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Finnish translations
  Finnish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -203,6 +233,8 @@ Description: KDE 1.2.0 RC1 Finnish translations
 Package: kde1-l10n-fr
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 French translations
  French interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -212,6 +244,8 @@ Description: KDE 1.2.0 RC1 French translations
 Package: kde1-l10n-he
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Hebrew translations
  Hebrew interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -221,6 +255,8 @@ Description: KDE 1.2.0 RC1 Hebrew translations
 Package: kde1-l10n-hr
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Croatian translations
  Croatian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -230,6 +266,8 @@ Description: KDE 1.2.0 RC1 Croatian translations
 Package: kde1-l10n-hs
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Serbo-Croatian translations
  Serbo-Croatian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -239,6 +277,8 @@ Description: KDE 1.2.0 RC1 Serbo-Croatian translations
 Package: kde1-l10n-hu
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Hungarian translations
  Hungarian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -248,6 +288,8 @@ Description: KDE 1.2.0 RC1 Hungarian translations
 Package: kde1-l10n-is
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Icelandic translations
  Icelandic interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -257,6 +299,8 @@ Description: KDE 1.2.0 RC1 Icelandic translations
 Package: kde1-l10n-it
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Italian translations
  Italian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -266,6 +310,8 @@ Description: KDE 1.2.0 RC1 Italian translations
 Package: kde1-l10n-ja
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Japanese translations
  Japanese interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -275,6 +321,8 @@ Description: KDE 1.2.0 RC1 Japanese translations
 Package: kde1-l10n-ko
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Korean translations
  Korean interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -284,6 +332,8 @@ Description: KDE 1.2.0 RC1 Korean translations
 Package: kde1-l10n-mk
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Macedonian translations
  Macedonian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -293,6 +343,8 @@ Description: KDE 1.2.0 RC1 Macedonian translations
 Package: kde1-l10n-nl
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Dutch translations
  Dutch interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -302,6 +354,8 @@ Description: KDE 1.2.0 RC1 Dutch translations
 Package: kde1-l10n-no
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Norwegian translations
  Norwegian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -311,6 +365,8 @@ Description: KDE 1.2.0 RC1 Norwegian translations
 Package: kde1-l10n-pl
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Polish translations
  Polish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -320,6 +376,8 @@ Description: KDE 1.2.0 RC1 Polish translations
 Package: kde1-l10n-pt
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Portuguese translations
  Portuguese interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -329,6 +387,8 @@ Description: KDE 1.2.0 RC1 Portuguese translations
 Package: kde1-l10n-pt-br
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Portuguese (Brazil) translations
  Portuguese (Brazil) interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -338,6 +398,8 @@ Description: KDE 1.2.0 RC1 Portuguese (Brazil) translations
 Package: kde1-l10n-ro
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Romanian translations
  Romanian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -347,6 +409,8 @@ Description: KDE 1.2.0 RC1 Romanian translations
 Package: kde1-l10n-ru
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Russian translations
  Russian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -356,6 +420,8 @@ Description: KDE 1.2.0 RC1 Russian translations
 Package: kde1-l10n-sk
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Slovak translations
  Slovak interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -365,6 +431,8 @@ Description: KDE 1.2.0 RC1 Slovak translations
 Package: kde1-l10n-sl
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Slovenian translations
  Slovenian interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -374,6 +442,8 @@ Description: KDE 1.2.0 RC1 Slovenian translations
 Package: kde1-l10n-sv
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Swedish translations
  Swedish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -383,6 +453,8 @@ Description: KDE 1.2.0 RC1 Swedish translations
 Package: kde1-l10n-th
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Thai translations
  Thai interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
@@ -392,6 +464,8 @@ Description: KDE 1.2.0 RC1 Thai translations
 Package: kde1-l10n-tr
 Architecture: all
 Depends: kde1-core (= ${binary:Version})
+Breaks: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
+Replaces: kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)
 Description: KDE 1.2.0 RC1 Turkish translations
  Turkish interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control

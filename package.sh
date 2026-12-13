@@ -259,6 +259,13 @@ EOF
 }
 
 # 语言包控制文件：$1=包名 $2=语言英文名
+# What : 生成 kde1-l10n-<语言> 的 control；除对 kde1-core 的严格版本依赖外，还声明 Breaks / Replaces
+#        核心包与五个应用包 1.2.0~rc1-13 之前的版本
+# Why  : 1.2.0~rc1-13 之前五个应用包各自捆绑全部语言的 .mo、核心包与部分应用包含非英文帮助；译文迁入
+#        语言包后，按 Debian Policy §7.6.1 必须同时声明 Breaks + Replaces，否则从 rc1-12 升级会在
+#        解包阶段报「正试图覆盖 xxx.mo，它同时被包含于软件包 kde1-games」而中断，留下半升级状态
+# Who  : 与 debian/control 里 35 个语言包段保持一致（dpkg-buildpackage 走 debian/control）
+# How  : 伪代码：写 control 头与 Depends → 写 Breaks、Replaces（版本上限固定为迁出首个版本）→ 写描述
 l10n_lang_name() {
     case "$1" in
         kde1-l10n-zh-cn) echo "Simplified Chinese" ;;
@@ -284,6 +291,7 @@ l10n_lang_name() {
         *) echo "$1" ;;
     esac
 }
+K1_L10N_MOVES="kde1-core (<< 1.2.0~rc1-13), kde1-games (<< 1.2.0~rc1-13), kde1-graphics (<< 1.2.0~rc1-13), kde1-utils (<< 1.2.0~rc1-13), kde1-network (<< 1.2.0~rc1-13), kde1-toys (<< 1.2.0~rc1-13)"
 mkctrl_l10n() {
     local d="$PKGTMP/l10n/$1/DEBIAN"
     mkdir -p "$d"
@@ -295,6 +303,8 @@ Maintainer: KDE1 Revival Project <maintainer@kde1-revival.local>
 Section: localization
 Priority: optional
 Depends: kde1-core (= ${VERSION}-${REL})
+Breaks: ${K1_L10N_MOVES}
+Replaces: ${K1_L10N_MOVES}
 Description: KDE 1.2.0 RC1 $2 translations
  $2 interface translations (menus, dialogs, messages) for the KDE 1
  desktop. Once installed, the language can be chosen in the KDE Control
